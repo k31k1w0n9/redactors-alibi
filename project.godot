@@ -14,6 +14,7 @@ config/icon="res://icon.svg"
 
 CaseState="*res://autoload/case_state.gd"
 ScreenStack="*res://autoload/screen_stack.gd"
+SpeedPanel="*res://autoload/speed_panel.gd"
 
 [display]
 
