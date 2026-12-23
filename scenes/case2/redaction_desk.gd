@@ -14,7 +14,7 @@ const WALL_Z: float = -1.41
 const LOOK: Dictionary = {
 	# light
 	"lamp_energy": 1.95, "lamp_color": Color(0.90, 0.945, 0.975), "lamp_height": 0.15, "lamp_tilt": 14.0, "lamp_angle": 60.0,
-	"lamp_soft": 1.8, "lamp_attenuation": 0.8, "lamp_range": 3.2, "lamp_size": 0.07, "lamp_inside": 5.0, "mirror": 0.6,
+	"lamp_soft": 1.8, "lamp_attenuation": 0.8, "lamp_range": 3.2, "lamp_size": 0.07, "lamp_inside": 5.0, "shadow_bias": 0.004, "shadow_normal_bias": 0.4, "mirror": 0.6,
 	"fill_energy": 0.15, "fill_color": Color(0.62, 0.78, 0.90), "ambient": 0.25, "ambient_color": Color(0.40, 0.50, 0.60),
 	# picture
 	"exposure": 0.95, "agx_contrast": 1.3, "contrast": 1.0, "saturation": 0.80,
@@ -196,7 +196,8 @@ func _build_light() -> void:
 	lamp.spot_angle_attenuation = look["lamp_soft"]
 	lamp.light_size = look["lamp_size"]
 	lamp.shadow_enabled = true
-	lamp.shadow_bias = 0.02
+	lamp.shadow_bias = look["shadow_bias"]
+	lamp.shadow_normal_bias = look["shadow_normal_bias"]
 	lamp.shadow_blur = 1.2
 	add_child(lamp)
 	var fill := OmniLight3D.new()

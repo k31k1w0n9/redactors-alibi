@@ -15,8 +15,8 @@ def oldpose(B):
     pass
 DZ=1.10  # desk top in Reyes's own measure
 POSE=dict(
-  r=dict(wrist=(-.185,-.330,DZ+.041),pole=(-.42,.30,-.86),fingers=(.62,-.78,.10),back=(-.10,-.02,1),curl=dict(index=(-8,2,4),middle=(-6,4,4),ring=(-6,4,4),pinky=(-8,2,4),thumb=(-6,-2,0)),spread=dict(index=3,pinky=-5),clav=((0,1,0),0)),
-  l=dict(wrist=(.190,-.330,DZ+.041),pole=(.42,.30,-.86),fingers=(-.80,-.60,.10),back=(.10,-.02,1),curl=dict(index=(-8,4,4),middle=(-6,6,4),ring=(-6,6,4),pinky=(-8,4,4),thumb=(-6,-2,0)),spread=dict(index=-3,pinky=5),clav=((0,1,0),0)))
+  r=dict(wrist=(-.185,-.330,DZ+.028),pole=(-.42,.30,-.86),fingers=(.62,-.78,.0),back=(-.10,-.02,1),curl=dict(index=(-20.8,-16.0,-12.0),middle=(-27.2,-18.0,-12.0),ring=(-29.0,-18.0,-12.0),pinky=(-38.9,-16.0,-12.0),thumb=(-31.1,-6.0,-6.0)),spread=dict(index=5,pinky=-7),clav=((0,1,0),0)),
+  l=dict(wrist=(.190,-.330,DZ+.028),pole=(.42,.30,-.86),fingers=(-.80,-.60,.0),back=(.10,-.02,1),curl=dict(index=(-21.3,-16.0,-12.0),middle=(-27.2,-18.0,-12.0),ring=(-28.7,-18.0,-12.0),pinky=(-38.0,-16.0,-12.0),thumb=(-31.7,-6.0,-6.0)),spread=dict(index=-5,pinky=7),clav=((0,1,0),0)))
 def posed():
     arm,B,P=load(); P={k:M.weld(v) for k,v in P.items()}; D=M.pose(B,POSE)
     for k in P: 

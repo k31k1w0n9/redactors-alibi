@@ -1,6 +1,16 @@
 """build3.py [head hair suit hands glasses]  -> /tmp/mm/rparts/*.pkl"""
 from head3 import *; import suit3,parts,extras2 as x,coat2,head2 as h2; from scipy.ndimage import distance_transform_edt as dte
 parts.PD='/tmp/mm/rparts/'; os.makedirs(parts.PD,exist_ok=True); from parts import store,fetch; TX='/home/user/work/tex/'; SPH=None
+def tieclip(k,s,z=1.198,x0=-.021,x1=.017,hh=.0021,th=.0024):
+    """the red tie clip as a slim bar that follows the tie, at the usual height on the chest"""
+    from mathutils.bvhtree import BVHTree; from mathutils import Vector
+    T=BVHTree.FromPolygons([tuple(map(float,c)) for c in s['co']],[tuple(int(i) for i in f) for f in s['F']]); X=np.linspace(x0,x1,15); y=np.array([T.ray_cast(Vector((x_,-1,z)),Vector((0,1,0)))[0].y for x_ in X]); y=np.minimum(y,np.convolve(np.pad(y,2,'edge'),np.ones(5)/5,'valid')); V=[];F=[]; n=len(X)
+    for x_,y_ in zip(X,y): V+=[(x_,y_+.0006,z-hh),(x_,y_-th,z-hh*.8),(x_,y_-th,z+hh*.8),(x_,y_+.0006,z+hh)]
+    for i in range(n-1):
+        for j in range(4): a=4*i+j; b=4*i+(j+1)%4; F.append((a+4,b+4,b,a))
+    F+=[(0,1,2,3),(4*n-1,4*n-2,4*n-3,4*n-4)]; o=dict(k); o['co']=np.array(V); o['F']=[list(f) for f in F]; o['w']=np.repeat(np.asarray(k['w'])[:1],len(V),0) if len(np.shape(k['w']))==2 and np.shape(k['w'])[0] else k['w']
+    if 'uv' in o: o['uv']=np.zeros((sum(map(len,F)),2)) if len(k['uv']) else k['uv']
+    return o
 def mk(name,q,groups=None):
     o=mesh(name,q['co'],q['F'],None,q['uv'] if len(q['uv']) else None)
     if groups:
@@ -38,7 +48,7 @@ def make(which):
         for sd in 'rl':
             wr=(D['hand_'+sd]@np.append(B['hand_'+sd]['h'],1))[:3]; el=(D['lowerarm_'+sd]@np.append(B['lowerarm_'+sd]['h'],1))[:3]; f=(el-wr)/np.linalg.norm(el-wr); t=(c_-wr)@f; ra=c_-wr-t[:,None]*f; rr=np.linalg.norm(ra,axis=1); near_=(t<.09)&(t>-.05)&(rr<.09); mid=ra[near_&(t<.03)].mean(0); k_=.07*sm(.085,.01,t)*near_; c_-=((ra-mid)*k_[:,None])
         c_[:,0]+=np.sign(c_[:,0])*.006*sm(.12,.17,ax_)*sm(1.20,1.28,c_[:,2]); o=mk('ReyesSuit',s); x.picuv(o,suit3.CB); suit3.paint(TX+'r3_suit.png'); L=[o]; b=P['Reyes_Body']
-        k=P['Reyes_CrimsonTieClip']; L.append(mk('ReyesTieClip',k))
+        L.append(mk('ReyesTieClip',tieclip(P['Reyes_CrimsonTieClip'],s)))
         for sd in 'rl':
             wr=(D['hand_'+sd]@np.append(B['hand_'+sd]['h'],1))[:3]; el=(D['lowerarm_'+sd]@np.append(B['lowerarm_'+sd]['h'],1))[:3]; f=(el-wr)/np.linalg.norm(el-wr); kk=np.linalg.norm(b['co']-wr,axis=1)<.13; tq=M.pick(b,kk); tq['uv']=np.zeros((0,2)); to=mk('tmp',tq); sub(to,3); X=np.array([v.co for v in to.data.vertices]); bpy.data.objects.remove(to); av=(X-wr)@f; am=np.sort(av)[-40:].mean(); print('arm skin ends',round(float(am),4)); sl=X[(av>am-.012)&(av<=am)]; X=np.vstack([X[av<=am]]+[sl+f*t for t in np.arange(0,.075,.006)]+[sl-f*t for t in np.arange(0,.03,.006)*(am<.02)]); c=coat2.wristcuff('ReyesShirtCuff_'+sd,X,wr,f,(-.021,.030),dict(r=.0030,l=.0036)[sd],.0018)
             c.data.uv_layers.new(name='UVMap') if not c.data.uv_layers else None; z=np.array([v.co[2] for v in c.data.vertices]); z=(z-z.min())/(z.max()-z.min()); H=(suit3.CB[3]-suit3.CB[1])*suit3.KH; Wd=(suit3.CB[2]-suit3.CB[0])*suit3.KH

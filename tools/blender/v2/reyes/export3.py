@@ -16,7 +16,7 @@ def lift(n):
     o=TX+f'g3_{n}.png'; Image.fromarray((h2.srg(l).clip(0,1)*255+.5).astype(np.uint8)).save(o); return o
 if __name__=='__main__':
     arm,B,_=load(); fl=h2.flatm
-    MT=dict(head=fl('ReyesSkin',lift('skin'),False,.7,.2),hair=fl('ReyesHair',lift('hair'),False,.5,.3),suit=fl('ReyesCloth',lift('suit'),False,.85,.15),hands=fl('ReyesHandSkin',lift('hands'),False,.7,.2),glasses=mat('ReyesGlasses',color='#101215',rough=.4)); E=fl('ReyesEye',lift('eye'),False,.12,.5); K=mat('ReyesClip',color='#A3161C',rough=.35); O=[]
+    MT=dict(head=fl('ReyesSkin',lift('skin'),False,.7,.2),hair=fl('ReyesHair',lift('hair'),False,.5,.3),suit=fl('ReyesCloth',lift('suit'),False,.85,.15),hands=fl('ReyesHandSkin',lift('hands'),False,.7,.2),glasses=mat('ReyesGlasses',color='#101215',rough=.4)); E=fl('ReyesEye',lift('eye'),False,.12,.5); K=mat('ReyesClip',color='#8A1319',rough=.35); O=[]
     for p in ('head','hair','suit','hands','glasses'):
         for o in fetch(p): o.data.materials.clear(); o.data.materials.append(E if 'Eye' in o.name else K if 'Clip' in o.name else MT[p]); o['part']=p; O.append(o)
     bpy.context.view_layer.objects.active=arm; arm.select_set(True); bpy.ops.object.mode_set(mode='EDIT')
