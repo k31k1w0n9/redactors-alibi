@@ -1,0 +1,197 @@
+{
+  "char_marsh_1968": {
+    "bbox_min_z": 0.0,
+    "blend": "/home/antigravity/redactors-alibi/art_source/blend/char_marsh_1968.blend",
+    "dims_m": [
+      0.449,
+      0.461,
+      1.673
+    ],
+    "glb": "/home/antigravity/redactors-alibi/assets/characters/char_marsh_1968.glb",
+    "glb_bytes": 47159132,
+    "source": "mpfb2_cc0:skin_sss+toigo_female_wool_suit+toigo_curled_under_bob",
+    "tris": 73750
+  },
+  "char_reyes_1968": {
+    "bbox_min_z": -0.0,
+    "blend": "/home/antigravity/redactors-alibi/art_source/blend/char_reyes_1968.blend",
+    "dims_m": [
+      0.486,
+      0.511,
+      1.642
+    ],
+    "glb": "/home/antigravity/redactors-alibi/assets/characters/char_reyes_1968.glb",
+    "glb_bytes": 12287360,
+    "source": "mpfb2_cc0:skin_sss+toigo_male_wool_suit+short02+glasses",
+    "tris": 47470
+  },
+  "prop_bakelite_phone_p03": {
+    "bbox_min_z": 0.0,
+    "blend": "/home/antigravity/redactors-alibi/art_source/blend/prop_bakelite_phone_p03.blend",
+    "dims_m": [
+      0.277,
+      0.21,
+      0.16
+    ],
+    "glb": "/home/antigravity/redactors-alibi/assets/environment/props/prop_bakelite_phone_p03.glb",
+    "glb_bytes": 75604,
+    "source": "original_blender_3d",
+    "tris": 3060
+  },
+  "prop_banker_lamp_crimson": {
+    "bbox_min_z": 0.0,
+    "blend": "/home/antigravity/redactors-alibi/art_source/blend/prop_banker_lamp_crimson.blend",
+    "dims_m": [
+      0.262,
+      0.317,
+      0.46
+    ],
+    "glb": "/home/antigravity/redactors-alibi/assets/environment/props/prop_banker_lamp_crimson.glb",
+    "glb_bytes": 3434300,
+    "source": "polyhaven_cc0:desk_lamp_arm_01_pbr",
+    "tris": 5076
+  },
+  "prop_blotter_tea_mug_p02": {
+    "bbox_min_z": 0.0,
+    "blend": "/home/antigravity/redactors-alibi/art_source/blend/prop_blotter_tea_mug_p02.blend",
+    "dims_m": [
+      0.634,
+      0.385,
+      0.094
+    ],
+    "glb": "/home/antigravity/redactors-alibi/assets/environment/props/prop_blotter_tea_mug_p02.glb",
+    "glb_bytes": 4464852,
+    "source": "polyhaven_cc0:tea_set_01_pbr+bespoke_blotter",
+    "tris": 2432
+  },
+  "prop_brass_lamp_spotless": {
+    "bbox_min_z": 0.0,
+    "blend": "/home/antigravity/redactors-alibi/art_source/blend/prop_brass_lamp_spotless.blend",
+    "dims_m": [
+      0.264,
+      0.264,
+      0.43
+    ],
+    "glb": "/home/antigravity/redactors-alibi/assets/environment/props/prop_brass_lamp_spotless.glb",
+    "glb_bytes": 16256,
+    "source": "original_blender_3d",
+    "tris": 696
+  },
+  "prop_closet302_bench_p07": {
+    "bbox_min_z": 0.0,
+    "blend": "/home/antigravity/redactors-alibi/art_source/blend/prop_closet302_bench_p07.blend",
+    "dims_m": [
+      0.762,
+      1.38,
+      1.55
+    ],
+    "glb": "/home/antigravity/redactors-alibi/assets/environment/props/prop_closet302_bench_p07.glb",
+    "glb_bytes": 9370648,
+    "source": "polyhaven_cc0:shelves+power_box+gloves_pbr",
+    "tris": 9482
+  },
+  "prop_executive_desk_1968": {
+    "bbox_min_z": 0.0,
+    "blend": "/home/antigravity/redactors-alibi/art_source/blend/prop_executive_desk_1968.blend",
+    "dims_m": [
+      2.08,
+      0.96,
+      0.757
+    ],
+    "glb": "/home/antigravity/redactors-alibi/assets/environment/props/prop_executive_desk_1968.glb",
+    "glb_bytes": 4478952,
+    "source": "polyhaven_cc0:metal_office_desk_pbr+bespoke_slot",
+    "tris": 7138
+  },
+  "prop_grounds_plan_p08": {
+    "bbox_min_z": -0.42,
+    "blend": "/home/antigravity/redactors-alibi/art_source/blend/prop_grounds_plan_p08.blend",
+    "dims_m": [
+      1.12,
+      0.048,
+      0.84
+    ],
+    "glb": "/home/antigravity/redactors-alibi/assets/environment/props/prop_grounds_plan_p08.glb",
+    "glb_bytes": 1031364,
+    "source": "polyhaven_cc0:hanging_picture_frame_01_pbr+procedural_blueprint_png",
+    "tris": 2180
+  },
+  "prop_office304_dressing": {
+    "bbox_min_z": 0.0,
+    "blend": "/home/antigravity/redactors-alibi/art_source/blend/prop_office304_dressing.blend",
+    "dims_m": [
+      3.077,
+      2.498,
+      2.26
+    ],
+    "glb": "/home/antigravity/redactors-alibi/assets/environment/props/prop_office304_dressing.glb",
+    "glb_bytes": 17653528,
+    "source": "polyhaven_cc0:office_dressing_bundle_pbr",
+    "tris": 9829
+  },
+  "prop_pendant_fixture_1968": {
+    "bbox_min_z": -0.94,
+    "blend": "/home/antigravity/redactors-alibi/art_source/blend/prop_pendant_fixture_1968.blend",
+    "dims_m": [
+      0.381,
+      0.381,
+      0.94
+    ],
+    "glb": "/home/antigravity/redactors-alibi/assets/environment/props/prop_pendant_fixture_1968.glb",
+    "glb_bytes": 3734844,
+    "source": "polyhaven_cc0:hanging_industrial_lamp_pbr",
+    "tris": 5500
+  },
+  "prop_series68_door_p06": {
+    "bbox_min_z": 0.0,
+    "blend": "/home/antigravity/redactors-alibi/art_source/blend/prop_series68_door_p06.blend",
+    "dims_m": [
+      0.96,
+      0.16,
+      2.12
+    ],
+    "glb": "/home/antigravity/redactors-alibi/assets/environment/props/prop_series68_door_p06.glb",
+    "glb_bytes": 36772,
+    "source": "original_blender_3d",
+    "tris": 728
+  },
+  "prop_steel_credenza_p04": {
+    "bbox_min_z": 0.0,
+    "blend": "/home/antigravity/redactors-alibi/art_source/blend/prop_steel_credenza_p04.blend",
+    "dims_m": [
+      2.06,
+      0.62,
+      0.984
+    ],
+    "glb": "/home/antigravity/redactors-alibi/assets/environment/props/prop_steel_credenza_p04.glb",
+    "glb_bytes": 4920012,
+    "source": "polyhaven_cc0:drawer_cabinet_x2_pbr",
+    "tris": 8194
+  },
+  "prop_vesperin_bottle_p01": {
+    "bbox_min_z": 0.0,
+    "blend": "/home/antigravity/redactors-alibi/art_source/blend/prop_vesperin_bottle_p01.blend",
+    "dims_m": [
+      0.111,
+      0.074,
+      0.12
+    ],
+    "glb": "/home/antigravity/redactors-alibi/assets/environment/props/prop_vesperin_bottle_p01.glb",
+    "glb_bytes": 26944,
+    "source": "original_blender_3d",
+    "tris": 1020
+  },
+  "prop_visitor_chair_runner_p05": {
+    "bbox_min_z": 0.0,
+    "blend": "/home/antigravity/redactors-alibi/art_source/blend/prop_visitor_chair_runner_p05.blend",
+    "dims_m": [
+      1.2,
+      1.045,
+      0.856
+    ],
+    "glb": "/home/antigravity/redactors-alibi/assets/environment/props/prop_visitor_chair_runner_p05.glb",
+    "glb_bytes": 8659264,
+    "source": "polyhaven_cc0:modern_arm_chair_01_pbr+crimson_runner",
+    "tris": 5740
+  }
+}

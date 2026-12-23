@@ -1,0 +1,26 @@
+# Godot 4.8 generated cache & logs
+.godot/
+*.tmp
+*.log
+.DS_Store
+
+# Raw CC0 third-party source downloads & intermediate tinted PNGs (re-downloadable — see README.md)
+art_source/third_party/
+
+# Blender auto-backup duplicate files (editable .blend files are kept)
+art_source/blend/*.blend1
+
+# Python caches & temporary scratch files
+__pycache__/
+*.pyc
+_tmp_*
+
+# Secrets, tokens & environment files
+.env
+.env.*
+*.env
+*secret*
+*token*
+*.pem
+*.key
+credentials.json

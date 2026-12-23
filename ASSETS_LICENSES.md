@@ -1,0 +1,52 @@
+# Third-Party 3D Asset Provenance & CC0 Licenses
+
+All shipped `.glb` assets under `res://assets/` for *The Redactor's Alibi* derive exclusively from **CC0 1.0 Universal (Public Domain)** sources or original project Blender scripts. Zero CC-BY, NC, or proprietary meshes are included, and zero AI-generated 3D meshes ship in the build.
+
+Raw source downloads and editable `.blend` files are isolated inside `art_source/` (excluded from Godot imports via `art_source/.gdignore`).
+
+## 1. Characters — MPFB v2.0.18 + MakeHuman CC0 Asset Packs
+- **Tool** *(GPLv3 offline baker only; does not ship with game)*: [MPFB v2.0.18](https://extensions.blender.org/add-ons/mpfb/) (`makehumancommunity/mpfb2`). Per MakeHuman's license (`LICENSE.md`), output meshes generated from CC0 packs carry no restrictions or attribution requirement.
+- **CC0 Asset Packs Used (`01`-series / CC0-only)**:
+  - `makehuman_system_assets_cc0.zip` — base meshes, low-poly eyes, eyelashes, macros, CC0 skins (`middleage_caucasian_female`, `young_caucasian_male`)
+  - `suits01_cc0.zip` — `toigo_female_double-breasted_suit`, `toigo_male_suit_tie_and_jacket`
+  - `shirts01_cc0.zip` — base shirt wardrobe pack
+  - `pants01_cc0.zip` — base trouser wardrobe pack
+  - `shoes01_cc0.zip` — `toigo_stiletto_booties`, `shoes02`
+  - `hair01_cc0.zip` — `toigo_curled_under_bob`, `short02` *(previously `rehmanpolanski_hair_bun_brown`)*
+  - `glasses01_cc0.zip` — `kwnet_at_optical_glasses`
+  - `eyebrows01_cc0.zip` — `eyebrow002`, `eyebrow003`
+- **License**: CC0 1.0 Universal — `https://static.makehumancommunity.org/assets/assetpacks/index.html`
+
+## 2. Environment & Props — Poly Haven (CC0 1.0)
+All `1k` glTF models keep their full PBR albedo, normal (`nor_gl`), and ORM/ARM (`ao`/`roughness`/`metallic`) maps, gently color-graded toward our **Slate-Blue & Vivid Crimson** palette (`source` manifest: `art_source/third_party/polyhaven/manifest.json`):
+- `metal_office_desk` → `prop_executive_desk_1968.glb` *(+ bespoke Steel Desk Slot)*
+- `desk_lamp_arm_01` → `prop_banker_lamp_crimson.glb` *(emissive crimson hood)*
+- `hanging_industrial_lamp` → `prop_pendant_fixture_1968.glb`
+- `drawer_cabinet` *(×2)* → `prop_steel_credenza_p04.glb` *(exact 98 cm height)*
+- `modern_arm_chair_01` → `prop_visitor_chair_runner_p05.glb` *(+ crimson woven runner & limestone heels)*
+- `tea_set_01` (`cup_small_01`) → `prop_blotter_tea_mug_p02.glb` *(+ bespoke lifted matte blotter & tea spill)*
+- `steel_frame_shelves_01`, `power_box_01`, `garden_gloves_01` → `prop_closet302_bench_p07.glb` *(+ bespoke ballast `#3E-4` & `MK-3` key)*
+- `hanging_picture_frame_01` → `prop_grounds_plan_p08.glb` *(+ bespoke procedural 1024×768 blueprint plan)*
+- `binder_notebook`, `clipboard`, `office_notepads`, `stationery_supplies`, `vintage_stapler`, `wall_clock`, `metal_trash_can` → `prop_office304_dressing.glb`
+- **License**: CC0 1.0 Universal — `https://polyhaven.com/models`
+
+## 3. Architectural PBR Textures — Poly Haven (CC0 1.0)
+Downloaded as standardized `1k` `diff_1k.jpg` / `nor_gl_1k.jpg` / `arm_1k.jpg` under `assets/environment/textures/<id>/` (`manifest`: `art_source/third_party/polyhaven/textures_manifest.json`):
+- `plaster_grey_04` — Smooth painted civic plaster walls for Office 304, East Corridor & Interrogation Bay (replaces cracked `blue_plaster_wall`)
+- `large_floor_tiles_02` — Honed large square stone floor tiles for Office 304 & Interrogation Bay (replaces brick-like `blue_floor_tiles_01`)
+- `blue_plaster_wall` — Retained cached texture set (legacy fallback)
+- `blue_floor_tiles_01` — Retained cached texture set (legacy fallback)
+- `terrazzo_tiles` — East Corridor & Utility Closet 302 stone terrazzo floor
+- `brushed_concrete_04` — Concrete ceiling slabs & structural beams
+- `blue_metal_plate` — Brushed slate-blue steel trim, wainscoting rails, mullions, glass tracks, desk inlay
+- `dirty_carpet` — Woven corridor & visitor-chair runners (graded vivid crimson `#B80E16`)
+- **License**: CC0 1.0 Universal — `https://polyhaven.com/textures`
+
+## 4. Original Project-Built Blender 4.2 Assets (`original_blender_3d`)
+- `prop_brass_lamp_spotless.glb` (`P-04` contrast lamp)
+- `prop_vesperin_bottle_p01.glb` (`P-01` bottle, oil cap & 4 tablets)
+- `prop_bakelite_phone_p03.glb` (`P-03` rotary phone, chipped cradle & helical coiled cord)
+- `prop_series68_door_p06.glb` (`P-06` Series-68 door & brass mortise escutcheon)
+- Custom character accessories: `Marsh_CrimsonLapelPin`, `Reyes_CrimsonTieClip`
+- Procedural seamless micro-pore skin normal map: `art_source/third_party/tinted_tex/skin_micro_normal.png`
+- Procedural 16×16×16 Slate-Blue & Vivid Crimson 3D colour-grading LUT: `fx/blue_red_grade_lut.res` (original project-built CC0 `ImageTexture3D`)
