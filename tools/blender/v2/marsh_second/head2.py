@@ -55,7 +55,7 @@ def bake(ob,out,n=2048,lift=None):
     bv=BVHTree.FromPolygons([Vector(v) for v in co],[tuple(lv[t]) for t in T]); vis=np.zeros(len(co))
     for i,(p,q) in enumerate(zip(co,no)):
         d=Vector(t3.CAM-p); L=d.length; d.normalize(); h=bv.ray_cast(Vector(p)+Vector(q)*.0012,d,L); vis[i]=h[0] is None
-    vs,_=raster(P2,vis[lv][:,None],T,n); see=vs[...,0]*sm(.02,.22,fc); fr_=(N[...,1]<.35); see=np.where(fr_&(((U[...,0]>469)&(U[...,0]<500)&(U[...,1]>312)&(U[...,1]<338))|((U[...,0]>455)&(U[...,0]<511)&(U[...,1]>286)&(U[...,1]<300))),1.,see); can=cv.face()/255; col=bil(can,U,cv.X0,cv.Y0,cv.K); base_=cv.rgb('#B79C89')/255; under=cv.rgb('#5E483E')/255
+    vs,_=raster(P2,vis[lv][:,None],T,n); far_=sm(503,509,U[...,0])*(U[...,1]<352); see=vs[...,0]*(sm(.02,.22,fc)*(1-far_)+sm(.16,.42,fc)*far_); fr_=(N[...,1]<.35); see=np.where(fr_&(((U[...,0]>469)&(U[...,0]<500)&(U[...,1]>312)&(U[...,1]<338))|((U[...,0]>455)&(U[...,0]<508.8)&(U[...,1]>286)&(U[...,1]<300))),1.,see); can=cv.face()/255; col=bil(can,U,cv.X0,cv.Y0,cv.K); base_=cv.rgb('#B79C89')/255; under=cv.rgb('#5E483E')/255
     # unseen places: light in front, darker below the chin and behind
     k=sm(-.55,-.15,N[...,2])*sm(.75,-.2,N[...,1]); plain=under*(1-k[...,None])+base_*k[...,None]
     img=lin(plain)*(1-see[...,None])+lin(col)*see[...,None]

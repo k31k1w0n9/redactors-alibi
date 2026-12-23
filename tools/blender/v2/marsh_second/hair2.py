@@ -20,12 +20,14 @@ def lockdepth(c,seed,w=.0155):
     """rounded bumps with irregular widths, 0 in the groove, 1 on the crest"""
     g=np.random.default_rng(seed); e=np.cumsum(np.r_[-.32,g.uniform(.7,1.5,60)*w]); i=np.searchsorted(e,c).clip(1,60); u=(c-e[i-1])/(e[i]-e[i-1]); return 1-np.abs(2*u-1)**2.6,i
 def solid(h=.0028):
-    ax=[np.arange(-.125,.250,h)-.05,np.arange(-.21,.13,h),np.arange(1.405,1.705,h)]; G=np.stack(np.meshgrid(*ax,indexing='ij'),-1); P=G.reshape(-1,3); d=P-C; X,Y,Z=d@RX,d@BY,P[:,2]; wide=1+.24*sm(1.56,1.46,Z)*sm(.01,-.05,X)+.05*sm(1.56,1.46,Z)*sm(.02,.06,X); U=t3.proj(P); px=((P-t3.CAM)@t3.F)/t3.f
+    ax=[np.arange(-.125,.250,h)-.05,np.arange(-.21,.13,h),np.arange(1.405,1.705,h)]; G=np.stack(np.meshgrid(*ax,indexing='ij'),-1); P=G.reshape(-1,3); d=P-C; X,Y,Z=d@RX,d@BY,P[:,2]; wide=1+.24*sm(1.56,1.46,Z)*sm(.01,-.05,X)+.30*sm(1.60,1.50,Z)*sm(.0,.05,X); U=t3.proj(P); px=((P-t3.CAM)@t3.F)/t3.f
     a=np.interp(Z,Zs,As); bf=np.interp(Z,Zs,Bf); bb=np.interp(Z,Zs,Bb); b=np.where(Y<0,bf,bb); r=(np.abs(X/(a*wide))**2.3+np.abs(Y/b)**2.3)**(1/2.3); env=(r-1)*np.minimum(a,b)*.9; env=smax(env,(Z-1.692)*1.,.02); env=smax(env,1.440-Z,.018)
     ld,i=lockdepth(flow(X,Y,Z),4); amp=.0028*sm(1.675,1.60,Z)+.0012; env=env-amp*(ld-.6)
     pd=np.abs(X-(-.034+.02*(Y+.05))); env=env+.011*np.exp(-(pd/.0085)**2)*sm(1.60,1.64,Z)*sm(.055,.02,Y)               # parting
     o=at2(sdf2(OUT),U)*px; w=at2(sdf2(WIN),U)*px; f=smax(env,o+.0004,.012); dp=d@t3.F
     f=smax(f,-np.maximum(w,dp-.012),.004); X2=X/.080; Y2=(Y-.0)/.078; inn=(np.sqrt(X2**2+Y2**2)-1)*.078; inn=smax(inn,Z-1.505,.02); f=smax(f,-inn,.006)
+    # far side: the lock hangs beside the cheek, not in front of it
+    yc=.034+.10*sm(1.56,1.63,Z); f=smax(f,-(Y+yc)-.12*(1-sm(.0,.035,X)),.010)
     f=gaussian_filter(f.reshape(G.shape[:3]),.7); v,F,_,_=marching_cubes(f,0); v=np.array([a_[0] for a_ in ax])+v*h; return v,F[:,::-1]
 CB=(398,220,534,356); KH=9
 def paint_canvas():
