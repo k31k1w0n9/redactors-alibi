@@ -17,6 +17,8 @@ void fragment() {
 	vec2 centered = UV - vec2(0.5);
 	float vig = smoothstep(0.32, 0.85, length(centered * vec2(1.12, 1.0))) * vignette_strength;
 	float grain_alpha = abs(noise) * grain_strength;
-	vec3 out_rgb = mix(vec3(noise > 0.0 ? 0.86 : 0.04), vignette_color.rgb, clamp(vig * 2.0, 0.0, 1.0));
-	COLOR = vec4(out_rgb, clamp(grain_alpha + vig, 0.0, 0.55));
+	vec3 grain_rgb = vec3(noise > 0.0 ? 0.86 : 0.04);
+	float total = grain_alpha + vig;
+	// two thin layers in one: even dark corners, plus fine grain (before, the grain got strong in the corners)
+	COLOR = vec4((grain_rgb * grain_alpha + vignette_color.rgb * vig) / max(total, 0.0001), clamp(total, 0.0, 0.55));
 }

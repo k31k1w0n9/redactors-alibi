@@ -50,3 +50,10 @@ Downloaded as standardized `1k` `diff_1k.jpg` / `nor_gl_1k.jpg` / `arm_1k.jpg` u
 - Custom character accessories: `Marsh_CrimsonLapelPin`, `Reyes_CrimsonTieClip`
 - Procedural seamless micro-pore skin normal map: `art_source/third_party/tinted_tex/skin_micro_normal.png`
 - Procedural 16×16×16 Slate-Blue & Vivid Crimson 3D colour-grading LUT: `fx/blue_red_grade_lut.res` (original project-built CC0 `ImageTexture3D`)
+
+## Original models and textures for the target pictures (v2 set)
+
+Made from scratch for this project in Blender with the scripts in `tools/blender/v2/`. No outside models, photos or AI-made 3D assets. Released with the project as CC0 1.0.
+
+- Models in `assets/environment/props/`: `prop_banker_lamp_red_v2`, `prop_pendant_cone_v2`, `prop_desk_slate_v2`, `prop_chair_slatted_v2`, `prop_light_switch_v2`, `prop_filing_cabinet_v2`, `prop_partition_v2`, `prop_glass_cupboard_v2`, `prop_steel_credenza_p04_v2`, `prop_blotter_tea_mug_p02_v2`, `prop_bakelite_phone_p03_v2`, `prop_paper_stack_v2`, `prop_fedora_v2`, `prop_cassette_recorder_v2`, `prop_notebook_pen_v2`, `prop_manila_folder_v2`, `prop_ashtray_v2`
+- Wall texture in `assets/environment/textures/plaster_office304/`: computed noise, no photo

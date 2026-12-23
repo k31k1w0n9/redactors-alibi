@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_mix, cull_back, specular_schlick_ggx;
+render_mode blend_mix, depth_draw_opaque, cull_back, specular_schlick_ggx;
 
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform vec4 glass_tint : source_color = vec4(0.388, 0.533, 0.639, 1.0); // #6388A3 icy-slate
@@ -40,32 +40,42 @@ float corner_crack_mask(vec2 uv, float amount) {
 	return line_alpha * reveal * clamp(amount * 1.15, 0.0, 1.0);
 }
 
+float rib_random(float n) {
+	return fract(sin(n * 91.17) * 4373.5);
+}
+
+// Frosted ribbed glass. UV.x runs across the ribs, so they stay pinned to the pane as the player walks.
+// Each pixel averages 4 points across a rib, so far ribs do not shimmer.
 void fragment() {
 	float eff = 1.0 - optical_clarity * 0.85;
-	// Ribs align to geometry UV.x so they stay physically pinned as the player walks
-	float rib_phase = UV.x * rib_count * 6.2831853;
-	float wave = sin(rib_phase);
-	float ridge = pow(max(0.0, cos(rib_phase * 0.5)), 4.0);
-	float fresnel = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.8);
-	vec2 px = vec2(1.0 / max(VIEWPORT_SIZE.x, 1.0), 1.0 / max(VIEWPORT_SIZE.y, 1.0));
-	vec2 uv_ref = clamp(
-		SCREEN_UV + vec2(wave * distortion * eff, 0.0),
-		vec2(0.001),
-		vec2(0.999)
-	);
-	vec2 off = vec2(px.x * blur_px * eff, 0.0);
+	float p = UV.x * rib_count;
+	float fw = clamp(fwidth(p), 0.001, 1.5);
+	vec2 across = normalize(vec2(dFdx(UV.x), -dFdy(UV.x)) + vec2(0.000001));
+	float lod = clamp(blur_px * 1.3, 0.0, 6.0) * eff;
+	vec3 seen = vec3(0.0);
+	float shade = 0.0;
+	for (int i = 0; i < 4; i++) {
+		float pp = p + (float(i) - 1.5) * 0.25 * fw;
+		float q = fract(pp) * 2.0 - 1.0; // -1..1 over one rib
+		vec2 uv = SCREEN_UV + across * q * abs(q) * distortion * eff;
+		vec3 c = vec3(0.0);
+		for (int k = -2; k <= 2; k++) {
+			c += textureLod(screen_tex, clamp(uv + vec2(0.0, float(k) * 0.006 * eff), vec2(0.001), vec2(0.999)), lod).rgb;
+		}
+		float g = 1.0 - 0.60 * eff * smoothstep(0.55, 1.0, abs(q)); // dark line between two ribs
+		g += 0.35 * eff * exp(-pow((q + 0.45) * 4.0, 2.0)); // light on one side of each rib
+		g *= 0.85 + 0.30 * rib_random(floor(pp)); // pressed glass is never quite even
+		seen += c * 0.2 * g;
+		shade += g;
+	}
+	seen *= 0.25;
+	shade *= 0.25;
 
-	vec3 col = texture(screen_tex, uv_ref).rgb * 0.4;
-	col += texture(screen_tex, clamp(uv_ref + off, vec2(0.001), vec2(0.999))).rgb * 0.3;
-	col += texture(screen_tex, clamp(uv_ref - off, vec2(0.001), vec2(0.999))).rgb * 0.3;
-	col *= (0.92 + 0.14 * ridge);
-
-	vec3 glass_rgb = mix(col, glass_tint.rgb, tint_strength * 0.85) + glass_tint.rgb * (ridge * 0.14 + fresnel * 0.22) * eff;
-
+	vec3 frost = mix(vec3(0.71), glass_tint.rgb, 0.45);
 	float crack = corner_crack_mask(UV, crack_amount);
-	ALBEDO = mix(glass_rgb, crack_color.rgb, crack * 0.85);
-	ROUGHNESS = 0.10;
-	METALLIC = 0.08;
-	EMISSION = glass_tint.rgb * (ridge * 0.10 + fresnel * 0.14) * eff + crack_color.rgb * (crack * 1.4);
-	ALPHA = 0.92;
+	ALBEDO = mix(frost * tint_strength * 0.42 * shade, crack_color.rgb, crack * 0.85);
+	BACKLIGHT = frost * 0.35 * shade * eff; // corridor light glows through the pane
+	EMISSION = seen * mix(vec3(0.90), glass_tint.rgb, 0.08) * (1.0 - crack) + crack_color.rgb * (crack * 0.9);
+	ROUGHNESS = 0.35;
+	SPECULAR = 0.35;
 }

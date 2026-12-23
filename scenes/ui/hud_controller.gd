@@ -11,7 +11,9 @@ var _clue_count_label: Label
 var _prompt_panel: PanelContainer
 var _prompt_label: Label
 var _reticle: ColorRect
-var _hint_bar: PanelContainer
+var _hint_bar: HBoxContainer
+
+const BAR_HEIGHT: float = 36.0
 
 
 func _ready() -> void:
@@ -50,59 +52,86 @@ func set_inspect_prompt(clue_id: StringName, prompt_key: StringName) -> void:
 
 
 func _build_ui() -> void:
-	# Top margin bar
-	var top_margin := MarginContainer.new()
-	top_margin.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	top_margin.offset_left = 24.0
-	top_margin.offset_top = 18.0
-	top_margin.offset_right = -24.0
-	top_margin.offset_bottom = 86.0
-	top_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(top_margin)
-
-	var top_panel := PanelContainer.new()
-	top_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_margin.add_child(top_panel)
+	# Slim top bar with a hairline under it: shortcuts left, case facts right, room tag hanging at the far right
+	var bar := Panel.new()
+	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	bar.offset_bottom = BAR_HEIGHT
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_theme_stylebox_override("panel", _flat_box(Color(0.047, 0.082, 0.122, 0.92), Color(0.247, 0.361, 0.455), 0, 0, 0, 2))
+	add_child(bar)
 
 	var top_row := HBoxContainer.new()
-	top_row.add_theme_constant_override("separation", 24)
+	top_row.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top_row.offset_left = 14.0
+	top_row.offset_right = -156.0
+	top_row.offset_bottom = BAR_HEIGHT - 2.0
+	top_row.add_theme_constant_override("separation", 16)
 	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_panel.add_child(top_row)
+	add_child(top_row)
 
-	var badge := Label.new()
-	badge.text = "304"
-	badge.add_theme_color_override("font_color", Color(0.86, 0.08, 0.11))
-	badge.add_theme_font_size_override("font_size", 24)
-	top_row.add_child(badge)
+	_hint_bar = HBoxContainer.new()
+	_hint_bar.add_theme_constant_override("separation", 4)
+	_hint_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_row.add_child(_hint_bar)
+	_add_bar_btn(_hint_bar, "[B] Board", &"board")
+	_add_bar_btn(_hint_bar, "[Tab] Ledger", &"ledger")
+	_add_bar_btn(_hint_bar, "[T] Terminal", &"terminal")
+	_add_bar_btn(_hint_bar, "[I] Glass Bay", &"interrogation")
+	_add_bar_btn(_hint_bar, "[F8] Breach", &"breach")
 
-	_room_label = Label.new()
-	_room_label.text = "OFFICE 304 — DISTRICT 4 ANNEX"
+	_room_label = _bar_label("OFFICE 304 — DISTRICT 4 ANNEX")
 	_room_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_room_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_room_label.clip_text = true
 	top_row.add_child(_room_label)
 
-	_clue_count_label = Label.new()
-	_clue_count_label.text = "CLUES: 6 / 15"
+	_clue_count_label = _bar_label("CLUES: 6 / 15")
 	top_row.add_child(_clue_count_label)
-
-	_clarity_label = Label.new()
-	_clarity_label.text = "OPTICAL CLARITY: 0%"
+	_clarity_label = _bar_label("OPTICAL CLARITY: 0%")
 	top_row.add_child(_clarity_label)
-
-	_integrity_label = Label.new()
-	_integrity_label.text = "WARRANT 4/4"
+	_integrity_label = _bar_label("WARRANT 4/4")
 	top_row.add_child(_integrity_label)
 
 	var seg_row := HBoxContainer.new()
-	seg_row.add_theme_constant_override("separation", 6)
+	seg_row.add_theme_constant_override("separation", 3)
+	seg_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	seg_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_row.add_child(seg_row)
 	for i: int in range(CaseState.MAX_INTEGRITY):
 		var seg := ColorRect.new()
-		seg.custom_minimum_size = Vector2(26.0, 14.0)
+		seg.custom_minimum_size = Vector2(18.0, 10.0)
 		seg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		seg.color = Color(0.3882, 0.5333, 0.6392)
 		seg_row.add_child(seg)
 		_integrity_segments.append(seg)
+
+	# Room tag: 304 over a crimson line
+	var tag := Panel.new()
+	tag.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	tag.offset_left = -140.0
+	tag.offset_right = -28.0
+	tag.offset_bottom = 78.0
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.add_theme_stylebox_override("panel", _flat_box(Color(0.063, 0.106, 0.153, 0.96), Color(0.290, 0.412, 0.510), 2, 2, 0, 2, 5))
+	add_child(tag)
+	var badge := Label.new()
+	badge.text = "304"
+	badge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	badge.offset_bottom = -12.0
+	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	badge.add_theme_color_override("font_color", Color(0.906, 0.933, 0.953))
+	badge.add_theme_font_size_override("font_size", 40)
+	tag.add_child(badge)
+	var line := ColorRect.new()
+	line.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	line.offset_left = 18.0
+	line.offset_right = -18.0
+	line.offset_top = -17.0
+	line.offset_bottom = -14.0
+	line.color = Color(0.769, 0.047, 0.078)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.add_child(line)
 
 	# Minimal center reticle
 	_reticle = ColorRect.new()
@@ -119,9 +148,9 @@ func _build_ui() -> void:
 	_prompt_panel = PanelContainer.new()
 	_prompt_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_prompt_panel.offset_left = -260.0
-	_prompt_panel.offset_top = -148.0
+	_prompt_panel.offset_top = -96.0
 	_prompt_panel.offset_right = 260.0
-	_prompt_panel.offset_bottom = -92.0
+	_prompt_panel.offset_bottom = -40.0
 	_prompt_panel.visible = false
 	_prompt_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_prompt_panel)
@@ -130,35 +159,41 @@ func _build_ui() -> void:
 	_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_prompt_panel.add_child(_prompt_label)
 
-	# Bottom shortcut bar
-	var bot_margin := MarginContainer.new()
-	bot_margin.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	bot_margin.offset_left = 24.0
-	bot_margin.offset_top = -78.0
-	bot_margin.offset_right = -24.0
-	bot_margin.offset_bottom = -16.0
-	bot_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bot_margin)
 
-	_hint_bar = PanelContainer.new()
-	bot_margin.add_child(_hint_bar)
+func _bar_label(text: String) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", 14)
+	l.add_theme_color_override("font_color", Color(0.690, 0.773, 0.831))
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return l
 
-	var bot_row := HBoxContainer.new()
-	bot_row.add_theme_constant_override("separation", 12)
-	bot_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_hint_bar.add_child(bot_row)
 
-	_add_bar_btn(bot_row, "[B] Deduction Board", &"board")
-	_add_bar_btn(bot_row, "[Tab] Private Ledger", &"ledger")
-	_add_bar_btn(bot_row, "[T] Audit Terminal", &"terminal")
-	_add_bar_btn(bot_row, "[I] Glass Bay", &"interrogation")
-	_add_bar_btn(bot_row, "[F8] Breach FX", &"breach")
+func _flat_box(bg: Color, border: Color, left: int, right: int, top: int, bottom: int, radius: int = 0) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.border_width_left = left
+	sb.border_width_right = right
+	sb.border_width_top = top
+	sb.border_width_bottom = bottom
+	sb.corner_radius_bottom_left = radius
+	sb.corner_radius_bottom_right = radius
+	return sb
 
 
 func _add_bar_btn(parent: HBoxContainer, label_text: String, action_name: StringName) -> void:
 	var btn := Button.new()
 	btn.text = label_text
 	btn.focus_mode = Control.FOCUS_ALL
+	btn.add_theme_font_size_override("font_size", 14)
+	btn.add_theme_color_override("font_color", Color(0.690, 0.773, 0.831))
+	for state: String in ["normal", "hover", "pressed", "focus"]:
+		var on: bool = state != "normal"
+		var sb: StyleBoxFlat = _flat_box(Color(0.165, 0.255, 0.341, 0.55 if on else 0.0), Color(0.769, 0.047, 0.078, 1.0 if on else 0.0), 0, 0, 0, 2)
+		sb.content_margin_left = 8.0
+		sb.content_margin_right = 8.0
+		btn.add_theme_stylebox_override(state, sb)
 	btn.pressed.connect(func() -> void: action_requested.emit(action_name))
 	parent.add_child(btn)
 
