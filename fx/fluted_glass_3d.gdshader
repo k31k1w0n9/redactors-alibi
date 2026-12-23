@@ -15,6 +15,8 @@ uniform float rib_edge : hint_range(0.0, 0.95) = 0.55; // where the dark line be
 uniform float smear : hint_range(0.0, 0.02) = 0.006; // how far the view behind is drawn out up and down
 uniform float rib_dark : hint_range(0.0, 1.0) = 0.60;
 uniform float rib_light : hint_range(0.0, 1.0) = 0.35;
+uniform float rib_uneven : hint_range(0.0, 0.6) = 0.30; // how much one rib differs from the next
+uniform vec3 seen_tint = vec3(1.0); // colour of the view behind the pane
 uniform sampler2D crack_map : hint_default_black, filter_linear_mipmap_anisotropic; // R crack line, G broken hole, B distance from the hole
 
 float rib_random(float n) {
@@ -41,11 +43,11 @@ void fragment() {
 		}
 		float g = 1.0 - rib_dark * eff * smoothstep(rib_edge, 1.0, abs(q)); // dark line between two ribs
 		g += rib_light * eff * exp(-pow((q + 0.45) * 4.0, 2.0)); // light on one side of each rib
-		g *= 0.85 + 0.30 * rib_random(floor(pp)); // pressed glass is never quite even
+		g *= 1.0 - rib_uneven * 0.5 + rib_uneven * rib_random(floor(pp)); // pressed glass is never quite even
 		seen += c * 0.2 * g;
 		shade += g;
 	}
-	seen *= 0.25;
+	seen *= 0.25 * seen_tint;
 	shade *= 0.25;
 
 	// crack: grows outwards from the hole as crack_amount rises, inside the hole there is no glass

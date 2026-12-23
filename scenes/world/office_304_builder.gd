@@ -182,13 +182,15 @@ func _build_architecture() -> void:
 	_add_collider_box(self, "PartitionBase304", Vector3(-2.6, 0.52, -0.9), Vector3(0.12, 1.04, 3.0))
 	var pane_z0: float = -1.588
 	var pane_z1: float = -0.308
-	var head_y: float = 2.026
-	_add_visual_box(self, "WestWallRear", Vector3(-2.67, 1.6, (-2.4 + pane_z0) * 0.5), Vector3(0.14, 3.2, pane_z0 + 2.4), _mat_plaster)
+	var wall_z0: float = -1.528 # the rear wall meets the frame here, with no gap to look through
+	var head_y: float = 2.012 # a little inside the frame, so the two do not flicker
+	_add_visual_box(self, "WestWallRear", Vector3(-2.67, 1.6, (-2.4 + wall_z0) * 0.5), Vector3(0.14, 3.2, wall_z0 + 2.4), _mat_plaster)
 	_add_visual_box(self, "WestWallFront", Vector3(-2.67, 1.6, (pane_z1 + 0.6) * 0.5), Vector3(0.14, 3.2, 0.6 - pane_z1), _mat_plaster)
-	_add_visual_box(self, "WestWallHead", Vector3(-2.67, (head_y + 3.2) * 0.5, (pane_z0 + pane_z1) * 0.5), Vector3(0.14, 3.2 - head_y, pane_z1 - pane_z0), _mat_plaster)
+	_add_visual_box(self, "WestWallHead", Vector3(-2.67, (head_y + 3.2) * 0.5, (wall_z0 + pane_z1) * 0.5), Vector3(0.14, 3.2 - head_y, pane_z1 - wall_z0), _mat_plaster)
 	_add_visual_box(self, "DoorHeader304", Vector3(-2.67, 2.68, 1.25), Vector3(0.14, 1.04, 1.32), _mat_plaster)
-	_add_visual_box(self, "BaseboardWestRear", Vector3(-2.592, 0.056, (-2.4 + pane_z0) * 0.5), Vector3(0.017, 0.112, pane_z0 + 2.4), _mat_trim)
+	_add_visual_box(self, "BaseboardWestRear", Vector3(-2.592, 0.056, (-2.4 + wall_z0) * 0.5), Vector3(0.017, 0.112, wall_z0 + 2.4), _mat_trim)
 	_add_visual_box(self, "BaseboardWestFront", Vector3(-2.592, 0.056, (pane_z1 + 0.6) * 0.5), Vector3(0.017, 0.112, 0.6 - pane_z1), _mat_trim)
+	_add_visual_box(self, "FrameSideTrim304", Vector3(-2.616, 1.006, wall_z0 + 0.003), Vector3(0.036, 2.012, 0.010), _mat_mullion)
 	_build_partition_304(Vector3(-2.664, 0.0, (pane_z0 + pane_z1) * 0.5))
 
 	# Divider between Office 304 and Office 305 (z=2.4) with live fluted upper pane
@@ -204,7 +206,12 @@ func _build_partition_304(pos: Vector3) -> void:
 		return
 	for pane: Node in part.find_children("FlutedPane*", "MeshInstance3D", true, false):
 		var mi := pane as MeshInstance3D
-		var mat: ShaderMaterial = _make_fluted_material(maxf(8.0, roundf(mi.get_aabb().size.x / 0.0195)))
+		var mat: ShaderMaterial = _make_fluted_material(maxf(8.0, roundf(mi.get_aabb().size.x / 0.0175)))
+		mat.set_shader_parameter("rib_dark", 0.34)
+		mat.set_shader_parameter("rib_light", 0.20)
+		mat.set_shader_parameter("rib_edge", 0.40)
+		mat.set_shader_parameter("rib_uneven", 0.16)
+		mat.set_shader_parameter("seen_tint", Vector3(1.08, 1.0, 0.90))
 		mi.material_override = mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
@@ -214,7 +221,7 @@ func _build_partition_304(pos: Vector3) -> void:
 	var bm := BoxMesh.new()
 	bm.size = Vector3(0.004, 2.3, 1.40)
 	sheet.mesh = bm
-	sheet.position = pos + Vector3(0.036, 1.15, 0.0)
+	sheet.position = pos + Vector3(0.014, 1.15, 0.0)
 	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	sheet.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	add_child(sheet)
@@ -431,7 +438,7 @@ func _build_lighting() -> void:
 	var back: OmniLight3D = _omni("CorridorGlassLight", Vector3(-3.77, 2.33, 0.39), look["corridor_color"], look["corridor_energy"], 5.3, 1.0)
 	back.shadow_enabled = true
 	back.light_specular = 0.0
-	var top: OmniLight3D = _omni("CorridorGlassTop", Vector3(-3.05, 2.00, -0.36), look["corridor_color"], look["corridor_top_energy"], 1.6, 1.6)
+	var top: OmniLight3D = _omni("CorridorGlassTop", Vector3(-2.98, 2.07, -0.40), look["corridor_color"], look["corridor_top_energy"] * 2.0, 1.15, 1.3)
 	top.light_specular = 0.0
 	top.shadow_enabled = true # or it leaks through the wall onto the office ceiling
 
