@@ -146,7 +146,7 @@ def build(skin,hands,tex='/home/user/work/tex/m2_coat.png'):
     for s,h in zip('rl',hands):
         w=np.array(h['wrist']); f=np.array(h['fore']); sd=dict(r=.010,l=.010)[s]; c=w+f*sd+np.array(dict(r=(0,0,.002),l=(0,0,.001))[s]); O['cuff'+s]=cuff('MarshCuffBand_'+s,c+f*.010,-f,.0425,.0440,.050,.0042,sq=(1.0,.95)); pass
     for s,h in zip('rl',hands):
-        w=np.array(h['wrist']); f=np.array(h['fore']); X=np.array([v.co for v in h.data.vertices]); O['white'+s]=wristcuff('MarshShirtCuff_'+s,X,w,f,dict(r=(-.012,.050),l=(-.010,.050))[s],.0030,.0017); bpy.data.objects.remove(O['cuff'+s]); O['cuff'+s]=wristcuff('MarshCuffBand_'+s,X,w,f,dict(r=(.002,.066),l=(.004,.066))[s],.0120,.0044,.95)
+        w=np.array(h['wrist']); f=np.array(h['fore']); X=np.array([v.co for v in h.data.vertices]); O['white'+s]=wristcuff('MarshShirtCuff_'+s,X,w,f,dict(r=(-.012,.050),l=(-.026,.034))[s],.0030,.0017); bpy.data.objects.remove(O['cuff'+s]); O['cuff'+s]=wristcuff('MarshCuffBand_'+s,X,w,f,dict(r=(.002,.066),l=(-.012,.050))[s],.0120,.0044,.95)
     for q in O.values(): picuv(q,(.01,.01))
     # white cuffs use a light-to-dark strip in the canvas corner
     for s in 'rl':

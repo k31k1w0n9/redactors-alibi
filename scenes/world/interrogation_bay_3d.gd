@@ -6,7 +6,7 @@ extends Node3D
 
 const FLUTED_3D_SHADER_PATH: String = "res://fx/fluted_glass_3d.gdshader"
 const GLB_MARSH: String = "res://assets/characters/char_marsh_1968_v2.glb"
-const GLB_REYES: String = "res://assets/characters/char_reyes_1968.glb"
+const GLB_REYES: String = "res://assets/characters/char_reyes_1968_v2.glb"
 const GLB_BAY_DESK: String = "res://assets/environment/props/prop_interview_desk_v2.glb"
 const GLB_BAY_DOOR: String = "res://assets/environment/props/prop_bay_door_v2.glb"
 const GLB_BAY_FRAME: String = "res://assets/environment/props/prop_bay_glass_v2.glb"
@@ -293,7 +293,7 @@ func _build_suspect_rigs() -> void:
 		_marsh_rig.position = Vector3(-0.05, -0.148, RIG_HOME_Z_MARSH) # the new model already sits with both hands on the folder
 		add_child(_marsh_rig)
 		_marsh_skel = _find_skeleton(_marsh_rig)
-		_soften_marsh(_marsh_rig)
+		_soften_painted(_marsh_rig)
 		var folder_scene := load(GLB_CASE_FOLDER) as PackedScene
 		if folder_scene != null:
 			var folder := folder_scene.instantiate() as Node3D
@@ -310,15 +310,14 @@ func _build_suspect_rigs() -> void:
 		_reyes_rig.position = Vector3(0.0, -0.24, -0.04)
 		add_child(_reyes_rig)
 		_reyes_skel = _find_skeleton(_reyes_rig)
-		_enable_skin_sss(_reyes_rig)
-		_apply_seated_arm_pose(_reyes_skel)
+		_soften_painted(_reyes_rig) # the new model already sits with both hands on the desk
 		_add_layer(_reyes_rig, LAYER_PEOPLE)
 	else:
 		push_error("InterrogationBay3D: failed to load '%s'" % GLB_REYES)
 
 
 ## Painted look: hardly any shine on skin and cloth, a little on the eyes.
-func _soften_marsh(rig: Node3D) -> void:
+func _soften_painted(rig: Node3D) -> void:
 	for n: Node in rig.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		for i: int in range(mi.mesh.get_surface_count()):
@@ -326,7 +325,7 @@ func _soften_marsh(rig: Node3D) -> void:
 			if src == null:
 				continue
 			var m := src.duplicate() as StandardMaterial3D
-			m.metallic_specular = 0.5 if src.resource_name.begins_with("MarshEye") else (0.25 if src.resource_name.begins_with("MarshHair") else 0.18)
+			m.metallic_specular = 0.5 if src.resource_name.contains("Eye") else (0.25 if src.resource_name.contains("Hair") else 0.18)
 			mi.set_surface_override_material(i, m)
 
 

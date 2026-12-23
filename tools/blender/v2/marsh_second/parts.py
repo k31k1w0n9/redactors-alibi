@@ -17,12 +17,16 @@ def fetch(name):
         for k,v in d['prop'].items(): o[k]=v
         R.append(o)
     return R
+def rest_on_folder(o,far=.015,down=.0012):
+    """slides the hand along the view until the fingertips touch the folder (looks the same from the interview seat)"""
+    import t3
+    g=lambda p:(lambda d:p+d/np.linalg.norm(d)*far-np.array([0,0,down]))(p-t3.CAM); c=np.array([v.co for v in o.data.vertices]); c=np.array([g(p) for p in c]); o.data.vertices.foreach_set('co',c.ravel()); o['wrist']=list(g(np.array(o['wrist']))); o.data.update(); print('low',c[:,2].min())
 def make(which):
     import head2 as h,hair2,hands2,coat2
     if 'head' in which:
         bpy.ops.wm.read_factory_settings(use_empty=True); hd,eyes,V,B=h.build(); h.bake(hd,h.TEX+'m2_skin.png'); h.eye_tex(h.TEX+'m2_eye.png'); store('head',[hd]+[h.eyeball(e,None) for e in eyes])
     if 'hair' in which: bpy.ops.wm.read_factory_settings(use_empty=True); o,_=hair2.build(); store('hair',[o])
-    if 'hands' in which: bpy.ops.wm.read_factory_settings(use_empty=True); import extras2 as x; x.hand_canvas(h.TEX+'m2_hands.png'); store('hands',[x.picuv(o,x.HB) for o in hands2.build()])
+    if 'hands' in which: bpy.ops.wm.read_factory_settings(use_empty=True); import extras2 as x; x.hand_canvas(h.TEX+'m2_hands.png'); H_=hands2.build(); [rest_on_folder(o) for o in H_ if o.name.endswith('_l')]; store('hands',[x.picuv(o,x.HB) for o in H_])
     if 'coat' in which:
         bpy.ops.wm.read_factory_settings(use_empty=True); hd=[o for o in fetch('head') if 'Head' in o.name]; H=fetch('hands'); O,_=coat2.build(hd,H); store('coat',list(O.values()))
     if 'case' in which:
