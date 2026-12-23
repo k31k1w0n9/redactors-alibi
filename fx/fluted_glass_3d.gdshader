@@ -10,35 +10,12 @@ uniform float distortion : hint_range(0.0, 0.05) = 0.018;
 uniform float blur_px : hint_range(0.0, 6.0) = 2.0;
 uniform float optical_clarity : hint_range(0.0, 1.0) = 0.0;
 uniform float crack_amount : hint_range(0.0, 1.0) = 0.0;
-
-float segment_dist(vec2 p, vec2 a, vec2 b) {
-	vec2 pa = p - a;
-	vec2 ba = b - a;
-	float h = clamp(dot(pa, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0);
-	return length(pa - ba * h);
-}
-
-// Branching hairline stress cracks anchored cleanly to the top-right corner (1.0, 0.0)
-float corner_crack_mask(vec2 uv, float amount) {
-	if (amount <= 0.001) {
-		return 0.0;
-	}
-	float d = 10.0;
-	// Main diagonal fracture branches
-	d = min(d, segment_dist(uv, vec2(1.0, 0.0), vec2(0.84, 0.14)));
-	d = min(d, segment_dist(uv, vec2(0.84, 0.14), vec2(0.76, 0.30)));
-	d = min(d, segment_dist(uv, vec2(0.76, 0.30), vec2(0.60, 0.39)));
-	// Secondary splinters
-	d = min(d, segment_dist(uv, vec2(0.84, 0.14), vec2(0.71, 0.11)));
-	d = min(d, segment_dist(uv, vec2(0.71, 0.11), vec2(0.58, 0.17)));
-	d = min(d, segment_dist(uv, vec2(0.76, 0.30), vec2(0.85, 0.44)));
-	d = min(d, segment_dist(uv, vec2(0.92, 0.07), vec2(0.94, 0.24)));
-
-	float reach = clamp(distance(uv, vec2(1.0, 0.0)) / max(amount * 0.65, 0.001), 0.0, 1.0);
-	float reveal = smoothstep(1.0, 0.65, reach);
-	float line_alpha = 1.0 - smoothstep(0.0016, 0.0052, d);
-	return line_alpha * reveal * clamp(amount * 1.15, 0.0, 1.0);
-}
+uniform float crack_glow : hint_range(0.0, 2.0) = 0.55;
+uniform float rib_edge : hint_range(0.0, 0.95) = 0.55; // where the dark line between two ribs starts
+uniform float smear : hint_range(0.0, 0.02) = 0.006; // how far the view behind is drawn out up and down
+uniform float rib_dark : hint_range(0.0, 1.0) = 0.60;
+uniform float rib_light : hint_range(0.0, 1.0) = 0.35;
+uniform sampler2D crack_map : hint_default_black, filter_linear_mipmap_anisotropic; // R crack line, G broken hole, B distance from the hole
 
 float rib_random(float n) {
 	return fract(sin(n * 91.17) * 4373.5);
@@ -60,10 +37,10 @@ void fragment() {
 		vec2 uv = SCREEN_UV + across * q * abs(q) * distortion * eff;
 		vec3 c = vec3(0.0);
 		for (int k = -2; k <= 2; k++) {
-			c += textureLod(screen_tex, clamp(uv + vec2(0.0, float(k) * 0.006 * eff), vec2(0.001), vec2(0.999)), lod).rgb;
+			c += textureLod(screen_tex, clamp(uv + vec2(0.0, float(k) * smear * eff), vec2(0.001), vec2(0.999)), lod).rgb;
 		}
-		float g = 1.0 - 0.60 * eff * smoothstep(0.55, 1.0, abs(q)); // dark line between two ribs
-		g += 0.35 * eff * exp(-pow((q + 0.45) * 4.0, 2.0)); // light on one side of each rib
+		float g = 1.0 - rib_dark * eff * smoothstep(rib_edge, 1.0, abs(q)); // dark line between two ribs
+		g += rib_light * eff * exp(-pow((q + 0.45) * 4.0, 2.0)); // light on one side of each rib
 		g *= 0.85 + 0.30 * rib_random(floor(pp)); // pressed glass is never quite even
 		seen += c * 0.2 * g;
 		shade += g;
@@ -71,11 +48,18 @@ void fragment() {
 	seen *= 0.25;
 	shade *= 0.25;
 
+	// crack: grows outwards from the hole as crack_amount rises, inside the hole there is no glass
+	vec3 cm = texture(crack_map, UV).rgb;
+	float grown = smoothstep(crack_amount + 0.02, crack_amount - 0.10, cm.b) * step(0.001, crack_amount);
+	float crack = cm.r * grown;
+	float hole = cm.g * smoothstep(0.05, 0.25, crack_amount);
+	seen = mix(seen, textureLod(screen_tex, SCREEN_UV, 0.0).rgb * 0.80, hole);
+
 	vec3 frost = mix(vec3(0.71), glass_tint.rgb, 0.45);
-	float crack = corner_crack_mask(UV, crack_amount);
-	ALBEDO = mix(frost * tint_strength * 0.42 * shade, crack_color.rgb, crack * 0.85);
-	BACKLIGHT = frost * 0.35 * shade * eff; // corridor light glows through the pane
-	EMISSION = seen * mix(vec3(0.90), glass_tint.rgb, 0.08) * (1.0 - crack) + crack_color.rgb * (crack * 0.9);
+	float glass = 1.0 - hole;
+	ALBEDO = mix(frost * tint_strength * 0.42 * shade * glass, crack_color.rgb, crack * 0.75);
+	BACKLIGHT = frost * 0.35 * shade * eff * glass; // light behind glows through the pane
+	EMISSION = seen * mix(mix(vec3(0.90), glass_tint.rgb, 0.08), vec3(1.0), hole) * (1.0 - crack) + crack_color.rgb * (crack * crack_glow);
 	ROUGHNESS = 0.35;
-	SPECULAR = 0.35;
+	SPECULAR = 0.35 * glass;
 }

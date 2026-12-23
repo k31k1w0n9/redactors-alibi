@@ -12,8 +12,16 @@ var _prompt_panel: PanelContainer
 var _prompt_label: Label
 var _reticle: ColorRect
 var _hint_bar: HBoxContainer
+var _bar: Panel
+var _top_row: HBoxContainer
+var _facts_row: HBoxContainer
+var _room_tag: Panel
+var _bay_title: Label
+var _bay_meter: WarrantMeter
+var _bay_row: HBoxContainer
 
 const BAR_HEIGHT: float = 36.0
+const BAY_BAR_HEIGHT: float = 66.0
 
 
 func _ready() -> void:
@@ -37,8 +45,29 @@ func set_mode(in_interrogation: bool, title_text: String) -> void:
 		_room_label.text = title_text
 	if _reticle != null:
 		_reticle.visible = not in_interrogation
+	_set_bay_layout(in_interrogation, title_text)
 	if in_interrogation and _prompt_panel != null:
 		_prompt_panel.visible = false
+
+
+## Interview: taller bar with the title on the left and the cracked warrant bar on the right (target picture 3).
+## The shortcut buttons and the two counters move to the bottom left corner, they keep working.
+func _set_bay_layout(in_bay: bool, title_text: String) -> void:
+	if _bar == null:
+		return
+	_bar.offset_bottom = BAY_BAR_HEIGHT if in_bay else BAR_HEIGHT
+	_top_row.visible = not in_bay
+	_room_tag.visible = not in_bay
+	_bay_title.visible = in_bay
+	_bay_meter.visible = in_bay
+	_bay_title.text = title_text.replace("GLASS BAY", "INTERROGATION")
+	var home: HBoxContainer = _bay_row if in_bay else _top_row
+	if _hint_bar.get_parent() != home:
+		_hint_bar.reparent(home, false)
+		home.move_child(_hint_bar, 0)
+		_facts_row.reparent(home, false)
+		home.move_child(_facts_row, 1 if in_bay else 2)
+	_bay_row.visible = in_bay
 
 
 func set_inspect_prompt(clue_id: StringName, prompt_key: StringName) -> void:
@@ -53,14 +82,16 @@ func set_inspect_prompt(clue_id: StringName, prompt_key: StringName) -> void:
 
 func _build_ui() -> void:
 	# Slim top bar with a hairline under it: shortcuts left, case facts right, room tag hanging at the far right
-	var bar := Panel.new()
+	_bar = Panel.new()
+	var bar: Panel = _bar
 	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	bar.offset_bottom = BAR_HEIGHT
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.add_theme_stylebox_override("panel", _flat_box(Color(0.047, 0.082, 0.122, 0.92), Color(0.247, 0.361, 0.455), 0, 0, 0, 2))
 	add_child(bar)
 
-	var top_row := HBoxContainer.new()
+	_top_row = HBoxContainer.new()
+	var top_row: HBoxContainer = _top_row
 	top_row.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top_row.offset_left = 14.0
 	top_row.offset_right = -156.0
@@ -86,9 +117,13 @@ func _build_ui() -> void:
 	top_row.add_child(_room_label)
 
 	_clue_count_label = _bar_label("CLUES: 6 / 15")
-	top_row.add_child(_clue_count_label)
+	_facts_row = HBoxContainer.new()
+	_facts_row.add_theme_constant_override("separation", 16)
+	_facts_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_row.add_child(_facts_row)
+	_facts_row.add_child(_clue_count_label)
 	_clarity_label = _bar_label("OPTICAL CLARITY: 0%")
-	top_row.add_child(_clarity_label)
+	_facts_row.add_child(_clarity_label)
 	_integrity_label = _bar_label("WARRANT 4/4")
 	top_row.add_child(_integrity_label)
 
@@ -106,7 +141,8 @@ func _build_ui() -> void:
 		_integrity_segments.append(seg)
 
 	# Room tag: 304 over a crimson line
-	var tag := Panel.new()
+	_room_tag = Panel.new()
+	var tag: Panel = _room_tag
 	tag.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	tag.offset_left = -140.0
 	tag.offset_right = -28.0
@@ -132,6 +168,42 @@ func _build_ui() -> void:
 	line.color = Color(0.769, 0.047, 0.078)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tag.add_child(line)
+
+	# Interview layout, hidden in the office
+	var narrow := FontVariation.new()
+	narrow.base_font = ThemeDB.fallback_font
+	narrow.variation_transform = Transform2D(Vector2(0.88, 0.0), Vector2(0.0, 1.0), Vector2.ZERO)
+	narrow.spacing_glyph = -2
+	_bay_title = Label.new()
+	_bay_title.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_bay_title.offset_left = 28.0
+	_bay_title.offset_right = 1000.0
+	_bay_title.offset_bottom = BAY_BAR_HEIGHT - 2.0
+	_bay_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_bay_title.add_theme_font_override("font", narrow)
+	_bay_title.add_theme_font_size_override("font_size", 29)
+	_bay_title.add_theme_color_override("font_color", Color(0.863, 0.890, 0.918))
+	_bay_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bay_title.visible = false
+	add_child(_bay_title)
+	_bay_meter = WarrantMeter.new()
+	_bay_meter.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_bay_meter.offset_left = -522.0
+	_bay_meter.offset_right = -222.0
+	_bay_meter.offset_top = 15.0
+	_bay_meter.offset_bottom = 49.0
+	_bay_meter.visible = false
+	add_child(_bay_meter)
+	_bay_row = HBoxContainer.new()
+	_bay_row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_bay_row.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_bay_row.offset_left = 20.0
+	_bay_row.offset_bottom = -18.0
+	_bay_row.add_theme_constant_override("separation", 20)
+	_bay_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bay_row.modulate = Color(1, 1, 1, 0.75)
+	_bay_row.visible = false
+	add_child(_bay_row)
 
 	# Minimal center reticle
 	_reticle = ColorRect.new()
@@ -213,6 +285,8 @@ func _refresh_clarity(clarity: float) -> void:
 
 
 func _refresh_integrity(current: int, max_value: int) -> void:
+	if _bay_meter != null:
+		_bay_meter.set_value(current, max_value)
 	if _integrity_label != null:
 		_integrity_label.text = "WARRANT %d/%d" % [current, max_value]
 	for i: int in range(_integrity_segments.size()):

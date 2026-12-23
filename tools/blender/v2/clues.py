@@ -63,3 +63,29 @@ def cupboard(d,W=.958,H=1.235,D=.16):
     P+= [box('ct',(W+.144,.030,.075),(0,-D-.010,H+.0375),c,.004,3),box('ct2',(W+.164,.050,.030),(0,-D-.014,H+.062),c,.005,3),box('ctb',(W+.144,D,.075),(0,-D/2,H+.0375),c,.002,1)]
     P.append(box('plate',(.040,.005,.090),(-W/2+.070,f-.0145,.30),d['wire'],.0015,2)); kn=lathe('kn',[(0,0),(.006,0),(.006,.014),(.013,.020),(.0145,.026),(.011,.032),(0,.034)],d['wire'],20); kn.data.transform(Matrix.Translation((-W/2+.070,f-.016,.315))@Matrix.Rotation(math.pi/2,4,'X')); P.append(kn)
     return join('prop_glass_cupboard_v2',P)
+
+
+# ---------------- interview room (target picture 3)
+def baydesk(d,m):
+    """long slate desk of the glass bay. x -2.25..0.72, front edge at y -0.743 (game z 0.743), top 0.86"""
+    T=m['desk']; Bd=m['deskbody']; P=[]
+    P.append(box('slab',(2.97,.670,.042),(-.765,-.408,.839),T,.0035,3))
+    P.append(box('bodyR',(.455,.520,.818),(.430,-.415,.409),Bd,.004,2)); P.append(box('bodyL',(2.41,.520,.818),(-1.040,-.415,.409),Bd,.004,2)); P.append(box('gap',(.06,.50,.80),(.185,-.405,.405),m['gasket'],0))
+    P.append(box('plinth',(2.86,.50,.07),(-.77,-.42,.035),m['gasket'],0))
+    return join('prop_interview_desk_v2',P)
+def baycabinet(d,m):
+    o=mo_cab(m,opened=0,W=.56,D=.56,H=1.455); o.name='prop_filing_cabinet_closed_v2'; return o
+def baydoor(d,m):
+    """plain dark steel door with frame, seen behind Marsh. 0.90 x 2.20, faces -Y"""
+    s=mat('BayDoorPaint',color='#22313E',rough=.55); f=mat('BayDoorFrame',color='#1A2631',rough=.5); P=[]
+    for q in(-1,1): P.append(box('jamb',(.070,.075,2.20),(q*.415,-.030,1.10),f,.004,2))
+    P.append(box('head',(.90,.075,.070),(0,-.030,2.165),f,.004,2)); P.append(box('leaf',(.755,.040,2.125),(0,-.008,1.065),s,.003,2)); P.append(box('gapd',(.768,.012,2.13),(0,.004,1.066),m['gasket'],0))
+    for z in(.30,1.12,1.88): P.append(box('hinge',(.020,.018,.105),(.373,-.036,z),f,.003,2))
+    P.append(box('plate',(.050,.006,.20),(-.315,-.031,1.02),f,.002,1)); P.append(lathe_x('knob',.022,.05,(-.315,-.060,1.05),f)); return join('prop_bay_door_v2',P)
+def lathe_x(n,r,l,c,mt):
+    o=lathe(n,[(0,-l/2),(r*.6,-l/2),(r*.5,0),(r,l*.2),(r,l*.45),(0,l/2)],mt,20); place(o,c,(90,0,0)); return o
+def bayframe(d,m):
+    """steel frame of the sliding fluted pane, 1.02 wide. origin = right end of the pane at desk height. Glass itself is made in the game"""
+    st=mat('BayFrameSteel',color='#66747F',rough=.42,metal=.15); dk=mat('BayFrameDark',color='#2B3640',rough=.45,metal=.15); P=[]; W=1.02
+    P+=[box('top1',(W+.030,.050,.020),(-W/2+.015,0,.811),st,.0025,2),box('top2',(W+.006,.036,.016),(-W/2+.001,0,.793),dk,.002,2),box('post',(.0145,.034,.780),(-.0072,0,.402),st,.0025,2),box('postin',(.006,.020,.77),(-.0170,0,.402),dk,.001,1),box('postL',(.0145,.034,.780),(-W+.0072,0,.402),st,.0025,2),box('bot1',(W+.022,.052,.020),(-W/2+.011,0,.010),dk,.0025,2),box('bot2',(W+.004,.034,.010),(-W/2,0,.0245),st,.002,2)]
+    return join('prop_bay_glass_frame_v2',P)

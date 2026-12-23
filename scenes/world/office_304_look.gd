@@ -29,6 +29,10 @@ static func shade_map(look: Dictionary = LOOK) -> ImageTexture:
 		for x: int in range(w):
 			var azimuth: float = TAU * (float(x) + 0.5) / float(w)
 			var away: float = pow(0.5 - 0.5 * cos(azimuth), float(look["side_pow"]))
+			if look.has("right_cut_high"): # the glass bay: sharper and higher edge on the pillar side (+x)
+				var right: float = smoothstep(0.25, 0.75, 0.5 + 0.5 * sin(azimuth) * float(look["right_sign"]))
+				var cut_r: float = smoothstep(float(look["right_cut_high"]), float(look["right_cut_low"]), elevation)
+				level = (float(look["spill"]) + (1.0 - float(look["spill"])) * lerpf(cut, cut_r, right)) * lerpf(1.0, float(look["right_level"]), right)
 			var v: float = clampf(level * under * (1.0 - side_mix * away), 0.0, 1.0)
 			img.set_pixel(x, y, Color(v, v, v))
 	img.generate_mipmaps()

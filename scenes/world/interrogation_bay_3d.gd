@@ -1,19 +1,27 @@
 class_name InterrogationBay3D
 extends Node3D
 
-## Isolated 3D Glass Interrogation Bay using Blender 4.2.23 LTS + MPFB2 CC0 rigged
-## Marsh & Reyes .glb characters (Skeleton3D head/neck_01 pose control) behind a
-## Tween-animated sliding live fluted_glass_3d.gdshader pane.
+## Glass bay for the interviews, built like target picture 3: long slate desk, one cone lamp, fluted pane in a
+## steel frame on the left that slides along the desk with the suspect's state.
 
 const FLUTED_3D_SHADER_PATH: String = "res://fx/fluted_glass_3d.gdshader"
-const GLB_MARSH: String = "res://assets/characters/char_marsh_1968.glb"
+const GLB_MARSH: String = "res://assets/characters/char_marsh_1968_v2.glb"
 const GLB_REYES: String = "res://assets/characters/char_reyes_1968.glb"
+const GLB_BAY_DESK: String = "res://assets/environment/props/prop_interview_desk_v2.glb"
+const GLB_BAY_DOOR: String = "res://assets/environment/props/prop_bay_door_v2.glb"
+const GLB_BAY_FRAME: String = "res://assets/environment/props/prop_bay_glass_v2.glb"
+const GLB_CABINET: String = "res://assets/environment/props/prop_filing_cabinet_closed_v2.glb"
+const GLB_CHAIR: String = "res://assets/environment/props/prop_chair_slatted_v2.glb"
+const GLB_PENDANT: String = "res://assets/environment/props/prop_pendant_cone_v2.glb"
+const GLB_CASE_FOLDER: String = "res://assets/environment/props/prop_case_folder_v2.glb"
 
-const COL_VOID: Color = Color(0.0392, 0.0588, 0.0784)
-const COL_NAVY: Color = Color(0.0588, 0.1059, 0.1608)
-const COL_SLATE_WALL: Color = Color(0.1647, 0.2549, 0.3412)
-const COL_SLATE_LIGHT: Color = Color(0.2941, 0.4392, 0.5490)
-const COL_CRIMSON: Color = Color(0.7686, 0.0471, 0.0784)
+const LAMP_POS: Vector3 = Vector3(0.54, 1.775, 0.08)
+const LAYER_PENDANT: int = 2
+const LAYER_PEOPLE: int = 8               # suspect, folder and glass frame also get the face light
+const DESK_TOP: float = 0.86
+const PANE_WIDTH: float = 1.02
+const RIG_HOME_Z_MARSH: float = -0.04
+const RIG_HOME_Z_REYES: float = -0.10
 
 var bay_camera: Camera3D
 var _bay_glass_pane: MeshInstance3D
@@ -28,6 +36,10 @@ var _current_head_rot: Vector3 = Vector3.ZERO
 var _marsh_skel: Skeleton3D
 var _reyes_skel: Skeleton3D
 var _tween: Tween
+var _rig_home_z: float = RIG_HOME_Z_MARSH
+var _state_crack: float = 0.0
+var _warrant_crack: float = 0.0
+var _shown_crack: float = 0.0
 
 
 func _ready() -> void:
@@ -37,6 +49,8 @@ func _ready() -> void:
 	_build_camera_and_lights()
 	set_suspect(&"marsh")
 	set_glass_state(&"COMPOSED", true)
+	CaseState.integrity_changed.connect(_on_integrity_changed)
+	_bake_bay_light()
 
 
 func set_suspect(suspect_id: StringName) -> void:
@@ -46,6 +60,7 @@ func set_suspect(suspect_id: StringName) -> void:
 	if _marsh_rig != null:
 		_marsh_rig.visible = not is_reyes
 	_active_rig = _reyes_rig if is_reyes else _marsh_rig
+	_rig_home_z = RIG_HOME_Z_REYES if is_reyes else RIG_HOME_Z_MARSH
 	_active_skel = _reyes_skel if is_reyes else _marsh_skel
 	if _active_skel != null:
 		_head_idx = _find_bone_any(_active_skel, PackedStringArray(["head", "Head", "head_01"]))
@@ -68,70 +83,77 @@ func set_optical_clarity(clarity: float) -> void:
 		_glass_mat.set_shader_parameter("optical_clarity", clampf(clarity, 0.0, 1.0))
 
 
+## A lost warrant leaves a crack in the pane, like the cracked part of the warrant bar in the picture.
+func _on_integrity_changed(current: int, max_value: int) -> void:
+	var lost: int = maxi(0, max_value - current)
+	_warrant_crack = 0.0 if lost == 0 else clampf(0.74 + 0.08 * float(lost), 0.0, 1.0)
+	var target: float = maxf(_state_crack, _warrant_crack)
+	if not is_inside_tree():
+		_set_crack(target)
+		return
+	create_tween().tween_method(_set_crack, _shown_crack, target, 0.28)
+
+
 func set_glass_state(state: StringName, instant: bool = false) -> void:
-	var target_x: float = 1.68
-	var target_dist: float = 0.004
-	var target_blur: float = 0.6
+	# right end of the pane, seen from the detective's chair
+	var target_x: float = -0.66
+	var target_dist: float = 0.006
+	var target_blur: float = 0.35
 	var target_crack: float = 0.0
-	var target_rig_z: float = 0.0
+	var target_lean: float = 0.0
 	var target_rig_yaw: float = 0.0
 	var target_head_rot: Vector3 = Vector3.ZERO
 
 	match state:
 		&"COMPOSED":
-			target_x = 1.12
-			target_dist = 0.004
-			target_blur = 0.6
-			target_crack = 0.0
-			target_rig_z = -0.04
-			target_rig_yaw = 0.0
-			target_head_rot = Vector3.ZERO
+			target_head_rot = Vector3(0.0, deg_to_rad(-20.0), 0.0) # looks at the detective
 		&"EVASIVE":
-			target_x = 0.44 # Bisects suspect face dynamically
-			target_dist = 0.022
-			target_blur = 2.0
-			target_crack = 0.0
-			target_rig_z = -0.09
-			target_rig_yaw = -12.0
-			target_head_rot = Vector3(deg_to_rad(-4.0), deg_to_rad(-16.0), 0.0)
+			target_x = -0.39 # the pane reaches her shoulder and she looks past you (target picture 3)
+			target_dist = 0.007
+			target_blur = 0.35
+			target_lean = -0.01
 		&"DECEPTION":
-			target_x = 0.0
-			target_dist = 0.036
-			target_blur = 3.5
+			target_x = -0.145 # her face is behind the glass now, the folder just stays free
+			target_dist = 0.014
+			target_blur = 0.9
 			target_crack = 0.18
-			target_rig_z = -0.12
-			target_rig_yaw = 8.0
-			target_head_rot = Vector3(deg_to_rad(-8.0), deg_to_rad(12.0), 0.0)
+			target_lean = -0.03
+			target_rig_yaw = 4.0
+			target_head_rot = Vector3(deg_to_rad(5.0), deg_to_rad(12.0), 0.0)
 		&"TRAP_SPRUNG":
-			target_x = 1.12 # Slams back with crimson top-right corner crack
-			target_dist = 0.015
-			target_blur = 1.6
-			target_crack = 0.92
-			target_rig_z = -0.26
-			target_rig_yaw = -18.0
-			target_head_rot = Vector3(deg_to_rad(-14.0), deg_to_rad(-10.0), deg_to_rad(6.0))
+			target_x = -0.39 # slams back with the full crimson crack
+			target_dist = 0.007
+			target_blur = 0.35
+			target_crack = 1.0
+			target_lean = -0.07
+			target_rig_yaw = -5.0
+			target_head_rot = Vector3(deg_to_rad(6.0), deg_to_rad(-22.0), deg_to_rad(3.0))
 
+	target_x -= PANE_WIDTH * 0.5
+	_state_crack = target_crack
+	target_crack = maxf(_state_crack, _warrant_crack)
+	var target_rig_z: float = _rig_home_z + target_lean
+
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
 	if instant or not is_inside_tree():
 		_bay_glass_pane.position.x = target_x
 		_glass_mat.set_shader_parameter("distortion", target_dist)
 		_glass_mat.set_shader_parameter("blur_px", target_blur)
-		_glass_mat.set_shader_parameter("crack_amount", target_crack)
+		_set_crack(target_crack)
 		if _active_rig != null:
 			_active_rig.position.z = target_rig_z
 			_active_rig.rotation_degrees.y = target_rig_yaw
 		_apply_head_pose(target_head_rot)
 		return
 
-	if _tween != null and _tween.is_valid():
-		_tween.kill()
 	_tween = create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	_tween.tween_property(_bay_glass_pane, "position:x", target_x, 0.36)
 	var cur_dist: float = float(_glass_mat.get_shader_parameter("distortion")) if _glass_mat.get_shader_parameter("distortion") != null else 0.004
 	var cur_blur: float = float(_glass_mat.get_shader_parameter("blur_px")) if _glass_mat.get_shader_parameter("blur_px") != null else 0.6
-	var cur_crack: float = float(_glass_mat.get_shader_parameter("crack_amount")) if _glass_mat.get_shader_parameter("crack_amount") != null else 0.0
 	_tween.tween_method(_set_distortion, cur_dist, target_dist, 0.32)
 	_tween.tween_method(_set_blur, cur_blur, target_blur, 0.32)
-	_tween.tween_method(_set_crack, cur_crack, target_crack, 0.28)
+	_tween.tween_method(_set_crack, _shown_crack, target_crack, 0.28)
 	if _active_rig != null:
 		_tween.tween_property(_active_rig, "position:z", target_rig_z, 0.34)
 		_tween.tween_property(_active_rig, "rotation_degrees:y", target_rig_yaw, 0.34)
@@ -159,72 +181,99 @@ func _set_blur(v: float) -> void:
 
 
 func _set_crack(v: float) -> void:
+	_shown_crack = v
 	_glass_mat.set_shader_parameter("crack_amount", v)
 
 
 func _build_booth() -> void:
-	var wall_mat: StandardMaterial3D = _pbr_mat("plaster_grey_04", Color(0.24, 0.37, 0.50), Vector3(0.45, 0.45, 0.45), 0.92, 0.0, 0.40)
-	var floor_mat: StandardMaterial3D = _pbr_mat("large_floor_tiles_02", Color(0.18, 0.27, 0.36), Vector3(0.50, 0.50, 0.50), 0.56, 0.05, 0.50)
-	var trim_mat: StandardMaterial3D = _pbr_mat("blue_metal_plate", Color(0.16, 0.25, 0.35), Vector3(0.75, 0.75, 0.75), 0.55, 0.35, 0.45)
-	var ceil_mat: StandardMaterial3D = _pbr_mat("brushed_concrete_04", Color(0.24, 0.34, 0.44), Vector3(0.45, 0.45, 0.45), 0.95, 0.0, 0.45)
+	var plaster: StandardMaterial3D = _painted_mat("res://assets/environment/textures/plaster_office304/", Color(1.0, 0.957, 0.925), 0.52, 0.14)
+	var floor_mat: StandardMaterial3D = _painted_mat("res://assets/environment/textures/plaster_office304/", Color(1.02, 1.12, 1.14), 0.90, 0.10)
+	var trim_mat: StandardMaterial3D = _mat(Color(0.165, 0.227, 0.286), 0.5)
 
-	_add_box(self, "BayFloor", Vector3(0.0, -0.05, 0.0), Vector3(5.0, 0.1, 4.4), floor_mat)
-	_add_box(self, "BayBackWall", Vector3(0.0, 1.6, -1.65), Vector3(5.0, 3.2, 0.18), wall_mat)
-	_add_box(self, "BayBackWainscot", Vector3(0.0, 0.48, -1.54), Vector3(5.0, 0.96, 0.04), trim_mat)
-	_add_box(self, "BayLeftWall", Vector3(-2.4, 1.6, 0.2), Vector3(0.18, 3.2, 4.4), wall_mat)
-	_add_box(self, "BayRightWall", Vector3(2.4, 1.6, 0.2), Vector3(0.18, 3.2, 4.4), wall_mat)
-	_add_box(self, "BayCeiling", Vector3(0.0, 3.15, 0.2), Vector3(5.0, 0.12, 4.4), ceil_mat)
-	_add_box(self, "Counter", Vector3(0.0, 0.43, 0.46), Vector3(4.6, 0.86, 0.56), trim_mat)
-	_add_box(self, "GlassTrackBottom", Vector3(0.0, 0.89, 0.62), Vector3(4.6, 0.05, 0.07), trim_mat)
-	_add_box(self, "GlassTrackTop", Vector3(0.0, 2.74, 0.62), Vector3(4.6, 0.07, 0.09), trim_mat)
+	# Room measured from target picture 3: detective's side is +z, Marsh sits behind the long desk
+	_add_box(self, "BayFloor", Vector3(0.2, -0.05, 0.2), Vector3(5.4, 0.1, 6.4), floor_mat)
+	_add_box(self, "BayCeiling", Vector3(0.2, 2.60, 0.2), Vector3(5.4, 0.12, 6.4), plaster)
+	_add_box(self, "BayBackWall", Vector3(0.2, 1.3, -2.85), Vector3(5.4, 2.7, 0.18), plaster)
+	_add_box(self, "BayFrontWall", Vector3(0.2, 1.3, 3.25), Vector3(5.4, 2.7, 0.18), plaster)
+	_add_box(self, "BayLeftWall", Vector3(-2.34, 1.3, 0.2), Vector3(0.18, 2.7, 6.4), plaster)
+	_add_box(self, "BayRightWall", Vector3(2.764, 1.3, 0.2), Vector3(0.18, 2.7, 6.4), plaster)
+	_add_box(self, "BayPillar", Vector3(2.45, 1.3, -0.567), Vector3(0.472, 2.7, 0.499), plaster)
+	_add_box(self, "SkirtBack", Vector3(0.2, 0.065, -2.75), Vector3(5.0, 0.13, 0.024), trim_mat)
+	_add_box(self, "SkirtRight", Vector3(2.664, 0.065, 0.2), Vector3(0.024, 0.13, 6.0), trim_mat)
+	_add_box(self, "SkirtLeft", Vector3(-2.24, 0.065, 0.2), Vector3(0.024, 0.13, 6.0), trim_mat)
+	_add_box(self, "SkirtPillar", Vector3(2.44, 0.065, -0.567), Vector3(0.476, 0.13, 0.523), trim_mat)
 
-	# Mid-century chair backrest behind suspect so suspect reads naturally seated
-	var chair_mat: StandardMaterial3D = _mat(Color(0.09, 0.13, 0.18), 0.72, 0.25)
-	_add_box(self, "SuspectChairBack", Vector3(0.0, 0.94, -0.26), Vector3(0.48, 0.52, 0.06), chair_mat)
+	_tint(_spawn(GLB_BAY_DESK, "InterviewDesk", Vector3.ZERO), "DeskSlatePaint", Color(1.22, 1.15, 1.06))
+	_spawn(GLB_BAY_DOOR, "BayDoor", Vector3(1.43, 0.0, -2.76))
+	_tint(_spawn(GLB_CABINET, "BayCabinet", Vector3(-0.47, 0.0, -2.47)), "CabinetSteelPaint", Color(0.78, 0.79, 0.82))
+	_spawn(GLB_CHAIR, "SuspectChair", Vector3(-0.03, 0.0, -0.32), 0.0, Vector3(1.0, 1.04, 1.0))
 
-	# Audit Dossier folder resting on counter in front of suspect
-	var folder_mat: StandardMaterial3D = _mat(Color(0.784, 0.820, 0.855), 0.90, 0.0) # #C8D1DA
-	var paper_mat: StandardMaterial3D = _mat(Color(0.722, 0.765, 0.808), 0.94, 0.0)  # #B8C3CE
-	var tab_mat: StandardMaterial3D = _mat(COL_CRIMSON, 0.55, 0.05)
-	_add_box(self, "CounterFolderBase", Vector3(0.08, 0.868, 0.36), Vector3(0.36, 0.012, 0.26), folder_mat)
-	_add_box(self, "CounterPaperStack", Vector3(0.08, 0.878, 0.36), Vector3(0.31, 0.010, 0.22), paper_mat)
-	_add_box(self, "CounterFolderTab", Vector3(-0.04, 0.874, 0.23), Vector3(0.11, 0.012, 0.03), tab_mat)
-
-	# Overhead pendant mounted flush to ceiling (visible subtle fixture edge)
-	var pendant_scene := load("res://assets/environment/props/prop_pendant_fixture_1968.glb") as PackedScene
-	if pendant_scene != null:
-		var pend := pendant_scene.instantiate() as Node3D
-		pend.name = "BayPendantFixture"
-		pend.position = Vector3(0.0, 3.12, 0.36)
-		add_child(pend)
+	# Same wide cone lamp as in Office 304
+	var pendant: Node3D = _spawn(GLB_PENDANT, "BayPendant", LAMP_POS)
+	_dress_pendant(pendant)
 
 
-func _pbr_mat(tex_id: String, tint: Color, uv_scale: Vector3, rough_val: float = 1.0, metal_val: float = 1.0, normal_str: float = 0.55) -> StandardMaterial3D:
+func _spawn(path: String, node_name: String, pos: Vector3, yaw_deg: float = 0.0, scl: Vector3 = Vector3.ONE) -> Node3D:
+	var scene := load(path) as PackedScene
+	if scene == null:
+		push_error("InterrogationBay3D: failed to load '%s'" % path)
+		return null
+	var n := scene.instantiate() as Node3D
+	n.name = node_name
+	n.position = pos
+	n.rotation_degrees.y = yaw_deg
+	n.scale = scl
+	add_child(n)
+	return n
+
+
+func _tint(node: Node, mat_name: String, tint: Color) -> void:
+	if node == null:
+		return
+	for n: Node in node.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i: int in range(mi.mesh.get_surface_count()):
+			var src := mi.get_active_material(i) as StandardMaterial3D
+			if src != null and src.resource_name == mat_name:
+				var m := src.duplicate() as StandardMaterial3D
+				m.albedo_color *= tint
+				mi.set_surface_override_material(i, m)
+
+
+func _dress_pendant(pendant: Node3D) -> void:
+	if pendant == null:
+		return
+	var look: Dictionary = InterrogationBayLook.LOOK
+	for n: Node in pendant.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		mi.layers = LAYER_PENDANT # not lit by its own bulb
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for i: int in range(mi.mesh.get_surface_count()):
+			var src := mi.get_active_material(i) as StandardMaterial3D
+			if src == null or src.resource_name == "BlackEnamel":
+				continue
+			var m := src.duplicate() as StandardMaterial3D
+			m.emission_enabled = true
+			if src.resource_name == "WhiteEnamel":
+				m.emission = look["pendant_inside_color"]
+				m.emission_energy_multiplier = look["pendant_inside_glow"]
+			else:
+				m.emission_energy_multiplier = look["pendant_bulb_glow"]
+			mi.set_surface_override_material(i, m)
+
+
+func _painted_mat(dir: String, tint: Color, uv_scale: float, normal_str: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
-	var base_path: String = "res://assets/environment/textures/%s/" % tex_id
-	var diff := load(base_path + "diff_1k.jpg") as Texture2D
-	var nor := load(base_path + "nor_gl_1k.jpg") as Texture2D
-	var arm := load(base_path + "arm_1k.jpg") as Texture2D
 	m.albedo_color = tint
-	if diff != null:
-		m.albedo_texture = diff
-	if nor != null:
-		m.normal_enabled = true
-		m.normal_texture = nor
-		m.normal_scale = normal_str
-	if arm != null:
-		m.ao_enabled = true
-		m.ao_texture = arm
-		m.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
-		m.roughness_texture = arm
-		m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
-		m.metallic_texture = arm
-		m.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
-	m.roughness = rough_val
-	m.metallic = metal_val
+	m.albedo_texture = load(dir + "albedo.png") as Texture2D
+	m.roughness_texture = load(dir + "orm.png") as Texture2D
+	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	m.normal_enabled = true
+	m.normal_texture = load(dir + "normal.png") as Texture2D
+	m.normal_scale = normal_str
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true
-	m.uv1_scale = uv_scale
+	m.uv1_scale = Vector3.ONE * uv_scale
 	return m
 
 
@@ -233,11 +282,16 @@ func _build_suspect_rigs() -> void:
 	if marsh_scene != null:
 		_marsh_rig = marsh_scene.instantiate() as Node3D
 		_marsh_rig.name = "MarshRig"
-		_marsh_rig.position = Vector3(0.0, -0.26, -0.04)
+		_marsh_rig.position = Vector3(-0.05, -0.148, RIG_HOME_Z_MARSH) # the new model already sits with both hands on the folder
 		add_child(_marsh_rig)
 		_marsh_skel = _find_skeleton(_marsh_rig)
-		_enable_skin_sss(_marsh_rig)
-		_apply_seated_arm_pose(_marsh_skel)
+		_soften_marsh(_marsh_rig)
+		var folder_scene := load(GLB_CASE_FOLDER) as PackedScene
+		if folder_scene != null:
+			var folder := folder_scene.instantiate() as Node3D
+			folder.name = "CaseFolder"
+			_marsh_rig.add_child(folder)
+		_add_layer(_marsh_rig, LAYER_PEOPLE)
 	else:
 		push_error("InterrogationBay3D: failed to load '%s'" % GLB_MARSH)
 
@@ -250,8 +304,22 @@ func _build_suspect_rigs() -> void:
 		_reyes_skel = _find_skeleton(_reyes_rig)
 		_enable_skin_sss(_reyes_rig)
 		_apply_seated_arm_pose(_reyes_skel)
+		_add_layer(_reyes_rig, LAYER_PEOPLE)
 	else:
 		push_error("InterrogationBay3D: failed to load '%s'" % GLB_REYES)
+
+
+## Painted look: hardly any shine on skin and cloth, a little on the eyes.
+func _soften_marsh(rig: Node3D) -> void:
+	for n: Node in rig.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i: int in range(mi.mesh.get_surface_count()):
+			var src := mi.get_active_material(i) as StandardMaterial3D
+			if src == null:
+				continue
+			var m := src.duplicate() as StandardMaterial3D
+			m.metallic_specular = 0.5 if src.resource_name.begins_with("MarshEye") else (0.25 if src.resource_name.begins_with("MarshHair") else 0.18)
+			mi.set_surface_override_material(i, m)
 
 
 func _apply_seated_arm_pose(skel: Skeleton3D) -> void:
@@ -293,6 +361,11 @@ func _enable_skin_sss(node: Node) -> void:
 		_enable_skin_sss(child)
 
 
+func _add_layer(node: Node, layer: int) -> void:
+	for n: Node in node.find_children("*", "MeshInstance3D", true, false):
+		(n as MeshInstance3D).layers |= layer
+
+
 func _find_skeleton(node: Node) -> Skeleton3D:
 	if node is Skeleton3D:
 		return node as Skeleton3D
@@ -307,88 +380,102 @@ func _build_sliding_glass() -> void:
 	_bay_glass_pane = MeshInstance3D.new()
 	_bay_glass_pane.name = "BayGlassPane"
 	var quad := QuadMesh.new()
-	quad.size = Vector2(1.48, 1.80)
+	quad.size = Vector2(PANE_WIDTH - 0.03, 0.772)
 	_bay_glass_pane.mesh = quad
-	_bay_glass_pane.position = Vector3(1.12, 1.82, 0.62)
-	var shader := load(FLUTED_3D_SHADER_PATH) as Shader
+	_bay_glass_pane.position = Vector3(-0.39 - PANE_WIDTH * 0.5, DESK_TOP + 0.404, 0.446)
 	_glass_mat = ShaderMaterial.new()
-	_glass_mat.shader = shader
-	_glass_mat.set_shader_parameter("rib_count", 64.0)
+	_glass_mat.shader = load(FLUTED_3D_SHADER_PATH) as Shader
+	_glass_mat.set_shader_parameter("rib_count", 47.0)
+	_glass_mat.set_shader_parameter("tint_strength", 0.20)
+	_glass_mat.set_shader_parameter("rib_dark", InterrogationBayLook.LOOK["rib_dark"])
+	_glass_mat.set_shader_parameter("rib_light", InterrogationBayLook.LOOK["rib_light"])
+	_glass_mat.set_shader_parameter("rib_edge", InterrogationBayLook.LOOK["rib_edge"])
+	_glass_mat.set_shader_parameter("smear", 0.0015)
+	_glass_mat.set_shader_parameter("crack_glow", InterrogationBayLook.LOOK["crack_glow"])
+	_glass_mat.set_shader_parameter("crack_map", load("res://assets/environment/textures/bay_glass/crack_map.png") as Texture2D)
 	_glass_mat.set_shader_parameter("optical_clarity", CaseState.optical_clarity)
 	_bay_glass_pane.material_override = _glass_mat
+	_bay_glass_pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_bay_glass_pane)
 
-	# Architectural steel border frame attached directly to the sliding glass pane
-	var frame_mat: StandardMaterial3D = _pbr_mat("blue_metal_plate", Color(0.14, 0.21, 0.29), Vector3(0.9, 0.9, 0.9), 0.45, 0.55, 0.40)
-	var half_w: float = quad.size.x * 0.5
-	var half_h: float = quad.size.y * 0.5
-	var bar_w: float = 0.032
-	var bar_d: float = 0.044
-	_add_box(_bay_glass_pane, "FrameLeft", Vector3(-half_w, 0.0, 0.0), Vector3(bar_w, quad.size.y + bar_w, bar_d), frame_mat)
-	_add_box(_bay_glass_pane, "FrameRight", Vector3(half_w, 0.0, 0.0), Vector3(bar_w, quad.size.y + bar_w, bar_d), frame_mat)
-	_add_box(_bay_glass_pane, "FrameTop", Vector3(0.0, half_h, 0.0), Vector3(quad.size.x + bar_w, bar_w, bar_d), frame_mat)
-	_add_box(_bay_glass_pane, "FrameBottom", Vector3(0.0, -half_h, 0.0), Vector3(quad.size.x + bar_w, bar_w, bar_d), frame_mat)
+	# Steel frame, moves with the pane (its origin is the right end at desk height)
+	var frame_scene := load(GLB_BAY_FRAME) as PackedScene
+	if frame_scene != null:
+		var frame := frame_scene.instantiate() as Node3D
+		frame.name = "SlidingFrame"
+		frame.position = Vector3(PANE_WIDTH * 0.5, -0.404, 0.0)
+		_tint(frame, "BayFrameSteel", Color(0.72, 0.72, 0.72))
+		_bay_glass_pane.add_child(frame)
+		_add_layer(frame, LAYER_PEOPLE)
 
 
 func _build_camera_and_lights() -> void:
+	var look: Dictionary = InterrogationBayLook.LOOK
 	bay_camera = Camera3D.new()
 	bay_camera.name = "BayCamera"
-	bay_camera.position = Vector3(0.06, 1.32, 2.08)
-	bay_camera.fov = 38.0
-	bay_camera.rotation_degrees = Vector3(-4.0, 0.0, 0.0)
+	bay_camera.position = Vector3(-1.09, 1.32, 2.07)
+	bay_camera.fov = 36.617
+	bay_camera.rotation_degrees = Vector3(-2.156, -36.87, 0.0)
 	add_child(bay_camera)
+	_set_bay_environment.call_deferred()
 
-	var probe := ReflectionProbe.new()
-	probe.name = "BayReflectionProbe"
-	probe.position = Vector3(0.0, 1.6, 0.1)
-	probe.size = Vector3(5.6, 3.6, 5.0)
-	probe.box_projection = true
-	add_child(probe)
+	# One lamp lights the whole room, with a soft map of its shade
+	var lamp: OmniLight3D = _omni("BayPendantLight", LAMP_POS + Vector3(0.0, 0.012, 0.0), look["pendant_color"], look["pendant_energy"], look["pendant_range"], look["pendant_attenuation"])
+	lamp.light_size = look["pendant_size"]
+	lamp.shadow_enabled = true
+	lamp.shadow_bias = 0.03
+	lamp.shadow_blur = 1.2
+	lamp.light_specular = 0.25
+	lamp.light_cull_mask = 0xFFFFF & ~LAYER_PENDANT
+	lamp.light_projector = Office304Look.shade_map(look)
+	# Light that comes back from the desk, the folder and the detective's side
+	_omni("BayDeskBounce", look["bounce_pos"], look["bounce_color"], look["bounce_energy"], 4.0, 0.9).light_specular = 0.0
+	# Lamp light that reaches the suspect's face from the detective's side (suspect, folder and glass frame only)
+	var face: OmniLight3D = _omni("BayFaceLight", look["face_pos"], look["face_color"], look["face_energy"], 3.2, 1.0)
+	face.light_specular = 0.2
+	face.light_size = 0.06
+	face.light_cull_mask = LAYER_PEOPLE
+	face.shadow_enabled = true
+	face.light_volumetric_fog_energy = 0.0
 
-	var key_spot := SpotLight3D.new()
-	key_spot.name = "BayOverheadSpot"
-	key_spot.position = Vector3(0.0, 2.38, 0.36)
-	key_spot.rotation_degrees = Vector3(-84.0, 0.0, 0.0)
-	key_spot.light_color = Color(0.86, 0.92, 0.98)
-	key_spot.light_energy = 4.2
-	key_spot.spot_range = 6.2
-	key_spot.spot_angle = 58.0
-	key_spot.spot_attenuation = 1.6
-	key_spot.shadow_enabled = true
-	add_child(key_spot)
 
-	var face_key := SpotLight3D.new()
-	face_key.name = "BayFaceKey"
-	var fk_pos := Vector3(1.15, 1.82, 1.35)
-	var fk_tgt := Vector3(0.0, 1.24, 0.0)
-	face_key.transform = Transform3D(Basis.looking_at((fk_tgt - fk_pos).normalized(), Vector3.UP), fk_pos)
-	face_key.light_color = Color(0.88, 0.93, 0.98)
-	face_key.light_energy = 2.8
-	face_key.spot_range = 4.5
-	face_key.spot_angle = 44.0
-	face_key.spot_attenuation = 1.5
-	add_child(face_key)
+## Same picture settings as the office, only the shadows are a little lighter in here.
+func _set_bay_environment() -> void:
+	var world: World3D = get_world_3d()
+	if world == null or world.environment == null:
+		return
+	var env := world.environment.duplicate() as Environment
+	env.ambient_light_energy = float(InterrogationBayLook.LOOK["ambient"])
+	bay_camera.environment = env
 
-	var blue_fill := OmniLight3D.new()
-	blue_fill.name = "BayBlueWallFill"
-	blue_fill.position = Vector3(1.80, 1.75, -0.75)
-	blue_fill.light_color = Color(0.22, 0.40, 0.60)
-	blue_fill.light_energy = 1.6
-	blue_fill.omni_range = 5.4
-	add_child(blue_fill)
 
-	var rim := SpotLight3D.new()
-	rim.name = "BayCrimsonRim"
-	var rim_pos := Vector3(-1.45, 1.75, -0.50)
-	var rim_target := Vector3(0.05, 1.18, 0.15)
-	rim.transform = Transform3D(Basis.looking_at((rim_target - rim_pos).normalized(), Vector3.UP), rim_pos)
-	rim.light_color = Color(0.92, 0.06, 0.09)
-	rim.light_energy = 3.4
-	rim.spot_range = 3.4
-	rim.spot_angle = 22.0
-	rim.spot_attenuation = 1.7
-	rim.shadow_enabled = true
-	add_child(rim)
+func _omni(node_name: String, pos: Vector3, color: Color, energy: float, reach: float, attenuation: float) -> OmniLight3D:
+	var l := OmniLight3D.new()
+	l.name = node_name
+	l.position = pos
+	l.light_color = color
+	l.light_energy = energy
+	l.omni_range = reach
+	l.omni_attenuation = attenuation
+	add_child(l)
+	return l
+
+
+## Soft light bouncing between the walls, baked once when the room is built (tests have no renderer and skip it).
+func _bake_bay_light() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var gi := VoxelGI.new()
+	gi.name = "BayGI"
+	gi.position = Vector3(0.21, 1.28, 0.2)
+	gi.size = Vector3(5.6, 2.9, 6.5)
+	gi.subdiv = VoxelGI.SUBDIV_128
+	add_child(gi)
+	gi.bake(self)
+	if gi.data != null:
+		gi.data.energy = float(InterrogationBayLook.LOOK["gi_energy"])
+		gi.data.use_two_bounces = true
+		gi.data.propagation = 0.75
 
 
 func _mat(color: Color, roughness: float = 0.9, metallic: float = 0.0) -> StandardMaterial3D:
