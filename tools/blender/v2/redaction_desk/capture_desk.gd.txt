@@ -1,0 +1,23 @@
+extends SceneTree
+## redaction desk capture. args: size=WxH tag= set=key:value;key:value  views=main,left,right
+func _initialize() -> void:
+	var A := {"tag": "desk", "size": "1344x756", "set": "", "views": "main", "bar": "1"}
+	for a in OS.get_cmdline_user_args(): var p := a.split("=", true, 1); A[p[0]] = p[1]
+	var s := (A.size as String).split("x"); root.size = Vector2i(int(s[0]), int(s[1]))
+	var k := -1
+	for st in (A.set as String).split("|"):
+		k += 1
+		var d: Node3D = (load("res://scenes/case2/redaction_desk.tscn") as PackedScene).instantiate()
+		for kv in st.split(";", false): var q := kv.split(":", true, 1); d.look[q[0]] = str_to_var(q[1])
+		root.add_child(d)
+		if A.bar == "0": d.get_node("TopBar").visible = false
+		await shoot(d, A, k)
+		d.queue_free(); await process_frame
+	quit()
+func shoot(d, A, k) -> void:
+	var V := {"main": null, "left": [Vector3(-1.1, .9, .1), Vector3(0, 0, -1.0)], "right": [Vector3(1.0, .75, -.1), Vector3(0, .05, -1.05)], "low": [Vector3(0.25, .55, .15), Vector3(0, .02, -1.0)]}
+	for v in (A.views as String).split(","):
+		if V[v] != null: d.camera.look_at_from_position(V[v][0], V[v][1]); d.camera.fov = 42
+		for i in 9: await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("/tmp/shots/%s%s_%s.png" % [A.tag, "" if k == 0 else str(k), v]); print("shot ", v)

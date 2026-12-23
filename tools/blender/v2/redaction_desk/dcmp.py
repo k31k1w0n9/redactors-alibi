@@ -1,0 +1,5 @@
+"""dcmp.py shot... : colours of the desk scene against target 2"""
+from PIL import Image; import numpy as np,sys
+P=dict(wallC=(672,150),wallL=(300,150),wallLL=(60,120),wallR=(1050,150),wallRR=(1290,140),deskBL=(130,240),deskL=(300,420),deskC=(640,670),deskLL=(60,560),deskR=(1050,500),deskRR=(1290,480),front=(672,706),drawer=(250,730),paperT=(540,240),paperM=(700,345),paperB=(560,632),paperBR=(860,600),steel1=(446,380),steel1b=(672,455),steel2b=(672,573),knob=(442,403),red=(500,532),red2=(860,530),redOut=(456,545),hot=(672,530),clear=(480,410),clearC=(690,430),clearR=(870,430),plate=(160,300),slip=(270,305),gauge=(1000,330),gaugeT=(1066,212),dial=(1040,270),rail=(462,300),lamp=(672,70),shadowR=(1200,330))
+rd=lambda f:np.asarray(Image.open(f).convert('RGB').resize((1344,756),Image.LANCZOS),float); T=rd('/mnt/project-files/redactors-alibi/targets/target-2-redaction-desk.jpg'); S=[rd(f) for f in sys.argv[1:]]; g=lambda a,q:np.median(a[q[1]-3:q[1]+4,q[0]-3:q[0]+4].reshape(-1,3),0).astype(int); h=lambda c:'#%02X%02X%02X'%tuple(c)
+for n,q in P.items(): print(n.ljust(8),h(g(T,q)),*[h(g(s,q)) for s in S])
