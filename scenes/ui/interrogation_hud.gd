@@ -6,6 +6,7 @@ signal encounter_requested(encounter_id: StringName)
 
 var _speaker_label: Label
 var _state_badge: Label
+const BADGE_MAX_WIDTH: float = 184.0
 var _line_label: Label
 var _choices_box: VBoxContainer
 var _full_name_label: Label
@@ -334,7 +335,12 @@ func _apply_state_badge(state_tag: StringName) -> void:
 
 
 func _fit_badge() -> void:
-	_state_badge.add_theme_font_size_override("font_size", 25 if _state_badge.text.length() <= 11 else 20)
+	# the longest word must stay clear of the warrant bar (bar ends 222 px from the right edge)
+	var font_size: int = 25
+	_state_badge.add_theme_font_size_override("font_size", font_size)
+	while font_size > 15 and _state_badge.get_minimum_size().x > BADGE_MAX_WIDTH:
+		font_size -= 1
+		_state_badge.add_theme_font_size_override("font_size", font_size)
 
 
 func _clear_choices() -> void:

@@ -32,6 +32,7 @@ var _active_rig: Node3D
 var _active_skel: Skeleton3D
 var _head_idx: int = -1
 var _neck_idx: int = -1
+var _eye_idx: PackedInt32Array = PackedInt32Array()
 var _current_head_rot: Vector3 = Vector3.ZERO
 var _marsh_skel: Skeleton3D
 var _reyes_skel: Skeleton3D
@@ -65,9 +66,11 @@ func set_suspect(suspect_id: StringName) -> void:
 	if _active_skel != null:
 		_head_idx = _find_bone_any(_active_skel, PackedStringArray(["head", "Head", "head_01"]))
 		_neck_idx = _find_bone_any(_active_skel, PackedStringArray(["neck_01", "neck", "Neck"]))
+		_eye_idx = PackedInt32Array([_active_skel.find_bone("eye_r"), _active_skel.find_bone("eye_l")])
 	else:
 		_head_idx = -1
 		_neck_idx = -1
+		_eye_idx = PackedInt32Array()
 
 
 func _find_bone_any(skel: Skeleton3D, candidates: PackedStringArray) -> int:
@@ -106,12 +109,12 @@ func set_glass_state(state: StringName, instant: bool = false) -> void:
 
 	match state:
 		&"COMPOSED":
-			target_head_rot = Vector3(0.0, deg_to_rad(-20.0), 0.0) # looks at the detective
+			target_head_rot = Vector3(0.0, deg_to_rad(-8.0), 0.0) # looks at the detective
 		&"EVASIVE":
 			target_x = -0.39 # the pane reaches her shoulder and she looks past you (target picture 3)
 			target_dist = 0.007
 			target_blur = 0.35
-			target_lean = -0.01
+			target_lean = 0.0
 		&"DECEPTION":
 			target_x = -0.145 # her face is behind the glass now, the folder just stays free
 			target_dist = 0.014
@@ -126,8 +129,8 @@ func set_glass_state(state: StringName, instant: bool = false) -> void:
 			target_blur = 0.35
 			target_crack = 1.0
 			target_lean = -0.07
-			target_rig_yaw = -5.0
-			target_head_rot = Vector3(deg_to_rad(6.0), deg_to_rad(-22.0), deg_to_rad(3.0))
+			target_rig_yaw = -2.0
+			target_head_rot = Vector3(deg_to_rad(3.0), deg_to_rad(-8.0), deg_to_rad(2.0))
 
 	target_x -= PANE_WIDTH * 0.5
 	_state_crack = target_crack
@@ -170,6 +173,11 @@ func _apply_head_pose(euler_rad: Vector3) -> void:
 	if _head_idx != -1:
 		var rest_head: Quaternion = _active_skel.get_bone_rest(_head_idx).basis.get_rotation_quaternion()
 		_active_skel.set_bone_pose_rotation(_head_idx, rest_head * Quaternion.from_euler(euler_rad * 0.6))
+	# the eyes lead the turn, so a small head move is enough to look at someone
+	for idx: int in _eye_idx:
+		if idx != -1:
+			var rest_eye: Quaternion = _active_skel.get_bone_rest(idx).basis.get_rotation_quaternion()
+			_active_skel.set_bone_pose_rotation(idx, rest_eye * Quaternion.from_euler(Vector3(0.0, euler_rad.y * 1.6, 0.0)))
 
 
 func _set_distortion(v: float) -> void:
@@ -204,7 +212,7 @@ func _build_booth() -> void:
 	_add_box(self, "SkirtPillar", Vector3(2.44, 0.065, -0.567), Vector3(0.476, 0.13, 0.523), trim_mat)
 
 	_tint(_spawn(GLB_BAY_DESK, "InterviewDesk", Vector3.ZERO), "DeskSlatePaint", Color(1.22, 1.15, 1.06))
-	_spawn(GLB_BAY_DOOR, "BayDoor", Vector3(1.43, 0.0, -2.76))
+	_tint(_spawn(GLB_BAY_DOOR, "BayDoor", Vector3(1.43, 0.0, -2.76)), "", Color(1.45, 1.5, 1.5))
 	_tint(_spawn(GLB_CABINET, "BayCabinet", Vector3(-0.47, 0.0, -2.47)), "CabinetSteelPaint", Color(0.78, 0.79, 0.82))
 	_spawn(GLB_CHAIR, "SuspectChair", Vector3(-0.03, 0.0, -0.32), 0.0, Vector3(1.0, 1.04, 1.0))
 
@@ -234,7 +242,7 @@ func _tint(node: Node, mat_name: String, tint: Color) -> void:
 		var mi := n as MeshInstance3D
 		for i: int in range(mi.mesh.get_surface_count()):
 			var src := mi.get_active_material(i) as StandardMaterial3D
-			if src != null and src.resource_name == mat_name:
+			if src != null and (mat_name == "" or src.resource_name == mat_name):
 				var m := src.duplicate() as StandardMaterial3D
 				m.albedo_color *= tint
 				mi.set_surface_override_material(i, m)
@@ -437,6 +445,11 @@ func _build_camera_and_lights() -> void:
 	face.light_cull_mask = LAYER_PEOPLE
 	face.shadow_enabled = true
 	face.light_volumetric_fog_energy = 0.0
+	# Weak light that comes back from the detective's side of the room, so the painted shadow side keeps its colour
+	var fill: OmniLight3D = _omni("BayFaceFill", look["fill_pos"], look["fill_color"], look["fill_energy"], 4.0, 1.0)
+	fill.light_specular = 0.0
+	fill.light_cull_mask = LAYER_PEOPLE
+	fill.light_volumetric_fog_energy = 0.0
 
 
 ## Same picture settings as the office, only the shadows are a little lighter in here.
