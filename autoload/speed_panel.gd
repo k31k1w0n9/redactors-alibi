@@ -1,11 +1,12 @@
 extends Node
 
-## Two helper keys for testing speed. They change no story, clue or control.
-## F3: show or hide the speed numbers. F5: switch picture quality between High and Low (remembered for next time).
+## Three helper keys for testing speed. They change no story, clue or existing control.
+## F3: show or hide the speed numbers. F5: picture quality High / Low (remembered for next time). F11: full screen on / off.
 
 const SETTINGS_PATH: String = "user://picture_quality.cfg"
 const KEY_SPEED: Key = KEY_F3
 const KEY_QUALITY: Key = KEY_F5
+const KEY_FULL_SCREEN: Key = KEY_F11
 
 var low_quality: bool = false
 var _panel: PanelContainer
@@ -37,6 +38,9 @@ func _input(event: InputEvent) -> void:
 		_refresh_left = 0.0
 	elif key.keycode == KEY_QUALITY:
 		set_low_quality(not low_quality)
+	elif key.keycode == KEY_FULL_SCREEN:
+		var full: bool = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -84,7 +88,8 @@ func _process(delta: float) -> void:
 		_label.text = quality
 		return
 	var gpu_ms: float = RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())
-	_label.text = "FPS %d   lowest %d   graphics card %.1f ms   %s" % [Engine.get_frames_per_second(), roundi(1.0 / maxf(_slowest, 0.0001)), gpu_ms, quality]
+	var size: Vector2i = get_window().size
+	_label.text = "FPS %d   lowest %d   graphics card %.1f ms   %d x %d   %s" % [Engine.get_frames_per_second(), roundi(1.0 / maxf(_slowest, 0.0001)), gpu_ms, size.x, size.y, quality]
 
 
 func _build_panel() -> void:
