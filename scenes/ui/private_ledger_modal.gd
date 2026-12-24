@@ -103,7 +103,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _build_ui() -> void:
 	var dim := ColorRect.new()
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.0157, 0.0275, 0.0431, 0.97)
+	dim.color = Color(0.0157, 0.0275, 0.0431)
 	add_child(dim)
 
 	_stage = Control.new()
@@ -399,7 +399,7 @@ func _on_verify_batch(batch: LedgerBatchResource) -> void:
 		_press_stamp(_stamps[batch.batch_id])
 	else:
 		_play_sfx(&"play_batch_reject")
-		status.text = tr("UI_BATCH_REJECTED") % mismatches
+		status.text = CaseState.say_wrong(mismatches, selected.size())
 
 
 func _on_batch_locked(_batch_id: StringName) -> void:
@@ -448,7 +448,7 @@ func _refresh_hints() -> void:
 				box.add_child(l)
 				_hint_labels.append(l)
 		if box.get_child_count() == 0 and not CaseState.is_batch_locked(batch):
-			box.add_child(PaperLook.label("Join photos on your board [B] to get hints.", 24, PaperLook.FAINT))
+			box.add_child(PaperLook.label("Join 3 right pairs on your board [B] to get hints.", 24, PaperLook.FAINT))
 
 
 func _refresh_footer() -> void:

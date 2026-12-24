@@ -1,7 +1,8 @@
 class_name BoardHints
 extends RefCounted
 
-## What a right string on the board gives: one short question, written on the page of the case book it helps with.
+## What right strings on the board give: one short question, written on the page of the case book it helps with.
+## Strings are checked three at a time, see CaseState.
 ## A pair is right when the rest of the game joins the two clues as well: "Compare with" on a clue card, or a pair
 ## that breaks a lie in an interview. tests/test_case_book_and_board.gd keeps these lists the same.
 ## Several pairs can lead to the same thought.
@@ -38,6 +39,13 @@ static func of_pair(a: StringName, b: StringName) -> StringName:
 				if (pair[0] == a and pair[1] == b) or (pair[0] == b and pair[1] == a):
 					return hint["id"]
 	return &""
+
+
+static func count_pairs(case_number: int) -> int:
+	var count: int = 0
+	for hint: Dictionary in for_case(case_number):
+		count += (hint["pairs"] as Array).size()
+	return count
 
 
 static func get_hint(hint_id: StringName) -> Dictionary:

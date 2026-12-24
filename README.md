@@ -16,7 +16,7 @@ All shipped `.glb` assets under `res://assets/` and textures under `res://assets
 ## Controls
 - **`WASD` / Arrow Keys** + **Mouse Look**: First-person free-walk across Office 304, East Corridor, Utility Closet 302, and Office 305.
 - **`E` / Left Click**: Inspect aimed clue hotspot (`P-01`..`P-08`, unguided — zero glowing outlines).
-- **`B`**: Open **Your board**: every clue is a pinned photo. Drag from one photo to another to join them with a red string, the small ✕ cuts it. A right string turns bright and gives a short hint in the case book. 5 loose strings fit at most.
+- **`B`**: Open **Your board**: every clue is a pinned photo. Drag from one photo to another to join them with a red string, a click on the string cuts it. Strings are checked in threes: a paper slip says how many of the 3 are wrong, never which one. When all 3 are right they stay, and the case book gets their hints.
 - **`Tab` / `L`**: Open the **case book**: the people, then one question per spread with blanks to fill in. `PageUp` / `PageDown` turn the page.
 - **`T`**: Open IA Audit Terminal (`D-01`..`D-06` + unlocked testimony `T-01`).
 - **`I`**: Switch to **3D Glass Interrogation Bay** (Reyes Warm-Up, Marsh 3-Beat, Thu `08:05` Ambush).

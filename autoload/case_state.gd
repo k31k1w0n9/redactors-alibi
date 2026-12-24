@@ -6,6 +6,7 @@ signal batch_locked(batch_id: StringName)
 signal glass_state_changed(suspect_id: StringName, state: StringName)
 signal optical_clarity_changed(clarity: float)
 signal board_links_changed()
+signal strings_tied(links: Array[Dictionary], new_hints: Array[StringName]) # all loose strings were right
 signal bait_tags_updated()
 signal case_changed(case_number: int)
 signal phase_changed(phase_id: StringName)
@@ -13,6 +14,7 @@ signal redaction_draft_changed(risk: float, plausible: bool, active_bait_count: 
 signal toast_posted(message: String, is_alert: bool)
 
 const MAX_INTEGRITY: int = 4
+const STRINGS_PER_CHECK: int = 3 # like the 3 blanks on a page of the case book
 const DEFAULT_SAVE_PATH: String = "user://redactors_alibi_save.json"
 const INITIAL_DIGITAL_CLUES: Array[StringName] = [
 	&"D-01",
@@ -51,8 +53,8 @@ var integrity: int = MAX_INTEGRITY
 var optical_clarity: float = 0.0
 var discovered_clues: Array[StringName] = []
 var locked_batches: Array[StringName] = []
-var board_links: Array[Dictionary] = []
-var found_hints: Array[StringName] = [] # what right strings gave, see BoardHints. A hint stays when its string is cut
+var board_links: Array[Dictionary] = [] # {"from", "to", "tied"}: tied strings were checked, they are right and stay
+var found_hints: Array[StringName] = [] # what tied strings gave, see BoardHints
 var flags: Dictionary[StringName, Variant] = {}
 var current_glass_states: Dictionary[StringName, StringName] = {
 	&"reyes": &"COMPOSED",
@@ -132,9 +134,7 @@ func start_case2(preserve_board_links: bool = true) -> void:
 			clue_discovered.emit(cid)
 	for req: StringName in CASE2_REQUIRED_BATCH_IDS:
 		locked_batches.erase(req)
-	for hint: Dictionary in BoardHints.for_case(2):
-		found_hints.erase(hint["id"])
-	_find_hints_on_board()
+	_clear_case2_board()
 	flags[&"case2_report_forged"] = false
 	flags[&"case2_trap_sprung"] = false
 	flags[&"case3_breach_triggered"] = false
@@ -292,14 +292,16 @@ func toggle_board_link(a: StringName, b: StringName) -> bool:
 		first = b
 		second = a
 	var existed_idx: int = _find_board_link_index(first, second)
+	if existed_idx != -1 and board_links[existed_idx]["tied"]:
+		return false
 	var added: bool = existed_idx == -1
 	if added:
-		board_links.append({"from": first, "to": second})
-		_find_hints_on_board()
+		board_links.append({"from": first, "to": second, "tied": false})
 	else:
 		board_links.remove_at(existed_idx)
 	_board_undo_stack.append({"op": &"add" if added else &"remove", "from": first, "to": second})
 	_board_redo_stack.clear()
+	_check_strings()
 	board_links_changed.emit()
 	return added
 
@@ -325,9 +327,9 @@ func undo_board_link() -> bool:
 			board_links.remove_at(idx)
 	elif op == &"remove":
 		if _find_board_link_index(first, second) == -1:
-			board_links.append({"from": first, "to": second})
+			board_links.append({"from": first, "to": second, "tied": false})
 	_board_redo_stack.append(cmd)
-	_find_hints_on_board()
+	_check_strings()
 	board_links_changed.emit()
 	return true
 
@@ -341,23 +343,79 @@ func redo_board_link() -> bool:
 	var second: StringName = cmd.get("to", &"")
 	if op == &"add":
 		if _find_board_link_index(first, second) == -1:
-			board_links.append({"from": first, "to": second})
+			board_links.append({"from": first, "to": second, "tied": false})
 	elif op == &"remove":
 		var idx: int = _find_board_link_index(first, second)
 		if idx != -1:
 			board_links.remove_at(idx)
 	_board_undo_stack.append(cmd)
-	_find_hints_on_board()
+	_check_strings()
 	board_links_changed.emit()
 	return true
 
 
-## Writes down the hint of every right string on the board.
-func _find_hints_on_board() -> void:
+## The strings of this case that were not checked yet.
+func get_loose_links() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	for link: Dictionary in board_links:
-		var hint: StringName = BoardHints.of_pair(link.get("from", &""), link.get("to", &""))
-		if hint != &"" and not found_hints.has(hint):
+		if not link["tied"] and _is_case2_link(link) == (active_case == 2):
+			out.append(link)
+	return out
+
+
+## How many strings must hang before they are checked: 3, or fewer when fewer right pairs are left. 0 = all found.
+func count_strings_to_check() -> int:
+	var tied: int = 0
+	for link: Dictionary in board_links:
+		tied += 1 if link["tied"] and _is_case2_link(link) == (active_case == 2) else 0
+	return mini(STRINGS_PER_CHECK, BoardHints.count_pairs(active_case) - tied)
+
+
+## How many of the loose strings are wrong. -1 while too few hang there to say anything.
+func count_wrong_strings() -> int:
+	var loose: Array[Dictionary] = get_loose_links()
+	if count_strings_to_check() == 0 or loose.size() < count_strings_to_check():
+		return -1
+	var wrong: int = 0
+	for link: Dictionary in loose:
+		wrong += 1 if BoardHints.of_pair(link["from"], link["to"]) == &"" else 0
+	return wrong
+
+
+## The board and the case book count wrong answers in the same words.
+func say_wrong(wrong: int, all: int) -> String:
+	return tr("UI_WRONG_ONE" if wrong == 1 else "UI_WRONG_MANY") % [wrong, all]
+
+
+## Are all loose strings right? Then they are tied for good, and their hints go to the case book together.
+func _check_strings() -> void:
+	if count_wrong_strings() != 0:
+		return
+	var links: Array[Dictionary] = get_loose_links()
+	var new_hints: Array[StringName] = []
+	for link: Dictionary in links:
+		link["tied"] = true
+		var hint: StringName = BoardHints.of_pair(link["from"], link["to"])
+		if not found_hints.has(hint):
 			found_hints.append(hint)
+			new_hints.append(hint)
+	_board_undo_stack.clear()
+	_board_redo_stack.clear()
+	strings_tied.emit(links, new_hints)
+
+
+func _is_case2_link(link: Dictionary) -> bool:
+	return String(link["from"]).begins_with("C2")
+
+
+func _clear_case2_board() -> void:
+	for hint: Dictionary in BoardHints.for_case(2):
+		found_hints.erase(hint["id"])
+	for i: int in range(board_links.size() - 1, -1, -1):
+		if _is_case2_link(board_links[i]):
+			board_links.remove_at(i)
+			_board_undo_stack.clear()
+			_board_redo_stack.clear()
 
 
 func _find_board_link_index(first: StringName, second: StringName) -> int:
@@ -501,6 +559,7 @@ func save_to_disk(path: String = DEFAULT_SAVE_PATH) -> bool:
 		links_arr.append({
 			"from": String(lnk.get("from", &"")),
 			"to": String(lnk.get("to", &"")),
+			"tied": bool(lnk.get("tied", false)),
 		})
 	var hints_arr: Array[String] = []
 	for h: StringName in found_hints:
@@ -573,10 +632,10 @@ func load_from_disk(path: String = DEFAULT_SAVE_PATH) -> bool:
 		for item: Variant in (raw_links as Array):
 			if item is Dictionary:
 				var ld := item as Dictionary
-				board_links.append({
-					"from": StringName(str(ld.get("from", ""))),
-					"to": StringName(str(ld.get("to", ""))),
-				})
+				var from := StringName(str(ld.get("from", "")))
+				var to := StringName(str(ld.get("to", "")))
+				# games saved before strings were tied: the right ones are
+				board_links.append({"from": from, "to": to, "tied": bool(ld.get("tied", BoardHints.of_pair(from, to) != &""))})
 
 	found_hints.clear()
 	var raw_hints: Variant = data.get("found_hints", [])
@@ -584,7 +643,10 @@ func load_from_disk(path: String = DEFAULT_SAVE_PATH) -> bool:
 		for item: Variant in (raw_hints as Array):
 			if not BoardHints.get_hint(StringName(str(item))).is_empty():
 				found_hints.append(StringName(str(item)))
-	_find_hints_on_board() # games saved before there were hints
+	for link: Dictionary in board_links: # games saved before there were hints
+		var hint: StringName = BoardHints.of_pair(link["from"], link["to"])
+		if link["tied"] and hint != &"" and not found_hints.has(hint):
+			found_hints.append(hint)
 
 	flags.clear()
 	var raw_flags: Variant = data.get("flags", {})
