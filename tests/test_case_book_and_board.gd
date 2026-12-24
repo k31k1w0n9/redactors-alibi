@@ -20,7 +20,7 @@ func _initialize() -> void:
 	_ss = root.get_node("ScreenStack")
 	_cs.set("progress_path", "user://test_book_progress.cfg")
 	for check: String in [
-		"_check_every_clue_has_a_photo", "_check_people_have_faces", "_check_one_question_per_spread",
+		"_check_every_clue_has_a_photo", "_check_no_photo_is_too_dark", "_check_people_have_faces", "_check_one_question_per_spread",
 		"_check_answers_make_sentences", "_check_a_guess_stays_when_pages_turn", "_check_a_new_guess_clears_the_old_result", "_check_right_answers_turn_into_print",
 		"_check_old_saves_open_in_the_book", "_check_cards_do_not_overlap", "_check_strings_never_cover_a_name",
 		"_check_drag_makes_a_string", "_check_click_twice_makes_a_string", "_check_a_string_can_be_cut", "_check_cut_buttons_are_small_and_apart", "_check_unknown_clues_stay_hidden",
@@ -139,6 +139,27 @@ func _corners(c: Control) -> PackedVector2Array:
 func _check_every_clue_has_a_photo() -> void:
 	for c: ClueResource in Case1Database.build_clues() + Case2Database.build_clues():
 		_assert(PaperLook.photo(c.clue_id) != null, "No photo for clue %s" % c.clue_id)
+	_finished = true
+
+
+## More than half of a photo in near black: nobody can see what it shows.
+func _check_no_photo_is_too_dark() -> void:
+	var folder: String = "res://assets/ui/photos/"
+	var seen: int = 0
+	for file: String in DirAccess.get_files_at(folder):
+		if not file.ends_with(".png"):
+			continue
+		var image: Image = (load(folder + file) as Texture2D).get_image()
+		if image.is_compressed():
+			image.decompress()
+		image.resize(64, 48, Image.INTERPOLATE_LANCZOS)
+		var black: int = 0
+		for y: int in range(48):
+			for x: int in range(64):
+				black += 1 if image.get_pixel(x, y).get_luminance() < 0.1 else 0
+		seen += 1
+		_assert(black < 64 * 48 * 0.55, "%s is too dark: %d%% of it is almost black" % [file, black * 100 / (64 * 48)])
+	_assert(seen >= 30, "Only %d photos were looked at" % seen)
 	_finished = true
 
 
