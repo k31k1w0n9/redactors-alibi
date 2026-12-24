@@ -24,7 +24,7 @@ func _initialize() -> void:
 		"_check_a_new_game_opens_with_the_page", "_check_ink_follows_the_hand", "_check_a_click_is_not_enough",
 		"_check_ink_beside_the_line_goes_away", "_check_the_whole_minute", "_check_the_moment_is_stored_once",
 		"_check_nothing_else_is_stored", "_check_case2_stays_closed", "_check_first_time_has_no_skip",
-		"_check_lamps_hit_their_target", "_check_seen_before_can_skip", "_check_other_keys_do_nothing", "_check_menu_stops_the_scene",
+		"_check_lamps_hit_their_target", "_check_no_light_beside_the_frame", "_check_seen_before_can_skip", "_check_other_keys_do_nothing", "_check_menu_stops_the_scene",
 		"_check_an_old_save_can_be_loaded", "_check_restart_goes_to_the_case", "_check_room_number_is_only_here",
 	]:
 		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
@@ -232,6 +232,23 @@ func _check_lamps_hit_their_target() -> void:
 	_assert(hit_page, "No lamp shines on the page")
 	_assert(hit_door, "No light falls out of the room")
 	_finished = true
+
+
+## The walls must go in behind the door frame, or the light of the room shines through the gap.
+func _check_no_light_beside_the_frame() -> void:
+	if not await _wait_for(&"LINE_1"):
+		return
+	var frame: AABB = _box_of("DoorFrame303")
+	_assert(_box_of("WallRight").position.x < frame.end.x - 0.01, "Gap between the frame and the right wall")
+	_assert(_box_of("WallLeft").end.x > frame.position.x + 0.01, "Gap between the frame and the left wall")
+	_assert(_box_of("WallTop").position.y < frame.end.y - 0.01, "Gap between the frame and the wall above it")
+	_assert(_box_of("SkirtingRight").position.x < frame.end.x and _box_of("SkirtingLeft").end.x > frame.position.x, "The skirting stops before the frame")
+	_finished = true
+
+
+func _box_of(node_name: String) -> AABB:
+	var mi := _minute().world.find_child(node_name, true, false) as MeshInstance3D
+	return mi.global_transform * mi.get_aabb()
 
 
 func _check_the_whole_minute() -> void:

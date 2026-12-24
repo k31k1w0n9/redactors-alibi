@@ -188,16 +188,16 @@ func _build_walls() -> void:
 	var room_floor: StandardMaterial3D = Office304Builder.pbr_mat("large_floor_tiles_02", Color(0.34, 0.40, 0.44), Vector3(0.50, 0.50, 0.50), 0.56, 0.05, 0.50)
 	var trim: StandardMaterial3D = Office304Builder.matte_mat(Color(0.165, 0.227, 0.286), 0.5)
 	var runner: StandardMaterial3D = Office304Builder.pbr_mat("dirty_carpet", Color(0.62, 0.05, 0.07), Vector3(1.15, 1.15, 1.15), 1.0, 0.0)
-	# corridor
+	# corridor. The walls go in behind the door frame, so no light comes through beside it
 	_box("Floor", Vector3(0.0, -0.05, 1.5), Vector3(9.0, 0.10, 3.2), floor_mat)
 	_box("Runner", Vector3(0.0, 0.006, 1.42), Vector3(9.0, 0.012, 1.10), runner)
 	_box("Ceiling", Vector3(0.0, 2.90, 1.5), Vector3(9.0, 0.10, 3.2), plaster)
-	_box("WallLeft", Vector3(-2.78, 1.43, -0.07), Vector3(4.44, 2.86, 0.14), plaster)
-	_box("WallRight", Vector3(2.78, 1.43, -0.07), Vector3(4.44, 2.86, 0.14), plaster)
-	_box("WallTop", Vector3(0.0, 2.52, -0.07), Vector3(1.12, 0.68, 0.14), plaster)
+	_box("WallLeft", Vector3(-2.75, 1.43, -0.07), Vector3(4.50, 2.86, 0.14), plaster)
+	_box("WallRight", Vector3(2.75, 1.43, -0.07), Vector3(4.50, 2.86, 0.14), plaster)
+	_box("WallTop", Vector3(0.0, 2.50, -0.07), Vector3(1.00, 0.72, 0.14), plaster)
 	_box("WallBehind", Vector3(0.0, 1.43, 3.1), Vector3(9.0, 2.86, 0.14), plaster)
-	_box("SkirtingLeft", Vector3(-2.78, 0.056, 0.008), Vector3(4.40, 0.112, 0.017), trim)
-	_box("SkirtingRight", Vector3(2.78, 0.056, 0.008), Vector3(4.40, 0.112, 0.017), trim)
+	_box("SkirtingLeft", Vector3(-2.75, 0.056, 0.008), Vector3(4.46, 0.112, 0.017), trim)
+	_box("SkirtingRight", Vector3(2.75, 0.056, 0.008), Vector3(4.46, 0.112, 0.017), trim)
 	# the room
 	var warm: StandardMaterial3D = Office304Builder.painted_mat("res://assets/environment/textures/plaster_office304/", Color(1.42, 1.06, 0.80), 0.52, 0.32)
 	_box("RoomFloor", Vector3(0.2, -0.05, -2.24), Vector3(4.6, 0.10, 4.30), room_floor)
