@@ -13,7 +13,11 @@ extends Node
 @onready var _terminal_modal: AuditTerminalModal = $HUDLayer/AuditTerminalModal
 @onready var _overnight_modal: OvernightSequenceModal = $HUDLayer/OvernightSequenceModal
 @onready var _pause_modal: PauseMenuModal = $HUDLayer/PauseMenuModal
+@onready var _breach_layer: CanvasLayer = $BreachGlassLayer
 @onready var _breach_pane: ColorRect = $BreachGlassLayer/BreachGlassPane
+@onready var _hud_layer: CanvasLayer = $HUDLayer
+
+const HUD_LAYER: int = 2
 
 var _in_interrogation: bool = false
 var _in_redaction: bool = false
@@ -26,10 +30,11 @@ func _ready() -> void:
 	_player.clue_interacted.connect(_on_clue_interacted)
 	_hud.action_requested.connect(_on_hud_action)
 
-	_interrogation_hud.exit_requested.connect(_exit_interrogation)
+	_interrogation_hud.exit_requested.connect(_leave_interrogation)
 	_interrogation_hud.encounter_requested.connect(_enter_interrogation)
 	_interrogation_hud.ledger_requested.connect(_on_bay_open_ledger)
 	_interrogation_hud.case2_requested.connect(_start_case2_flow)
+	_interrogation_hud.ending_requested.connect(_play_case2_ending)
 	_interrogation_hud.case3_breach_requested.connect(_on_case3_breach_triggered)
 
 	_redaction_hud.exit_requested.connect(_exit_redaction_desk)
@@ -53,16 +58,29 @@ func _ready() -> void:
 	_on_optical_clarity_changed(CaseState.optical_clarity)
 	_player.camera.current = true
 	_capture_mouse_if_windowed(true)
+	_play_story(_overnight_modal.play_case1_opening)
+
+
+## [Tab] also means "next button" for Godot, so the notes key is handled before the buttons see it.
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("toggle_ledger") and not _story_is_open():
+		if not ScreenStack.is_modal_open() or ScreenStack.top_screen() == _ledger_modal:
+			_toggle_modal(_ledger_modal)
+			get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _story_is_open():
+		if event.is_action_pressed("ui_cancel"):
+			_overnight_modal.skip()
+		return
 	if event.is_action_pressed("ui_cancel"):
 		if ScreenStack.is_modal_open():
 			ScreenStack.pop_screen()
 		elif _in_redaction:
 			_exit_redaction_desk()
 		elif _in_interrogation:
-			_exit_interrogation()
+			_leave_interrogation()
 		else:
 			ScreenStack.push_screen(_pause_modal)
 	elif event.is_action_pressed("toggle_board"):
@@ -73,7 +91,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_modal(_terminal_modal)
 	elif event.is_action_pressed("toggle_interrogation"):
 		if _in_interrogation:
-			_exit_interrogation()
+			_leave_interrogation()
 		else:
 			_enter_default_interrogation()
 	elif event.is_action_pressed("toggle_redaction"):
@@ -97,7 +115,7 @@ func _on_hud_action(action_name: StringName) -> void:
 			_toggle_modal(_terminal_modal)
 		&"interrogation":
 			if _in_interrogation:
-				_exit_interrogation()
+				_leave_interrogation()
 			else:
 				_enter_default_interrogation()
 		&"redaction":
@@ -105,8 +123,16 @@ func _on_hud_action(action_name: StringName) -> void:
 				_exit_redaction_desk()
 			else:
 				_try_enter_redaction_desk()
-		&"breach":
-			_set_breach_active(not _breach_active)
+
+
+func _story_is_open() -> bool:
+	return ScreenStack.top_screen() == _overnight_modal
+
+
+func _play_story(start: Callable) -> void:
+	ScreenStack.clear_all()
+	ScreenStack.push_screen(_overnight_modal)
+	start.call()
 
 
 func _toggle_modal(modal: Control) -> void:
@@ -143,7 +169,7 @@ func _enter_default_interrogation() -> void:
 		if CaseState.get_flag_bool(&"case2_report_forged"):
 			_enter_interrogation(&"case2_trap")
 		else:
-			CaseState.post_toast("Forge & leak your Case 2 Public Report on the Redaction Desk [R] before confronting Marsh.", true)
+			CaseState.post_toast("Send your false report first.", true)
 			_enter_redaction_desk()
 		return
 	if CaseState.get_flag_bool(&"case1_report_filed") and not CaseState.get_flag_bool(&"case1_leak_exposed"):
@@ -162,17 +188,30 @@ func _enter_interrogation(encounter_id: StringName) -> void:
 	_player.is_active = false
 	_bay.set_suspect(&"reyes" if encounter_id == &"reyes" else &"marsh")
 	_bay.bay_camera.current = true
-	var title: String = "GLASS BAY — CORINNE MARSH"
+	var title: String = "WEDNESDAY — CORINNE MARSH"
 	match encounter_id:
 		&"reyes":
-			title = "GLASS BAY — TOMAS REYES"
+			title = "WEDNESDAY — TOMAS REYES"
 		&"ambush":
-			title = "THU 08:05 — OVERNIGHT LEAK AMBUSH"
+			title = "THURSDAY 08:05 — CORINNE MARSH"
 		&"case2_trap":
-			title = "FRI 08:10 — VAULT B-14 TRAP SHOWDOWN"
+			title = "FRIDAY 08:10 — CORINNE MARSH"
 	_hud.set_mode(true, title, false)
 	_interrogation_hud.start_encounter(encounter_id)
 	_capture_mouse_if_windowed(false)
+
+
+## The player leaves the talk. Once Marsh is caught, the ending comes first, but only one time.
+func _leave_interrogation() -> void:
+	if CaseState.active_case == 2 and CaseState.get_flag_bool(&"case2_trap_sprung") and not CaseState.get_flag_bool(&"case2_ending_seen"):
+		_play_case2_ending()
+	else:
+		_exit_interrogation()
+
+
+func _play_case2_ending() -> void:
+	CaseState.set_flag(&"case2_ending_seen", true)
+	_play_story(_overnight_modal.play_case2_ending)
 
 
 func _exit_interrogation() -> void:
@@ -181,8 +220,7 @@ func _exit_interrogation() -> void:
 	_set_breach_active(false)
 	_player.camera.current = true
 	_player.is_active = not ScreenStack.is_modal_open()
-	var room_title: String = "VAULT B-14 AUDIT — CASE 2" if CaseState.active_case == 2 else "OFFICE 304 — DISTRICT 4 ANNEX"
-	_hud.set_mode(false, room_title, false)
+	_hud.set_mode(false, "OFFICE 304", false)
 	if not ScreenStack.is_modal_open():
 		_capture_mouse_if_windowed(true)
 
@@ -193,11 +231,10 @@ func _on_bay_open_ledger() -> void:
 
 
 func _try_enter_redaction_desk() -> void:
-	if CaseState.active_case == 1 and not CaseState.get_flag_bool(&"case1_report_leaked"):
-		CaseState.post_toast("Redaction Desk unlocks in Case 2 after Case 1's leak (or jump via [Esc] Menu).", true)
-		return
 	if CaseState.active_case == 1:
-		CaseState.start_case2()
+		if CaseState.get_flag_bool(&"case1_leak_exposed"):
+			_start_case2_flow()
+		return
 	_enter_redaction_desk()
 
 
@@ -208,7 +245,7 @@ func _enter_redaction_desk() -> void:
 	_in_redaction = true
 	_player.is_active = false
 	_redaction_desk.camera.current = true
-	_hud.set_mode(false, "REDACTION DESK — CASE 2: THE VOUCHER VAULT", true)
+	_hud.set_mode(false, "REDACTION DESK", true)
 	_redaction_hud.open_desk()
 	_capture_mouse_if_windowed(false)
 
@@ -218,15 +255,14 @@ func _exit_redaction_desk() -> void:
 	_redaction_hud.visible = false
 	_player.camera.current = true
 	_player.is_active = not ScreenStack.is_modal_open()
-	var room_title: String = "VAULT B-14 AUDIT — CASE 2" if CaseState.active_case == 2 else "OFFICE 304 — DISTRICT 4 ANNEX"
-	_hud.set_mode(false, room_title, false)
+	_hud.set_mode(false, "OFFICE 304", false)
 	if not ScreenStack.is_modal_open():
 		_capture_mouse_if_windowed(true)
 
 
-func _on_redaction_visual_changed(clear_row: int, red_row: int, risk: float, truth_locked: bool) -> void:
+func _on_redaction_visual_changed(lenses: Array[StringName], risk: float, truth_locked: bool) -> void:
 	if _redaction_desk != null:
-		_redaction_desk.apply_redaction_state(clear_row, red_row, risk, truth_locked)
+		_redaction_desk.apply_redaction_state(lenses, risk, truth_locked)
 
 
 func _on_ledger_open_redaction() -> void:
@@ -235,27 +271,32 @@ func _on_ledger_open_redaction() -> void:
 
 
 func _on_report_filed() -> void:
-	ScreenStack.clear_all()
-	_overnight_modal.play_case1_overnight_leak()
-	ScreenStack.push_screen(_overnight_modal)
+	_play_story(_overnight_modal.play_case1_overnight_leak)
 
 
 func _on_case2_report_forged(bait_tags: Dictionary) -> void:
 	_exit_redaction_desk()
-	_overnight_modal.play_case2_overnight_bait(bait_tags)
-	ScreenStack.push_screen(_overnight_modal)
+	var lines: PackedStringArray = PackedStringArray()
+	for field_id: Variant in bait_tags.keys():
+		lines.append(tr(String(Case2Database.get_report_line_key(field_id, CaseState.get_redaction_mode(field_id)))))
+	_play_story(_overnight_modal.play_case2_overnight_bait.bind(lines))
 
 
 func _on_overnight_sequence_finished(target_encounter: StringName) -> void:
-	_enter_interrogation(target_encounter)
+	match target_encounter:
+		&"office", &"case2_end":
+			_exit_interrogation()
+		&"case2_desk":
+			_enter_redaction_desk()
+		_:
+			_enter_interrogation(target_encounter)
 
 
 func _start_case2_flow() -> void:
 	ScreenStack.clear_all()
-	_set_breach_active(false)
+	_exit_interrogation()
 	CaseState.start_case2()
-	CaseState.post_toast("CASE 2 ACTIVE: Review Vault B-14 records [T], lock Private Ledger [Tab], then forge bait [R].")
-	_enter_redaction_desk()
+	_play_story(_overnight_modal.play_case2_opening)
 
 
 func _restart_case1_flow() -> void:
@@ -264,22 +305,23 @@ func _restart_case1_flow() -> void:
 	CaseState.reset_case()
 	_exit_redaction_desk()
 	_exit_interrogation()
-	CaseState.post_toast("Case 1: Office 304 reset.")
+	_play_story(_overnight_modal.play_case1_opening)
 
 
 func _on_state_loaded() -> void:
 	_set_breach_active(false)
 	if CaseState.active_case == 2:
 		_enter_redaction_desk()
-		CaseState.post_toast("Restored Case 2 investigation.")
 	else:
 		_exit_redaction_desk()
 		_exit_interrogation()
-		CaseState.post_toast("Restored Case 1 investigation.")
+	CaseState.post_toast("Saved game loaded.")
 
 
+## The glass slides over the whole screen, then the talk comes in front of it so the last lines can be read.
 func _on_case3_breach_triggered() -> void:
 	_set_breach_active(true)
+	_breach_tween.chain().tween_callback(func() -> void: _hud_layer.layer = _breach_layer.layer + 1)
 
 
 func _on_glass_state_changed(_suspect_id: StringName, state: StringName) -> void:
@@ -301,6 +343,7 @@ func _set_breach_active(active: bool) -> void:
 		return
 	_breach_active = active
 	_breach_pane.visible = true
+	_hud_layer.layer = HUD_LAYER
 	var mat := _breach_pane.material as ShaderMaterial
 	if _breach_tween != null and _breach_tween.is_valid():
 		_breach_tween.kill()

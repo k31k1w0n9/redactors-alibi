@@ -1,7 +1,8 @@
 class_name PauseMenuModal
 extends Control
 
-## Bureau Audit Control Menu (Pause / Save / Load / Case Select / Accessibility / Audio).
+## The [Esc] menu: resume, save, load, start a case again, sound and glass settings.
+## Buttons that throw progress away ask first: the first click only changes their text.
 
 signal case1_restart_requested()
 signal case2_start_requested()
@@ -10,6 +11,9 @@ signal state_loaded()
 var _objective_label: Label
 var _status_label: Label
 var _load_btn: Button
+var _case1_btn: Button
+var _case2_btn: Button
+var _asking_btn: Button
 var _resume_btn: Button
 var _clarity_slider: HSlider
 var _vol_slider: HSlider
@@ -34,8 +38,10 @@ func _on_visibility_changed() -> void:
 
 
 func refresh_status() -> void:
+	_stop_asking()
+	_case2_btn.visible = CaseState.is_case2_unlocked()
 	if _objective_label != null:
-		_objective_label.text = "CURRENT ASSIGNMENT: %s" % CaseState.get_phase_objective()
+		_objective_label.text = CaseState.get_phase_objective()
 	if _load_btn != null:
 		_load_btn.disabled = not CaseState.has_save()
 	if _clarity_slider != null:
@@ -60,7 +66,7 @@ func _build_ui() -> void:
 	add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(760.0, 520.0)
+	panel.custom_minimum_size = Vector2(760.0, 440.0)
 	center.add_child(panel)
 
 	var vbox := VBoxContainer.new()
@@ -68,8 +74,8 @@ func _build_ui() -> void:
 	panel.add_child(vbox)
 
 	var title := Label.new()
-	title.text = "THE REDACTOR'S ALIBI — AUDITOR CASE CONTROL (#IA-09)"
-	title.add_theme_font_size_override("font_size", 24)
+	title.text = "The Redactor's Alibi"
+	title.add_theme_font_size_override("font_size", 30)
 	title.add_theme_color_override("font_color", Color(0.906, 0.933, 0.953))
 	vbox.add_child(title)
 
@@ -84,7 +90,7 @@ func _build_ui() -> void:
 	vbox.add_child(row1)
 
 	_resume_btn = Button.new()
-	_resume_btn.text = "Resume [Esc]"
+	_resume_btn.text = "Go on [Esc]"
 	_resume_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_resume_btn.pressed.connect(func() -> void:
 		_play_click()
@@ -93,15 +99,15 @@ func _build_ui() -> void:
 	row1.add_child(_resume_btn)
 
 	var save_btn := Button.new()
-	save_btn.text = "Save Investigation"
+	save_btn.text = "Save"
 	save_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	save_btn.pressed.connect(_on_save_pressed)
 	row1.add_child(save_btn)
 
 	_load_btn = Button.new()
-	_load_btn.text = "Load Saved Case"
+	_load_btn.text = "Load"
 	_load_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_load_btn.pressed.connect(_on_load_pressed)
+	_load_btn.pressed.connect(func() -> void: _ask_twice(_load_btn, _on_load_pressed))
 	row1.add_child(_load_btn)
 
 	# Case Select / Restart
@@ -109,32 +115,24 @@ func _build_ui() -> void:
 	row2.add_theme_constant_override("separation", 12)
 	vbox.add_child(row2)
 
-	var c1_btn := Button.new()
-	c1_btn.text = "Restart Case 1: Office 304"
-	c1_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	c1_btn.pressed.connect(func() -> void:
-		_play_click()
-		ScreenStack.pop_screen()
-		case1_restart_requested.emit()
-	)
-	row2.add_child(c1_btn)
+	_case1_btn = Button.new()
+	_case1_btn.text = "Restart Case 1"
+	_case1_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_case1_btn.pressed.connect(func() -> void: _ask_twice(_case1_btn, _leave_to.bind(case1_restart_requested)))
+	row2.add_child(_case1_btn)
 
-	var c2_btn := Button.new()
-	c2_btn.text = "Play Case 2: The Voucher Vault (Redaction Desk)"
-	c2_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	c2_btn.pressed.connect(func() -> void:
-		_play_click()
-		ScreenStack.pop_screen()
-		case2_start_requested.emit()
-	)
-	row2.add_child(c2_btn)
+	_case2_btn = Button.new()
+	_case2_btn.text = "Start Case 2"
+	_case2_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_case2_btn.pressed.connect(func() -> void: _ask_twice(_case2_btn, _leave_to.bind(case2_start_requested)))
+	row2.add_child(_case2_btn)
 
 	# Accessibility & Audio Settings
 	var clarity_row := HBoxContainer.new()
 	clarity_row.add_theme_constant_override("separation", 12)
 	vbox.add_child(clarity_row)
 	var clarity_lbl := Label.new()
-	clarity_lbl.text = "Optical Clarity (Glass Rib Softening):"
+	clarity_lbl.text = "Clearer glass"
 	clarity_lbl.custom_minimum_size = Vector2(310.0, 0.0)
 	clarity_row.add_child(clarity_lbl)
 	_clarity_slider = HSlider.new()
@@ -149,7 +147,7 @@ func _build_ui() -> void:
 	vol_row.add_theme_constant_override("separation", 12)
 	vbox.add_child(vol_row)
 	var vol_lbl := Label.new()
-	vol_lbl.text = "Foley Audio Volume:"
+	vol_lbl.text = "Sound"
 	vol_lbl.custom_minimum_size = Vector2(310.0, 0.0)
 	vol_row.add_child(vol_lbl)
 	_vol_slider = HSlider.new()
@@ -182,7 +180,7 @@ func _build_ui() -> void:
 	controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	controls.add_theme_font_size_override("font_size", 15)
 	controls.add_theme_color_override("font_color", Color(0.62, 0.72, 0.80))
-	controls.text = "CONTROLS:  WASD Walk · Mouse Look · E / LMB Inspect Clue · B Deduction Board · Tab Private Ledger · T Audit Terminal · I Glass Bay · R Case 2 Redaction Desk · F3 FPS · F5 High/Low Quality · F8 Breach Preview · F11 Fullscreen"
+	controls.text = "Walk: WASD   Look: mouse   Pick up a clue: E or click\nSpeed: F3   Quality: F5   Full screen: F11"
 	vbox.add_child(controls)
 
 
@@ -191,8 +189,8 @@ func _on_save_pressed() -> void:
 	var am := get_node_or_null("/root/AudioManager")
 	if am != null:
 		am.call("play_batch_lock" if ok else "play_batch_reject")
-	_status_label.text = "✓ Investigation saved cleanly." if ok else "⊘ Failed to write save file."
 	refresh_status()
+	_status_label.text = "✓ Saved" if ok else "Saving did not work."
 
 
 func _on_load_pressed() -> void:
@@ -201,11 +199,37 @@ func _on_load_pressed() -> void:
 	if am != null:
 		am.call("play_batch_lock" if ok else "play_batch_reject")
 	if ok:
-		_status_label.text = "✓ Saved investigation restored."
 		ScreenStack.pop_screen()
 		state_loaded.emit()
 	else:
-		_status_label.text = "⊘ No valid save file found."
+		_status_label.text = "There is no saved game."
+
+
+## First click: ask. Second click on the same button: do it.
+func _ask_twice(btn: Button, action: Callable) -> void:
+	_play_click()
+	if _asking_btn == btn:
+		_stop_asking()
+		action.call()
+		return
+	_stop_asking()
+	_asking_btn = btn
+	btn.set_meta(&"plain_text", btn.text)
+	btn.text = "Sure? Press again"
+	_status_label.text = "You will lose what you did since your last save."
+
+
+func _stop_asking() -> void:
+	if _asking_btn != null:
+		_asking_btn.text = str(_asking_btn.get_meta(&"plain_text"))
+	_asking_btn = null
+	if _status_label != null:
+		_status_label.text = ""
+
+
+func _leave_to(request: Signal) -> void:
+	ScreenStack.pop_screen()
+	request.emit()
 
 
 func _play_click() -> void:

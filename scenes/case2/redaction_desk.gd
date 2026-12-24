@@ -3,7 +3,7 @@ extends Node3D
 
 ## Redaction desk for Case 2, matched to target picture 2.
 ## Open scenes/case2/redaction_desk.tscn in the editor and press F6 to see the exact Target 2 look.
-## When embedded_in_main is true, exposes live gameplay animation controls for RdLensClear, RdLensRed,
+## When embedded_in_main is true, exposes live gameplay controls for one lens per report line,
 ## RdNeedle (Plausibility Valve), and RdTruthSlip (Steel Desk Slot) without altering standalone visuals.
 
 const GLB_DESK: String = "res://assets/environment/case2/prop_redaction_desk_case2.glb"
@@ -37,11 +37,11 @@ const TINTS: Dictionary = {
 	"gauge_tint": ["RdGaugeBody"], "rail_tint": ["RdRail"], "plate_tint": ["RdPlate"], "paper_tint": ["RdReport"], "slip_tint": ["RdSlip"],
 }
 
-## Z coordinates along the bolted steel rails corresponding to Report rows 0, 1, 2 (plus park positions).
+## Where the three report lines lie along the steel rails.
 const RAIL_ROW_Z: Array[float] = [-1.035, -0.925, -0.805]
-const CLEAR_PARK_Z: float = -1.115
-const RED_PARK_Z: float = -0.745
-const MIN_CARRIAGE_GAP: float = 0.114
+## Each line gets its own lens frame. This is how much rail one frame takes, so two never touch.
+const LINE_LENS_DEPTH: float = 0.078
+const LINE_LENS_LIFT: float = 0.05
 
 @export var embedded_in_main: bool = false
 
@@ -54,8 +54,9 @@ var _lens_red_node: Node3D
 var _needle_node: Node3D
 var _truth_slip_node: Node3D
 var _clear_lens_mat: ShaderMaterial
-var _clear_rest_z: float = -0.990115
-var _red_rest_z: float = -0.813021
+## One entry per report line: {&"CLEAR": ribbed lens, &"RED": red lens}. At most one of the two is visible.
+var _line_lenses: Array[Dictionary] = []
+var _line_lens_y: float = 0.0
 var _needle_rest_basis: Basis = Basis.IDENTITY
 var _slip_rest_pos: Vector3 = Vector3.ZERO
 var _current_risk: float = 0.25
@@ -78,60 +79,58 @@ func set_optical_clarity(clarity: float) -> void:
 		_clear_lens_mat.set_shader_parameter("ribs", lerpf(float(look["ribs"]), 6.0, c))
 
 
-## Smoothly animates the 3D Redaction Desk hardware to match the player's live draft state:
-## - clear_row (-1 = parked, 0..2 = report row covered by fluted glass carriage)
-## - red_row (-1 = parked, 0..2 = report row covered by crimson refraction lens carriage)
-## - risk (0.0 = deep SAFE, 1.0 = full RISK; rotates RdNeedle in the dial face plane)
-## - truth_locked (true = Truth Slip seated cleanly inside the steel slot; false = raised)
-func apply_redaction_state(clear_row: int, red_row: int, risk: float, truth_locked: bool, instant: bool = false) -> void:
-	var target_clear_z: float = CLEAR_PARK_Z if clear_row < 0 else RAIL_ROW_Z[clampi(clear_row, 0, 2)]
-	var target_red_z: float = RED_PARK_Z if red_row < 0 else RAIL_ROW_Z[clampi(red_row, 0, 2)]
-
-	# Prevent physical overlap between upper fluted carriage (more negative Z) and lower crimson carriage
-	if target_red_z - target_clear_z < MIN_CARRIAGE_GAP:
-		if clear_row >= 0 and red_row >= 0:
-			var mid: float = (target_clear_z + target_red_z) * 0.5
-			target_clear_z = mid - MIN_CARRIAGE_GAP * 0.5
-			target_red_z = mid + MIN_CARRIAGE_GAP * 0.5
-		elif red_row >= 0:
-			target_clear_z = minf(CLEAR_PARK_Z, target_red_z - MIN_CARRIAGE_GAP)
-		else:
-			target_red_z = maxf(RED_PARK_Z, target_clear_z + MIN_CARRIAGE_GAP)
-
-	var clamped_risk: float = clampf(risk, 0.0, 1.0)
-	var target_slip_pos: Vector3 = _slip_rest_pos if truth_locked else (_slip_rest_pos + Vector3(0.0, 0.040, 0.020))
-
+## Shows the player's report on the desk:
+## - lenses: what lies on report line 1, 2 and 3: &"NONE", &"CLEAR" (ribbed glass, hidden) or &"RED" (red glass, changed)
+## - risk (0.0 = SAFE, 1.0 = RISK) turns the needle
+## - truth_locked: false = the notes are not done yet, so the desk waits with both lenses at rest and the slip pulled out
+func apply_redaction_state(lenses: Array[StringName], risk: float, truth_locked: bool, instant: bool = false) -> void:
+	var animate: bool = not instant and is_inside_tree()
 	if _anim_tween != null and _anim_tween.is_valid():
 		_anim_tween.kill()
+	_anim_tween = create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC) if animate else null
 
-	if instant or not is_inside_tree():
-		if _lens_clear_node != null:
-			_lens_clear_node.position.z = target_clear_z
-		if _lens_red_node != null:
-			_lens_red_node.position.z = target_red_z
+	for rest_lens: Node3D in [_lens_clear_node, _lens_red_node]:
+		if rest_lens != null:
+			rest_lens.visible = not truth_locked
+	for i: int in range(_line_lenses.size()):
+		var wanted: StringName = lenses[i] if truth_locked and i < lenses.size() else &"NONE"
+		for kind: StringName in _line_lenses[i]:
+			var lens := _line_lenses[i][kind] as Node3D
+			var is_new: bool = kind == wanted and not lens.visible
+			lens.visible = kind == wanted
+			if is_new and animate:
+				lens.position.y = _line_lens_y + LINE_LENS_LIFT
+			if lens.visible and animate:
+				_anim_tween.tween_property(lens, "position:y", _line_lens_y, 0.28)
+			else:
+				lens.position.y = _line_lens_y
+
+	var target_slip_pos: Vector3 = _slip_rest_pos if truth_locked else (_slip_rest_pos + Vector3(0.0, 0.040, 0.020))
+	var clamped_risk: float = clampf(risk, 0.0, 1.0)
+	if animate:
+		if _truth_slip_node != null:
+			_anim_tween.tween_property(_truth_slip_node, "position", target_slip_pos, 0.28)
+		_anim_tween.tween_method(_apply_needle_risk, _current_risk, clamped_risk, 0.32)
+	else:
 		if _truth_slip_node != null:
 			_truth_slip_node.position = target_slip_pos
 		_apply_needle_risk(clamped_risk)
-		return
 
-	_anim_tween = create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	if _lens_clear_node != null:
-		_anim_tween.tween_property(_lens_clear_node, "position:z", target_clear_z, 0.34)
-	if _lens_red_node != null:
-		_anim_tween.tween_property(_lens_red_node, "position:z", target_red_z, 0.34)
-	if _truth_slip_node != null:
-		_anim_tween.tween_property(_truth_slip_node, "position", target_slip_pos, 0.28)
-	_anim_tween.tween_method(_apply_needle_risk, _current_risk, clamped_risk, 0.32)
+
+## The lens the player sees on report line 1, 2 and 3.
+func get_line_lenses() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for line: Dictionary in _line_lenses:
+		var shown: StringName = &"NONE"
+		for kind: StringName in line:
+			if (line[kind] as Node3D).visible:
+				shown = kind
+		out.append(shown)
+	return out
 
 
 func get_needle_risk() -> float:
 	return _current_risk
-
-
-func get_lens_z_positions() -> Vector2:
-	var cz: float = _lens_clear_node.position.z if _lens_clear_node != null else _clear_rest_z
-	var rz: float = _lens_red_node.position.z if _lens_red_node != null else _red_rest_z
-	return Vector2(cz, rz)
 
 
 func _apply_needle_risk(risk_val: float) -> void:
@@ -201,14 +200,29 @@ func _build_desk() -> void:
 	_lens_red_node = desk.find_child("RdLensRed", true, false) as Node3D
 	_needle_node = desk.find_child("RdNeedle", true, false) as Node3D
 	_truth_slip_node = desk.find_child("RdTruthSlip", true, false) as Node3D
-	if _lens_clear_node != null:
-		_clear_rest_z = _lens_clear_node.position.z
-	if _lens_red_node != null:
-		_red_rest_z = _lens_red_node.position.z
+	if embedded_in_main and _lens_red_node != null:
+		_build_line_lenses()
 	if _needle_node != null:
 		_needle_rest_basis = _needle_node.basis
 	if _truth_slip_node != null:
 		_slip_rest_pos = _truth_slip_node.position
+
+
+## In the game every report line has its own small lens, made from the red lens frame: one with ribbed glass, one with red.
+func _build_line_lenses() -> void:
+	_line_lens_y = _lens_red_node.position.y
+	for row_z: float in RAIL_ROW_Z:
+		var line: Dictionary = {}
+		for kind: StringName in [&"CLEAR", &"RED"]:
+			var lens := _lens_red_node.duplicate() as Node3D
+			lens.name = "Line%d%s" % [_line_lenses.size() + 1, String(kind).capitalize()]
+			lens.position.z = row_z
+			lens.visible = false
+			if kind == &"CLEAR":
+				(lens.get_node("RdLensRedGlass") as MeshInstance3D).material_override = _clear_lens_mat
+			_lens_red_node.get_parent().add_child(lens)
+			line[kind] = lens
+		_line_lenses.append(line)
 
 
 ## Turned metal faces on the two knobs, and a soft low shadow in place of the hard one from the tall frame.

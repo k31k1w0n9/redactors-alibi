@@ -42,6 +42,9 @@ const CASE2_INITIAL_CLUES: Array[StringName] = [
 	&"C2-08",
 ]
 
+## Remembers between games that Case 2 was reached, so the menu may offer it.
+var progress_path: String = "user://progress.cfg"
+
 var active_case: int = 1
 var case_phase: StringName = &"C1_SWEEP"
 var integrity: int = MAX_INTEGRITY
@@ -113,6 +116,8 @@ func start_case2(preserve_board_links: bool = true) -> void:
 	# Ensure Case 1 modular carryover flags exist even when jumping via Case Select
 	if not get_flag_bool(&"case1_report_leaked"):
 		complete_case1_honest_filing()
+	flags[&"case1_leak_exposed"] = true
+	_remember_case2()
 	active_case = 2
 	integrity = MAX_INTEGRITY
 	if not preserve_board_links:
@@ -155,30 +160,37 @@ func set_phase(new_phase: StringName) -> void:
 	phase_changed.emit(case_phase)
 
 
+## The one thing the player should do next, in plain words.
 func get_phase_objective() -> String:
-	match case_phase:
-		&"C1_SWEEP":
-			return "CASE 1: Sweep Office 304 / 302 / 305, question Reyes [I], & wire hypotheses [B]."
-		&"C1_LEDGER_READY":
-			return "CASE 1: Lock all 3×3 Private Ledger batches [Tab] & confront Marsh [I]."
-		&"C1_MARSH_BAY":
-			return "CASE 1: Break Marsh's alibi [I], then seal your Honest Official Report [Tab]."
-		&"C1_REPORT_FILED":
-			return "CASE 1: Overnight Review Board outbox leak in progress..."
-		&"C1_LEAK_EXPOSED":
-			return "CASE 1 COMPLETE: Leak exposed — press [R] or enter Case 2 Redaction Desk."
-		&"C2_BRIEFING":
-			return "CASE 2: Review Vault B-14 records [T] & lock both Private Ledger batches [Tab]."
-		&"C2_LEDGER_LOCKED":
-			return "CASE 2: Open Redaction Desk [R] — slide lenses & plant plausible bait."
-		&"C2_FORGE_REPORT":
-			return "CASE 2: Keep Plausibility Valve SAFE, plant bait & leak Public Report [R]."
-		&"C2_TRAP_BAY":
-			return "CASE 2: Confront Marsh [I] & link Slip-Up + Public Bait + Private Truth."
-		&"C2_CASE_CLEARED":
-			return "CASE 2 CLEARED — Glass Breach detected on your Private Deduction Board."
-		_:
-			return "CASE %d ACTIVE" % active_case
+	if active_case == 2:
+		if get_flag_bool(&"case2_trap_sprung"):
+			return "Case 2 is solved."
+		if get_flag_bool(&"case2_report_forged"):
+			return "Question Marsh [I]. Catch her using your report."
+		if are_case2_batches_locked():
+			return "Hide or change a line in your report [R]."
+		return "Read the new clues [T]. Then fill in your notes [Tab]."
+	if get_flag_bool(&"case1_leak_exposed"):
+		return "Marsh read your secret report. Go to your desk [R]."
+	if get_flag_bool(&"case1_report_filed"):
+		return "Marsh wants to see you [I]."
+	if not has_clue(&"T-01"):
+		return "Look for clues. Then question Reyes [I]."
+	if not get_flag_bool(&"case1_marsh_cornered"):
+		return "Ask Marsh why she closed the case [I]."
+	if not are_all_batches_locked():
+		return "Write down what really happened [Tab]."
+	return "Send your report [Tab]."
+
+
+func is_case2_unlocked() -> bool:
+	return active_case == 2 or get_flag_bool(&"case1_leak_exposed") or FileAccess.file_exists(progress_path)
+
+
+func _remember_case2() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("progress", "case2_reached", true)
+	cfg.save(progress_path)
 
 
 func post_toast(message: String, is_alert: bool = false) -> void:
@@ -345,6 +357,21 @@ func get_breach_board_link_text() -> String:
 		var latest: Dictionary = board_links[board_links.size() - 1]
 		return "%s <-> %s" % [String(latest.get("from", &"P-01")), String(latest.get("to", &"D-01"))]
 	return "P-01 <-> D-01"
+
+
+## The player's newest board link in words, for example "Pill bottle + Police report". Empty without links.
+func get_breach_board_link_words() -> String:
+	if board_links.is_empty():
+		return ""
+	var latest: Dictionary = board_links[board_links.size() - 1]
+	return "%s + %s" % [get_clue_title(latest.get("from", &"")), get_clue_title(latest.get("to", &""))]
+
+
+func get_clue_title(clue_id: StringName) -> String:
+	var clue: ClueResource = Case1Database.get_clue_by_id(clue_id)
+	if clue == null:
+		clue = Case2Database.get_clue_by_id(clue_id)
+	return tr(String(clue.title_key)) if clue != null else String(clue_id)
 
 
 func set_optical_clarity(val: float) -> void:

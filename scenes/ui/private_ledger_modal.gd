@@ -1,9 +1,10 @@
 class_name PrivateLedgerModal
 extends Control
 
-## Private Evidence Lock (Steel Desk Slot):
-## - Case 1: 3x3 anti-brute-force batches -> unlocks Honest Official Audit Report (triggers overnight leak)
-## - Case 2: 2x3 anti-brute-force batches -> unlocks the 3D Redaction Desk & Plausibility Valve
+## The player's notes [Tab]: what really happened, three answers at a time.
+## A group is only right when all three answers are right, and it never says which one is wrong.
+## - Case 1: 3 groups, then the report can be sent (after Marsh was questioned)
+## - Case 2: 2 groups, then the redaction desk opens
 
 signal report_filed()
 signal open_redaction_requested()
@@ -25,6 +26,7 @@ func _ready() -> void:
 	_build_ui()
 	CaseState.batch_locked.connect(_on_batch_locked)
 	CaseState.case_changed.connect(func(_num: int) -> void: _rebuild_for_active_case())
+	visibility_changed.connect(_refresh_all)
 	_rebuild_for_active_case()
 
 
@@ -58,8 +60,8 @@ func _build_ui() -> void:
 	root_vbox.add_child(header)
 
 	_title_label = Label.new()
-	_title_label.text = "PRIVATE LEDGER — 3×3 BATCH EVIDENCE LOCK (STEEL DESK SLOT)"
-	_title_label.add_theme_font_size_override("font_size", 24)
+	_title_label.text = "What really happened?"
+	_title_label.add_theme_font_size_override("font_size", 28)
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_title_label)
 
@@ -86,13 +88,12 @@ func _build_ui() -> void:
 	root_vbox.add_child(footer)
 
 	_filing_status_label = Label.new()
-	_filing_status_label.text = "Lock all 3 batches to unlock Honest Official Audit Report filing."
+	_filing_status_label.text = ""
 	_filing_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_filing_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	footer.add_child(_filing_status_label)
 
 	_action_btn = Button.new()
-	_action_btn.text = "File Honest Audit Report (Wed 22:14)"
 	_action_btn.disabled = true
 	_action_btn.pressed.connect(_on_primary_action_pressed)
 	footer.add_child(_action_btn)
@@ -106,10 +107,10 @@ func _rebuild_for_active_case() -> void:
 		child.queue_free()
 
 	if CaseState.active_case == 2:
-		_title_label.text = "PRIVATE LEDGER — CASE 2 VAULT B-14 TRUTH LOCK (2×3 STEEL DESK SLOT)"
+		_title_label.text = "Your plan for tonight"
 		_batches = Case2Database.build_ledger_batches()
 	else:
-		_title_label.text = "PRIVATE LEDGER — CASE 1 OFFICE 304 TRUTH LOCK (3×3 STEEL DESK SLOT)"
+		_title_label.text = "What really happened?"
 		_batches = Case1Database.build_ledger_batches()
 
 	for batch: LedgerBatchResource in _batches:
@@ -131,12 +132,13 @@ func _build_batch_card(parent: VBoxContainer, batch: LedgerBatchResource) -> voi
 
 	var btitle := Label.new()
 	btitle.text = tr(String(batch.title_key))
+	btitle.add_theme_font_size_override("font_size", 22)
 	btitle.add_theme_color_override("font_color", Color(0.3882, 0.5333, 0.6392))
 	btitle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_row.add_child(btitle)
 
 	var verify_btn := Button.new()
-	verify_btn.text = "Verify Batch"
+	verify_btn.text = "Check"
 	verify_btn.pressed.connect(func() -> void: _on_verify_batch(batch))
 	title_row.add_child(verify_btn)
 	_verify_buttons[batch.batch_id] = verify_btn
@@ -161,12 +163,14 @@ func _build_batch_card(parent: VBoxContainer, batch: LedgerBatchResource) -> voi
 			var key: String = opt_ids[j]
 			opt.add_item(tr(key), j)
 			opt.set_item_metadata(j, StringName(key))
+		opt.select(-1)
+		opt.text = "Choose"
 		grid.add_child(opt)
 		btns.append(opt)
 	_option_buttons[batch.batch_id] = btns
 
 	var status := Label.new()
-	status.text = "Status: Unverified — all 3 clauses checked simultaneously (zero per-field hints)."
+	status.text = ""
 	vbox.add_child(status)
 	_status_labels[batch.batch_id] = status
 
@@ -178,6 +182,9 @@ func _on_verify_batch(batch: LedgerBatchResource) -> void:
 	var btns: Array = _option_buttons[batch.batch_id]
 	for item: Variant in btns:
 		var opt := item as OptionButton
+		if opt.selected < 0:
+			(_status_labels[batch.batch_id] as Label).text = "Choose all 3 answers first."
+			return
 		var meta: Variant = opt.get_item_metadata(opt.selected)
 		selected.append(StringName(str(meta)))
 
@@ -204,8 +211,12 @@ func _refresh_all() -> void:
 		if _verify_buttons.has(batch.batch_id):
 			(_verify_buttons[batch.batch_id] as Button).disabled = locked
 		if _option_buttons.has(batch.batch_id):
-			for item: Variant in _option_buttons[batch.batch_id]:
-				(item as OptionButton).disabled = locked
+			var btns: Array = _option_buttons[batch.batch_id]
+			for i: int in range(btns.size()):
+				var opt := btns[i] as OptionButton
+				opt.disabled = locked
+				if locked: # also after loading a saved game
+					_select_answer(opt, batch.expected_option_ids[i])
 		if locked and _status_labels.has(batch.batch_id):
 			var st := _status_labels[batch.batch_id] as Label
 			st.text = tr("UI_BATCH_VERIFIED")
@@ -213,23 +224,30 @@ func _refresh_all() -> void:
 
 	if CaseState.active_case == 2:
 		var c2_ready: bool = CaseState.are_case2_batches_locked()
-		_action_btn.text = "Open 3D Redaction Desk [R] ▶"
+		_action_btn.text = "Go to the desk [R] ▶"
 		_action_btn.disabled = not c2_ready
-		if c2_ready:
-			_filing_status_label.text = "✓ Private Truth Slip locked in Steel Desk Slot. You may now forge & redact the Public Report."
-		else:
-			_filing_status_label.text = "Lock both Case 2 Private Truth batches before manipulating the Public Report."
+		_filing_status_label.text = "Your plan is ready." if c2_ready else "Check both groups. Then you can change your report."
 	else:
-		var c1_ready: bool = CaseState.are_all_batches_locked()
-		var already_filed: bool = CaseState.get_flag_bool(&"case1_report_filed")
-		_action_btn.text = "Replay Thu 08:05 Ambush ▶" if already_filed else "File Honest Audit Report (Wed 22:14)"
-		_action_btn.disabled = not c1_ready
-		if already_filed:
-			_filing_status_label.text = "✓ Report sealed & leaked overnight. Review Board Outbox compromised."
-		elif c1_ready:
-			_filing_status_label.text = "✓ All 3 Private Truth batches locked. Ready to seal and file official Case 1 report."
+		var all_right: bool = CaseState.are_all_batches_locked()
+		var asked_marsh: bool = CaseState.get_flag_bool(&"case1_marsh_cornered")
+		var already_sent: bool = CaseState.get_flag_bool(&"case1_report_filed")
+		_action_btn.text = "Send your report ▶"
+		_action_btn.disabled = already_sent or not (all_right and asked_marsh)
+		if already_sent:
+			_filing_status_label.text = "Your report is sent."
+		elif not all_right:
+			_filing_status_label.text = "Get all 3 groups right. Then you can send your report."
+		elif not asked_marsh:
+			_filing_status_label.text = "All right. But question Marsh before you send it [I]."
 		else:
-			_filing_status_label.text = "Lock all 3 batches simultaneously to unlock Official Audit Report filing."
+			_filing_status_label.text = "All right. Send your report."
+
+
+func _select_answer(opt: OptionButton, answer: StringName) -> void:
+	for i: int in range(opt.item_count):
+		if StringName(str(opt.get_item_metadata(i))) == answer:
+			opt.select(i)
+			return
 
 
 func _on_primary_action_pressed() -> void:
@@ -238,7 +256,6 @@ func _on_primary_action_pressed() -> void:
 		open_redaction_requested.emit()
 		return
 	CaseState.complete_case1_honest_filing()
-	_filing_status_label.text = "Report sealed & submitted. Review Board outbox scanner blinked twice overnight..."
 	_action_btn.disabled = true
 	report_filed.emit()
 

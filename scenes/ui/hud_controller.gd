@@ -5,10 +5,8 @@ signal action_requested(action_name: StringName)
 
 var _room_label: Label
 var _badge_label: Label
-var _integrity_label: Label
-var _integrity_segments: Array[ColorRect] = []
-var _clarity_label: Label
 var _clue_count_label: Label
+var _goal_label: Label
 var _prompt_panel: PanelContainer
 var _prompt_label: Label
 var _toast_panel: PanelContainer
@@ -23,6 +21,7 @@ var _facts_row: HBoxContainer
 var _room_tag: Panel
 var _bay_title: Label
 var _bay_meter: WarrantMeter
+var _bay_meter_label: Label
 var _bay_row: HBoxContainer
 
 const BAR_HEIGHT: float = 36.0
@@ -36,7 +35,6 @@ func _ready() -> void:
 	_connect_signals()
 	_refresh_integrity(CaseState.integrity, CaseState.MAX_INTEGRITY)
 	_refresh_clue_count()
-	_refresh_clarity(CaseState.optical_clarity)
 	_refresh_case_buttons()
 
 
@@ -50,13 +48,13 @@ func _process(delta: float) -> void:
 func _connect_signals() -> void:
 	CaseState.integrity_changed.connect(_refresh_integrity)
 	CaseState.clue_discovered.connect(_on_clue_discovered)
-	CaseState.optical_clarity_changed.connect(_refresh_clarity)
 	CaseState.case_changed.connect(func(_n: int) -> void:
 		_refresh_clue_count()
 		_refresh_case_buttons()
 	)
 	CaseState.bait_tags_updated.connect(_refresh_case_buttons)
 	CaseState.phase_changed.connect(func(_p: StringName) -> void: _refresh_case_buttons())
+	CaseState.batch_locked.connect(func(_id: StringName) -> void: _refresh_goal())
 	CaseState.toast_posted.connect(show_toast)
 
 
@@ -73,12 +71,14 @@ func set_mode(in_interrogation: bool, title_text: String, in_redaction: bool = f
 	if _room_label != null:
 		_room_label.text = title_text
 	if _badge_label != null:
-		_badge_label.text = "B14" if (in_redaction or CaseState.active_case == 2) else "304"
+		_badge_label.text = "304"
 	if _reticle != null:
 		_reticle.visible = (not in_interrogation) and (not in_redaction)
 	_set_bay_layout(in_interrogation, title_text)
 	if (in_interrogation or in_redaction) and _prompt_panel != null:
 		_prompt_panel.visible = false
+	_goal_label.visible = not in_interrogation
+	_refresh_goal()
 
 
 ## Interview: taller bar with the title on the left and the cracked warrant bar on the right (target picture 3).
@@ -91,7 +91,8 @@ func _set_bay_layout(in_bay: bool, title_text: String) -> void:
 	_room_tag.visible = not in_bay
 	_bay_title.visible = in_bay
 	_bay_meter.visible = in_bay
-	_bay_title.text = title_text.replace("GLASS BAY", "INTERROGATION")
+	_bay_meter_label.visible = in_bay
+	_bay_title.text = title_text
 	var home: HBoxContainer = _bay_row if in_bay else _top_row
 	if _hint_bar.get_parent() != home:
 		_hint_bar.reparent(home, false)
@@ -109,7 +110,7 @@ func set_inspect_prompt(clue_id: StringName, prompt_key: StringName) -> void:
 		return
 	_prompt_panel.visible = true
 	var done_tag: String = " ✓" if CaseState.has_clue(clue_id) else ""
-	_prompt_label.text = "[E] %s (%s)%s" % [tr(String(prompt_key)), String(clue_id), done_tag]
+	_prompt_label.text = "[E] %s%s" % [tr(String(prompt_key)), done_tag]
 
 
 func _build_ui() -> void:
@@ -137,44 +138,36 @@ func _build_ui() -> void:
 	_hint_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_row.add_child(_hint_bar)
 	_add_bar_btn(_hint_bar, "[B] Board", &"board")
-	_add_bar_btn(_hint_bar, "[Tab] Ledger", &"ledger")
-	_add_bar_btn(_hint_bar, "[T] Terminal", &"terminal")
-	_add_bar_btn(_hint_bar, "[I] Glass Bay", &"interrogation")
-	_redaction_btn = _add_bar_btn(_hint_bar, "[R] Redaction", &"redaction")
+	_add_bar_btn(_hint_bar, "[Tab] Notes", &"ledger")
+	_add_bar_btn(_hint_bar, "[T] Clues", &"terminal")
+	_add_bar_btn(_hint_bar, "[I] Interview", &"interrogation")
+	_redaction_btn = _add_bar_btn(_hint_bar, "[R] Desk", &"redaction")
 	_redaction_btn.visible = false
-	_add_bar_btn(_hint_bar, "[F8] Breach", &"breach")
 
-	_room_label = _bar_label("OFFICE 304 — DISTRICT 4 ANNEX")
+	_room_label = _bar_label("OFFICE 304")
 	_room_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_room_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_room_label.clip_text = true
 	top_row.add_child(_room_label)
 
-	_clue_count_label = _bar_label("CLUES: 6 / 15")
+	_clue_count_label = _bar_label("Clues 6/15")
 	_facts_row = HBoxContainer.new()
 	_facts_row.add_theme_constant_override("separation", 16)
 	_facts_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_row.add_child(_facts_row)
 	_facts_row.add_child(_clue_count_label)
-	_clarity_label = _bar_label("OPTICAL CLARITY: 0%")
-	_facts_row.add_child(_clarity_label)
-	_integrity_label = _bar_label("WARRANT 4/4")
-	top_row.add_child(_integrity_label)
+	# What to do next, one short line under the bar
+	_goal_label = Label.new()
+	_goal_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_goal_label.offset_left = 22.0
+	_goal_label.offset_top = 50.0
+	_goal_label.add_theme_font_size_override("font_size", 24)
+	_goal_label.add_theme_color_override("font_color", Color(0.863, 0.890, 0.918))
+	_goal_label.add_theme_color_override("font_shadow_color", Color(0.024, 0.040, 0.058, 0.9))
+	_goal_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_goal_label)
 
-	var seg_row := HBoxContainer.new()
-	seg_row.add_theme_constant_override("separation", 3)
-	seg_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	seg_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_row.add_child(seg_row)
-	for i: int in range(CaseState.MAX_INTEGRITY):
-		var seg := ColorRect.new()
-		seg.custom_minimum_size = Vector2(18.0, 10.0)
-		seg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		seg.color = Color(0.3882, 0.5333, 0.6392)
-		seg_row.add_child(seg)
-		_integrity_segments.append(seg)
-
-	# Room tag: 304 (or B14 in Case 2) over a crimson line
+	# Room tag: 304 over a crimson line
 	_room_tag = Panel.new()
 	var tag: Panel = _room_tag
 	tag.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -228,6 +221,15 @@ func _build_ui() -> void:
 	_bay_meter.offset_bottom = 49.0
 	_bay_meter.visible = false
 	add_child(_bay_meter)
+	_bay_meter_label = _bar_label("Mistakes left")
+	_bay_meter_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_bay_meter_label.offset_left = -700.0
+	_bay_meter_label.offset_right = -536.0
+	_bay_meter_label.offset_bottom = BAY_BAR_HEIGHT - 2.0
+	_bay_meter_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_bay_meter_label.add_theme_font_size_override("font_size", 19)
+	_bay_meter_label.visible = false
+	add_child(_bay_meter_label)
 	_bay_row = HBoxContainer.new()
 	_bay_row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_bay_row.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -269,14 +271,18 @@ func _build_ui() -> void:
 	_toast_panel = PanelContainer.new()
 	_toast_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_toast_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_toast_panel.offset_top = 48.0
+	_toast_panel.offset_top = 76.0
 	_toast_panel.visible = false
 	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toast_panel.add_theme_stylebox_override("panel", _flat_box(Color(0.043, 0.075, 0.114, 0.94), Color(0.769, 0.047, 0.078), 1, 1, 1, 2, 4))
+	var toast_box := _flat_box(Color(0.043, 0.075, 0.114, 0.94), Color(0.769, 0.047, 0.078), 1, 1, 1, 2, 4)
+	toast_box.set_content_margin_all(8.0)
+	toast_box.content_margin_left = 18.0
+	toast_box.content_margin_right = 18.0
+	_toast_panel.add_theme_stylebox_override("panel", toast_box)
 	add_child(_toast_panel)
 
 	_toast_label = Label.new()
-	_toast_label.add_theme_font_size_override("font_size", 16)
+	_toast_label.add_theme_font_size_override("font_size", 20)
 	_toast_panel.add_child(_toast_label)
 
 
@@ -321,37 +327,31 @@ func _add_bar_btn(parent: HBoxContainer, label_text: String, action_name: String
 
 func _refresh_case_buttons() -> void:
 	if _redaction_btn != null:
-		_redaction_btn.visible = CaseState.active_case == 2 or CaseState.get_flag_bool(&"case1_report_leaked")
+		_redaction_btn.visible = CaseState.active_case == 2 or CaseState.get_flag_bool(&"case1_leak_exposed")
+	_refresh_goal()
+
+
+func _refresh_goal() -> void:
+	if _goal_label != null:
+		_goal_label.text = CaseState.get_phase_objective()
 
 
 func _on_clue_discovered(clue_id: StringName) -> void:
 	_refresh_clue_count()
-	if not String(clue_id).begins_with("D-") and not String(clue_id).begins_with("C2-"):
-		show_toast("✓ Evidence logged: %s" % String(clue_id))
+	_refresh_goal()
+	if CaseState.active_case == 1 and not String(clue_id).begins_with("C2-"):
+		show_toast("New clue: %s" % CaseState.get_clue_title(clue_id))
 
 
 func _refresh_clue_count() -> void:
 	if _clue_count_label == null:
 		return
 	if CaseState.active_case == 2:
-		var c2_count: int = CaseState.get_discovered_clues_for_case(2).size()
-		_clue_count_label.text = "VAULT B-14: %d / 8" % c2_count
+		_clue_count_label.text = "Clues %d/8" % CaseState.get_discovered_clues_for_case(2).size()
 	else:
-		_clue_count_label.text = "CLUES: %d / 15" % CaseState.count_case1_discovered()
-
-
-func _refresh_clarity(clarity: float) -> void:
-	if _clarity_label != null:
-		_clarity_label.text = "OPTICAL CLARITY: %d%%" % int(round(clarity * 100.0))
+		_clue_count_label.text = "Clues %d/15" % CaseState.count_case1_discovered()
 
 
 func _refresh_integrity(current: int, max_value: int) -> void:
 	if _bay_meter != null:
 		_bay_meter.set_value(current, max_value)
-	if _integrity_label != null:
-		_integrity_label.text = "WARRANT %d/%d" % [current, max_value]
-	for i: int in range(_integrity_segments.size()):
-		if i < current:
-			_integrity_segments[i].color = Color(0.3882, 0.5333, 0.6392) # Icy-slate intact
-		else:
-			_integrity_segments[i].color = Color(0.7686, 0.0471, 0.0784) # Vivid crimson fractured

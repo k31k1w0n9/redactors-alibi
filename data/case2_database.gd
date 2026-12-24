@@ -68,7 +68,7 @@ static func get_redaction_fields() -> Array[Dictionary]:
 				{
 					"mode": &"HONEST",
 					"lens": &"NONE",
-					"short": "Clear Truth",
+					"short": "Truth",
 					"text_key": &"C2_RD_F1_HONEST",
 					"risk": 0.0,
 					"bait_value": &"",
@@ -77,7 +77,7 @@ static func get_redaction_fields() -> Array[Dictionary]:
 				{
 					"mode": &"REDACTED",
 					"lens": &"CLEAR",
-					"short": "Fluted Redact",
+					"short": "Hide",
 					"text_key": &"C2_RD_F1_REDACT",
 					"risk": 0.16,
 					"bait_value": &"KEY_REDACTED",
@@ -86,7 +86,7 @@ static func get_redaction_fields() -> Array[Dictionary]:
 				{
 					"mode": &"REFRACTED_PLAUSIBLE",
 					"lens": &"RED",
-					"short": "Crimson Bait",
+					"short": "Lie",
 					"text_key": &"C2_RD_F1_BAIT",
 					"risk": 0.22,
 					"bait_value": &"UNRECOVERED",
@@ -95,11 +95,11 @@ static func get_redaction_fields() -> Array[Dictionary]:
 				{
 					"mode": &"REFRACTED_ABSURD",
 					"lens": &"RED",
-					"short": "Absurd Lie",
+					"short": "Wild lie",
 					"text_key": &"C2_RD_F1_ABSURD",
 					"risk": 0.76,
 					"bait_value": &"",
-					"contradiction": "Contradicts PUBLIC RECORD C2-01 (Deputies inspected Office 301 safe at 07:00).",
+					"contradiction": "Nobody will believe this. Officers did look in that safe.",
 				},
 			],
 		},
@@ -112,7 +112,7 @@ static func get_redaction_fields() -> Array[Dictionary]:
 				{
 					"mode": &"HONEST",
 					"lens": &"NONE",
-					"short": "Clear Truth",
+					"short": "Truth",
 					"text_key": &"C2_RD_F2_HONEST",
 					"risk": 0.0,
 					"bait_value": &"",
@@ -121,7 +121,7 @@ static func get_redaction_fields() -> Array[Dictionary]:
 				{
 					"mode": &"REDACTED",
 					"lens": &"CLEAR",
-					"short": "Fluted Redact",
+					"short": "Hide",
 					"text_key": &"C2_RD_F2_REDACT",
 					"risk": 0.14,
 					"bait_value": &"WINDOW_REDACTED",
@@ -130,7 +130,7 @@ static func get_redaction_fields() -> Array[Dictionary]:
 				{
 					"mode": &"REFRACTED_PLAUSIBLE",
 					"lens": &"RED",
-					"short": "Crimson Bait",
+					"short": "Lie",
 					"text_key": &"C2_RD_F2_BAIT",
 					"risk": 0.20,
 					"bait_value": &"20:30_TO_21:00",
@@ -139,11 +139,11 @@ static func get_redaction_fields() -> Array[Dictionary]:
 				{
 					"mode": &"REFRACTED_ABSURD",
 					"lens": &"RED",
-					"short": "Absurd Lie",
+					"short": "Wild lie",
 					"text_key": &"C2_RD_F2_ABSURD",
 					"risk": 0.72,
 					"bait_value": &"",
-					"contradiction": "Contradicts PUBLIC RECORD C2-03 (Sub-basement corridor lights stay ON all night).",
+					"contradiction": "Nobody will believe this. Those lights stay on all night.",
 				},
 			],
 		},
@@ -156,7 +156,7 @@ static func get_redaction_fields() -> Array[Dictionary]:
 				{
 					"mode": &"HONEST",
 					"lens": &"NONE",
-					"short": "Clear Truth",
+					"short": "Truth",
 					"text_key": &"C2_RD_F3_HONEST",
 					"risk": 0.0,
 					"bait_value": &"",
@@ -165,7 +165,7 @@ static func get_redaction_fields() -> Array[Dictionary]:
 				{
 					"mode": &"REDACTED",
 					"lens": &"CLEAR",
-					"short": "Fluted Redact",
+					"short": "Hide",
 					"text_key": &"C2_RD_F3_REDACT",
 					"risk": 0.14,
 					"bait_value": &"WITHHELD",
@@ -174,7 +174,7 @@ static func get_redaction_fields() -> Array[Dictionary]:
 				{
 					"mode": &"REFRACTED_PLAUSIBLE",
 					"lens": &"RED",
-					"short": "Crimson Bait",
+					"short": "Lie",
 					"text_key": &"C2_RD_F3_BAIT",
 					"risk": 0.18,
 					"bait_value": &"NO_CORRIDOR_WITNESS",
@@ -183,11 +183,11 @@ static func get_redaction_fields() -> Array[Dictionary]:
 				{
 					"mode": &"REFRACTED_ABSURD",
 					"lens": &"RED",
-					"short": "Absurd Lie",
+					"short": "Wild lie",
 					"text_key": &"C2_RD_F3_ABSURD",
 					"risk": 0.72,
 					"bait_value": &"",
-					"contradiction": "Contradicts PUBLIC RECORD C2-02 (06:45 diplomatic pouch transfer is on public docket).",
+					"contradiction": "Nobody will believe this. The delivery list shows the bag.",
 				},
 			],
 		},
@@ -199,8 +199,7 @@ static func evaluate_redaction_draft(draft: Dictionary) -> Dictionary:
 	var risk: float = 0.0
 	var warnings: PackedStringArray = PackedStringArray()
 	var bait_tags: Dictionary[StringName, StringName] = {}
-	var clear_row: int = -1
-	var red_row: int = -1
+	var lenses: Array[StringName] = [&"NONE", &"NONE", &"NONE"]
 	var has_contradiction: bool = false
 
 	for field: Dictionary in get_redaction_fields():
@@ -212,11 +211,7 @@ static func evaluate_redaction_draft(draft: Dictionary) -> Dictionary:
 			var opt := opt_v as Dictionary
 			if opt["mode"] == chosen_mode:
 				risk += float(opt["risk"])
-				var lens_kind: StringName = opt["lens"]
-				if lens_kind == &"CLEAR":
-					clear_row = row_idx
-				elif lens_kind == &"RED":
-					red_row = row_idx
+				lenses[row_idx] = opt["lens"]
 				var contra: String = str(opt["contradiction"])
 				if not contra.is_empty():
 					has_contradiction = true
@@ -229,14 +224,13 @@ static func evaluate_redaction_draft(draft: Dictionary) -> Dictionary:
 	var clamped_risk: float = clampf(risk, 0.0, 1.0)
 	var plausible: bool = (not has_contradiction) and (clamped_risk <= PLAUSIBILITY_LIMIT)
 	if not plausible and warnings.is_empty():
-		warnings.append("Cumulative risk exceeds Plausibility Valve threshold (65%).")
+		warnings.append("Too many changes. Nobody will believe this.")
 	return {
 		"risk": clamped_risk,
 		"plausible": plausible,
 		"warnings": warnings,
 		"bait_tags": bait_tags,
-		"clear_row": clear_row,
-		"red_row": red_row,
+		"lenses": lenses,
 	}
 
 
@@ -254,8 +248,20 @@ static func pick_primary_bait_field(bait_tags: Dictionary) -> StringName:
 	return &"bait_key"
 
 
-## Builds the dynamic Friday 08:10 Glass Bay 3-Way Trap encounter tailored to the player's planted bait tags.
-static func build_case2_trap_graph(primary_bait: StringName) -> Dictionary:
+## The line the player hid or changed, as it stands in the report.
+static func get_report_line_key(field_id: StringName, mode: StringName) -> StringName:
+	for field: Dictionary in get_redaction_fields():
+		if field["field_id"] == field_id:
+			for opt: Dictionary in (field["options"] as Array):
+				if opt["mode"] == mode:
+					return opt["text_key"]
+	return &""
+
+
+## Builds Friday's talk with Marsh around the line she will use against herself.
+## draft holds what the player did with each report line. Marsh only knows what the report shows, so a hidden line
+## gets another answer than a changed one. Lines that are missing in draft count as changed.
+static func build_case2_trap_graph(primary_bait: StringName, draft: Dictionary = {}) -> Dictionary:
 	var slip_key: StringName = &"C2_BAY_MARSH_SLIP_KEY"
 	var expected_slip: StringName = &"SLIP_KEY_UNRECOVERED"
 	var expected_bait: StringName = &"BAIT_KEY"
@@ -271,12 +277,14 @@ static func build_case2_trap_graph(primary_bait: StringName) -> Dictionary:
 		expected_slip = &"SLIP_NO_WITNESS"
 		expected_bait = &"BAIT_WITNESS"
 		expected_truth = &"TRUTH_REYES_RADIATOR"
+	if _is_hidden(draft, primary_bait):
+		slip_key = StringName(String(slip_key) + "_HID")
 
 	var slips: Array[Dictionary] = [
-		{"id": &"SLIP_IMMUNITY", "label": "Live Claim: \"My immunity still stands—I stayed home.\""},
-		{"id": &"SLIP_KEY_UNRECOVERED", "label": "Live Slip: \"Your office couldn't recover Key K-14 before Monday.\""},
-		{"id": &"SLIP_2330_WINDOW", "label": "Live Slip: \"You only watch 20:30–21:00; 23:30 is unmonitored.\""},
-		{"id": &"SLIP_NO_WITNESS", "label": "Live Slip: \"Zero corridor witnesses & routine 06:45 pouch.\""},
+		{"id": &"SLIP_IMMUNITY", "label": "I was home all night."},
+		{"id": &"SLIP_KEY_UNRECOVERED", "label": "You hid the key line." if _is_hidden(draft, &"bait_key") else "You lost the key."},
+		{"id": &"SLIP_2330_WINDOW", "label": "You hid the guard line." if _is_hidden(draft, &"bait_time_window") else "You stopped watching at 21:00."},
+		{"id": &"SLIP_NO_WITNESS", "label": "You hid the witness line." if _is_hidden(draft, &"bait_witness_lead") else "Nobody saw anything."},
 	]
 	# Present 3 crisp options: the active live slip + 2 plausible distractors
 	var shown_slips: Array[Dictionary] = [slips[0]]
@@ -290,14 +298,14 @@ static func build_case2_trap_graph(primary_bait: StringName) -> Dictionary:
 			shown_slips.append(s)
 
 	var baits: Array[Dictionary] = [
-		{"id": &"BAIT_KEY", "label": "Public Bait (Line 1): Key #K-14 unrecovered / B-14 untouched"},
-		{"id": &"BAIT_WINDOW", "label": "Public Bait (Line 2): 20:30–21:00 focus / 23:30 unmonitored"},
-		{"id": &"BAIT_WITNESS", "label": "Public Bait (Line 3): Witness withheld / 06:45 routine filing"},
+		{"id": &"BAIT_KEY", "label": _report_line(draft, &"bait_key")},
+		{"id": &"BAIT_WINDOW", "label": _report_line(draft, &"bait_time_window")},
+		{"id": &"BAIT_WITNESS", "label": _report_line(draft, &"bait_witness_lead")},
 	]
 	var truths: Array[Dictionary] = [
-		{"id": &"TRUTH_UV_KEY", "label": "Private Truth: Key #K14-B wax imprint + UV dust on B-14 latch"},
-		{"id": &"TRUTH_ROTATION_DUST", "label": "Private Truth: Mole leaks by 23:15 -> 23:30 shift + B-14 UV dust"},
-		{"id": &"TRUTH_REYES_RADIATOR", "label": "Private Truth: Reyes note on radiator key blank + B-14 UV dust"},
+		{"id": &"TRUTH_UV_KEY", "label": "The key was copied"},
+		{"id": &"TRUTH_ROTATION_DUST", "label": "B-14 was opened at 23:36"},
+		{"id": &"TRUTH_REYES_RADIATOR", "label": "Reyes told us about a second key"},
 	]
 
 	return {
@@ -309,7 +317,7 @@ static func build_case2_trap_graph(primary_bait: StringName) -> Dictionary:
 		},
 		&"c2_open": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (#ADM-04) — FRI 08:10",
+			"speaker": &"CORINNE MARSH (Deputy Director)",
 			"line_key": &"C2_BAY_MARSH_OPEN",
 			"next": &"c2_evasive_cmd",
 		},
@@ -321,14 +329,14 @@ static func build_case2_trap_graph(primary_bait: StringName) -> Dictionary:
 		},
 		&"c2_slip_line": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (#ADM-04) — FRI 08:10",
+			"speaker": &"CORINNE MARSH (Deputy Director)",
 			"line_key": slip_key,
 			"next": &"c2_trap_present",
 		},
 		&"c2_trap_present": {
 			"type": "trap_three_way",
 			"prompt_key": &"UI_PROMPT_TRAP_THREE_WAY",
-			"press_speaker": &"CORINNE MARSH (#ADM-04)",
+			"press_speaker": &"CORINNE MARSH (Deputy Director)",
 			"press_line_key": &"C2_BAY_MARSH_PRESS",
 			"slips": shown_slips,
 			"baits": baits,
@@ -343,13 +351,13 @@ static func build_case2_trap_graph(primary_bait: StringName) -> Dictionary:
 		},
 		&"c2_wrong": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (#ADM-04)",
+			"speaker": &"CORINNE MARSH (Deputy Director)",
 			"line_key": &"C2_BAY_MARSH_WRONG",
 			"next": &"c2_trap_present",
 		},
 		&"c2_adjourn": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (#ADM-04)",
+			"speaker": &"CORINNE MARSH (Deputy Director)",
 			"line_key": &"C2_BAY_MARSH_ADJOURN",
 			"next": &"c2_reset",
 		},
@@ -367,13 +375,13 @@ static func build_case2_trap_graph(primary_bait: StringName) -> Dictionary:
 		},
 		&"c2_break_1": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (#ADM-04)",
+			"speaker": &"CORINNE MARSH (Deputy Director)",
 			"line_key": &"C2_BAY_MARSH_BREAK",
 			"next": &"c2_break_2",
 		},
 		&"c2_break_2": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (#ADM-04)",
+			"speaker": &"CORINNE MARSH (Deputy Director)",
 			"line_key": &"C2_BAY_MARSH_FALL",
 			"next": &"c2_breach_cmd",
 		},
@@ -385,20 +393,21 @@ static func build_case2_trap_graph(primary_bait: StringName) -> Dictionary:
 		},
 		&"c2_obs_1": {
 			"type": "line",
-			"speaker": &"THE OBSERVER (BEHIND HUD GLASS)",
+			"speaker": &"THE OBSERVER (Behind the glass)",
 			"line_key": &"C2_BREACH_OBSERVER_01",
 			"next": &"c2_obs_2",
 		},
 		&"c2_obs_2": {
 			"type": "line",
-			"speaker": &"THE OBSERVER (BEHIND HUD GLASS)",
+			"speaker": &"THE OBSERVER (Behind the glass)",
 			"line_key": &"C2_BREACH_OBSERVER_02",
+			"line_key_no_link": &"C2_BREACH_OBSERVER_02_EMPTY",
 			"format_board_link": true,
 			"next": &"c2_obs_3",
 		},
 		&"c2_obs_3": {
 			"type": "line",
-			"speaker": &"THE OBSERVER (BEHIND HUD GLASS)",
+			"speaker": &"THE OBSERVER (Behind the glass)",
 			"line_key": &"C2_BREACH_OBSERVER_03",
 			"next": &"c2_end",
 		},
@@ -409,12 +418,24 @@ static func build_case2_trap_graph(primary_bait: StringName) -> Dictionary:
 	}
 
 
+static func _is_hidden(draft: Dictionary, field_id: StringName) -> bool:
+	return StringName(str(draft.get(field_id, &"REFRACTED_PLAUSIBLE"))) == &"REDACTED"
+
+
+static func _report_line(draft: Dictionary, field_id: StringName) -> String:
+	var mode: StringName = StringName(str(draft.get(field_id, &"REFRACTED_PLAUSIBLE")))
+	return TranslationServer.translate(get_report_line_key(field_id, mode))
+
+
 static func get_all_dialogue_line_keys() -> PackedStringArray:
 	return PackedStringArray([
 		"C2_BAY_MARSH_OPEN",
 		"C2_BAY_MARSH_SLIP_KEY",
 		"C2_BAY_MARSH_SLIP_WIN",
 		"C2_BAY_MARSH_SLIP_WIT",
+		"C2_BAY_MARSH_SLIP_KEY_HID",
+		"C2_BAY_MARSH_SLIP_WIN_HID",
+		"C2_BAY_MARSH_SLIP_WIT_HID",
 		"C2_BAY_MARSH_PRESS",
 		"C2_BAY_MARSH_WRONG",
 		"C2_BAY_MARSH_ADJOURN",
@@ -422,6 +443,7 @@ static func get_all_dialogue_line_keys() -> PackedStringArray:
 		"C2_BAY_MARSH_FALL",
 		"C2_BREACH_OBSERVER_01",
 		"C2_BREACH_OBSERVER_02",
+		"C2_BREACH_OBSERVER_02_EMPTY",
 		"C2_BREACH_OBSERVER_03",
 	])
 

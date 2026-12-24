@@ -1,17 +1,15 @@
 class_name InterrogationHUD
 extends Control
 
-## Glass Bay Interrogation HUD:
-## Preserves the locked right-side slanted-card layout (target picture 3) while powering:
-## - Press Statement (free testimony clarification)
-## - Case 1 Unguided 2-Way Clue Pair Combiner (pulls strictly from discovered clues)
-## - Case 2 Signature 3-Way Trap Linker (Live Slip-Up + Public Bait + Locked Private Truth)
-## - Case 3 Fourth-Wall Glass Breach Observer trigger
+## Interview screen: the talk cards on the right (target picture 3).
+## - Case 1: the player picks 2 clues that show a lie, or asks for one more line
+## - Case 2: the player links what Marsh said, what the report said, and what is true
 
 signal exit_requested()
 signal encounter_requested(encounter_id: StringName)
 signal ledger_requested()
 signal case2_requested()
+signal ending_requested()
 signal case3_breach_requested()
 
 const BADGE_MAX_WIDTH: float = 184.0
@@ -31,7 +29,9 @@ var _runner: DialogueRunner
 var _current_suspect: StringName = &"marsh"
 var _current_encounter: StringName = &"marsh"
 var _bay_switch_row: HBoxContainer
-var _c2_trap_switch_btn: Button
+var _reyes_switch_btn: Button
+var _marsh_switch_btn: Button
+var _ambush_switch_btn: Button
 
 
 func _ready() -> void:
@@ -47,6 +47,7 @@ func _ready() -> void:
 	_runner.dialogue_ended.connect(_on_dialogue_ended)
 	CaseState.glass_state_changed.connect(_on_glass_state_changed)
 	CaseState.case_changed.connect(func(_n: int) -> void: _refresh_switch_buttons())
+	CaseState.clue_discovered.connect(func(_id: StringName) -> void: _refresh_switch_buttons())
 	CaseState.bait_tags_updated.connect(_refresh_switch_buttons)
 	_build_ui()
 	_refresh_switch_buttons()
@@ -55,7 +56,6 @@ func _ready() -> void:
 func start_encounter(encounter_id: StringName) -> void:
 	visible = true
 	_current_encounter = encounter_id
-	_refresh_switch_buttons()
 	if encounter_id == &"reyes":
 		_current_suspect = &"reyes"
 		_runner.start(Case1Database.build_reyes_graph(), &"start")
@@ -65,10 +65,11 @@ func start_encounter(encounter_id: StringName) -> void:
 	elif encounter_id == &"case2_trap":
 		_current_suspect = &"marsh"
 		var primary: StringName = CaseState.get_flag_name(&"case2_primary_bait", &"bait_key")
-		_runner.start(Case2Database.build_case2_trap_graph(primary), &"start")
+		_runner.start(Case2Database.build_case2_trap_graph(primary, CaseState.redaction_draft), &"start")
 	else:
 		_current_suspect = &"marsh"
 		_runner.start(Case1Database.build_marsh_graph(), &"start")
+	_refresh_switch_buttons()
 	focus_primary()
 
 
@@ -132,7 +133,6 @@ func _build_ui() -> void:
 
 	var tag_row := HBoxContainer.new()
 	tag_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tag_row.z_index = 1
 	stack.add_child(tag_row)
 	_name_tag = SlantCard.new()
 	_name_tag.fill = Color(0.769, 0.047, 0.078)
@@ -150,6 +150,7 @@ func _build_ui() -> void:
 	var lift := MarginContainer.new()
 	lift.add_theme_constant_override("margin_top", -30)
 	lift.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lift.show_behind_parent = true # drawn first, so the red name tag stays in front of the card
 	stack.add_child(lift)
 	var card := SlantCard.new()
 	_margins(card, 36, 14, 50, 24)
@@ -160,7 +161,7 @@ func _build_ui() -> void:
 	card_box.add_theme_constant_override("separation", 6)
 	card.add_child(card_box)
 	_full_name_label = Label.new()
-	_full_name_label.text = "CORINNE MARSH (#ADM-04)"
+	_full_name_label.text = "Deputy Director"
 	_full_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_full_name_label.add_theme_font_size_override("font_size", 14)
 	_full_name_label.add_theme_color_override("font_color", Color(0.298, 0.373, 0.435))
@@ -199,6 +200,7 @@ func _build_ui() -> void:
 	stack.add_child(_choices_box)
 
 	_next_btn = _slant_button("Continue ▶", 58.0)
+	_next_btn.autowrap_mode = TextServer.AUTOWRAP_OFF # a wrapped button with no fixed width shrinks to one letter
 	_next_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_next_btn.pressed.connect(func() -> void:
 		_play_sfx(&"play_ui_click")
@@ -216,16 +218,21 @@ func _build_ui() -> void:
 	_bay_switch_row.add_theme_constant_override("separation", 8)
 	_bay_switch_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bay_switch_row)
-	_add_switch(_bay_switch_row, "Reyes Bay", func() -> void: encounter_requested.emit(&"reyes"))
-	_add_switch(_bay_switch_row, "Marsh Bay", func() -> void: encounter_requested.emit(&"marsh"))
-	_add_switch(_bay_switch_row, "Thu 08:05", func() -> void: encounter_requested.emit(&"ambush"))
-	_c2_trap_switch_btn = _add_switch(_bay_switch_row, "Case 2 Trap", func() -> void: encounter_requested.emit(&"case2_trap"))
-	_add_switch(_bay_switch_row, "Return to 304", func() -> void: exit_requested.emit())
+	_reyes_switch_btn = _add_switch(_bay_switch_row, "Question Reyes", func() -> void: encounter_requested.emit(&"reyes"))
+	_marsh_switch_btn = _add_switch(_bay_switch_row, "Question Marsh", func() -> void: encounter_requested.emit(&"marsh"))
+	_ambush_switch_btn = _add_switch(_bay_switch_row, "Thursday 08:05", func() -> void: encounter_requested.emit(&"ambush"))
+	_add_switch(_bay_switch_row, "Leave [Esc]", func() -> void: exit_requested.emit())
 
 
+## Only offer people and scenes the story has reached. Case 2 has one talk, so there is nothing to switch.
 func _refresh_switch_buttons() -> void:
-	if _c2_trap_switch_btn != null:
-		_c2_trap_switch_btn.visible = CaseState.active_case == 2 or CaseState.get_flag_bool(&"case2_report_forged")
+	if _reyes_switch_btn == null:
+		return
+	var is_case1: bool = CaseState.active_case == 1
+	var report_sent: bool = CaseState.get_flag_bool(&"case1_report_filed")
+	_reyes_switch_btn.visible = is_case1 and not report_sent and _current_suspect != &"reyes"
+	_marsh_switch_btn.visible = is_case1 and not report_sent and _current_suspect != &"marsh" and CaseState.has_clue(&"T-01")
+	_ambush_switch_btn.visible = is_case1 and CaseState.get_flag_bool(&"case1_leak_exposed")
 
 
 func _add_switch(row: HBoxContainer, text: String, action: Callable) -> Button:
@@ -308,8 +315,9 @@ func _gap(parent: Control, height: float) -> void:
 	parent.add_child(g)
 
 
+## full_name is "NAME (Role)": the red tag shows the last name, the card shows the role.
 func _set_speaker(full_name: String) -> void:
-	_full_name_label.text = full_name
+	_full_name_label.text = full_name.get_slice("(", 1).trim_suffix(")") if full_name.contains("(") else ""
 	var plain: String = full_name.get_slice(" (", 0).strip_edges()
 	_speaker_label.text = "%s:" % plain.get_slice(" ", plain.get_slice_count(" ") - 1)
 
@@ -319,7 +327,8 @@ func _on_line_shown(speaker: StringName, line_key: StringName, state_tag: String
 	var node: Dictionary = _runner.get_current_node_dict()
 	var text: String = tr(String(line_key))
 	if bool(node.get("format_board_link", false)):
-		text = text % CaseState.get_breach_board_link_text()
+		var link: String = CaseState.get_breach_board_link_words()
+		text = tr(String(node["line_key_no_link"])) if link == "" else text % link
 	_line_label.text = text
 	_prompt_strip.visible = false
 	_apply_state_badge(state_tag)
@@ -332,7 +341,7 @@ func _on_line_shown(speaker: StringName, line_key: StringName, state_tag: String
 func _on_press_shown(speaker: StringName, line_key: StringName) -> void:
 	_play_sfx(&"play_ui_click")
 	_set_speaker(String(speaker))
-	_line_label.text = "[PRESSED] %s" % tr(String(line_key))
+	_line_label.text = tr(String(line_key))
 
 
 func _on_command_dispatched(cmd: StringName, args: Array) -> void:
@@ -378,7 +387,7 @@ func _on_evidence_prompt(prompt_key: StringName, _choices: Array[Dictionary]) ->
 	var preview := Label.new()
 	preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	preview.custom_minimum_size = Vector2(0.0, 44.0)
-	preview.add_theme_font_size_override("font_size", 15)
+	preview.add_theme_font_size_override("font_size", 19)
 	preview.add_theme_color_override("font_color", Color(0.690, 0.773, 0.831))
 	vbox.add_child(preview)
 
@@ -389,10 +398,10 @@ func _on_evidence_prompt(prompt_key: StringName, _choices: Array[Dictionary]) ->
 		var cid_b: StringName = StringName(str(opt_b.get_item_metadata(opt_b.selected)))
 		var ca: ClueResource = Case1Database.get_clue_by_id(cid_a)
 		var cb: ClueResource = Case1Database.get_clue_by_id(cid_b)
-		var sa: String = "%s: %s" % [String(cid_a), tr(String(ca.summary_key))] if ca != null else ""
-		var sb: String = "%s: %s" % [String(cid_b), tr(String(cb.summary_key))] if cb != null else ""
+		var sa: String = _one_line(ca)
+		var sb: String = _one_line(cb)
 		if cid_a == cid_b:
-			preview.text = "Select two distinct clues to build a contradiction.\n" + sa
+			preview.text = "Pick two different clues.\n" + sa
 		else:
 			preview.text = sa + "\n" + sb
 	opt_a.item_selected.connect(func(_i: int) -> void:
@@ -405,30 +414,24 @@ func _on_evidence_prompt(prompt_key: StringName, _choices: Array[Dictionary]) ->
 	)
 	update_preview.call()
 
-	var note := Label.new()
-	note.add_theme_font_size_override("font_size", 14)
-	note.add_theme_color_override("font_color", Color(0.54, 0.66, 0.75))
-	note.text = "Logged Case 1 clues: %d / 15  (Return to Office 304 / 302 / 305 or Reyes if evidence is missing.)" % clues.size()
-	vbox.add_child(note)
-
 	var action_row := HBoxContainer.new()
 	action_row.add_theme_constant_override("separation", 12)
 	_choices_box.add_child(action_row)
 
 	if _runner.has_press_statement():
-		var press_btn := _slant_button("Press Statement", 48.0, 19)
+		var press_btn := _slant_button("Ask more", 48.0, 20)
 		press_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		press_btn.pressed.connect(func() -> void: _runner.press_statement())
 		action_row.add_child(press_btn)
 
-	var present_btn := _slant_button("▶ Present Evidence Pair", 48.0, 20)
+	var present_btn := _slant_button("Show these clues", 48.0, 20)
 	present_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	present_btn.pressed.connect(func() -> void:
 		var ca_id: StringName = StringName(str(opt_a.get_item_metadata(opt_a.selected)))
 		var cb_id: StringName = StringName(str(opt_b.get_item_metadata(opt_b.selected)))
 		if ca_id == cb_id:
 			_play_sfx(&"play_batch_reject")
-			preview.text = "⊘ Pick two DIFFERENT clues before presenting."
+			preview.text = "Pick two different clues."
 			return
 		var hit: bool = _runner.submit_clue_pair(ca_id, cb_id)
 		if not hit:
@@ -459,15 +462,15 @@ func _on_trap_prompt(
 	vbox.add_theme_constant_override("separation", 8)
 	panel.add_child(vbox)
 
-	var opt_slip: OptionButton = _add_trap_row(vbox, "1. Live Slip-Up:", slips)
-	var opt_bait: OptionButton = _add_trap_row(vbox, "2. Public Bait:", baits)
-	var opt_truth: OptionButton = _add_trap_row(vbox, "3. Private Truth:", truths)
+	var opt_slip: OptionButton = _add_trap_row(vbox, "She said", slips)
+	var opt_bait: OptionButton = _add_trap_row(vbox, "Your report", baits)
+	var opt_truth: OptionButton = _add_trap_row(vbox, "The truth", truths)
 
 	var feedback := Label.new()
 	feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	feedback.add_theme_font_size_override("font_size", 15)
+	feedback.add_theme_font_size_override("font_size", 18)
 	feedback.add_theme_color_override("font_color", Color(0.690, 0.773, 0.831))
-	feedback.text = "All 3 links verify simultaneously — link what Marsh slipped, what you leaked, and what you locked."
+	feedback.text = "She used something she read in your secret report. Which line?"
 	vbox.add_child(feedback)
 
 	var action_row := HBoxContainer.new()
@@ -475,12 +478,12 @@ func _on_trap_prompt(
 	_choices_box.add_child(action_row)
 
 	if _runner.has_press_statement():
-		var press_btn := _slant_button("Press Statement", 48.0, 19)
+		var press_btn := _slant_button("Ask more", 48.0, 20)
 		press_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		press_btn.pressed.connect(func() -> void: _runner.press_statement())
 		action_row.add_child(press_btn)
 
-	var spring_btn := _slant_button("✕ Spring 3-Way Trap ▶", 48.0, 20)
+	var spring_btn := _slant_button("Catch her", 48.0, 20)
 	spring_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spring_btn.pressed.connect(func() -> void:
 		var s_id: StringName = StringName(str(opt_slip.get_item_metadata(opt_slip.selected)))
@@ -490,7 +493,7 @@ func _on_trap_prompt(
 		if not bool(res.get("matched", false)):
 			_play_sfx(&"play_glass_crack")
 			var wrong_n: int = int(res.get("wrong_count", 1))
-			CaseState.post_toast("⊘ %d of 3 trap links inconsistent." % wrong_n, true)
+			CaseState.post_toast("%d of 3 are wrong." % wrong_n, true)
 	)
 	action_row.add_child(spring_btn)
 	spring_btn.grab_focus()
@@ -503,13 +506,13 @@ func _add_trap_row(parent: VBoxContainer, label_txt: String, items: Array[Dictio
 	var lbl := Label.new()
 	lbl.text = label_txt
 	lbl.custom_minimum_size = Vector2(142.0, 0.0)
-	lbl.add_theme_font_size_override("font_size", 16)
+	lbl.add_theme_font_size_override("font_size", 18)
 	lbl.add_theme_color_override("font_color", Color(0.863, 0.890, 0.918))
 	row.add_child(lbl)
 	var opt := OptionButton.new()
 	opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	opt.clip_text = true
-	opt.add_theme_font_size_override("font_size", 16)
+	opt.add_theme_font_size_override("font_size", 18)
 	for i: int in range(items.size()):
 		opt.add_item(str(items[i].get("label", "")), i)
 		opt.set_item_metadata(i, items[i].get("id", &""))
@@ -523,13 +526,13 @@ func _build_clue_picker(clues: Array[ClueResource], caption: String) -> Dictiona
 	var lbl := Label.new()
 	lbl.text = caption
 	lbl.custom_minimum_size = Vector2(76.0, 0.0)
-	lbl.add_theme_font_size_override("font_size", 16)
+	lbl.add_theme_font_size_override("font_size", 18)
 	lbl.add_theme_color_override("font_color", Color(0.863, 0.890, 0.918))
 	row.add_child(lbl)
 	var opt := OptionButton.new()
 	opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	opt.clip_text = true
-	opt.add_theme_font_size_override("font_size", 16)
+	opt.add_theme_font_size_override("font_size", 18)
 	for i: int in range(clues.size()):
 		var c: ClueResource = clues[i]
 		opt.add_item(tr(String(c.title_key)), i)
@@ -538,37 +541,38 @@ func _build_clue_picker(clues: Array[ClueResource], caption: String) -> Dictiona
 	return {"row": row, "opt": opt}
 
 
+func _one_line(clue: ClueResource) -> String:
+	return "%s: %s" % [tr(String(clue.title_key)), tr(String(clue.summary_key)).replace(".\n", ". ").replace("\n", ", ")] if clue != null else ""
+
+
+## Your own thought after a talk, and the button to what comes next.
+func _show_own_thought(text: String, button_text: String, action: Callable) -> void:
+	_speaker_label.text = "YOU:"
+	_full_name_label.text = ""
+	_line_label.text = text
+	var btn := _slant_button(button_text, 54.0, 21)
+	btn.pressed.connect(action)
+	_choices_box.add_child(btn)
+	btn.grab_focus()
+	for switch_btn: Button in [_reyes_switch_btn, _marsh_switch_btn, _ambush_switch_btn]:
+		switch_btn.visible = false # one clear next step, not two buttons to the same place
+
+
 func _on_dialogue_ended(end_tag: StringName) -> void:
 	_clear_choices()
 	_prompt_strip.visible = false
 	_next_btn.visible = false
 	match end_tag:
 		&"REYES_CLEARED":
-			_line_label.text = "✓ Testimony T-01 recorded. Confront Corinne Marsh or return to Office 304."
-			var btn := _slant_button("▶ Switch to Marsh Bay", 52.0, 20)
-			btn.pressed.connect(func() -> void: encounter_requested.emit(&"marsh"))
-			_choices_box.add_child(btn)
-			btn.grab_focus()
+			_show_own_thought("Someone else was here. Why did Marsh close this so fast?", "Question Marsh ▶", func() -> void: encounter_requested.emit(&"marsh"))
 		&"MARSH_CORNERED":
-			_line_label.text = "✕ Pane cracked. Lock all 3×3 Private Ledger batches to file your Official Report."
-			var btn := _slant_button("▶ Open Private Ledger [Tab]", 52.0, 20)
-			btn.pressed.connect(func() -> void: ledger_requested.emit())
-			_choices_box.add_child(btn)
-			btn.grab_focus()
+			_show_own_thought("All lies. Now I write down what really happened.", "Open your notes [Tab] ▶", func() -> void: ledger_requested.emit())
 		&"CASE1_LEAK_EXPOSED":
-			_line_label.text = "✕ OVERNIGHT LEAK EXPOSED — Fluted Redaction Louvers & Crimson Lens unlocked!"
-			var btn := _slant_button("▶ Proceed to Case 2: The Voucher Vault", 54.0, 21)
-			btn.pressed.connect(func() -> void: case2_requested.emit())
-			_choices_box.add_child(btn)
-			btn.grab_focus()
+			_show_own_thought("That was only in my secret report. Someone gave it to her.", "Go on to Case 2 ▶", func() -> void: case2_requested.emit())
 		&"CASE2_TRAP_SPRUNG":
-			_line_label.text = "✓ CASE 2 CLEARED — Marsh's immunity revoked. Case 3 Glass Breach initiated."
-			var btn := _slant_button("▶ Return to Office 304", 52.0, 20)
-			btn.pressed.connect(func() -> void: exit_requested.emit())
-			_choices_box.add_child(btn)
-			btn.grab_focus()
+			_show_own_thought("Marsh is caught. But who was that?", "Continue ▶", func() -> void: ending_requested.emit())
 		_:
-			_line_label.text = "Session concluded (%s)." % String(end_tag)
+			exit_requested.emit()
 
 
 func _on_glass_state_changed(suspect_id: StringName, state: StringName) -> void:

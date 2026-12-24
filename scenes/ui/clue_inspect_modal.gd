@@ -21,21 +21,14 @@ func show_clue(clue: ClueResource) -> void:
 	if am != null:
 		am.call("play_paper_rustle")
 	_title_label.text = tr(String(clue.title_key))
-	var kind_str: String = "PHYSICAL"
-	match clue.kind:
-		ClueResource.Kind.DIGITAL:
-			kind_str = "DIGITAL"
-		ClueResource.Kind.PAPER:
-			kind_str = "PAPER"
-		ClueResource.Kind.TESTIMONY:
-			kind_str = "TESTIMONY"
-	var scope_str: String = "PUBLIC RECORD [PUB]" if clue.is_public_known else "PRIVATE FINDING [PRV]"
-	_meta_label.text = "ID: %s   |   TYPE: %s   |   ZONE: %s   |   %s" % [String(clue.clue_id), kind_str, String(clue.zone_id), scope_str]
+	_meta_label.text = clue.get_place_text()
 	_summary_label.text = tr(String(clue.summary_key))
-	var link_strs: PackedStringArray = PackedStringArray()
+	var related: PackedStringArray = PackedStringArray()
 	for lid: StringName in clue.linked_ids:
-		link_strs.append(String(lid))
-	_links_label.text = "Cross-referenced records: %s" % (", ".join(link_strs) if not link_strs.is_empty() else "None")
+		if CaseState.has_clue(lid):
+			related.append(CaseState.get_clue_title(lid))
+	_links_label.text = "Compare with: %s" % ", ".join(related)
+	_links_label.visible = not related.is_empty()
 
 
 func focus_primary() -> void:
@@ -55,7 +48,7 @@ func _build_ui() -> void:
 	add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(760.0, 320.0)
+	panel.custom_minimum_size = Vector2(760.0, 300.0)
 	center.add_child(panel)
 
 	var vbox := VBoxContainer.new()
@@ -63,7 +56,7 @@ func _build_ui() -> void:
 	panel.add_child(vbox)
 
 	_title_label = Label.new()
-	_title_label.add_theme_font_size_override("font_size", 24)
+	_title_label.add_theme_font_size_override("font_size", 32)
 	_title_label.add_theme_color_override("font_color", Color(0.8627, 0.8902, 0.9176))
 	vbox.add_child(_title_label)
 
@@ -72,6 +65,7 @@ func _build_ui() -> void:
 	vbox.add_child(_meta_label)
 
 	_summary_label = Label.new()
+	_summary_label.add_theme_font_size_override("font_size", 24)
 	_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_summary_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vbox.add_child(_summary_label)
@@ -81,7 +75,7 @@ func _build_ui() -> void:
 	vbox.add_child(_links_label)
 
 	_close_btn = Button.new()
-	_close_btn.text = "Close & Record Clue"
+	_close_btn.text = "OK [Esc]"
 	_close_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_close_btn.pressed.connect(func() -> void: ScreenStack.pop_screen())
 	vbox.add_child(_close_btn)

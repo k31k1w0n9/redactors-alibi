@@ -1,10 +1,8 @@
 class_name DeductionBoardModal
 extends Control
 
-## Glass Partition Deduction Board:
-## - Displays discovered clues on a translucent fluted-glass wall with drawn connector strings
-## - Command-pattern Undo/Redo for links (CaseState)
-## - Inline forensic detail panel + [PUB]/[PRV] badges + unguided zone discovery counters
+## The board [B]: every clue is a card, the player links cards with strings.
+## Links can be undone and redone (CaseState), the text of a card shows on the right.
 
 var _clue_grid: GridContainer
 var _board_layer: Control
@@ -15,7 +13,6 @@ var _zone_label: Label
 var _detail_title: Label
 var _detail_meta: Label
 var _detail_body: Label
-var _clarity_slider: HSlider
 var _undo_btn: Button
 var _redo_btn: Button
 var _close_btn: Button
@@ -67,7 +64,7 @@ func _build_ui() -> void:
 	vbox.add_child(header)
 
 	var title := Label.new()
-	title.text = "GLASS PARTITION DEDUCTION BOARD"
+	title.text = "Your board"
 	title.add_theme_font_size_override("font_size", 24)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
@@ -95,7 +92,7 @@ func _build_ui() -> void:
 	vbox.add_child(sub_row)
 
 	_status_label = Label.new()
-	_status_label.text = "Select two clues to wire or sever a glass-partition hypothesis link."
+	_status_label.text = "Click two clues to link them."
 	_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_status_label.add_theme_color_override("font_color", Color(0.3882, 0.5333, 0.6392))
 	sub_row.add_child(_status_label)
@@ -150,16 +147,10 @@ func _build_ui() -> void:
 	detail_vbox.add_theme_constant_override("separation", 10)
 	detail_panel.add_child(detail_vbox)
 
-	var detail_hdr := Label.new()
-	detail_hdr.text = "EVIDENCE DOSSIER CARD"
-	detail_hdr.add_theme_font_size_override("font_size", 18)
-	detail_hdr.add_theme_color_override("font_color", Color(0.7686, 0.0471, 0.0784))
-	detail_vbox.add_child(detail_hdr)
-
 	_detail_title = Label.new()
-	_detail_title.text = "Select any discovered clue"
+	_detail_title.text = "Click a clue"
 	_detail_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_detail_title.add_theme_font_size_override("font_size", 20)
+	_detail_title.add_theme_font_size_override("font_size", 28)
 	_detail_title.add_theme_color_override("font_color", Color(0.8627, 0.8902, 0.9176))
 	detail_vbox.add_child(_detail_title)
 
@@ -169,7 +160,7 @@ func _build_ui() -> void:
 	detail_vbox.add_child(_detail_meta)
 
 	_detail_body = Label.new()
-	_detail_body.text = "Click one clue to inspect its facts and start a link; click a second clue to wire or remove the glass string."
+	_detail_body.add_theme_font_size_override("font_size", 22)
 	_detail_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detail_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	detail_vbox.add_child(_detail_body)
@@ -177,24 +168,6 @@ func _build_ui() -> void:
 	_links_label = Label.new()
 	_links_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(_links_label)
-
-	# Accessibility Optical Clarity slider
-	var access_row := HBoxContainer.new()
-	access_row.add_theme_constant_override("separation", 16)
-	vbox.add_child(access_row)
-
-	var access_lbl := Label.new()
-	access_lbl.text = "Optical Clarity (Reduces Fluted Rib Distortion):"
-	access_row.add_child(access_lbl)
-
-	_clarity_slider = HSlider.new()
-	_clarity_slider.min_value = 0.0
-	_clarity_slider.max_value = 1.0
-	_clarity_slider.step = 0.05
-	_clarity_slider.value = CaseState.optical_clarity
-	_clarity_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_clarity_slider.value_changed.connect(func(v: float) -> void: CaseState.set_optical_clarity(v))
-	access_row.add_child(_clarity_slider)
 
 
 func _refresh_case_clues() -> void:
@@ -222,14 +195,13 @@ func _rebuild_cards() -> void:
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		btn.disabled = not discovered
-		var badge: String = "[PUB] " if clue.is_public_known else "[PRV] "
 		if discovered:
-			btn.text = badge + tr(String(clue.title_key))
+			btn.text = tr(String(clue.title_key))
 			var cid: StringName = clue.clue_id
 			btn.pressed.connect(func() -> void: _on_card_pressed(cid))
 			btn.mouse_entered.connect(func() -> void: _show_detail(cid))
 		else:
-			btn.text = "%s — [UNINSPECTED]" % String(clue.clue_id)
+			btn.text = "?"
 		_clue_grid.add_child(btn)
 		_card_buttons[clue.clue_id] = btn
 	_sync_board_height.call_deferred()
@@ -248,13 +220,13 @@ func _on_card_pressed(clue_id: StringName) -> void:
 	_play_click()
 	if _selected_clue == &"":
 		_selected_clue = clue_id
-		_status_label.text = "Selected %s — pick a second clue to wire or remove a glass link." % String(clue_id)
+		_status_label.text = "%s + ... Now click a second clue." % CaseState.get_clue_title(clue_id)
 	elif _selected_clue == clue_id:
 		_selected_clue = &""
-		_status_label.text = "Selection cleared."
+		_status_label.text = "Click two clues to link them."
 	else:
 		var added: bool = CaseState.toggle_board_link(_selected_clue, clue_id)
-		_status_label.text = "%s glass link: %s ↔ %s" % [("Wired" if added else "Removed"), String(_selected_clue), String(clue_id)]
+		_status_label.text = "%s: %s + %s" % [("Linked" if added else "Link removed"), CaseState.get_clue_title(_selected_clue), CaseState.get_clue_title(clue_id)]
 		_selected_clue = &""
 	_redraw_overlay()
 
@@ -264,54 +236,30 @@ func _show_detail(clue_id: StringName) -> void:
 	if clue == null or not CaseState.has_clue(clue_id):
 		return
 	_detail_title.text = tr(String(clue.title_key))
-	var pub_txt: String = "PUBLIC RECORD (Plausibility Valve checked)" if clue.is_public_known else "PRIVATE FINDING (Unpublicized)"
-	_detail_meta.text = "ID: %s  |  ZONE: %s\n%s" % [String(clue.clue_id), String(clue.zone_id), pub_txt]
+	_detail_meta.text = clue.get_place_text() if CaseState.active_case == 1 else ""
 	_detail_body.text = tr(String(clue.summary_key))
 
 
 func _on_undo_pressed() -> void:
 	if CaseState.undo_board_link():
 		_play_click()
-		_status_label.text = "Undid last glass partition link."
+		_status_label.text = "Last link undone."
 
 
 func _on_redo_pressed() -> void:
 	if CaseState.redo_board_link():
 		_play_click()
-		_status_label.text = "Redid glass partition link."
+		_status_label.text = "Link is back."
 
 
 func _refresh_zone_counts() -> void:
 	if _zone_label == null:
 		return
-	if CaseState.active_case == 2:
-		var pub_c: int = 0
-		var prv_c: int = 0
-		for c: ClueResource in _clues:
-			if CaseState.has_clue(c.clue_id):
-				if c.is_public_known:
-					pub_c += 1
-				else:
-					prv_c += 1
-		_zone_label.text = "CASE 2 VAULT B-14: %d/3 PUB · %d/5 PRV" % [pub_c, prv_c]
-		return
-	var z304: int = 0
-	var z302: int = 0
-	var z305: int = 0
-	var zbay: int = 0
+	var found: int = 0
 	for c: ClueResource in _clues:
-		if not CaseState.has_clue(c.clue_id):
-			continue
-		match c.zone_id:
-			&"ZONE_304":
-				z304 += 1
-			&"ZONE_302":
-				z302 += 1
-			&"ZONE_305":
-				z305 += 1
-			&"BAY":
-				zbay += 1
-	_zone_label.text = "SWEEP: 304 (%d/5) · 302/Door (%d/2) · 305 (%d/1) · Bay (%d/1)" % [z304, z302, z305, zbay]
+		if CaseState.has_clue(c.clue_id):
+			found += 1
+	_zone_label.text = "%d of %d clues found" % [found, _clues.size()]
 
 
 func _refresh_links() -> void:
@@ -319,18 +267,7 @@ func _refresh_links() -> void:
 		_undo_btn.disabled = not CaseState.can_undo_board()
 	if _redo_btn != null:
 		_redo_btn.disabled = not CaseState.can_redo_board()
-	var parts: PackedStringArray = PackedStringArray()
-	for link: Dictionary in CaseState.board_links:
-		parts.append("%s ↔ %s" % [String(link.get("from", &"")), String(link.get("to", &""))])
-	var link_text: String = "Active Glass Links (%d): %s" % [parts.size(), ", ".join(parts) if not parts.is_empty() else "None yet"]
-	var lock_total: int = 2 if CaseState.active_case == 2 else 3
-	var lock_now: int = 0
-	var req_ids: Array[StringName] = CaseState.CASE2_REQUIRED_BATCH_IDS if CaseState.active_case == 2 else CaseState.REQUIRED_BATCH_IDS
-	for bid: StringName in req_ids:
-		if CaseState.is_batch_locked(bid):
-			lock_now += 1
-	var lock_text: String = "   |   Steel Desk Slot Locks: %d / %d" % [lock_now, lock_total]
-	_links_label.text = link_text + lock_text
+	_links_label.text = "Links: %d" % CaseState.board_links.size()
 	_redraw_overlay()
 
 

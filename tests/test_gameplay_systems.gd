@@ -178,16 +178,16 @@ func _test_case2_plausibility_and_desk() -> void:
 	_assert(cs.call("seal_case2_forged_report"), "seal_case2_forged_report should succeed")
 	_assert(cs.call("get_flag_name", &"bait_key") == &"UNRECOVERED", "bait_key flag should be UNRECOVERED")
 
-	# Test 3D RedactionDesk animation API (no carriage overlap + needle risk tracking)
+	# Test 3D RedactionDesk API (one lens per report line + needle risk tracking)
 	var desk_script := load("res://scenes/case2/redaction_desk.gd") as GDScript
 	_assert(desk_script != null, "Failed to load redaction_desk.gd")
 	if desk_script != null:
 		var desk := desk_script.new() as Node3D
 		desk.set("embedded_in_main", true)
 		root.add_child(desk)
-		desk.call("apply_redaction_state", 1, 0, 0.54, true, true)
-		var zs: Vector2 = desk.call("get_lens_z_positions") as Vector2
-		_assert(zs.y - zs.x >= 0.11, "3D RedactionDesk carriages overlapped: clear=%f red=%f" % [zs.x, zs.y])
+		var lenses: Array[StringName] = [&"RED", &"CLEAR", &"NONE"]
+		desk.call("apply_redaction_state", lenses, 0.54, true, true)
+		_assert(desk.call("get_line_lenses") == lenses, "3D RedactionDesk shows the wrong lenses: %s" % str(desk.call("get_line_lenses")))
 		_assert(is_equal_approx(float(desk.call("get_needle_risk")), 0.54), "Needle risk did not update to 0.54")
 		root.remove_child(desk)
 		desk.free()
