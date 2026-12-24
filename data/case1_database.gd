@@ -83,6 +83,11 @@ static func build_reyes_graph() -> Dictionary:
 		&"r_present_1": {
 			"type": "present_evidence",
 			"prompt_key": &"UI_PROMPT_EVIDENCE_REYES",
+			"press_speaker": &"TOMAS REYES (#ARC-17)",
+			"press_line_key": &"C1_PRESS_REYES_01",
+			"valid_pairs": [
+				[&"D-02", &"D-04"],
+			],
 			"choices": [
 				{
 					"label": "Present: Turnstile Exit (D-02) + Copier Counter (D-04)",
@@ -159,6 +164,15 @@ static func build_marsh_graph() -> Dictionary:
 		&"m_b1_present": {
 			"type": "present_evidence",
 			"prompt_key": &"UI_PROMPT_EVIDENCE_MARSH_B1",
+			"press_speaker": &"CORINNE MARSH (#ADM-04)",
+			"press_line_key": &"C1_PRESS_MARSH_B1",
+			"valid_pairs": [
+				[&"P-02", &"P-07"],
+				[&"P-02", &"P-06"],
+				[&"P-01", &"P-07"],
+				[&"P-04", &"P-06"],
+				[&"P-04", &"P-07"],
+			],
 			"choices": [
 				{
 					"label": "Present: Clear Tea Stain (P-02) + External MK-3 Spec (P-07)",
@@ -212,6 +226,15 @@ static func build_marsh_graph() -> Dictionary:
 		&"m_b2_present": {
 			"type": "present_evidence",
 			"prompt_key": &"UI_PROMPT_EVIDENCE_MARSH_B2",
+			"press_speaker": &"CORINNE MARSH (#ADM-04)",
+			"press_line_key": &"C1_PRESS_MARSH_B2",
+			"valid_pairs": [
+				[&"D-02", &"P-05"],
+				[&"D-02", &"D-06"],
+				[&"D-06", &"P-05"],
+				[&"D-06", &"P-08"],
+				[&"P-05", &"P-08"],
+			],
 			"choices": [
 				{
 					"label": "Present: Basement Cage Log (D-02) + Limestone Heels (P-05/D-06)",
@@ -265,11 +288,20 @@ static func build_marsh_graph() -> Dictionary:
 		&"m_b3_present": {
 			"type": "present_evidence",
 			"prompt_key": &"UI_PROMPT_EVIDENCE_MARSH_B3",
+			"press_speaker": &"CORINNE MARSH (#ADM-04)",
+			"press_line_key": &"C1_PRESS_MARSH_B3",
+			"valid_pairs": [
+				[&"D-05", &"T-01"],
+				[&"D-05", &"P-04"],
+				[&"D-05", &"D-02"],
+				[&"D-05", &"P-07"],
+			],
 			"choices": [
 				{
 					"label": "Present: Work Order #304-L (D-05) + Reyes Coat (T-01/P-04)",
 					"next": &"m_b3_cmd",
 					"penalty": 0,
+					"set_flags": {&"case1_marsh_cornered": true},
 				},
 				{
 					"label": "Present: Vesperin Bottle (P-01) + Weather Log (D-06)",
@@ -321,6 +353,30 @@ static func build_ambush_graph() -> Dictionary:
 		&"start": {
 			"type": "command",
 			"cmd": &"glass_state",
+			"args": ["marsh", "composed"],
+			"next": &"a_move_1",
+		},
+		&"a_move_1": {
+			"type": "line",
+			"speaker": &"CORINNE MARSH (#ADM-04) — THU 08:05",
+			"line_key": &"C1_AMBUSH_MOVE_01",
+			"next": &"a_move_2",
+		},
+		&"a_move_2": {
+			"type": "line",
+			"speaker": &"CORINNE MARSH (#ADM-04) — THU 08:05",
+			"line_key": &"C1_AMBUSH_MOVE_02",
+			"next": &"a_move_3",
+		},
+		&"a_move_3": {
+			"type": "line",
+			"speaker": &"CORINNE MARSH (#ADM-04) — THU 08:05",
+			"line_key": &"C1_AMBUSH_MOVE_03",
+			"next": &"a_deception_cmd",
+		},
+		&"a_deception_cmd": {
+			"type": "command",
+			"cmd": &"glass_state",
 			"args": ["marsh", "deception"],
 			"next": &"a_slip",
 		},
@@ -328,6 +384,12 @@ static func build_ambush_graph() -> Dictionary:
 			"type": "line",
 			"speaker": &"CORINNE MARSH (#ADM-04) — THU 08:05",
 			"line_key": &"C1_AMBUSH_SLIP_01",
+			"next": &"a_mark_cmd",
+		},
+		&"a_mark_cmd": {
+			"type": "command",
+			"cmd": &"set_flag",
+			"args": ["case1_leak_exposed", true],
 			"next": &"a_end",
 		},
 		&"a_end": {
@@ -348,7 +410,14 @@ static func get_all_dialogue_line_keys() -> PackedStringArray:
 		"C1_BAY_MARSH_B2_BRK",
 		"C1_BAY_MARSH_B3_01",
 		"C1_BAY_MARSH_B3_BRK",
+		"C1_AMBUSH_MOVE_01",
+		"C1_AMBUSH_MOVE_02",
+		"C1_AMBUSH_MOVE_03",
 		"C1_AMBUSH_SLIP_01",
+		"C1_PRESS_REYES_01",
+		"C1_PRESS_MARSH_B1",
+		"C1_PRESS_MARSH_B2",
+		"C1_PRESS_MARSH_B3",
 		"C1_REBUTTAL_REYES",
 		"C1_REBUTTAL_MARSH",
 		"C1_ADJOURN_MARSH",

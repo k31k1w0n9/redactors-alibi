@@ -12,6 +12,10 @@
 [ext_resource type="Script" path="res://scenes/ui/private_ledger_modal.gd" id="10_ledger"]
 [ext_resource type="Script" path="res://scenes/ui/audit_terminal_modal.gd" id="11_term"]
 [ext_resource type="Shader" path="res://fx/fluted_glass_ui.gdshader" id="12_breach"]
+[ext_resource type="Script" path="res://scenes/case2/redaction_desk.gd" id="13_rdesk"]
+[ext_resource type="Script" path="res://scenes/ui/redaction_desk_hud.gd" id="14_rhud"]
+[ext_resource type="Script" path="res://scenes/ui/overnight_sequence_modal.gd" id="15_night"]
+[ext_resource type="Script" path="res://scenes/ui/pause_menu_modal.gd" id="16_pause"]
 
 [sub_resource type="Environment" id="Environment_noir"]
 background_mode = 1
@@ -78,6 +82,11 @@ script = ExtResource("3_player")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, 0)
 script = ExtResource("4_bay")
 
+[node name="RedactionDesk3D" type="Node3D" parent="World3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 0, 0)
+script = ExtResource("13_rdesk")
+embedded_in_main = true
+
 [node name="FilmGrainLayer" type="CanvasLayer" parent="."]
 layer = 1
 
@@ -110,6 +119,16 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("7_ihud")
+
+[node name="RedactionDeskHUD" type="Control" parent="HUDLayer"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("14_rhud")
 
 [node name="ClueInspectModal" type="Control" parent="HUDLayer"]
 visible = false
@@ -150,6 +169,26 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("11_term")
+
+[node name="OvernightSequenceModal" type="Control" parent="HUDLayer"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("15_night")
+
+[node name="PauseMenuModal" type="Control" parent="HUDLayer"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("16_pause")
 
 [node name="BreachGlassLayer" type="CanvasLayer" parent="."]
 layer = 3

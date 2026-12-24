@@ -13,6 +13,7 @@ var _ray: RayCast3D
 var _pitch: float = -0.06
 var _last_clue_id: StringName = &""
 var _gravity: float = 9.8
+var _step_accum: float = 0.0
 
 
 func _ready() -> void:
@@ -70,6 +71,15 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = 0.0
 	move_and_slide()
+	if is_on_floor() and Vector2(velocity.x, velocity.z).length() > 0.35:
+		_step_accum += Vector2(velocity.x, velocity.z).length() * delta
+		if _step_accum >= 1.75:
+			_step_accum = 0.0
+			var am := get_node_or_null("/root/AudioManager")
+			if am != null:
+				am.call("play_footstep", global_position.x < -2.6)
+	else:
+		_step_accum = minf(_step_accum, 1.1)
 	_update_aim_target()
 
 

@@ -4,14 +4,19 @@ extends Control
 signal action_requested(action_name: StringName)
 
 var _room_label: Label
+var _badge_label: Label
 var _integrity_label: Label
 var _integrity_segments: Array[ColorRect] = []
 var _clarity_label: Label
 var _clue_count_label: Label
 var _prompt_panel: PanelContainer
 var _prompt_label: Label
+var _toast_panel: PanelContainer
+var _toast_label: Label
+var _toast_timer: float = 0.0
 var _reticle: ColorRect
 var _hint_bar: HBoxContainer
+var _redaction_btn: Button
 var _bar: Panel
 var _top_row: HBoxContainer
 var _facts_row: HBoxContainer
@@ -32,21 +37,47 @@ func _ready() -> void:
 	_refresh_integrity(CaseState.integrity, CaseState.MAX_INTEGRITY)
 	_refresh_clue_count()
 	_refresh_clarity(CaseState.optical_clarity)
+	_refresh_case_buttons()
+
+
+func _process(delta: float) -> void:
+	if _toast_timer > 0.0:
+		_toast_timer -= delta
+		if _toast_timer <= 0.0 and _toast_panel != null:
+			_toast_panel.visible = false
 
 
 func _connect_signals() -> void:
 	CaseState.integrity_changed.connect(_refresh_integrity)
 	CaseState.clue_discovered.connect(_on_clue_discovered)
 	CaseState.optical_clarity_changed.connect(_refresh_clarity)
+	CaseState.case_changed.connect(func(_n: int) -> void:
+		_refresh_clue_count()
+		_refresh_case_buttons()
+	)
+	CaseState.bait_tags_updated.connect(_refresh_case_buttons)
+	CaseState.phase_changed.connect(func(_p: StringName) -> void: _refresh_case_buttons())
+	CaseState.toast_posted.connect(show_toast)
 
 
-func set_mode(in_interrogation: bool, title_text: String) -> void:
+func show_toast(message: String, is_alert: bool = false) -> void:
+	if _toast_panel == null or _toast_label == null:
+		return
+	_toast_label.text = message
+	_toast_label.add_theme_color_override("font_color", Color(0.96, 0.28, 0.30) if is_alert else Color(0.863, 0.890, 0.918))
+	_toast_panel.visible = true
+	_toast_timer = 3.4
+
+
+func set_mode(in_interrogation: bool, title_text: String, in_redaction: bool = false) -> void:
 	if _room_label != null:
 		_room_label.text = title_text
+	if _badge_label != null:
+		_badge_label.text = "B14" if (in_redaction or CaseState.active_case == 2) else "304"
 	if _reticle != null:
-		_reticle.visible = not in_interrogation
+		_reticle.visible = (not in_interrogation) and (not in_redaction)
 	_set_bay_layout(in_interrogation, title_text)
-	if in_interrogation and _prompt_panel != null:
+	if (in_interrogation or in_redaction) and _prompt_panel != null:
 		_prompt_panel.visible = false
 
 
@@ -77,7 +108,8 @@ func set_inspect_prompt(clue_id: StringName, prompt_key: StringName) -> void:
 		_prompt_panel.visible = false
 		return
 	_prompt_panel.visible = true
-	_prompt_label.text = "[E] %s (%s)" % [tr(String(prompt_key)), String(clue_id)]
+	var done_tag: String = " ✓" if CaseState.has_clue(clue_id) else ""
+	_prompt_label.text = "[E] %s (%s)%s" % [tr(String(prompt_key)), String(clue_id), done_tag]
 
 
 func _build_ui() -> void:
@@ -108,6 +140,8 @@ func _build_ui() -> void:
 	_add_bar_btn(_hint_bar, "[Tab] Ledger", &"ledger")
 	_add_bar_btn(_hint_bar, "[T] Terminal", &"terminal")
 	_add_bar_btn(_hint_bar, "[I] Glass Bay", &"interrogation")
+	_redaction_btn = _add_bar_btn(_hint_bar, "[R] Redaction", &"redaction")
+	_redaction_btn.visible = false
 	_add_bar_btn(_hint_bar, "[F8] Breach", &"breach")
 
 	_room_label = _bar_label("OFFICE 304 — DISTRICT 4 ANNEX")
@@ -140,7 +174,7 @@ func _build_ui() -> void:
 		seg_row.add_child(seg)
 		_integrity_segments.append(seg)
 
-	# Room tag: 304 over a crimson line
+	# Room tag: 304 (or B14 in Case 2) over a crimson line
 	_room_tag = Panel.new()
 	var tag: Panel = _room_tag
 	tag.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -150,15 +184,15 @@ func _build_ui() -> void:
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tag.add_theme_stylebox_override("panel", _flat_box(Color(0.063, 0.106, 0.153, 0.96), Color(0.290, 0.412, 0.510), 2, 2, 0, 2, 5))
 	add_child(tag)
-	var badge := Label.new()
-	badge.text = "304"
-	badge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	badge.offset_bottom = -12.0
-	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	badge.add_theme_color_override("font_color", Color(0.906, 0.933, 0.953))
-	badge.add_theme_font_size_override("font_size", 40)
-	tag.add_child(badge)
+	_badge_label = Label.new()
+	_badge_label.text = "304"
+	_badge_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_badge_label.offset_bottom = -12.0
+	_badge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_badge_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_badge_label.add_theme_color_override("font_color", Color(0.906, 0.933, 0.953))
+	_badge_label.add_theme_font_size_override("font_size", 40)
+	tag.add_child(_badge_label)
 	var line := ColorRect.new()
 	line.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	line.offset_left = 18.0
@@ -219,9 +253,9 @@ func _build_ui() -> void:
 	# Contextual prop inspect prompt
 	_prompt_panel = PanelContainer.new()
 	_prompt_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_prompt_panel.offset_left = -260.0
+	_prompt_panel.offset_left = -280.0
 	_prompt_panel.offset_top = -96.0
-	_prompt_panel.offset_right = 260.0
+	_prompt_panel.offset_right = 280.0
 	_prompt_panel.offset_bottom = -40.0
 	_prompt_panel.visible = false
 	_prompt_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -230,6 +264,20 @@ func _build_ui() -> void:
 	_prompt_label = Label.new()
 	_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_prompt_panel.add_child(_prompt_label)
+
+	# Transient notification toast (hidden at startup so Target 1 frame stays untouched)
+	_toast_panel = PanelContainer.new()
+	_toast_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_toast_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_toast_panel.offset_top = 48.0
+	_toast_panel.visible = false
+	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_panel.add_theme_stylebox_override("panel", _flat_box(Color(0.043, 0.075, 0.114, 0.94), Color(0.769, 0.047, 0.078), 1, 1, 1, 2, 4))
+	add_child(_toast_panel)
+
+	_toast_label = Label.new()
+	_toast_label.add_theme_font_size_override("font_size", 16)
+	_toast_panel.add_child(_toast_label)
 
 
 func _bar_label(text: String) -> Label:
@@ -254,7 +302,7 @@ func _flat_box(bg: Color, border: Color, left: int, right: int, top: int, bottom
 	return sb
 
 
-func _add_bar_btn(parent: HBoxContainer, label_text: String, action_name: StringName) -> void:
+func _add_bar_btn(parent: HBoxContainer, label_text: String, action_name: StringName) -> Button:
 	var btn := Button.new()
 	btn.text = label_text
 	btn.focus_mode = Control.FOCUS_ALL
@@ -268,15 +316,28 @@ func _add_bar_btn(parent: HBoxContainer, label_text: String, action_name: String
 		btn.add_theme_stylebox_override(state, sb)
 	btn.pressed.connect(func() -> void: action_requested.emit(action_name))
 	parent.add_child(btn)
+	return btn
 
 
-func _on_clue_discovered(_clue_id: StringName) -> void:
+func _refresh_case_buttons() -> void:
+	if _redaction_btn != null:
+		_redaction_btn.visible = CaseState.active_case == 2 or CaseState.get_flag_bool(&"case1_report_leaked")
+
+
+func _on_clue_discovered(clue_id: StringName) -> void:
 	_refresh_clue_count()
+	if not String(clue_id).begins_with("D-") and not String(clue_id).begins_with("C2-"):
+		show_toast("✓ Evidence logged: %s" % String(clue_id))
 
 
 func _refresh_clue_count() -> void:
-	if _clue_count_label != null:
-		_clue_count_label.text = "CLUES: %d / 15" % CaseState.discovered_clues.size()
+	if _clue_count_label == null:
+		return
+	if CaseState.active_case == 2:
+		var c2_count: int = CaseState.get_discovered_clues_for_case(2).size()
+		_clue_count_label.text = "VAULT B-14: %d / 8" % c2_count
+	else:
+		_clue_count_label.text = "CLUES: %d / 15" % CaseState.count_case1_discovered()
 
 
 func _refresh_clarity(clarity: float) -> void:

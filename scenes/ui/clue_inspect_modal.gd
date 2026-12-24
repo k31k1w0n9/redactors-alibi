@@ -17,6 +17,9 @@ func _ready() -> void:
 func show_clue(clue: ClueResource) -> void:
 	if clue == null:
 		return
+	var am := get_node_or_null("/root/AudioManager")
+	if am != null:
+		am.call("play_paper_rustle")
 	_title_label.text = tr(String(clue.title_key))
 	var kind_str: String = "PHYSICAL"
 	match clue.kind:
@@ -26,7 +29,8 @@ func show_clue(clue: ClueResource) -> void:
 			kind_str = "PAPER"
 		ClueResource.Kind.TESTIMONY:
 			kind_str = "TESTIMONY"
-	_meta_label.text = "ID: %s   |   TYPE: %s   |   ZONE: %s" % [String(clue.clue_id), kind_str, String(clue.zone_id)]
+	var scope_str: String = "PUBLIC RECORD [PUB]" if clue.is_public_known else "PRIVATE FINDING [PRV]"
+	_meta_label.text = "ID: %s   |   TYPE: %s   |   ZONE: %s   |   %s" % [String(clue.clue_id), kind_str, String(clue.zone_id), scope_str]
 	_summary_label.text = tr(String(clue.summary_key))
 	var link_strs: PackedStringArray = PackedStringArray()
 	for lid: StringName in clue.linked_ids:

@@ -7,8 +7,13 @@ signal glass_state_changed(suspect_id: StringName, state: StringName)
 signal optical_clarity_changed(clarity: float)
 signal board_links_changed()
 signal bait_tags_updated()
+signal case_changed(case_number: int)
+signal phase_changed(phase_id: StringName)
+signal redaction_draft_changed(risk: float, plausible: bool, active_bait_count: int)
+signal toast_posted(message: String, is_alert: bool)
 
 const MAX_INTEGRITY: int = 4
+const DEFAULT_SAVE_PATH: String = "user://redactors_alibi_save.json"
 const INITIAL_DIGITAL_CLUES: Array[StringName] = [
 	&"D-01",
 	&"D-02",
@@ -22,7 +27,23 @@ const REQUIRED_BATCH_IDS: Array[StringName] = [
 	&"BATCH_2",
 	&"BATCH_3",
 ]
+const CASE2_REQUIRED_BATCH_IDS: Array[StringName] = [
+	&"C2_BATCH_1",
+	&"C2_BATCH_2",
+]
+const CASE2_INITIAL_CLUES: Array[StringName] = [
+	&"C2-01",
+	&"C2-02",
+	&"C2-03",
+	&"C2-04",
+	&"C2-05",
+	&"C2-06",
+	&"C2-07",
+	&"C2-08",
+]
 
+var active_case: int = 1
+var case_phase: StringName = &"C1_SWEEP"
 var integrity: int = MAX_INTEGRITY
 var optical_clarity: float = 0.0
 var discovered_clues: Array[StringName] = []
@@ -34,33 +55,134 @@ var current_glass_states: Dictionary[StringName, StringName] = {
 	&"marsh": &"COMPOSED",
 }
 
+# Case 2 Redaction Desk state
+var redaction_draft: Dictionary[StringName, StringName] = {
+	&"bait_key": &"HONEST",
+	&"bait_time_window": &"HONEST",
+	&"bait_witness_lead": &"HONEST",
+}
+var plausibility_risk: float = 0.0
+var plausibility_ok: bool = true
+var plausibility_warnings: PackedStringArray = PackedStringArray()
+var active_bait_tags: Dictionary[StringName, StringName] = {}
+
+# Command-pattern undo/redo history for Glass Partition Deduction Board links
+var _board_undo_stack: Array[Dictionary] = []
+var _board_redo_stack: Array[Dictionary] = []
+
 
 func _ready() -> void:
-	_load_case_translation()
+	_load_case_translations()
 	reset_case()
 
 
-func _load_case_translation() -> void:
-	var compiled_path: String = "res://data/locale/case1_en.en.translation"
-	if ResourceLoader.exists(compiled_path):
-		var tr_res := load(compiled_path) as Translation
-		if tr_res != null:
-			TranslationServer.add_translation(tr_res)
-			TranslationServer.set_locale("en")
+func _load_case_translations() -> void:
+	for compiled_path: String in [
+		"res://data/locale/case1_en.en.translation",
+		"res://data/locale/case2_en.en.translation",
+	]:
+		if ResourceLoader.exists(compiled_path):
+			var tr_res := load(compiled_path) as Translation
+			if tr_res != null:
+				TranslationServer.add_translation(tr_res)
+	TranslationServer.set_locale("en")
 
 
 func reset_case() -> void:
+	active_case = 1
+	case_phase = &"C1_SWEEP"
 	integrity = MAX_INTEGRITY
 	discovered_clues.clear()
 	for clue_id: StringName in INITIAL_DIGITAL_CLUES:
 		discovered_clues.append(clue_id)
 	locked_batches.clear()
 	board_links.clear()
+	_board_undo_stack.clear()
+	_board_redo_stack.clear()
 	flags.clear()
 	current_glass_states[&"reyes"] = &"COMPOSED"
 	current_glass_states[&"marsh"] = &"COMPOSED"
+	_reset_redaction_draft_values()
 	integrity_changed.emit(integrity, MAX_INTEGRITY)
 	board_links_changed.emit()
+	case_changed.emit(active_case)
+	phase_changed.emit(case_phase)
+
+
+func start_case2(preserve_board_links: bool = true) -> void:
+	# Ensure Case 1 modular carryover flags exist even when jumping via Case Select
+	if not get_flag_bool(&"case1_report_leaked"):
+		complete_case1_honest_filing()
+	active_case = 2
+	integrity = MAX_INTEGRITY
+	if not preserve_board_links:
+		board_links.clear()
+		_board_undo_stack.clear()
+		_board_redo_stack.clear()
+	for cid: StringName in CASE2_INITIAL_CLUES:
+		if not discovered_clues.has(cid):
+			discovered_clues.append(cid)
+			clue_discovered.emit(cid)
+	for req: StringName in CASE2_REQUIRED_BATCH_IDS:
+		locked_batches.erase(req)
+	flags[&"case2_report_forged"] = false
+	flags[&"case2_trap_sprung"] = false
+	flags[&"case3_breach_triggered"] = false
+	current_glass_states[&"marsh"] = &"COMPOSED"
+	_reset_redaction_draft_values()
+	case_phase = &"C2_BRIEFING"
+	integrity_changed.emit(integrity, MAX_INTEGRITY)
+	board_links_changed.emit()
+	case_changed.emit(active_case)
+	phase_changed.emit(case_phase)
+	redaction_draft_changed.emit(plausibility_risk, plausibility_ok, active_bait_tags.size())
+
+
+func _reset_redaction_draft_values() -> void:
+	redaction_draft[&"bait_key"] = &"HONEST"
+	redaction_draft[&"bait_time_window"] = &"HONEST"
+	redaction_draft[&"bait_witness_lead"] = &"HONEST"
+	plausibility_risk = 0.0
+	plausibility_ok = true
+	plausibility_warnings = PackedStringArray()
+	active_bait_tags.clear()
+
+
+func set_phase(new_phase: StringName) -> void:
+	if case_phase == new_phase:
+		return
+	case_phase = new_phase
+	phase_changed.emit(case_phase)
+
+
+func get_phase_objective() -> String:
+	match case_phase:
+		&"C1_SWEEP":
+			return "CASE 1: Sweep Office 304 / 302 / 305, question Reyes [I], & wire hypotheses [B]."
+		&"C1_LEDGER_READY":
+			return "CASE 1: Lock all 3×3 Private Ledger batches [Tab] & confront Marsh [I]."
+		&"C1_MARSH_BAY":
+			return "CASE 1: Break Marsh's alibi [I], then seal your Honest Official Report [Tab]."
+		&"C1_REPORT_FILED":
+			return "CASE 1: Overnight Review Board outbox leak in progress..."
+		&"C1_LEAK_EXPOSED":
+			return "CASE 1 COMPLETE: Leak exposed — press [R] or enter Case 2 Redaction Desk."
+		&"C2_BRIEFING":
+			return "CASE 2: Review Vault B-14 records [T] & lock both Private Ledger batches [Tab]."
+		&"C2_LEDGER_LOCKED":
+			return "CASE 2: Open Redaction Desk [R] — slide lenses & plant plausible bait."
+		&"C2_FORGE_REPORT":
+			return "CASE 2: Keep Plausibility Valve SAFE, plant bait & leak Public Report [R]."
+		&"C2_TRAP_BAY":
+			return "CASE 2: Confront Marsh [I] & link Slip-Up + Public Bait + Private Truth."
+		&"C2_CASE_CLEARED":
+			return "CASE 2 CLEARED — Glass Breach detected on your Private Deduction Board."
+		_:
+			return "CASE %d ACTIVE" % active_case
+
+
+func post_toast(message: String, is_alert: bool = false) -> void:
+	toast_posted.emit(message, is_alert)
 
 
 func discover_clue(clue_id: StringName) -> bool:
@@ -68,11 +190,29 @@ func discover_clue(clue_id: StringName) -> bool:
 		return false
 	discovered_clues.append(clue_id)
 	clue_discovered.emit(clue_id)
+	_recompute_case1_phase()
 	return true
 
 
 func has_clue(clue_id: StringName) -> bool:
 	return discovered_clues.has(clue_id)
+
+
+func get_discovered_clues_for_case(case_num: int) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for cid: StringName in discovered_clues:
+		var s: String = String(cid)
+		if case_num == 2:
+			if s.begins_with("C2-"):
+				out.append(cid)
+		else:
+			if not s.begins_with("C2-"):
+				out.append(cid)
+	return out
+
+
+func count_case1_discovered() -> int:
+	return get_discovered_clues_for_case(1).size()
 
 
 func apply_penalty(amount: int) -> void:
@@ -89,6 +229,10 @@ func lock_batch(batch_id: StringName) -> void:
 	if not locked_batches.has(batch_id):
 		locked_batches.append(batch_id)
 		batch_locked.emit(batch_id)
+		if active_case == 1:
+			_recompute_case1_phase()
+		elif active_case == 2 and are_case2_batches_locked() and case_phase == &"C2_BRIEFING":
+			set_phase(&"C2_LEDGER_LOCKED")
 
 
 func is_batch_locked(batch_id: StringName) -> bool:
@@ -102,6 +246,26 @@ func are_all_batches_locked() -> bool:
 	return true
 
 
+func are_case2_batches_locked() -> bool:
+	for req: StringName in CASE2_REQUIRED_BATCH_IDS:
+		if not locked_batches.has(req):
+			return false
+	return true
+
+
+func _recompute_case1_phase() -> void:
+	if active_case != 1:
+		return
+	if get_flag_bool(&"case1_leak_exposed"):
+		set_phase(&"C1_LEAK_EXPOSED")
+	elif get_flag_bool(&"case1_report_filed"):
+		set_phase(&"C1_REPORT_FILED")
+	elif are_all_batches_locked() or get_flag_bool(&"case1_marsh_cornered"):
+		set_phase(&"C1_MARSH_BAY")
+	elif count_case1_discovered() >= 10:
+		set_phase(&"C1_LEDGER_READY")
+
+
 func toggle_board_link(a: StringName, b: StringName) -> bool:
 	if a == &"" or b == &"" or a == b:
 		return false
@@ -110,15 +274,77 @@ func toggle_board_link(a: StringName, b: StringName) -> bool:
 	if String(a) > String(b):
 		first = b
 		second = a
+	var existed_idx: int = _find_board_link_index(first, second)
+	var added: bool = existed_idx == -1
+	if added:
+		board_links.append({"from": first, "to": second})
+	else:
+		board_links.remove_at(existed_idx)
+	_board_undo_stack.append({"op": &"add" if added else &"remove", "from": first, "to": second})
+	_board_redo_stack.clear()
+	board_links_changed.emit()
+	return added
+
+
+func can_undo_board() -> bool:
+	return not _board_undo_stack.is_empty()
+
+
+func can_redo_board() -> bool:
+	return not _board_redo_stack.is_empty()
+
+
+func undo_board_link() -> bool:
+	if _board_undo_stack.is_empty():
+		return false
+	var cmd: Dictionary = _board_undo_stack.pop_back()
+	var op: StringName = cmd.get("op", &"")
+	var first: StringName = cmd.get("from", &"")
+	var second: StringName = cmd.get("to", &"")
+	if op == &"add":
+		var idx: int = _find_board_link_index(first, second)
+		if idx != -1:
+			board_links.remove_at(idx)
+	elif op == &"remove":
+		if _find_board_link_index(first, second) == -1:
+			board_links.append({"from": first, "to": second})
+	_board_redo_stack.append(cmd)
+	board_links_changed.emit()
+	return true
+
+
+func redo_board_link() -> bool:
+	if _board_redo_stack.is_empty():
+		return false
+	var cmd: Dictionary = _board_redo_stack.pop_back()
+	var op: StringName = cmd.get("op", &"")
+	var first: StringName = cmd.get("from", &"")
+	var second: StringName = cmd.get("to", &"")
+	if op == &"add":
+		if _find_board_link_index(first, second) == -1:
+			board_links.append({"from": first, "to": second})
+	elif op == &"remove":
+		var idx: int = _find_board_link_index(first, second)
+		if idx != -1:
+			board_links.remove_at(idx)
+	_board_undo_stack.append(cmd)
+	board_links_changed.emit()
+	return true
+
+
+func _find_board_link_index(first: StringName, second: StringName) -> int:
 	for i: int in range(board_links.size()):
 		var link: Dictionary = board_links[i]
 		if link.get("from", &"") == first and link.get("to", &"") == second:
-			board_links.remove_at(i)
-			board_links_changed.emit()
-			return false
-	board_links.append({"from": first, "to": second})
-	board_links_changed.emit()
-	return true
+			return i
+	return -1
+
+
+func get_breach_board_link_text() -> String:
+	if not board_links.is_empty():
+		var latest: Dictionary = board_links[board_links.size() - 1]
+		return "%s <-> %s" % [String(latest.get("from", &"P-01")), String(latest.get("to", &"D-01"))]
+	return "P-01 <-> D-01"
 
 
 func set_optical_clarity(val: float) -> void:
@@ -141,6 +367,8 @@ func get_glass_state(suspect_id: StringName) -> StringName:
 
 func set_flag(key: StringName, val: Variant) -> void:
 	flags[key] = val
+	if key == &"case1_marsh_cornered" or key == &"case1_leak_exposed":
+		_recompute_case1_phase()
 
 
 func get_flag_bool(key: StringName, default_val: bool = false) -> bool:
@@ -160,4 +388,184 @@ func complete_case1_honest_filing() -> void:
 	flags[&"marsh_status"] = &"IMMUNITY_ACTIVE"
 	flags[&"b14_voucher_state"] = &"MISSING_IN_TRANSIT"
 	flags[&"mole_channel_exposed"] = &"REVIEW_BOARD_OUTBOX"
+	if active_case == 1:
+		set_phase(&"C1_REPORT_FILED")
 	bait_tags_updated.emit()
+
+
+func set_redaction_field(field_id: StringName, mode_id: StringName) -> void:
+	redaction_draft[field_id] = mode_id
+	var eval: Dictionary = Case2Database.evaluate_redaction_draft(redaction_draft)
+	plausibility_risk = float(eval.get("risk", 0.0))
+	plausibility_ok = bool(eval.get("plausible", true))
+	var warns: PackedStringArray = eval.get("warnings", PackedStringArray()) as PackedStringArray
+	plausibility_warnings = warns
+	active_bait_tags.clear()
+	var raw_tags: Variant = eval.get("bait_tags", {})
+	if raw_tags is Dictionary:
+		for k: Variant in (raw_tags as Dictionary).keys():
+			active_bait_tags[StringName(str(k))] = StringName(str((raw_tags as Dictionary)[k]))
+	if active_case == 2 and are_case2_batches_locked() and not get_flag_bool(&"case2_report_forged"):
+		set_phase(&"C2_FORGE_REPORT")
+	redaction_draft_changed.emit(plausibility_risk, plausibility_ok, active_bait_tags.size())
+
+
+func get_redaction_mode(field_id: StringName) -> StringName:
+	var raw: Variant = redaction_draft.get(field_id, &"HONEST")
+	return StringName(str(raw))
+
+
+func can_seal_case2_report() -> bool:
+	return are_case2_batches_locked() and plausibility_ok and not active_bait_tags.is_empty()
+
+
+func seal_case2_forged_report() -> bool:
+	if not can_seal_case2_report():
+		return false
+	# Write modular bait tags cleanly into persistent flags for Case 2 Glass Bay & Case 3+
+	flags[&"bait_key"] = active_bait_tags.get(&"bait_key", &"HONEST")
+	flags[&"bait_time_window"] = active_bait_tags.get(&"bait_time_window", &"HONEST")
+	flags[&"bait_witness_lead"] = active_bait_tags.get(&"bait_witness_lead", &"HONEST")
+	flags[&"case2_primary_bait"] = Case2Database.pick_primary_bait_field(active_bait_tags)
+	flags[&"case2_report_forged"] = true
+	set_phase(&"C2_TRAP_BAY")
+	bait_tags_updated.emit()
+	return true
+
+
+func complete_case2_trap() -> void:
+	flags[&"case2_trap_sprung"] = true
+	flags[&"marsh_status"] = &"IMMUNITY_REVOKED"
+	flags[&"b14_voucher_state"] = &"RECOVERED_UV_TAGGED"
+	flags[&"case3_breach_triggered"] = true
+	set_phase(&"C2_CASE_CLEARED")
+	bait_tags_updated.emit()
+
+
+func has_save(path: String = DEFAULT_SAVE_PATH) -> bool:
+	return FileAccess.file_exists(path)
+
+
+func save_to_disk(path: String = DEFAULT_SAVE_PATH) -> bool:
+	var clues_arr: Array[String] = []
+	for c: StringName in discovered_clues:
+		clues_arr.append(String(c))
+	var batches_arr: Array[String] = []
+	for b: StringName in locked_batches:
+		batches_arr.append(String(b))
+	var links_arr: Array[Dictionary] = []
+	for lnk: Dictionary in board_links:
+		links_arr.append({
+			"from": String(lnk.get("from", &"")),
+			"to": String(lnk.get("to", &"")),
+		})
+	var flags_dict: Dictionary = {}
+	for fk: StringName in flags.keys():
+		var fv: Variant = flags[fk]
+		if fv is StringName:
+			flags_dict[String(fk)] = {"t": "sn", "v": String(fv)}
+		else:
+			flags_dict[String(fk)] = {"t": "raw", "v": fv}
+	var draft_dict: Dictionary = {}
+	for dk: StringName in redaction_draft.keys():
+		draft_dict[String(dk)] = String(redaction_draft[dk])
+	var payload: Dictionary = {
+		"version": 2,
+		"active_case": active_case,
+		"case_phase": String(case_phase),
+		"integrity": integrity,
+		"optical_clarity": optical_clarity,
+		"discovered_clues": clues_arr,
+		"locked_batches": batches_arr,
+		"board_links": links_arr,
+		"flags": flags_dict,
+		"redaction_draft": draft_dict,
+	}
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify(payload, "\t"))
+	file.close()
+	return true
+
+
+func load_from_disk(path: String = DEFAULT_SAVE_PATH) -> bool:
+	if not FileAccess.file_exists(path):
+		return false
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return false
+	var text: String = file.get_as_text()
+	file.close()
+	var parsed: Variant = JSON.parse_string(text)
+	if not (parsed is Dictionary):
+		return false
+	var data := parsed as Dictionary
+	active_case = clampi(int(data.get("active_case", 1)), 1, 2)
+	case_phase = StringName(str(data.get("case_phase", "C1_SWEEP")))
+	integrity = clampi(int(data.get("integrity", MAX_INTEGRITY)), 0, MAX_INTEGRITY)
+	optical_clarity = clampf(float(data.get("optical_clarity", 0.0)), 0.0, 1.0)
+
+	discovered_clues.clear()
+	var raw_clues: Variant = data.get("discovered_clues", [])
+	if raw_clues is Array:
+		for item: Variant in (raw_clues as Array):
+			discovered_clues.append(StringName(str(item)))
+
+	locked_batches.clear()
+	var raw_batches: Variant = data.get("locked_batches", [])
+	if raw_batches is Array:
+		for item: Variant in (raw_batches as Array):
+			locked_batches.append(StringName(str(item)))
+
+	board_links.clear()
+	_board_undo_stack.clear()
+	_board_redo_stack.clear()
+	var raw_links: Variant = data.get("board_links", [])
+	if raw_links is Array:
+		for item: Variant in (raw_links as Array):
+			if item is Dictionary:
+				var ld := item as Dictionary
+				board_links.append({
+					"from": StringName(str(ld.get("from", ""))),
+					"to": StringName(str(ld.get("to", ""))),
+				})
+
+	flags.clear()
+	var raw_flags: Variant = data.get("flags", {})
+	if raw_flags is Dictionary:
+		var fd := raw_flags as Dictionary
+		for k: Variant in fd.keys():
+			var entry: Variant = fd[k]
+			if entry is Dictionary:
+				var ed := entry as Dictionary
+				if str(ed.get("t", "")) == "sn":
+					flags[StringName(str(k))] = StringName(str(ed.get("v", "")))
+				else:
+					flags[StringName(str(k))] = ed.get("v", null)
+			else:
+				flags[StringName(str(k))] = entry
+
+	_reset_redaction_draft_values()
+	var raw_draft: Variant = data.get("redaction_draft", {})
+	if raw_draft is Dictionary:
+		var dd := raw_draft as Dictionary
+		for dk: Variant in dd.keys():
+			redaction_draft[StringName(str(dk))] = StringName(str(dd[dk]))
+	var eval: Dictionary = Case2Database.evaluate_redaction_draft(redaction_draft)
+	plausibility_risk = float(eval.get("risk", 0.0))
+	plausibility_ok = bool(eval.get("plausible", true))
+	plausibility_warnings = eval.get("warnings", PackedStringArray()) as PackedStringArray
+	var raw_tags: Variant = eval.get("bait_tags", {})
+	if raw_tags is Dictionary:
+		for k: Variant in (raw_tags as Dictionary).keys():
+			active_bait_tags[StringName(str(k))] = StringName(str((raw_tags as Dictionary)[k]))
+
+	integrity_changed.emit(integrity, MAX_INTEGRITY)
+	optical_clarity_changed.emit(optical_clarity)
+	board_links_changed.emit()
+	bait_tags_updated.emit()
+	case_changed.emit(active_case)
+	phase_changed.emit(case_phase)
+	redaction_draft_changed.emit(plausibility_risk, plausibility_ok, active_bait_tags.size())
+	return true

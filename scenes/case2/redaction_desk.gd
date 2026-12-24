@@ -1,8 +1,10 @@
 class_name RedactionDesk
 extends Node3D
 
-## Redaction desk for Case 2, matched to target picture 2. A look only: nothing in Case 1 opens this scene.
-## Open scenes/case2/redaction_desk.tscn in the editor and press F6 to see it. Desk top is at height 0.
+## Redaction desk for Case 2, matched to target picture 2.
+## Open scenes/case2/redaction_desk.tscn in the editor and press F6 to see the exact Target 2 look.
+## When embedded_in_main is true, exposes live gameplay animation controls for RdLensClear, RdLensRed,
+## RdNeedle (Plausibility Valve), and RdTruthSlip (Steel Desk Slot) without altering standalone visuals.
 
 const GLB_DESK: String = "res://assets/environment/case2/prop_redaction_desk_case2.glb"
 const LENS_SHADER: String = "res://fx/case2_lens.gdshader"
@@ -35,8 +37,29 @@ const TINTS: Dictionary = {
 	"gauge_tint": ["RdGaugeBody"], "rail_tint": ["RdRail"], "plate_tint": ["RdPlate"], "paper_tint": ["RdReport"], "slip_tint": ["RdSlip"],
 }
 
+## Z coordinates along the bolted steel rails corresponding to Report rows 0, 1, 2 (plus park positions).
+const RAIL_ROW_Z: Array[float] = [-1.035, -0.925, -0.805]
+const CLEAR_PARK_Z: float = -1.115
+const RED_PARK_Z: float = -0.745
+const MIN_CARRIAGE_GAP: float = 0.114
+
+@export var embedded_in_main: bool = false
+
 var camera: Camera3D
 var look: Dictionary = LOOK.duplicate()
+
+var _top_bar_layer: CanvasLayer
+var _lens_clear_node: Node3D
+var _lens_red_node: Node3D
+var _needle_node: Node3D
+var _truth_slip_node: Node3D
+var _clear_lens_mat: ShaderMaterial
+var _clear_rest_z: float = -0.990115
+var _red_rest_z: float = -0.813021
+var _needle_rest_basis: Basis = Basis.IDENTITY
+var _slip_rest_pos: Vector3 = Vector3.ZERO
+var _current_risk: float = 0.25
+var _anim_tween: Tween
 
 
 func _ready() -> void:
@@ -45,7 +68,79 @@ func _ready() -> void:
 	_build_light()
 	_build_mirror()
 	_build_camera()
-	_build_top_bar()
+	if not embedded_in_main:
+		_build_top_bar()
+
+
+func set_optical_clarity(clarity: float) -> void:
+	if _clear_lens_mat != null:
+		var c: float = clampf(clarity, 0.0, 1.0)
+		_clear_lens_mat.set_shader_parameter("ribs", lerpf(float(look["ribs"]), 6.0, c))
+
+
+## Smoothly animates the 3D Redaction Desk hardware to match the player's live draft state:
+## - clear_row (-1 = parked, 0..2 = report row covered by fluted glass carriage)
+## - red_row (-1 = parked, 0..2 = report row covered by crimson refraction lens carriage)
+## - risk (0.0 = deep SAFE, 1.0 = full RISK; rotates RdNeedle in the dial face plane)
+## - truth_locked (true = Truth Slip seated cleanly inside the steel slot; false = raised)
+func apply_redaction_state(clear_row: int, red_row: int, risk: float, truth_locked: bool, instant: bool = false) -> void:
+	var target_clear_z: float = CLEAR_PARK_Z if clear_row < 0 else RAIL_ROW_Z[clampi(clear_row, 0, 2)]
+	var target_red_z: float = RED_PARK_Z if red_row < 0 else RAIL_ROW_Z[clampi(red_row, 0, 2)]
+
+	# Prevent physical overlap between upper fluted carriage (more negative Z) and lower crimson carriage
+	if target_red_z - target_clear_z < MIN_CARRIAGE_GAP:
+		if clear_row >= 0 and red_row >= 0:
+			var mid: float = (target_clear_z + target_red_z) * 0.5
+			target_clear_z = mid - MIN_CARRIAGE_GAP * 0.5
+			target_red_z = mid + MIN_CARRIAGE_GAP * 0.5
+		elif red_row >= 0:
+			target_clear_z = minf(CLEAR_PARK_Z, target_red_z - MIN_CARRIAGE_GAP)
+		else:
+			target_red_z = maxf(RED_PARK_Z, target_clear_z + MIN_CARRIAGE_GAP)
+
+	var clamped_risk: float = clampf(risk, 0.0, 1.0)
+	var target_slip_pos: Vector3 = _slip_rest_pos if truth_locked else (_slip_rest_pos + Vector3(0.0, 0.040, 0.020))
+
+	if _anim_tween != null and _anim_tween.is_valid():
+		_anim_tween.kill()
+
+	if instant or not is_inside_tree():
+		if _lens_clear_node != null:
+			_lens_clear_node.position.z = target_clear_z
+		if _lens_red_node != null:
+			_lens_red_node.position.z = target_red_z
+		if _truth_slip_node != null:
+			_truth_slip_node.position = target_slip_pos
+		_apply_needle_risk(clamped_risk)
+		return
+
+	_anim_tween = create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	if _lens_clear_node != null:
+		_anim_tween.tween_property(_lens_clear_node, "position:z", target_clear_z, 0.34)
+	if _lens_red_node != null:
+		_anim_tween.tween_property(_lens_red_node, "position:z", target_red_z, 0.34)
+	if _truth_slip_node != null:
+		_anim_tween.tween_property(_truth_slip_node, "position", target_slip_pos, 0.28)
+	_anim_tween.tween_method(_apply_needle_risk, _current_risk, clamped_risk, 0.32)
+
+
+func get_needle_risk() -> float:
+	return _current_risk
+
+
+func get_lens_z_positions() -> Vector2:
+	var cz: float = _lens_clear_node.position.z if _lens_clear_node != null else _clear_rest_z
+	var rz: float = _lens_red_node.position.z if _lens_red_node != null else _red_rest_z
+	return Vector2(cz, rz)
+
+
+func _apply_needle_risk(risk_val: float) -> void:
+	_current_risk = clampf(risk_val, 0.0, 1.0)
+	if _needle_node == null:
+		return
+	# Rest pose in GLB sits at ~25% SAFE; rotating around local +Y sweeps cleanly across SAFE (+) -> RISK (-)
+	var delta_deg: float = lerpf(36.0, -108.0, _current_risk)
+	_needle_node.basis = _needle_rest_basis * Basis(Vector3.UP, deg_to_rad(delta_deg))
 
 
 func _build_desk() -> void:
@@ -97,8 +192,23 @@ func _build_desk() -> void:
 	clear.set_shader_parameter("ribs", look["ribs"])
 	clear.set_shader_parameter("disc_strength", look["clear_disc"])
 	clear.set_shader_parameter("bulb_strength", look["clear_bulb"])
+	_clear_lens_mat = clear
 	_dress_frame(desk, "RdLensClear", 0.25369, 0.0177, 0.04720, Vector2(0.5512, 0.1312))
 	_dress_frame(desk, "RdLensRed", 0.255, 0.0175, 0.04440, Vector2(0.5535, 0.0780))
+
+	# Cache interactive mechanical sub-nodes & rest poses (exact Target 2 pose preserved until gameplay calls apply_redaction_state)
+	_lens_clear_node = desk.find_child("RdLensClear", true, false) as Node3D
+	_lens_red_node = desk.find_child("RdLensRed", true, false) as Node3D
+	_needle_node = desk.find_child("RdNeedle", true, false) as Node3D
+	_truth_slip_node = desk.find_child("RdTruthSlip", true, false) as Node3D
+	if _lens_clear_node != null:
+		_clear_rest_z = _lens_clear_node.position.z
+	if _lens_red_node != null:
+		_red_rest_z = _lens_red_node.position.z
+	if _needle_node != null:
+		_needle_rest_basis = _needle_node.basis
+	if _truth_slip_node != null:
+		_slip_rest_pos = _truth_slip_node.position
 
 
 ## Turned metal faces on the two knobs, and a soft low shadow in place of the hard one from the tall frame.
@@ -250,25 +360,26 @@ func _build_camera() -> void:
 	env.adjustment_saturation = look["saturation"]
 	camera.environment = env
 	add_child(camera)
-	camera.current = true
+	if not embedded_in_main:
+		camera.current = true
 
 
 ## The slim bar from the picture: four small signs on the left, the room tag on the right.
 func _build_top_bar() -> void:
-	var layer := CanvasLayer.new()
-	layer.name = "TopBar"
-	add_child(layer)
+	_top_bar_layer = CanvasLayer.new()
+	_top_bar_layer.name = "TopBar"
+	add_child(_top_bar_layer)
 	var bar := Panel.new()
 	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	bar.offset_bottom = 35.0
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.add_theme_stylebox_override("panel", _flat_box(Color(0.047, 0.082, 0.125, 0.96), Color(0.210, 0.310, 0.400), Vector4(0, 0, 0, 2), 0))
-	layer.add_child(bar)
+	_top_bar_layer.add_child(bar)
 	var signs := _BarSigns.new()
 	signs.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	signs.size = Vector2(160.0, 34.0)
 	signs.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(signs)
+	_top_bar_layer.add_child(signs)
 	var tag := Panel.new()
 	tag.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	tag.offset_left = -142.0
@@ -276,7 +387,7 @@ func _build_top_bar() -> void:
 	tag.offset_bottom = 78.0
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tag.add_theme_stylebox_override("panel", _flat_box(Color(0.063, 0.106, 0.153, 0.96), Color(0.290, 0.412, 0.510), Vector4(2, 0, 2, 2), 5))
-	layer.add_child(tag)
+	_top_bar_layer.add_child(tag)
 	var label := Label.new()
 	label.text = "304"
 	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
