@@ -64,7 +64,7 @@ func _ready() -> void:
 ## [Tab] also means "next button" for Godot, so the notes key is handled before the buttons see it.
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_ledger") and not _story_is_open():
-		if not ScreenStack.is_modal_open() or ScreenStack.top_screen() == _ledger_modal:
+		if not ScreenStack.is_modal_open() or ScreenStack.top_screen() in [_ledger_modal, _board_modal]:
 			_toggle_modal(_ledger_modal)
 			get_viewport().set_input_as_handled()
 
@@ -139,6 +139,7 @@ func _toggle_modal(modal: Control) -> void:
 	if ScreenStack.top_screen() == modal:
 		ScreenStack.pop_screen()
 	else:
+		modal.get_parent().move_child(modal, _overnight_modal.get_index() - (1 if modal.get_index() < _overnight_modal.get_index() else 0)) # over the board or the book, under story and menu
 		ScreenStack.push_screen(modal)
 
 

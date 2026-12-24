@@ -5,6 +5,7 @@ extends Control
 ## First spread: the people in the case. After that one question per spread: a picture on the left, and on the
 ## right three sentences with a blank in each. The player's guesses are handwritten. Three right answers turn
 ## into print. The book says how many of the three are wrong, never which one.
+## Hints from right strings on the board stand under the picture of the question they help with.
 ## - Case 1: 3 questions, then the report can be sent (after Marsh was questioned)
 ## - Case 2: 2 questions, then the redaction desk opens
 
@@ -35,6 +36,8 @@ var _option_buttons: Dictionary[StringName, Array] = {}
 var _status_labels: Dictionary[StringName, Label] = {}
 var _stamps: Dictionary[StringName, Panel] = {}
 var _verify_buttons: Dictionary[StringName, Button] = {}
+var _hint_boxes: Dictionary[StringName, VBoxContainer] = {}
+var _hint_labels: Array[Label] = []
 var _action_btn: Button
 var _filing_status_label: Label
 var _close_btn: Button
@@ -48,6 +51,7 @@ func _ready() -> void:
 	_build_ui()
 	CaseState.batch_locked.connect(_on_batch_locked)
 	CaseState.case_changed.connect(func(_num: int) -> void: _rebuild_for_active_case())
+	CaseState.board_links_changed.connect(_refresh_hints)
 	visibility_changed.connect(_refresh_all)
 	resized.connect(func() -> void: PaperLook.fit_stage(_stage, size))
 	PaperLook.fit_stage(_stage, size)
@@ -178,6 +182,8 @@ func _rebuild_for_active_case() -> void:
 	_status_labels.clear()
 	_stamps.clear()
 	_verify_buttons.clear()
+	_hint_boxes.clear()
+	_hint_labels.clear()
 
 	var is_case2: bool = CaseState.active_case == 2
 	_batches = Case2Database.build_ledger_batches() if is_case2 else Case1Database.build_ledger_batches()
@@ -268,9 +274,16 @@ func _build_question(spread: Dictionary, batch: LedgerBatchResource) -> void:
 	var title := PaperLook.label(tr(String(batch.title_key)), 40, PaperLook.INK, _print)
 	title.position = Vector2(70.0, 60.0)
 	left.add_child(title)
-	var picture: Control = PaperLook.taped_photo(PaperLook.photo(SCENE_PICTURES[batch.batch_id]), Vector2(610.0, 430.0), -1.4, 18.0)
-	picture.position = Vector2(78.0, 200.0)
+	var picture: Control = PaperLook.taped_photo(PaperLook.photo(SCENE_PICTURES[batch.batch_id]), Vector2(520.0, 366.0), -1.4, 16.0)
+	picture.position = Vector2(122.0, 150.0)
 	left.add_child(picture)
+	var hints := VBoxContainer.new()
+	hints.position = Vector2(74.0, 592.0)
+	hints.custom_minimum_size.x = TEXT_WIDTH
+	hints.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hints.add_theme_constant_override("separation", 5)
+	left.add_child(hints)
+	_hint_boxes[batch.batch_id] = hints
 
 	var lines := VBoxContainer.new()
 	lines.position = Vector2(76.0, 84.0)
@@ -418,7 +431,24 @@ func _refresh_all() -> void:
 		l.text = fact["known"] if known else fact["unknown"]
 		l.add_theme_font_override("font", _print if known else _pen)
 		l.add_theme_color_override("font_color", PaperLook.INK if known else PaperLook.PEN)
+	_refresh_hints()
 	_refresh_footer()
+
+
+func _refresh_hints() -> void:
+	_hint_labels.clear()
+	for batch: StringName in _hint_boxes:
+		var box: VBoxContainer = _hint_boxes[batch]
+		for old: Node in box.get_children():
+			box.remove_child(old)
+			old.queue_free()
+		for hint: StringName in CaseState.found_hints:
+			if BoardHints.get_hint(hint)["batch"] == batch:
+				var l := PaperLook.label(tr(String(BoardHints.get_hint(hint)["text_key"])), 28, PaperLook.PEN, _pen)
+				box.add_child(l)
+				_hint_labels.append(l)
+		if box.get_child_count() == 0 and not CaseState.is_batch_locked(batch):
+			box.add_child(PaperLook.label("Join photos on your board [B] to get hints.", 24, PaperLook.FAINT))
 
 
 func _refresh_footer() -> void:

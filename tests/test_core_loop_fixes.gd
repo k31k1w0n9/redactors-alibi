@@ -248,6 +248,17 @@ func _check_tab_key() -> void:
 	_assert(bool(_main.get("_in_redaction")), "Case 2 should start at the desk")
 	await _key(KEY_TAB)
 	_assert(_ss.call("top_screen") == notes, "[Tab] should open the notes at the desk")
+	_ss.call("clear_all")
+	var board: Control = _main.get_node("HUDLayer/DeductionBoardModal") as Control
+	await _key(KEY_B)
+	_assert(_ss.call("top_screen") == board, "[B] should open the board")
+	await _key(KEY_TAB)
+	_assert(_ss.call("top_screen") == notes and notes.get_index() > board.get_index(), "[Tab] should put the notes on top of the board, to read a new hint")
+	await _key(KEY_B)
+	_assert(_ss.call("top_screen") == board and board.get_index() > notes.get_index(), "[B] should put the board on top of the notes")
+	await _key(KEY_ESCAPE)
+	await _key(KEY_ESCAPE)
+	_assert(_ss.call("top_screen") == null, "[Esc] should close both, one after the other")
 
 
 func _check_night_story_cannot_be_jumped() -> void:
@@ -448,7 +459,7 @@ func _check_goals() -> void:
 
 
 func _check_short_plain_words() -> void:
-	var limits: Dictionary = {"_SUMMARY": 24, "_TITLE": 6, "OPT_": 6, "BAY_": 14, "PRESS_": 14, "AMBUSH_": 14, "BREACH_": 14, "RD_": 9, "PROMPT_": 8, "REBUTTAL": 14, "ADJOURN": 14}
+	var limits: Dictionary = {"_SUMMARY": 24, "_TITLE": 6, "OPT_": 6, "BAY_": 14, "PRESS_": 14, "AMBUSH_": 14, "BREACH_": 14, "RD_": 9, "PROMPT_": 8, "HINT_": 10, "REBUTTAL": 14, "ADJOURN": 14}
 	# the two cases started with 984 and 744 words
 	var most_words: Dictionary = {"res://data/locale/case1_en.csv": 650, "res://data/locale/case2_en.csv": 460}
 	for path: String in ["res://data/locale/case1_en.csv", "res://data/locale/case2_en.csv"]:
@@ -460,7 +471,7 @@ func _check_short_plain_words() -> void:
 			if row.size() < 2 or row[0] == "":
 				continue
 			var text: String = tr(row[0])
-			total += _words(text)
+			total += 0 if row[0].begins_with("HINT_") else _words(text) # hints come one at a time, when the player asks for them
 			for part: String in limits:
 				if row[0].contains(part):
 					_assert(_words(text) <= int(limits[part]), "%s has %d words, the limit is %d: %s" % [row[0], _words(text), limits[part], text])

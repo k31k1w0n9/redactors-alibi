@@ -52,6 +52,7 @@ var optical_clarity: float = 0.0
 var discovered_clues: Array[StringName] = []
 var locked_batches: Array[StringName] = []
 var board_links: Array[Dictionary] = []
+var found_hints: Array[StringName] = [] # what right strings gave, see BoardHints. A hint stays when its string is cut
 var flags: Dictionary[StringName, Variant] = {}
 var current_glass_states: Dictionary[StringName, StringName] = {
 	&"reyes": &"COMPOSED",
@@ -100,6 +101,7 @@ func reset_case() -> void:
 		discovered_clues.append(clue_id)
 	locked_batches.clear()
 	board_links.clear()
+	found_hints.clear()
 	_board_undo_stack.clear()
 	_board_redo_stack.clear()
 	flags.clear()
@@ -130,6 +132,9 @@ func start_case2(preserve_board_links: bool = true) -> void:
 			clue_discovered.emit(cid)
 	for req: StringName in CASE2_REQUIRED_BATCH_IDS:
 		locked_batches.erase(req)
+	for hint: Dictionary in BoardHints.for_case(2):
+		found_hints.erase(hint["id"])
+	_find_hints_on_board()
 	flags[&"case2_report_forged"] = false
 	flags[&"case2_trap_sprung"] = false
 	flags[&"case3_breach_triggered"] = false
@@ -290,6 +295,7 @@ func toggle_board_link(a: StringName, b: StringName) -> bool:
 	var added: bool = existed_idx == -1
 	if added:
 		board_links.append({"from": first, "to": second})
+		_find_hints_on_board()
 	else:
 		board_links.remove_at(existed_idx)
 	_board_undo_stack.append({"op": &"add" if added else &"remove", "from": first, "to": second})
@@ -321,6 +327,7 @@ func undo_board_link() -> bool:
 		if _find_board_link_index(first, second) == -1:
 			board_links.append({"from": first, "to": second})
 	_board_redo_stack.append(cmd)
+	_find_hints_on_board()
 	board_links_changed.emit()
 	return true
 
@@ -340,8 +347,17 @@ func redo_board_link() -> bool:
 		if idx != -1:
 			board_links.remove_at(idx)
 	_board_undo_stack.append(cmd)
+	_find_hints_on_board()
 	board_links_changed.emit()
 	return true
+
+
+## Writes down the hint of every right string on the board.
+func _find_hints_on_board() -> void:
+	for link: Dictionary in board_links:
+		var hint: StringName = BoardHints.of_pair(link.get("from", &""), link.get("to", &""))
+		if hint != &"" and not found_hints.has(hint):
+			found_hints.append(hint)
 
 
 func _find_board_link_index(first: StringName, second: StringName) -> int:
@@ -486,6 +502,9 @@ func save_to_disk(path: String = DEFAULT_SAVE_PATH) -> bool:
 			"from": String(lnk.get("from", &"")),
 			"to": String(lnk.get("to", &"")),
 		})
+	var hints_arr: Array[String] = []
+	for h: StringName in found_hints:
+		hints_arr.append(String(h))
 	var flags_dict: Dictionary = {}
 	for fk: StringName in flags.keys():
 		var fv: Variant = flags[fk]
@@ -505,6 +524,7 @@ func save_to_disk(path: String = DEFAULT_SAVE_PATH) -> bool:
 		"discovered_clues": clues_arr,
 		"locked_batches": batches_arr,
 		"board_links": links_arr,
+		"found_hints": hints_arr,
 		"flags": flags_dict,
 		"redaction_draft": draft_dict,
 	}
@@ -557,6 +577,14 @@ func load_from_disk(path: String = DEFAULT_SAVE_PATH) -> bool:
 					"from": StringName(str(ld.get("from", ""))),
 					"to": StringName(str(ld.get("to", ""))),
 				})
+
+	found_hints.clear()
+	var raw_hints: Variant = data.get("found_hints", [])
+	if raw_hints is Array:
+		for item: Variant in (raw_hints as Array):
+			if not BoardHints.get_hint(StringName(str(item))).is_empty():
+				found_hints.append(StringName(str(item)))
+	_find_hints_on_board() # games saved before there were hints
 
 	flags.clear()
 	var raw_flags: Variant = data.get("flags", {})

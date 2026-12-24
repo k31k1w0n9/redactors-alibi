@@ -4,12 +4,16 @@ extends Control
 ## The board [B]: every clue is a photo pinned to a dark board, and the player joins photos with red strings.
 ## Drag from one photo to another, or click one and then the other. The small ✕ on a string cuts it.
 ## The strings hang in front of the photos but behind the name strips, so every name stays readable.
-## Links live in CaseState (undo, redo, saved games). The board does not say if a link is right.
+## Links live in CaseState (undo, redo, saved games).
+## A right string turns bright, carries a ✓ and gives one short hint for the case book (see BoardHints).
+## A wrong string costs nothing and stays dull. Only a few of them fit, so nobody joins everything with everything.
 
-const HINT: String = "Drag from one photo to another to join them."
+const HINT: String = "Drag from photo to photo. A right pair gives a hint."
 const BOARD := Rect2(40.0, 84.0, 1840.0, 956.0)
 const NOTE := Rect2(1452.0, 132.0, 390.0, 860.0)
 const DRAG_START: float = 10.0
+const MAX_LOOSE_STRINGS: int = 5
+const WHITE := Color(0.93, 0.945, 0.96)
 
 var _stage: Control
 var _card_layer: Control
@@ -23,6 +27,9 @@ var _detail_photo: TextureRect
 var _detail_title: Label
 var _detail_meta: Label
 var _detail_body: Label
+var _hint_box: VBoxContainer # the hint of the newest right string, low on the paper
+var _hint_caption: Label
+var _hint_label: Label
 var _undo_btn: Button
 var _redo_btn: Button
 var _close_btn: Button
@@ -143,12 +150,12 @@ func _build_note() -> void:
 	_detail_photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_detail_photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_detail_photo.position = Vector2(26.0, 40.0)
-	_detail_photo.size = Vector2(338.0, 254.0)
+	_detail_photo.size = Vector2(338.0, 226.0)
 	_detail_photo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	note.add_child(_detail_photo)
 
 	var text := VBoxContainer.new()
-	text.position = Vector2(28.0, 318.0)
+	text.position = Vector2(28.0, 284.0)
 	text.custom_minimum_size.x = 334.0
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	text.add_theme_constant_override("separation", 8)
@@ -160,6 +167,23 @@ func _build_note() -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		text.add_child(l)
 
+	_hint_box = VBoxContainer.new()
+	_hint_box.position = Vector2(28.0, 664.0)
+	_hint_box.custom_minimum_size.x = 334.0
+	_hint_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint_box.visible = false
+	note.add_child(_hint_box)
+	var line := ColorRect.new()
+	line.color = PaperLook.RED
+	line.custom_minimum_size.y = 3.0
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint_box.add_child(line)
+	_hint_caption = PaperLook.label("", 20, PaperLook.FAINT)
+	_hint_label = PaperLook.label("", 30, PaperLook.PEN, PaperLook.pen_font())
+	for l: Label in [_hint_caption, _hint_label]:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_hint_box.add_child(l)
+
 	var tack := _Pin.new()
 	tack.position = NOTE.position + Vector2(NOTE.size.x * 0.5, 16.0)
 	tack.color = Color(0.36, 0.52, 0.66)
@@ -168,6 +192,7 @@ func _build_note() -> void:
 
 func _refresh_case_clues() -> void:
 	_let_go()
+	_hint_box.visible = false
 	_clues = Case2Database.build_clues() if CaseState.active_case == 2 else Case1Database.build_clues()
 	_clue_lookup.clear()
 	for clue: ClueResource in _clues:
@@ -331,9 +356,35 @@ func _on_card_pressed(id: StringName) -> void:
 
 
 func _join(a: StringName, b: StringName) -> void:
+	var hint: StringName = BoardHints.of_pair(a, b)
+	if hint == &"" and not _is_joined(a, b) and _count_loose_strings() >= MAX_LOOSE_STRINGS:
+		_play_sound(&"play_batch_reject")
+		_status_label.text = "%d loose strings are enough. Cut one first [✕]." % MAX_LOOSE_STRINGS
+		return
+	var is_new: bool = hint != &"" and not CaseState.found_hints.has(hint)
 	var added: bool = CaseState.toggle_board_link(a, b)
-	_play_click()
-	_status_label.text = "%s: %s + %s" % ["Joined" if added else "Cut", CaseState.get_clue_title(a), CaseState.get_clue_title(b)]
+	_play_sound(&"play_batch_lock" if added and hint != &"" else &"play_ui_click")
+	if not added:
+		_status_label.text = "Cut: %s + %s" % [CaseState.get_clue_title(a), CaseState.get_clue_title(b)]
+	elif hint == &"":
+		_status_label.text = "Joined, no hint: %s + %s" % [CaseState.get_clue_title(a), CaseState.get_clue_title(b)]
+	else:
+		_status_label.text = "Right! New hint in your case book [Tab]." if is_new else "Right. You have this hint already."
+		_show_hint(hint)
+
+
+func _is_joined(a: StringName, b: StringName) -> bool:
+	return CaseState.board_links.any(func(link: Dictionary) -> bool: return (link.get("from") == a and link.get("to") == b) or (link.get("from") == b and link.get("to") == a))
+
+
+func _count_loose_strings() -> int:
+	return _string_layer.is_right.count(false)
+
+
+func _show_hint(hint: StringName) -> void:
+	_hint_caption.text = "Hint, page %d of your case book" % BoardHints.page_of(hint)
+	_hint_label.text = tr(String(BoardHints.get_hint(hint)["text_key"]))
+	_hint_box.visible = true
 
 
 ## Marks one photo as the start of a string. An empty name takes the mark away.
@@ -398,29 +449,39 @@ func _refresh_links() -> void:
 		_cut_layer.remove_child(child)
 		child.queue_free()
 	var strings: Array[PackedVector2Array] = []
+	var is_right: Array[bool] = []
 	for link: Dictionary in CaseState.board_links:
 		var a: StringName = link.get("from", &"")
 		var b: StringName = link.get("to", &"")
 		if _pins.has(a) and _pins.has(b):
 			var curve: PackedVector2Array = _Strings.hang(_pins[a], _pins[b])
 			strings.append(curve)
+			is_right.append(BoardHints.of_pair(a, b) != &"")
 			_add_cut_button(curve, a, b)
 	_string_layer.strings = strings
+	_string_layer.is_right = is_right
 	_string_layer.queue_redraw()
 
 
 func _add_cut_button(curve: PackedVector2Array, a: StringName, b: StringName) -> void:
 	var cut := Button.new()
-	cut.text = "✕"
+	var hint: StringName = BoardHints.of_pair(a, b)
+	cut.text = "✕" if hint == &"" else "✓"
 	cut.custom_minimum_size = Vector2(30.0, 30.0)
 	cut.focus_mode = Control.FOCUS_NONE
 	cut.add_theme_font_size_override("font_size", 15)
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		var sb := PaperLook.sheet_box(PaperLook.RED if state == "normal" else Color(0.93, 0.945, 0.96), 4, Color(0.36, 0.01, 0.03), 2)
+		var sb := PaperLook.sheet_box(PaperLook.RED if state == "normal" and hint == &"" else WHITE, 4, Color(0.36, 0.01, 0.03) if hint == &"" else PaperLook.RED, 2)
 		sb.set_corner_radius_all(15)
 		sb.set_content_margin_all(0.0)
 		cut.add_theme_stylebox_override(state, sb)
-	cut.add_theme_color_override("font_color", Color(1.0, 0.93, 0.93))
+	cut.add_theme_color_override("font_color", Color(1.0, 0.93, 0.93) if hint == &"" else PaperLook.RED)
+	if hint != &"": # shows its hint again, and that a click cuts it
+		cut.mouse_entered.connect(func() -> void:
+			cut.text = "✕"
+			_show_hint(hint)
+		)
+		cut.mouse_exited.connect(func() -> void: cut.text = "✓")
 	cut.add_theme_color_override("font_hover_color", PaperLook.RED)
 	cut.pressed.connect(func() -> void: _join(a, b))
 	_cut_layer.add_child(cut)
@@ -452,9 +513,13 @@ func _covers_a_name(cut: Control) -> bool:
 
 
 func _play_click() -> void:
+	_play_sound(&"play_ui_click")
+
+
+func _play_sound(method: StringName) -> void:
 	var am := get_node_or_null("/root/AudioManager")
 	if am != null:
-		am.call("play_ui_click")
+		am.call(method)
 
 
 ## The board itself: dark cork in a steel frame.
@@ -490,6 +555,7 @@ class _Pin extends Control:
 ## Red strings that hang a little, with a shadow and a twist like real thread.
 class _Strings extends Control:
 	var strings: Array[PackedVector2Array] = []
+	var is_right: Array[bool] = [] # the bright ones
 	var is_loose: bool = false # one end is still at the mouse
 	var loose_from: Vector2 = Vector2.ZERO
 	var loose_end: Vector2 = Vector2.ZERO
@@ -503,18 +569,25 @@ class _Strings extends Control:
 		return out
 
 	func _draw() -> void:
-		for s: PackedVector2Array in strings:
-			_thread(s)
+		for bright: bool in [false, true]: # the bright ones hang in front
+			for i: int in range(strings.size()):
+				if is_right[i] == bright:
+					_thread(strings[i], bright)
 		if is_loose:
-			_thread(hang(loose_from, loose_end))
+			_thread(hang(loose_from, loose_end), true)
 
-	func _thread(points: PackedVector2Array) -> void:
+	func _thread(points: PackedVector2Array, is_bright: bool) -> void:
 		var shade := PackedVector2Array()
 		for p: Vector2 in points:
 			shade.append(p + Vector2(4.0, 8.0))
-		draw_polyline(shade, Color(0.0, 0.01, 0.02, 0.38), 6.0, true)
-		draw_polyline(points, Color(0.42, 0.012, 0.030), 6.0, true)
-		draw_polyline(points, Color(0.80, 0.045, 0.075), 3.6, true)
+		draw_polyline(shade, Color(0.0, 0.01, 0.02, 0.38), 6.0 if is_bright else 4.0, true)
+		if not is_bright: # nothing found yet: a thin, dull string
+			draw_polyline(points, Color(0.24, 0.030, 0.045), 4.4, true)
+			draw_polyline(points, Color(0.47, 0.085, 0.105), 2.2, true)
+			return
+		draw_polyline(points, Color(0.95, 0.07, 0.10, 0.20), 15.0, true)
+		draw_polyline(points, Color(0.42, 0.012, 0.030), 7.0, true)
+		draw_polyline(points, Color(0.88, 0.050, 0.080), 4.6, true)
 		var walked: float = 0.0
 		for i: int in range(1, points.size()):
 			var along: Vector2 = points[i] - points[i - 1]

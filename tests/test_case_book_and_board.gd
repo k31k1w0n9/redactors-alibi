@@ -24,6 +24,9 @@ func _initialize() -> void:
 		"_check_answers_make_sentences", "_check_a_guess_stays_when_pages_turn", "_check_a_new_guess_clears_the_old_result", "_check_right_answers_turn_into_print",
 		"_check_old_saves_open_in_the_book", "_check_cards_do_not_overlap", "_check_strings_never_cover_a_name",
 		"_check_drag_makes_a_string", "_check_click_twice_makes_a_string", "_check_a_string_can_be_cut", "_check_cut_buttons_are_small_and_apart", "_check_unknown_clues_stay_hidden",
+		"_check_every_matching_pair_has_a_hint", "_check_hints_only_ask", "_check_a_right_string_gives_a_hint", "_check_a_wrong_string_gives_nothing",
+		"_check_two_pairs_can_give_one_hint", "_check_a_right_string_looks_different", "_check_a_hint_stays", "_check_hints_are_saved",
+		"_check_only_five_loose_strings", "_check_case2_hints", "_check_hints_fit_on_the_page", "_check_hint_and_clue_fit_on_the_paper",
 	]:
 		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
 			continue
@@ -367,6 +370,263 @@ func _check_unknown_clues_stay_hidden() -> void:
 	var words: String = " ".join(_texts(_board()))
 	_assert(not words.contains(tr("CLUE_P07_TITLE")), "A clue that isn't found yet must not show its name")
 	_assert(words.contains(tr("CLUE_D01_TITLE")), "The clues from the files are there from the start")
+	_finished = true
+
+
+# --- hints from right strings ------------------------------------------------------------------------------
+
+func _pair(a: Variant, b: Variant) -> String:
+	return "%s+%s" % ([a, b] if str(a) < str(b) else [b, a])
+
+
+## Every pair the rest of the game treats as belonging together: "Compare with" on a clue, and what breaks a lie.
+func _pairs_of_the_game(case_number: int) -> Dictionary:
+	var out: Dictionary = {}
+	for c: ClueResource in (Case2Database.build_clues() if case_number == 2 else Case1Database.build_clues()):
+		for other: StringName in c.linked_ids:
+			out[_pair(c.clue_id, other)] = true
+	if case_number == 1:
+		for graph: Dictionary in [Case1Database.build_reyes_graph(), Case1Database.build_marsh_graph()]:
+			for beat: Variant in graph.values():
+				for pair: Array in (beat as Dictionary).get("valid_pairs", []):
+					out[_pair(pair[0], pair[1])] = true
+	return out
+
+
+func _found() -> Array:
+	return _cs.get("found_hints")
+
+
+func _text_of(hint_id: StringName) -> String:
+	return tr(String(BoardHints.get_hint(hint_id)["text_key"]))
+
+
+func _check_every_matching_pair_has_a_hint() -> void:
+	for case_number: int in [1, 2]:
+		var expected: Dictionary = _pairs_of_the_game(case_number)
+		var batches: Array = (Case2Database.build_ledger_batches() if case_number == 2 else Case1Database.build_ledger_batches()).map(func(b: LedgerBatchResource) -> StringName: return b.batch_id)
+		var seen: Dictionary = {}
+		var asked: Dictionary = {}
+		for hint: Dictionary in BoardHints.for_case(case_number):
+			_assert(batches.has(hint["batch"]), "%s belongs to no question in the book" % hint["id"])
+			asked[hint["batch"]] = true
+			for pair: Array in hint["pairs"]:
+				var key: String = _pair(pair[0], pair[1])
+				_assert(not seen.has(key), "%s has two hints" % key)
+				_assert(expected.has(key), "%s gives a hint, but nothing else in the game joins these two" % key)
+				_assert(BoardHints.of_pair(pair[1], pair[0]) == hint["id"], "%s should work in both directions" % key)
+				seen[key] = true
+		for key: String in expected:
+			_assert(seen.has(key), "The game joins %s, but the board gives no hint" % key)
+		_assert(asked.size() == batches.size(), "Case %d: every question in the book should have a hint" % case_number)
+	_finished = true
+
+
+## A hint is a short question. It never says the answer, and Case 1 never names the killer.
+func _check_hints_only_ask() -> void:
+	var texts: Dictionary = {}
+	for case_number: int in [1, 2]:
+		var answers: PackedStringArray = []
+		for b: LedgerBatchResource in (Case2Database.build_ledger_batches() if case_number == 2 else Case1Database.build_ledger_batches()):
+			for id: StringName in b.expected_option_ids:
+				answers.append(tr(String(id)).to_lower())
+		for hint: Dictionary in BoardHints.for_case(case_number):
+			var text: String = _text_of(hint["id"])
+			_assert(text != String(hint["text_key"]), "%s has no text" % hint["id"])
+			_assert(text.ends_with("?"), "A hint should ask, not tell: %s" % text)
+			_assert(text.split(" ", false).size() <= 10, "This hint is too long: %s" % text)
+			_assert(not texts.has(text), "Two hints say the same: %s" % text)
+			texts[text] = true
+			_assert(case_number == 2 or not text.contains("Marsh"), "A Case 1 hint must not name the killer: %s" % text)
+			for answer: String in answers:
+				_assert(not text.to_lower().contains(answer), "This hint gives the answer '%s': %s" % [answer, text])
+	_finished = true
+
+
+func _check_a_right_string_gives_a_hint() -> void:
+	await _find_all_clues()
+	await _open(_board())
+	await _drag(_card_center(&"P-01"), _card_center(&"D-01"))
+	_assert(_found().size() == 1, "A right string should give one hint, there are %d" % _found().size())
+	if _found().size() == 1:
+		var text: String = _text_of(_found()[0])
+		var on_board: String = " ".join(_texts(_board()))
+		_assert(on_board.contains(text), "The board should show the new hint")
+		_assert(on_board.contains("page 1"), "The board should say on which page of the book the hint is")
+		await _open(_book())
+		_book().call("show_page", 1)
+		await _frames(30)
+		_assert(" ".join(_texts(_book())).contains(text), "The hint should be in the book on page 1")
+		_book().call("show_page", 2)
+		await _frames(30)
+		_assert(not " ".join(_texts(_book())).contains(text), "The hint should only be on the page of its question")
+	_finished = true
+
+
+func _check_a_wrong_string_gives_nothing() -> void:
+	await _find_all_clues()
+	await _open(_board())
+	var mistakes: int = _cs.get("integrity")
+	await _drag(_card_center(&"P-04"), _card_center(&"D-06"))
+	_assert(_links() == 1 and _found().is_empty(), "A wrong string should hang there and give no hint")
+	_assert(int(_cs.get("integrity")) == mistakes, "A wrong string should cost nothing")
+	_finished = true
+
+
+func _check_two_pairs_can_give_one_hint() -> void:
+	await _find_all_clues()
+	await _open(_board())
+	await _drag(_card_center(&"D-06"), _card_center(&"P-05"))
+	await _drag(_card_center(&"D-06"), _card_center(&"P-08"))
+	_assert(_links() == 2 and _found().size() == 1, "Both strings are right and lead to the same hint, there are %d" % _found().size())
+	_finished = true
+
+
+func _check_a_right_string_looks_different() -> void:
+	await _find_all_clues()
+	await _open(_board())
+	_cs.call("toggle_board_link", &"P-04", &"D-06")
+	_cs.call("toggle_board_link", &"P-06", &"P-07")
+	await _frames(4)
+	var marks: Array = (_board().call("get_cut_buttons") as Array).map(func(b: Button) -> String: return b.text)
+	_assert(marks == ["✕", "✓"], "The right string should carry a ✓, the other one an ✕, they carry %s" % str(marks))
+	var right: Array = (_board().get("_string_layer") as Control).get("is_right")
+	_assert(right == [false, true], "Only the right string should be bright: %s" % str(right))
+	var k: Control = (_board().call("get_cut_buttons") as Array)[1]
+	await _click(k.get_global_transform() * (k.size * 0.5))
+	_assert(_links() == 1, "One click should cut a right string too")
+	_finished = true
+
+
+func _check_a_hint_stays() -> void:
+	await _find_all_clues()
+	_cs.call("toggle_board_link", &"P-06", &"P-07")
+	_assert(_found().size() == 1, "A right string should give a hint")
+	_cs.call("undo_board_link")
+	_assert(_links() == 0 and _found().size() == 1, "Undo takes the string away, the hint stays in the book")
+	_cs.call("redo_board_link")
+	_cs.call("toggle_board_link", &"P-06", &"P-07")
+	_assert(_links() == 0 and _found().size() == 1, "The hint stays after a cut, and it is there only once")
+	_cs.call("reset_case")
+	_assert(_found().is_empty(), "A new game starts without hints")
+	_finished = true
+
+
+func _check_hints_are_saved() -> void:
+	var path: String = "user://test_hint_save.json"
+	await _find_all_clues()
+	_cs.call("toggle_board_link", &"P-06", &"P-07")
+	_cs.call("toggle_board_link", &"P-06", &"P-07") # cut again, only the hint is left
+	_cs.call("toggle_board_link", &"D-02", &"D-04")
+	var before: Array = _found().duplicate()
+	_cs.call("save_to_disk", path)
+	_cs.call("reset_case")
+	_cs.call("load_from_disk", path)
+	_assert(before.size() == 2 and _found() == before, "Both hints should come back, there are %s" % str(_found()))
+	# a game saved before there were hints: its strings count
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	data.erase("found_hints")
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(data))
+	file.close()
+	_cs.call("reset_case")
+	_assert(bool(_cs.call("load_from_disk", path)), "An older saved game should open")
+	_assert(_found() == [BoardHints.of_pair(&"D-02", &"D-04")], "An older saved game should get the hints of its right strings, it has %s" % str(_found()))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_finished = true
+
+
+## Nobody can join everything with everything: only 5 strings without a hint fit on the board.
+func _check_only_five_loose_strings() -> void:
+	await _find_all_clues()
+	await _open(_board())
+	for pair: Array in [["P-01", "P-03"], ["P-01", "P-05"], ["P-02", "P-08"], ["P-03", "P-04"], ["D-01", "D-06"]]:
+		await _drag(_card_center(StringName(pair[0])), _card_center(StringName(pair[1])))
+	_assert(_links() == 5, "5 loose strings should fit, there are %d" % _links())
+	await _drag(_card_center(&"P-04"), _card_center(&"D-06"))
+	_assert(_links() == 5, "A 6th loose string should not stay, there are %d" % _links())
+	_assert(" ".join(_texts(_board())).contains("Cut one"), "The board should say what to do")
+	await _drag(_card_center(&"P-06"), _card_center(&"P-07"))
+	_assert(_links() == 6 and _found().size() == 1, "A right string always fits")
+	await _drag(_card_center(&"P-01"), _card_center(&"P-03"))
+	_assert(_links() == 5, "Joining the same two again should still cut")
+	await _drag(_card_center(&"P-04"), _card_center(&"D-06"))
+	_assert(_links() == 6, "After a cut there is room again")
+	_finished = true
+
+
+func _check_case2_hints() -> void:
+	_cs.call("start_case2")
+	await _frames(4)
+	await _open(_board())
+	await _drag(_card_center(&"C2-06"), _card_center(&"C2-08"))
+	_assert(_found().size() == 1, "A right string in Case 2 should give a hint")
+	if _found().size() == 1:
+		await _open(_book())
+		_book().call("show_page", 1)
+		await _frames(30)
+		_assert(" ".join(_texts(_book())).contains(_text_of(_found()[0])), "The Case 2 hint should be in the book")
+	_cs.call("toggle_board_link", &"C2-06", &"C2-08")
+	_cs.call("start_case2")
+	_assert(_found().is_empty(), "Case 2 from the start has no Case 2 hints, there are %s" % str(_found()))
+	_finished = true
+
+
+func _check_hints_fit_on_the_page() -> void:
+	for case_number: int in [1, 2]:
+		_cs.call("reset_case")
+		if case_number == 2:
+			_cs.call("start_case2")
+		else:
+			await _find_all_clues()
+		for hint: Dictionary in BoardHints.for_case(case_number):
+			_cs.call("toggle_board_link", hint["pairs"][0][0], hint["pairs"][0][1])
+		await _frames(4)
+		_assert(_found().size() == BoardHints.for_case(case_number).size(), "All hints of case %d should be found" % case_number)
+		await _open(_book())
+		for page: int in range(1, int(_book().call("page_count"))):
+			_book().call("show_page", page)
+			await _frames(30)
+			var paper: Rect2 = Rect2(154.0, 116.0, 802.0, 806.0).grow(-20.0)
+			var others: Array[Rect2] = []
+			for n: Node in _book().find_children("*", "Control", true, false):
+				var c := n as Control
+				if c.is_visible_in_tree() and (c is TextureRect and c.size.x < 640.0 and c.size.x > 100.0):
+					others.append(c.get_global_rect())
+			var count: int = 0
+			for l: Label in _book().get("_hint_labels"):
+				if not l.is_visible_in_tree():
+					continue
+				count += 1
+				var r: Rect2 = l.get_global_rect()
+				_assert(paper.encloses(r), "Case %d page %d: the hint '%s' leaves the page: %s" % [case_number, page, l.text, r])
+				for o: Rect2 in others:
+					_assert(not o.intersects(r), "Case %d page %d: the hint '%s' lies on the photo" % [case_number, page, l.text])
+				others.append(r)
+			_assert(count >= 1, "Case %d page %d should show its hints" % [case_number, page])
+	_finished = true
+
+
+func _check_hint_and_clue_fit_on_the_paper() -> void:
+	for case_number: int in [1, 2]:
+		_cs.call("reset_case")
+		if case_number == 2:
+			_cs.call("start_case2")
+		else:
+			await _find_all_clues()
+		await _open(_board())
+		var body: Label = _board().get("_detail_body")
+		var hint_box: Control = _board().get("_hint_box")
+		var paper: Control = hint_box.get_parent()
+		for hint: Dictionary in BoardHints.for_case(case_number):
+			_board().call("_show_hint", hint["id"])
+			await _frames(3)
+			_assert(hint_box.position.y + hint_box.size.y <= paper.size.y - 8.0, "The hint '%s' leaves the paper" % _text_of(hint["id"]))
+		for c: ClueResource in (Case2Database.build_clues() if case_number == 2 else Case1Database.build_clues()):
+			_board().call("_show_detail", c.clue_id)
+			await _frames(3)
+			var end: float = (body.get_parent() as Control).position.y + body.position.y + body.size.y
+			_assert(end <= hint_box.position.y - 4.0, "The text of %s runs into the hint: %d > %d" % [c.clue_id, end, hint_box.position.y])
 	_finished = true
 
 
