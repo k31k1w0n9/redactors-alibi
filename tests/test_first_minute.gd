@@ -1,0 +1,425 @@
+extends SceneTree
+
+## Plays the first minute of a new game with a real mouse: the page, the pen, the door, the light, the cut to Case 1.
+## Also: the skip, the menu, saved games, and that the room number is never written anywhere else.
+
+const TEST_PROGRESS: String = "user://test_first_minute.cfg"
+const TEST_SAVE: String = "user://test_first_minute_save.json"
+const ROOM: String = "303"
+
+var _errors: Array[String] = []
+var _finished: bool = false
+var _main: Node
+var _cs: Node
+var _ss: Node
+
+
+func _initialize() -> void:
+	await process_frame
+	root.size = Vector2i(1920, 1080)
+	_cs = root.get_node("CaseState")
+	_ss = root.get_node("ScreenStack")
+	_cs.set("progress_path", TEST_PROGRESS)
+	for check: String in [
+		"_check_a_new_game_opens_with_the_page", "_check_ink_follows_the_hand", "_check_a_click_is_not_enough",
+		"_check_ink_beside_the_line_goes_away", "_check_the_whole_minute", "_check_the_moment_is_stored_once",
+		"_check_nothing_else_is_stored", "_check_case2_stays_closed", "_check_first_time_has_no_skip",
+		"_check_lamps_hit_their_target", "_check_seen_before_can_skip", "_check_other_keys_do_nothing", "_check_menu_stops_the_scene",
+		"_check_an_old_save_can_be_loaded", "_check_restart_goes_to_the_case", "_check_room_number_is_only_here",
+	]:
+		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
+			continue
+		var before: int = _errors.size()
+		for path: String in [TEST_PROGRESS, TEST_SAVE]:
+			if FileAccess.file_exists(path):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		await _boot()
+		_finished = false
+		await call(check)
+		_assert(_finished, "%s stopped early" % check)
+		print("  %s: %s" % ["OK" if _errors.size() == before else "FAILED", check.trim_prefix("_check_").replace("_", " ")])
+		await _shut_down()
+	for e: String in _errors:
+		printerr("FAIL: %s" % e)
+	print("test_first_minute: %s" % ("ALL CHECKS PASSED" if _errors.is_empty() else "%d FAILURE(S)" % _errors.size()))
+	quit(0 if _errors.is_empty() else 1)
+
+
+# --- helpers -----------------------------------------------------------------------------------------------
+
+func _assert(cond: bool, msg: String) -> void:
+	if not cond:
+		_errors.append(msg)
+
+
+func _boot() -> void:
+	_ss.call("clear_all")
+	_cs.call("reset_case")
+	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	root.add_child(_main)
+	await _frames(4)
+
+
+func _shut_down() -> void:
+	Engine.time_scale = 1.0
+	_ss.call("clear_all")
+	_main.queue_free()
+	await _frames(3)
+
+
+func _frames(n: int) -> void:
+	for i: int in range(n):
+		await process_frame
+
+
+func _minute() -> Variant: # no type: naming the class here would load it before the autoloads are ready
+	var m: Variant = _main.get("_first_minute")
+	return m if is_instance_valid(m) else null
+
+
+func _story() -> Control:
+	return _main.get_node("HUDLayer/OvernightSequenceModal") as Control
+
+
+func _menu() -> Control:
+	return _main.get_node("HUDLayer/PauseMenuModal") as Control
+
+
+func _key(code: Key) -> void:
+	for down: bool in [true, false]:
+		var ev := InputEventKey.new()
+		ev.keycode = code
+		ev.physical_keycode = code
+		ev.pressed = down
+		Input.parse_input_event(ev)
+		Input.flush_buffered_events()
+		await _frames(2)
+
+
+func _mouse(at: Vector2, button: int = -1) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = at
+	motion.global_position = at
+	root.push_input(motion, true)
+	if button >= 0:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.position = at
+		ev.global_position = at
+		ev.pressed = button == 1
+		root.push_input(ev, true)
+	await process_frame
+
+
+func _wait_for(step: StringName, seconds: float = 20.0) -> bool:
+	Engine.time_scale = 6.0
+	var until: int = Time.get_ticks_msec() + int(seconds * 1000.0)
+	while is_instance_valid(_minute()) and _minute().step != step and Time.get_ticks_msec() < until:
+		await process_frame
+	Engine.time_scale = 1.0
+	var ok: bool = is_instance_valid(_minute()) and _minute().step == step
+	_assert(ok, "The scene never came to '%s'" % step)
+	return ok
+
+
+## Draws along the line that is next, from one part of it to another (0 = first letter, 1 = last letter).
+func _draw(from: float, to: float, beside: float = 0.0) -> void:
+	var ends: PackedVector2Array = _minute().line_on_screen()
+	var off := Vector2(0.0, beside)
+	await _mouse(ends[0].lerp(ends[1], from) + off, 1)
+	for i: int in range(24):
+		await _mouse(ends[0].lerp(ends[1], lerpf(from, to, (i + 1) / 24.0)) + off)
+	Engine.time_scale = 4.0
+	for i: int in range(40): # the pen is a little slower than the hand
+		await _mouse(ends[0].lerp(ends[1], to) + off)
+	Engine.time_scale = 1.0
+	await _mouse(ends[0].lerp(ends[1], to) + off, 0)
+	await _frames(2)
+
+
+func _play_to_the_end() -> void:
+	if await _wait_for(&"LINE_1"):
+		await _draw(-0.02, 1.02)
+	if await _wait_for(&"LINE_2"):
+		await _draw(-0.02, 1.02)
+	Engine.time_scale = 6.0
+	var until: int = Time.get_ticks_msec() + 15000
+	while _ss.call("top_screen") != _story() and Time.get_ticks_msec() < until:
+		await process_frame
+	Engine.time_scale = 1.0
+	await _frames(2)
+
+
+func _visible_text(from: Node) -> String:
+	var out := PackedStringArray()
+	for n: Node in from.find_children("*", "Control", true, false):
+		var c := n as Control
+		if c.is_visible_in_tree() and (c is Label or c is BaseButton) and str(c.get("text")) != "":
+			out.append(str(c.get("text")))
+	return " ".join(out)
+
+
+# --- the scene ---------------------------------------------------------------------------------------------
+
+func _check_a_new_game_opens_with_the_page() -> void:
+	_assert(_ss.call("top_screen") == _minute() and _minute() != null, "A new game should open with the page and the pen")
+	_assert(not (_main.get_node("HUDLayer/HUDController") as Control).visible, "The game's own screen texts should wait")
+	if await _wait_for(&"LINE_1"):
+		_assert(_minute().page.words() == PackedStringArray(["3/03", "Room 303.", "The door is locked.", "", ""]), "The page says %s" % _minute().page.words())
+		_assert(_minute().world.door_open() < 0.01 and _minute().world.is_room_lit(), "At first the door is closed and there is light in the room")
+		_assert(_visible_text(_minute()) == "", "There should be no help text, only the page. It says: %s" % _visible_text(_minute()))
+	_finished = true
+
+
+func _check_ink_follows_the_hand() -> void:
+	if not await _wait_for(&"LINE_1"):
+		return
+	await _draw(-0.02, 0.5)
+	var half: float = _minute().page.covered()
+	_assert(half > 0.35 and half < 0.68, "Half a line drawn should be about half black, it is %.2f" % half)
+	_assert(_minute().step == &"LINE_1" and _minute().world.door_open() < 0.01, "Half a line must not open the door")
+	await _draw(0.45, 1.02)
+	_assert(_minute().page.covered(0) > 0.99, "The whole line should be black, it is %.2f" % _minute().page.covered(0))
+	if await _wait_for(&"LINE_2"):
+		_assert(_minute().world.door_open() > 0.9, "Now the door should be open")
+		_assert(_minute().page.words() == PackedStringArray(["3/03", "Room 303.", "The door is locked.", "Good. One more.", "M. H. did not come back."]), "The page says %s" % _minute().page.words())
+		_assert(_minute().world.is_room_lit(), "The light should still be on")
+	_finished = true
+
+
+func _check_a_click_is_not_enough() -> void:
+	if not await _wait_for(&"LINE_1"):
+		return
+	var ends: PackedVector2Array = _minute().line_on_screen()
+	_assert(ends[1].x - ends[0].x > 400.0, "The line should be long enough to draw over, it is %d px" % (ends[1].x - ends[0].x))
+	for at: float in [0.1, 0.5, 0.9]:
+		await _mouse(ends[0].lerp(ends[1], at), 1)
+		await _mouse(ends[0].lerp(ends[1], at), 0)
+		await _frames(20)
+	_assert(_minute().page.covered() < 0.35, "Three clicks made %.2f of the line black" % _minute().page.covered())
+	for i: int in range(20): # moving without holding the button
+		await _mouse(ends[0].lerp(ends[1], i / 19.0))
+	_assert(_minute().page.covered() < 0.35, "The pen should only draw while the button is held")
+	_finished = true
+
+
+func _check_ink_beside_the_line_goes_away() -> void:
+	if not await _wait_for(&"LINE_1"):
+		return
+	await _draw(0.0, 1.0, 95.0)
+	_assert(_minute().page.covered() < 0.01, "Ink beside the line should not count")
+	_assert(_minute().page.has_stray_ink(), "Ink beside the line should be seen for a moment")
+	Engine.time_scale = 6.0
+	await create_timer(4.0).timeout
+	Engine.time_scale = 1.0
+	_assert(not _minute().page.has_stray_ink(), "The paper should drink the ink beside the line")
+	_finished = true
+
+
+## The scene stands far away from the middle of the world, so lamps must be aimed inside the scene.
+func _check_lamps_hit_their_target() -> void:
+	if not await _wait_for(&"LINE_1"):
+		return
+	var page_middle: Vector3 = _minute().world.find_child("Paper", true, false).global_position
+	var doorway: Vector3 = _minute().world.global_position + Vector3(0.0, 0.62, 0.0)
+	var hit_page: bool = false
+	var hit_door: bool = false
+	for n: Node in _minute().world.find_children("*", "SpotLight3D", true, false):
+		var l := n as SpotLight3D
+		var ahead: Vector3 = -l.global_basis.z
+		hit_page = hit_page or (l.global_position.distance_to(page_middle) < l.spot_range and rad_to_deg(ahead.angle_to(page_middle - l.global_position)) < l.spot_angle * 0.6)
+		hit_door = hit_door or (l.global_position.z < _minute().world.global_position.z and rad_to_deg(ahead.angle_to(doorway - l.global_position)) < l.spot_angle * 0.6)
+	_assert(hit_page, "No lamp shines on the page")
+	_assert(hit_door, "No light falls out of the room")
+	_finished = true
+
+
+func _check_the_whole_minute() -> void:
+	if await _wait_for(&"LINE_1"):
+		await _draw(-0.02, 1.02)
+	if await _wait_for(&"LINE_2"):
+		await _draw(-0.02, 1.02)
+	if await _wait_for(&"DARK"):
+		_assert(not _minute().world.is_room_lit(), "The light in the room should go off")
+	await _play_to_the_end_of_the_cut()
+	_assert(_ss.call("top_screen") == _story(), "After the page comes the first card of Case 1")
+	var card: String = _visible_text(_story())
+	_assert(card.contains("WEDNESDAY 07:12") and card.contains("Victor Lindholm is dead"), "The first card says: %s" % card)
+	_assert(_minute() == null, "The first minute should be gone from memory")
+	_assert((_main.get_node("World3D/PlayerController") as Node3D).get("camera").current, "The office should be on screen again")
+	_assert((_main.get_node("HUDLayer/HUDController") as Control).visible, "The game's own screen texts should be back")
+	_finished = true
+
+
+func _play_to_the_end_of_the_cut() -> void:
+	Engine.time_scale = 6.0
+	var until: int = Time.get_ticks_msec() + 15000
+	while _ss.call("top_screen") != _story() and Time.get_ticks_msec() < until:
+		await process_frame
+	Engine.time_scale = 1.0
+	await _frames(2)
+
+
+# --- what the game remembers -------------------------------------------------------------------------------
+
+func _check_the_moment_is_stored_once() -> void:
+	_assert(str(_cs.get("first_line_at")) == "", "Before the first line there is no moment")
+	var before: String = Time.get_datetime_string_from_system(false, true)
+	if await _wait_for(&"LINE_1"):
+		await _draw(-0.02, 0.4)
+	var moment: String = str(_cs.get("first_line_at"))
+	_assert(moment >= before and moment <= Time.get_datetime_string_from_system(false, true), "The moment should be now, it is '%s'" % moment)
+	await _draw(0.35, 1.02)
+	await _play_to_the_end_after_line_1()
+	_assert(str(_cs.get("first_line_at")) == moment, "The moment should not change later")
+	_assert(bool(_cs.call("save_to_disk", TEST_SAVE)), "Saving should work")
+	_assert(str((JSON.parse_string(FileAccess.get_file_as_string(TEST_SAVE)) as Dictionary).get("first_line_at", "")) == moment, "The saved game should know the moment")
+	# a second new game: the first moment stays
+	_cs.set("first_line_at", "")
+	await _shut_down()
+	await create_timer(1.1).timeout
+	await _boot()
+	_assert(str(_cs.get("first_line_at")) == moment, "A new game should still know the first moment, it says '%s'" % _cs.get("first_line_at"))
+	await _play_to_the_end()
+	_assert(str(_cs.get("first_line_at")) == moment, "Only the very first line counts")
+	_finished = true
+
+
+func _play_to_the_end_after_line_1() -> void:
+	if await _wait_for(&"LINE_2"):
+		await _draw(-0.02, 1.02)
+	await _play_to_the_end_of_the_cut()
+
+
+func _check_nothing_else_is_stored() -> void:
+	await _play_to_the_end()
+	var cfg := ConfigFile.new()
+	cfg.load(TEST_PROGRESS)
+	var kept := PackedStringArray()
+	for section: String in cfg.get_sections():
+		for key: String in cfg.get_section_keys(section):
+			kept.append(key)
+	kept.sort()
+	_assert(kept == PackedStringArray(["first_line_at", "first_minute_seen"]), "The game should store the moment and nothing else, it stores %s" % kept)
+	_finished = true
+
+
+func _check_case2_stays_closed() -> void:
+	await _play_to_the_end()
+	_assert(not bool(_cs.call("is_case2_unlocked")), "The first minute must not open Case 2 in the menu")
+	var moment: String = str(_cs.get("first_line_at"))
+	_cs.call("start_case2")
+	_cs.call("reset_case")
+	_assert(bool(_cs.call("is_case2_unlocked")), "Reaching Case 2 should still open it in the menu")
+	_assert(moment != "" and str(_cs.get("first_line_at")) == moment, "Reaching Case 2 must not lose the moment")
+	# a progress file from before the first minute
+	var old := ConfigFile.new()
+	old.set_value("progress", "case2_reached", true)
+	old.save(TEST_PROGRESS)
+	_assert(bool(_cs.call("is_case2_unlocked")) and not bool(_cs.call("has_seen_first_minute")), "Old progress should still count")
+	_finished = true
+
+
+# --- skip, menu, saved games -------------------------------------------------------------------------------
+
+func _check_first_time_has_no_skip() -> void:
+	await _wait_for(&"LINE_1")
+	await _key(KEY_ESCAPE)
+	_assert(_ss.call("top_screen") == _menu(), "The first time, [Esc] opens the menu")
+	await _key(KEY_ESCAPE)
+	_assert(_ss.call("top_screen") == _minute(), "[Esc] again goes back to the page")
+	_finished = true
+
+
+func _check_seen_before_can_skip() -> void:
+	await _play_to_the_end()
+	await _shut_down()
+	await _boot()
+	_assert(_ss.call("top_screen") == _minute(), "A second new game also opens with the page")
+	_assert(_visible_text(_minute()).contains("[Esc]"), "Now the scene should say how to skip it")
+	await _key(KEY_ESCAPE)
+	_assert(_ss.call("top_screen") == _story() and _minute() == null, "[Esc] should go straight to Case 1")
+	_assert(_visible_text(_story()).contains("Victor Lindholm is dead"), "The first card should be there")
+	_finished = true
+
+
+func _check_other_keys_do_nothing() -> void:
+	await _wait_for(&"LINE_1")
+	for k: Key in [KEY_TAB, KEY_B, KEY_I, KEY_T, KEY_R, KEY_L, KEY_ENTER, KEY_SPACE, KEY_E]:
+		await _key(k)
+		_assert(_ss.call("top_screen") == _minute(), "Key %s should do nothing here" % OS.get_keycode_string(k))
+	_assert(_minute() != null and _minute().step == &"LINE_1" and _minute().page.covered() < 0.01, "Keys should not draw")
+	_finished = true
+
+
+func _check_menu_stops_the_scene() -> void:
+	await _wait_for(&"ARRIVE")
+	await _key(KEY_ESCAPE)
+	var before: StringName = _minute().step
+	await create_timer(3.5).timeout
+	_assert(_minute().step == before, "The scene should wait while the menu is open")
+	await _key(KEY_ESCAPE)
+	await _wait_for(&"LINE_1")
+	_finished = true
+
+
+func _check_an_old_save_can_be_loaded() -> void:
+	# a saved game from before the first minute: it has no moment in it
+	_cs.call("discover_clue", &"P-01")
+	_cs.call("save_to_disk", TEST_SAVE)
+	var data := JSON.parse_string(FileAccess.get_file_as_string(TEST_SAVE)) as Dictionary
+	data.erase("first_line_at")
+	var f := FileAccess.open(TEST_SAVE, FileAccess.WRITE)
+	f.store_string(JSON.stringify(data))
+	f.close()
+	_cs.call("reset_case")
+	await _wait_for(&"LINE_1")
+	await _key(KEY_ESCAPE)
+	_assert(bool(_cs.call("load_from_disk", TEST_SAVE)), "The old save should load")
+	_ss.call("pop_screen")
+	_menu().emit_signal("state_loaded")
+	await _frames(3)
+	_assert(_minute() == null and not bool(_ss.call("is_modal_open")), "Loading should leave the page and go to the office")
+	_assert(bool(_cs.call("has_clue", &"P-01")), "The clue from the old save should be there")
+	_assert((_main.get_node("World3D/PlayerController") as Node3D).get("camera").current, "The office should be on screen")
+	_assert((_main.get_node("HUDLayer/HUDController") as Control).visible, "The screen texts should be back")
+	# loading an old save must not lose a moment the game already knows
+	_cs.call("remember_first_line")
+	var moment: String = str(_cs.get("first_line_at"))
+	_cs.call("load_from_disk", TEST_SAVE)
+	_assert(moment != "" and str(_cs.get("first_line_at")) == moment, "An old save must not wipe the moment")
+	_finished = true
+
+
+func _check_restart_goes_to_the_case() -> void:
+	await _wait_for(&"LINE_1")
+	await _key(KEY_ESCAPE)
+	_ss.call("pop_screen")
+	_menu().emit_signal("case1_restart_requested")
+	await _frames(3)
+	_assert(_ss.call("top_screen") == _story() and _minute() == null, "'Restart Case 1' should start with the first card of the case")
+	_finished = true
+
+
+# --- the room is gone after this ---------------------------------------------------------------------------
+
+func _check_room_number_is_only_here() -> void:
+	for path: String in ["res://data/locale/case1_en.csv", "res://data/locale/case2_en.csv"]:
+		_assert(not FileAccess.get_file_as_string(path).contains(ROOM), "%s names the room" % path)
+	for beats: Array[Dictionary] in [StoryBeats.case1_opening(), StoryBeats.case1_night(), StoryBeats.case2_opening(), StoryBeats.case2_night(PackedStringArray()), StoryBeats.case2_ending(), StoryBeats.people(1), StoryBeats.people(2)]:
+		_assert(not str(beats).contains(ROOM), "A story card names the room: %s" % str(beats))
+	for hint: Dictionary in BoardHints.for_case(1) + BoardHints.for_case(2):
+		_assert(not tr("HINT_%s" % hint["id"]).contains(ROOM), "A hint names the room")
+	_ss.call("clear_all")
+	for c: ClueResource in Case1Database.build_clues():
+		_cs.call("discover_clue", c.clue_id)
+	for screen: String in ["DeductionBoardModal", "PrivateLedgerModal", "AuditTerminalModal", "PauseMenuModal", "HUDController"]:
+		var node := _main.get_node("HUDLayer/" + screen) as Control
+		if screen != "HUDController":
+			_ss.call("clear_all")
+			_ss.call("push_screen", node)
+		await _frames(2)
+		_assert(not _visible_text(node).contains(ROOM), "%s names the room" % screen)
+	for n: Node in _main.find_children("*%s*" % ROOM, "", true, false):
+		_assert(String(n.name).begins_with("@"), "Something of the room is left in the world: %s" % n.get_path())
+	_finished = true

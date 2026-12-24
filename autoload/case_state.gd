@@ -46,6 +46,9 @@ const CASE2_INITIAL_CLUES: Array[StringName] = [
 
 ## Remembers between games that Case 2 was reached, so the menu may offer it.
 var progress_path: String = "user://progress.cfg"
+## The real date and time of the player's very first black line, like "2026-12-25 01:32:10" (the computer's own clock).
+## Only Case 5 will show it. Nothing else about the player or the computer is stored.
+var first_line_at: String = ""
 
 var active_case: int = 1
 var case_phase: StringName = &"C1_SWEEP"
@@ -86,6 +89,7 @@ func _load_case_translations() -> void:
 	for compiled_path: String in [
 		"res://data/locale/case1_en.en.translation",
 		"res://data/locale/case2_en.en.translation",
+		"res://data/locale/opening_en.en.translation",
 	]:
 		if ResourceLoader.exists(compiled_path):
 			var tr_res := load(compiled_path) as Translation
@@ -110,6 +114,7 @@ func reset_case() -> void:
 	current_glass_states[&"reyes"] = &"COMPOSED"
 	current_glass_states[&"marsh"] = &"COMPOSED"
 	_reset_redaction_draft_values()
+	first_line_at = str(_read_progress("first_line_at", ""))
 	integrity_changed.emit(integrity, MAX_INTEGRITY)
 	board_links_changed.emit()
 	case_changed.emit(active_case)
@@ -189,12 +194,37 @@ func get_phase_objective() -> String:
 
 
 func is_case2_unlocked() -> bool:
-	return active_case == 2 or get_flag_bool(&"case1_leak_exposed") or FileAccess.file_exists(progress_path)
+	return active_case == 2 or get_flag_bool(&"case1_leak_exposed") or bool(_read_progress("case2_reached", false))
 
 
 func _remember_case2() -> void:
+	_write_progress("case2_reached", true)
+
+
+## The first black line of all: only the first one counts, also over many games.
+func remember_first_line() -> void:
+	if first_line_at == "":
+		first_line_at = Time.get_datetime_string_from_system(false, true)
+		_write_progress("first_line_at", first_line_at)
+
+
+func has_seen_first_minute() -> bool:
+	return bool(_read_progress("first_minute_seen", false))
+
+
+func remember_first_minute() -> void:
+	_write_progress("first_minute_seen", true)
+
+
+func _read_progress(key: String, default_value: Variant) -> Variant:
 	var cfg := ConfigFile.new()
-	cfg.set_value("progress", "case2_reached", true)
+	return cfg.get_value("progress", key, default_value) if cfg.load(progress_path) == OK else default_value
+
+
+func _write_progress(key: String, value: Variant) -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(progress_path) # keep what is already there
+	cfg.set_value("progress", key, value)
 	cfg.save(progress_path)
 
 
@@ -586,6 +616,7 @@ func save_to_disk(path: String = DEFAULT_SAVE_PATH) -> bool:
 		"found_hints": hints_arr,
 		"flags": flags_dict,
 		"redaction_draft": draft_dict,
+		"first_line_at": first_line_at,
 	}
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
@@ -662,6 +693,9 @@ func load_from_disk(path: String = DEFAULT_SAVE_PATH) -> bool:
 					flags[StringName(str(k))] = ed.get("v", null)
 			else:
 				flags[StringName(str(k))] = entry
+
+	if str(data.get("first_line_at", "")) != "": # games saved before the first minute do not have it
+		first_line_at = str(data["first_line_at"])
 
 	_reset_redaction_draft_values()
 	var raw_draft: Variant = data.get("redaction_draft", {})

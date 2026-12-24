@@ -61,3 +61,13 @@ Made from scratch for this project in Blender with the scripts in `tools/blender
 - `assets/environment/case2/prop_redaction_desk_case2.glb` (Case 2 only, not used in Case 1): desk, report paper, rails, two lens frames, ledger plate, Truth Slip, lamp and Plausibility Valve, all original, built by `tools/blender/v2/redaction_desk/redesk.py`. The lettering in the paint uses the font Inter Bold (SIL Open Font License 1.1); the font file itself is not in the game. The glass is an original shader, `fx/case2_lens.gdshader`.
 - `assets/environment/textures/bay_glass/crack_map.png`: original drawing made by `tools/blender/v2/crack.py`
 - Wall texture in `assets/environment/textures/plaster_office304/`: computed noise, no photo
+
+## Original assets for the first minute
+
+Made from scratch for this project. Released with the project as CC0 1.0.
+
+- `assets/environment/props/prop_door_303.glb` (door, frame, handle and frosted glass) and `prop_black_pen.glb`, built in Blender by `tools/blender/v2/first_minute/minute.py`. All paint is computed noise, no photo.
+- The typed letters and the handwriting on the page are line drawings in `scenes/ui/stroke_letters.gd`. No font file is used for them.
+- The ink and paper looks are the shaders `fx/first_minute_ink.gdshader` and `fx/first_minute_page.gdshader`.
+- Pen, lock, door, lamp and room sounds are computed when the game starts, in `autoload/audio_manager.gd`. No recordings.
+- The room behind the door uses models and textures that are already in this list.

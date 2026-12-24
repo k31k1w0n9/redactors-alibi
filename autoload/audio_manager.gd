@@ -13,6 +13,7 @@ var muted: bool = false
 var _streams: Dictionary[StringName, AudioStreamWAV] = {}
 var _players: Array[AudioStreamPlayer] = []
 var _next_player: int = 0
+var _loops: Dictionary[StringName, AudioStreamPlayer] = {}
 
 
 func _ready() -> void:
@@ -31,6 +32,9 @@ func _exit_tree() -> void:
 		if is_instance_valid(p):
 			p.stop()
 			p.stream = null
+	for p: AudioStreamPlayer in _loops.values():
+		p.stop()
+		p.stream = null
 	_players.clear()
 	_streams.clear()
 
@@ -81,6 +85,57 @@ func play_scanner_blink() -> void:
 func play_footstep(is_corridor: bool) -> void:
 	var pitch: float = randf_range(1.06, 1.18) if is_corridor else randf_range(0.84, 0.96)
 	_play(&"footstep", -14.0, pitch)
+
+
+# --- the first minute of a new game ------------------------------------------------------------------------
+
+## Makes the sounds of the page, the door and the lamp. Only once, and only when a new game needs them.
+func prepare_opening() -> void:
+	if _streams.has(&"pen") or DisplayServer.get_name() == "headless":
+		return
+	_streams[&"pen"] = _make_pen_loop(0.9)
+	_streams[&"room_hum"] = _make_hum_loop(1.0)
+	_streams[&"door_unlock"] = _make_bolt(0.46)
+	_streams[&"door_creak"] = _make_creak(2.1)
+	_streams[&"light_off"] = _make_relay(0.60)
+
+
+func play_pen_tap() -> void:
+	_play(&"footstep", -17.0, 2.6)
+
+
+func play_lock_tick() -> void:
+	_play(&"valve_tick", -9.0, randf_range(0.50, 0.58))
+
+
+func play_door_unlock() -> void:
+	_play(&"door_unlock", 0.0, 1.0)
+
+
+func play_door_creak() -> void:
+	_play(&"door_creak", -5.0, 1.0)
+
+
+func play_light_off() -> void:
+	_play(&"light_off", 1.0, 1.0)
+
+
+## A sound that goes on until its level is 0 again. level 1 = normal.
+func set_loop(id: StringName, level: float, pitch: float = 1.0) -> void:
+	var p: AudioStreamPlayer = _loops.get(id, null)
+	if level <= 0.001 or muted or master_volume <= 0.001 or DisplayServer.get_name() == "headless":
+		if p != null:
+			p.stop()
+		return
+	if p == null:
+		p = AudioStreamPlayer.new()
+		p.stream = _streams.get(id, null)
+		add_child(p)
+		_loops[id] = p
+	p.pitch_scale = pitch
+	p.volume_db = linear_to_db(master_volume * level) + (-10.0 if id == &"pen" else -15.0)
+	if not p.playing:
+		p.play()
 
 
 func _play(id: StringName, db_offset: float, pitch: float) -> void:
@@ -240,6 +295,116 @@ func _make_footstep(dur: float) -> AudioStreamWAV:
 		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.16)
 		var heel: float = sin(TAU * 112.0 * t) * exp(-t * 48.0) * 0.65
 		out[i] = (heel + lp * exp(-t * 36.0) * 0.35) * 0.65
+	return _wav_from_samples(out)
+
+
+func _loop_from_samples(samples: PackedFloat32Array) -> AudioStreamWAV:
+	var wav: AudioStreamWAV = _wav_from_samples(samples)
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_begin = 0
+	wav.loop_end = samples.size()
+	return wav
+
+
+## A felt pen on paper: soft noise with a little squeak. The end is mixed into the start, so the loop has no click.
+func _make_pen_loop(dur: float) -> AudioStreamWAV:
+	var n: int = int(dur * float(MIX_RATE))
+	var fade: int = n / 6
+	var raw := PackedFloat32Array()
+	raw.resize(n + fade)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 33
+	var low: float = 0.0
+	var lower: float = 0.0
+	for i: int in range(n + fade):
+		var t: float = float(i) / float(MIX_RATE)
+		var white: float = rng.randf_range(-1.0, 1.0)
+		low = lerpf(low, white, 0.42)
+		lower = lerpf(lower, low, 0.10)
+		var rub: float = 0.72 + 0.28 * sin(TAU * 11.0 * t) * sin(TAU * 3.1 * t)
+		raw[i] = (low - lower) * rub * 0.62 + 0.020 * sin(TAU * (1510.0 + 60.0 * sin(TAU * 5.0 * t)) * t) * rub
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i: int in range(n):
+		var k: float = clampf(float(i) / float(fade), 0.0, 1.0)
+		out[i] = raw[i] * k + (raw[n + i] * (1.0 - k) if i < fade else 0.0)
+	return _loop_from_samples(out)
+
+
+## An old lamp behind a door. Whole numbers of waves, so the loop has no click.
+func _make_hum_loop(dur: float) -> AudioStreamWAV:
+	var n: int = int(dur * float(MIX_RATE))
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i: int in range(n):
+		var t: float = float(i) / float(MIX_RATE)
+		out[i] = 0.34 * sin(TAU * 100.0 * t) + 0.16 * sin(TAU * 200.0 * t + 0.7) + 0.09 * sin(TAU * 300.0 * t) + 0.035 * sin(TAU * 700.0 * t) * (0.7 + 0.3 * sin(TAU * 3.0 * t))
+	return _loop_from_samples(out)
+
+
+## A heavy bolt that nobody turned: it slides back, then falls into place.
+func _make_bolt(dur: float) -> AudioStreamWAV:
+	var n: int = int(dur * float(MIX_RATE))
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12
+	for i: int in range(n):
+		var t: float = float(i) / float(MIX_RATE)
+		var v: float = 0.0
+		for hit: Array in [[0.0, 0.42, 1.0], [0.135, 0.95, 0.82]]:
+			var th: float = t - float(hit[0])
+			if th < 0.0:
+				continue
+			var tone: float = float(hit[2])
+			v += float(hit[1]) * (0.52 * sin(TAU * 84.0 * tone * th) * exp(-th * 17.0) + 0.24 * sin(TAU * 431.0 * tone * th) * exp(-th * 30.0) + 0.15 * sin(TAU * 1127.0 * tone * th) * exp(-th * 44.0) + 0.38 * rng.randf_range(-1.0, 1.0) * exp(-th * 150.0))
+		out[i] = v * 0.92
+	return _wav_from_samples(out)
+
+
+## A hinge that sticks and slips: short pulls that come faster while the door moves, heard through wood.
+func _make_creak(dur: float) -> AudioStreamWAV:
+	var n: int = int(dur * float(MIX_RATE))
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 97
+	var phase: float = 0.0
+	var a1: float = 0.0
+	var a2: float = 0.0
+	var b1: float = 0.0
+	var b2: float = 0.0
+	var air: float = 0.0
+	for i: int in range(n):
+		var u: float = float(i) / float(n)
+		var speed: float = sin(PI * u)
+		phase += (24.0 + 58.0 * speed + 9.0 * sin(u * 31.0)) / float(MIX_RATE)
+		var pull: float = 0.0
+		if phase >= 1.0:
+			phase -= 1.0 + rng.randf_range(-0.12, 0.12)
+			pull = rng.randf_range(0.6, 1.0)
+		# two ringing parts of the door, about 390 and 910 Hz
+		var a: float = pull + 1.972 * a1 - 0.9845 * a2
+		a2 = a1
+		a1 = a
+		var b: float = pull + 1.900 * b1 - 0.9670 * b2
+		b2 = b1
+		b1 = b
+		air = lerpf(air, rng.randf_range(-1.0, 1.0), 0.05)
+		out[i] = (a * 0.050 + b * 0.040) * pow(speed, 1.4) * 0.55 + air * speed * 0.30
+	return _wav_from_samples(out)
+
+
+## The lamp goes off: a switch far away, a low knock, and a wire that rings for a moment.
+func _make_relay(dur: float) -> AudioStreamWAV:
+	var n: int = int(dur * float(MIX_RATE))
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 41
+	for i: int in range(n):
+		var t: float = float(i) / float(MIX_RATE)
+		out[i] = 0.42 * rng.randf_range(-1.0, 1.0) * exp(-t * 190.0) + 0.58 * sin(TAU * (92.0 - 40.0 * minf(t * 6.0, 1.0)) * t) * exp(-t * 11.0) + 0.05 * sin(TAU * 2310.0 * t) * exp(-t * 7.0)
 	return _wav_from_samples(out)
 
 

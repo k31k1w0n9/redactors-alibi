@@ -23,6 +23,7 @@ var _in_interrogation: bool = false
 var _in_redaction: bool = false
 var _breach_active: bool = false
 var _breach_tween: Tween
+var _first_minute: FirstMinute = null # only alive at the start of a new game
 
 
 func _ready() -> void:
@@ -58,18 +59,25 @@ func _ready() -> void:
 	_on_optical_clarity_changed(CaseState.optical_clarity)
 	_player.camera.current = true
 	_capture_mouse_if_windowed(true)
-	_play_story(_overnight_modal.play_case1_opening)
+	_start_first_minute()
 
 
 ## [Tab] also means "next button" for Godot, so the notes key is handled before the buttons see it.
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("toggle_ledger") and not _story_is_open():
+	if event.is_action_pressed("toggle_ledger") and not _story_is_open() and _first_minute == null:
 		if not ScreenStack.is_modal_open() or ScreenStack.top_screen() in [_ledger_modal, _board_modal]:
 			_toggle_modal(_ledger_modal)
 			get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _first_minute != null and ScreenStack.top_screen() == _first_minute:
+		if event.is_action_pressed("ui_cancel"):
+			if _first_minute.can_skip:
+				_first_minute.skip()
+			else:
+				ScreenStack.push_screen(_pause_modal)
+		return
 	if _story_is_open():
 		if event.is_action_pressed("ui_cancel"):
 			_overnight_modal.skip()
@@ -125,6 +133,32 @@ func _on_hud_action(action_name: StringName) -> void:
 				_try_enter_redaction_desk()
 
 
+## A new game starts with a page and a pen. It is built now and gone before Case 1 starts.
+func _start_first_minute() -> void:
+	_first_minute = FirstMinute.new()
+	_first_minute.name = "FirstMinute"
+	_hud_layer.add_child(_first_minute)
+	_hud_layer.move_child(_first_minute, _hud.get_index() + 1)
+	_hud.visible = false
+	_first_minute.begin($World3D, CaseState.has_seen_first_minute())
+	_first_minute.finished.connect(_on_first_minute_finished)
+	ScreenStack.push_screen(_first_minute)
+
+
+func _on_first_minute_finished() -> void:
+	CaseState.remember_first_minute()
+	_play_story(_overnight_modal.play_case1_opening)
+
+
+func _close_first_minute() -> void:
+	var minute: FirstMinute = _first_minute
+	_first_minute = null
+	minute.world.queue_free()
+	minute.queue_free()
+	_hud.visible = true
+	_player.camera.current = true
+
+
 func _story_is_open() -> bool:
 	return ScreenStack.top_screen() == _overnight_modal
 
@@ -144,6 +178,8 @@ func _toggle_modal(modal: Control) -> void:
 
 
 func _on_stack_changed(modal_open: bool) -> void:
+	if _first_minute != null and not modal_open:
+		_close_first_minute()
 	_player.is_active = (not modal_open) and (not _in_interrogation) and (not _in_redaction)
 	if modal_open or _in_interrogation or _in_redaction:
 		_capture_mouse_if_windowed(false)
@@ -310,6 +346,7 @@ func _restart_case1_flow() -> void:
 
 
 func _on_state_loaded() -> void:
+	ScreenStack.clear_all()
 	_set_breach_active(false)
 	if CaseState.active_case == 2:
 		_enter_redaction_desk()

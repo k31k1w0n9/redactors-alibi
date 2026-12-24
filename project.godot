@@ -30,7 +30,7 @@ theme/custom="res://ui/bureau_theme.tres"
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://data/locale/case1_en.en.translation", "res://data/locale/case2_en.en.translation")
+locale/translations=PackedStringArray("res://data/locale/case1_en.en.translation", "res://data/locale/case2_en.en.translation", "res://data/locale/opening_en.en.translation")
 
 [input]
 

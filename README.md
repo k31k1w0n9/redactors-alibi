@@ -13,6 +13,12 @@ All shipped `.glb` assets under `res://assets/` and textures under `res://assets
 3. Wait once for Godot to regenerate `.godot/` and import assets (15–45 seconds).
 4. Press **F5** to play.
 
+## The first minute
+A new game starts with one page and a pen. Hold the left mouse button and draw over a line: the ink follows, and what the line said stops being true. It takes about half a minute and then cuts to Case 1.
+- There is no help text on purpose. The pen rests on the start of the line, and after 4 quiet seconds it shows the way in the air.
+- **`Esc`** opens the menu the first time. Once you have seen the scene, **`Esc`** skips it.
+- The game keeps the date and time of your very first black line (`first_line_at`, in the save and in `user://progress.cfg`). It keeps nothing else about you or your computer.
+
 ## Controls
 - **`WASD` / Arrow Keys** + **Mouse Look**: First-person free-walk across Office 304, East Corridor, Utility Closet 302, and Office 305.
 - **`E` / Left Click**: Inspect aimed clue hotspot (`P-01`..`P-08`, unguided — zero glowing outlines).
@@ -26,14 +32,14 @@ All shipped `.glb` assets under `res://assets/` and textures under `res://assets
 ## Directory Map
 - `project.godot` — Godot 4.8 `Forward+`, `SMAA 1x`, `1920x1080` `canvas_items`/`expand`, `BureauTheme`, autoloads, `InputMap`.
 - `autoload/` — `case_state.gd` (signals, integrity, clues, batch locks, bait tags), `screen_stack.gd` (modal focus trapping).
-- `data/` — `clue_resource.gd`, `ledger_batch_resource.gd`, `dialogue_runner.gd` (with `validate_graph()`), `case1_database.gd`, `locale/case1_en.csv`.
+- `data/` — `clue_resource.gd`, `ledger_batch_resource.gd`, `dialogue_runner.gd` (with `validate_graph()`), `case1_database.gd`, `locale/case1_en.csv`, `locale/opening_en.csv` (the words of the first minute).
 - `fx/` — `fluted_glass_3d.gdshader` (`spatial`, 8 uniforms), `fluted_glass_ui.gdshader` (`canvas_item`, 10 uniforms), `film_grain.gdshader` (`canvas_item`, 3 uniforms), `blue_red_grade_lut.res` (`16×16×16` RGBA8 `ImageTexture3D` colour-grading LUT).
 - `assets/` — 15 exported Blender 4.2.23 LTS `.glb` models (`13` props + `2` MPFB2 53-bone rigged characters) and `8` Poly Haven `1k` architectural PBR texture sets (`assets/environment/textures/`).
 - `art_source/blend/` — All 15 editable Blender 4.2 `.blend` source files (ignored by Godot via `art_source/.gdignore`), plus `art_source/asset_stats.json` and earlier Blender reference renders in `art_source/renders/`.
 - `docs/` — Real Godot 4.8 `Forward+` Step 1 baseline screenshots (`step1_baseline_*.png`), the reproducible capture script (`capture_step1_baselines.gd`), and the full Case 1 blueprint (`case1_office_304_blueprint.md`).
 - `tools/blender/` — Reproducible headless Blender & texture fetch scripts (`fetch_polyhaven_assets.py`, `fetch_polyhaven_textures.py`, `blender_common.py`, `build_office304_props.py`, `build_characters_1968.py`, `render_asset_showcases.py`).
-- `scenes/world/` — `clue_interactable_3d.gd`, `office_304_builder.gd`, `interrogation_bay_3d.gd`, `player_controller.gd`.
-- `scenes/ui/` — `hud_controller.gd`, `clue_inspect_modal.gd`, `deduction_board_modal.gd`, `private_ledger_modal.gd`, `audit_terminal_modal.gd`, `interrogation_hud.gd`.
+- `scenes/world/` — `first_minute_3d.gd` (the corridor, the door and Room 303), `clue_interactable_3d.gd`, `office_304_builder.gd`, `interrogation_bay_3d.gd`, `player_controller.gd`.
+- `scenes/ui/` — `first_minute.gd` (the opening scene, step by step), `first_minute_page.gd` (the page and the ink), `stroke_letters.gd` (typed letters and handwriting), `hud_controller.gd`, `clue_inspect_modal.gd`, `deduction_board_modal.gd`, `private_ledger_modal.gd`, `audit_terminal_modal.gd`, `interrogation_hud.gd`.
 - `tests/` — Headless verification suite (`check_scripts_compile.gd`, `compile_shaders.gd`, `test_glb_assets.gd`, `test_case1_logic.gd`, `test_ui_layout.gd`).
 - `HANDOFF_TO_CLAUDE.md` — Full handoff, visual audit, Step 2 plan, and 12 Technical Gotchas.
 - `ASSETS_LICENSES.md` — Complete CC0 1.0 Universal provenance log.
@@ -60,5 +66,6 @@ godot --headless --path . --script res://tests/compile_shaders.gd
 godot --headless --path . --script res://tests/test_glb_assets.gd
 godot --headless --path . --script res://tests/test_case1_logic.gd
 godot --headless --path . --script res://tests/test_ui_layout.gd
+godot --headless --path . --script res://tests/test_first_minute.gd
 godot --headless --path . --fixed-fps 60 --quit-after 30
 ```
