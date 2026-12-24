@@ -49,6 +49,7 @@ var progress_path: String = "user://progress.cfg"
 ## The real date and time of the player's very first black line, like "2026-12-25 01:32:10" (the computer's own clock).
 ## Only Case 5 will show it. Nothing else about the player or the computer is stored.
 var first_line_at: String = ""
+var _known_keys: Array[StringName] = []
 
 var active_case: int = 1
 var case_phase: StringName = &"C1_SWEEP"
@@ -115,6 +116,7 @@ func reset_case() -> void:
 	current_glass_states[&"marsh"] = &"COMPOSED"
 	_reset_redaction_draft_values()
 	first_line_at = str(_read_progress("first_line_at", ""))
+	_known_keys.assign(_read_progress("known_keys", []))
 	integrity_changed.emit(integrity, MAX_INTEGRITY)
 	board_links_changed.emit()
 	case_changed.emit(active_case)
@@ -179,7 +181,7 @@ func get_phase_objective() -> String:
 			return "Question Marsh [I]. Catch her using your report."
 		if are_case2_batches_locked():
 			return "Hide or change a line in your report [R]."
-		return "Read the new clues [T]. Then fill in your notes [Tab]."
+		return "Read the new clues [T]. Then fill in your case book [Tab]."
 	if get_flag_bool(&"case1_leak_exposed"):
 		return "Marsh read your secret report. Go to your desk [R]."
 	if get_flag_bool(&"case1_report_filed"):
@@ -214,6 +216,30 @@ func has_seen_first_minute() -> bool:
 
 func remember_first_minute() -> void:
 	_write_progress("first_minute_seen", true)
+
+
+func has_seen_morning() -> bool:
+	return bool(_read_progress("morning_seen", false))
+
+
+func remember_morning() -> void:
+	_write_progress("morning_seen", true)
+
+
+## The key lines in Office 304: each one is gone for good once the player has used the key.
+func knows_key(id: StringName) -> bool:
+	return _known_keys.has(id)
+
+
+func learn_key(id: StringName) -> void:
+	if not _known_keys.has(id):
+		_known_keys.append(id)
+		_write_progress("known_keys", _known_keys)
+
+
+## How many clues the player picked up in this case, without the papers that were there from the start.
+func count_picked_up() -> int:
+	return count_case1_discovered() - INITIAL_DIGITAL_CLUES.size()
 
 
 func _read_progress(key: String, default_value: Variant) -> Variant:

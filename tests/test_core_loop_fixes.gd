@@ -29,7 +29,7 @@ func _initialize() -> void:
 	_forget_progress()
 
 	for check: String in [
-		"_check_opening_story", "_check_case1_cannot_be_skipped", "_check_case1_never_mentions_case2",
+		"_check_case1_cannot_be_skipped", "_check_case1_never_mentions_case2",
 		"_check_report_needs_marsh", "_check_tab_key", "_check_night_story_cannot_be_jumped", "_check_case2_story",
 		"_check_every_line_has_its_own_lens", "_check_marsh_uses_only_the_report", "_check_nothing_is_erased_by_accident",
 		"_check_ending_can_be_read", "_check_leaving_early_still_shows_the_ending", "_check_observer_line", "_check_talk_is_drawn_right", "_check_goals", "_check_short_plain_words",
@@ -72,6 +72,8 @@ func _boot() -> void:
 	root.add_child(_main)
 	await _frames(2)
 	(_main.get("_first_minute") as Node).call("skip") # test_first_minute.gd plays it
+	await _frames(4)
+	(_main.get("_morning") as Node).call("skip") # test_morning_desk.gd plays it
 	await _frames(4)
 
 
@@ -155,25 +157,6 @@ func _start_case2() -> void:
 
 
 # --- the checks --------------------------------------------------------------------------------------------
-
-func _check_opening_story() -> void:
-	_assert(_ss.call("top_screen") == _story(), "A new game should open with the story")
-	var all: String = " ".join(_visible_text(_story()))
-	_assert(all.contains("Victor"), "The first card should say who died, got: %s" % all)
-	var steps: int = 0
-	while _ss.call("top_screen") == _story() and steps < 10:
-		var b: BaseButton = null
-		for n: Node in _story().find_children("*", "Button", true, false):
-			if (n as Button).is_visible_in_tree():
-				b = n as BaseButton
-		all += " " + " ".join(_visible_text(_story()))
-		b.pressed.emit()
-		steps += 1
-		await _frames(2)
-	_assert(steps >= 2 and steps <= 4, "The opening should be 2 to 4 cards, got %d" % steps)
-	_assert(all.contains("Hale"), "The opening should say who the player is")
-	_assert(bool(_main.get_node("World3D/PlayerController").get("is_active")), "The player should be able to walk after the opening")
-
 
 func _check_case1_cannot_be_skipped() -> void:
 	await _close_story()
@@ -480,7 +463,7 @@ func _check_short_plain_words() -> void:
 					break
 			_no_hard_words(row[0], text)
 		_assert(total <= int(most_words[path]), "%s has %d words, the limit is %d" % [path, total, most_words[path]])
-	for beats: Array[Dictionary] in [StoryBeats.case1_opening(), StoryBeats.case1_night(), StoryBeats.case2_opening(), StoryBeats.case2_ending()]:
+	for beats: Array[Dictionary] in [StoryBeats.case1_night(), StoryBeats.case2_opening(), StoryBeats.case2_ending()]:
 		for beat: Dictionary in beats:
 			_assert(_words(beat["body"]) <= 20, "A story card has %d words: %s" % [_words(beat["body"]), beat["body"]])
 	# all the fixed words on the screens

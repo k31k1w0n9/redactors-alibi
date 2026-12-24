@@ -24,6 +24,8 @@ var _in_redaction: bool = false
 var _breach_active: bool = false
 var _breach_tween: Tween
 var _first_minute: FirstMinute = null # only alive at the start of a new game
+var _morning: MorningDesk = null # only alive between the first minute and Office 304
+var _key_tips: KeyTips
 
 
 func _ready() -> void:
@@ -58,13 +60,18 @@ func _ready() -> void:
 
 	_on_optical_clarity_changed(CaseState.optical_clarity)
 	_player.camera.current = true
+	_key_tips = KeyTips.new()
+	_key_tips.name = "KeyTips"
+	_hud_layer.add_child(_key_tips)
+	_hud_layer.move_child(_key_tips, _pause_modal.get_index()) # over the book and the board, under the menu
+	_key_tips.setup(_player, _hud, _ledger_modal, _board_modal)
 	_capture_mouse_if_windowed(true)
 	_start_first_minute()
 
 
 ## [Tab] also means "next button" for Godot, so the notes key is handled before the buttons see it.
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("toggle_ledger") and not _story_is_open() and _first_minute == null:
+	if event.is_action_pressed("toggle_ledger") and not _story_is_open() and _first_minute == null and _morning == null:
 		if not ScreenStack.is_modal_open() or ScreenStack.top_screen() in [_ledger_modal, _board_modal]:
 			_toggle_modal(_ledger_modal)
 			get_viewport().set_input_as_handled()
@@ -75,6 +82,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("ui_cancel"):
 			if _first_minute.can_skip:
 				_first_minute.skip()
+			else:
+				ScreenStack.push_screen(_pause_modal)
+		return
+	if _morning != null and ScreenStack.top_screen() == _morning:
+		if event.is_action_pressed("ui_cancel"):
+			if _morning.can_skip:
+				_morning.skip()
 			else:
 				ScreenStack.push_screen(_pause_modal)
 		return
@@ -147,7 +161,49 @@ func _start_first_minute() -> void:
 
 func _on_first_minute_finished() -> void:
 	CaseState.remember_first_minute()
-	_play_story(_overnight_modal.play_case1_opening)
+	ScreenStack.clear_all()
+	_start_morning()
+
+
+## The phone, your own desk, the badge, Leah with the case book. Then Office 304.
+func _start_morning() -> void:
+	_morning = MorningDesk.new()
+	_morning.name = "MorningDesk"
+	_hud_layer.add_child(_morning)
+	_hud_layer.move_child(_morning, _hud.get_index() + 1)
+	_hud.visible = false
+	_morning.begin($World3D, CaseState.has_seen_morning())
+	_morning.finished.connect(_on_morning_finished)
+	ScreenStack.push_screen(_morning)
+
+
+func _on_morning_finished() -> void:
+	CaseState.remember_morning()
+	ScreenStack.clear_all()
+	_exit_interrogation()
+	_open_eyes()
+
+
+func _close_morning() -> void:
+	var morning: MorningDesk = _morning
+	_morning = null
+	morning.world.queue_free()
+	morning.queue_free()
+	_hud.visible = true
+	_player.camera.current = true
+
+
+## The office comes out of the dark.
+func _open_eyes() -> void:
+	var black := ColorRect.new()
+	black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	black.color = Color(0.0, 0.0, 0.0)
+	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud_layer.add_child(black)
+	var t: Tween = black.create_tween()
+	t.tween_interval(0.15)
+	t.tween_property(black, "color:a", 0.0, 0.9)
+	t.tween_callback(black.queue_free)
 
 
 func _close_first_minute() -> void:
@@ -180,6 +236,8 @@ func _toggle_modal(modal: Control) -> void:
 func _on_stack_changed(modal_open: bool) -> void:
 	if _first_minute != null and not modal_open:
 		_close_first_minute()
+	if _morning != null and not modal_open:
+		_close_morning()
 	_player.is_active = (not modal_open) and (not _in_interrogation) and (not _in_redaction)
 	if modal_open or _in_interrogation or _in_redaction:
 		_capture_mouse_if_windowed(false)
@@ -342,7 +400,7 @@ func _restart_case1_flow() -> void:
 	CaseState.reset_case()
 	_exit_redaction_desk()
 	_exit_interrogation()
-	_play_story(_overnight_modal.play_case1_opening)
+	_start_morning()
 
 
 func _on_state_loaded() -> void:

@@ -10,6 +10,7 @@ extends Control
 ## - Case 2: 2 questions, then the redaction desk opens
 
 signal report_filed()
+signal blank_opened()
 signal open_redaction_requested()
 
 const BOOK := Rect2(130.0, 96.0, 1660.0, 850.0)
@@ -63,6 +64,15 @@ func focus_primary() -> void:
 		_next_btn.grab_focus()
 	elif _close_btn != null:
 		_close_btn.grab_focus()
+
+
+## Is there a blank on the open page that still can be filled?
+func has_open_blank() -> bool:
+	for side: String in ["left", "right"]:
+		for slot: Node in (_pages[_page][side] as Control).find_children("*", "OptionButton", true, false):
+			if not (slot as OptionButton).disabled:
+				return true
+	return false
 
 
 func page_count() -> int:
@@ -346,6 +356,7 @@ func _new_slot(answers: PackedStringArray) -> OptionButton:
 	slot.add_theme_constant_override("arrow_margin", 4)
 	slot.add_theme_constant_override("modulate_arrow", 1)
 	var popup: PopupMenu = slot.get_popup()
+	popup.about_to_popup.connect(func() -> void: blank_opened.emit())
 	var panel := PaperLook.sheet_box(Color(0.95, 0.962, 0.975), 12, PaperLook.FAINT, 1)
 	panel.set_content_margin_all(10.0)
 	popup.add_theme_stylebox_override("panel", panel)

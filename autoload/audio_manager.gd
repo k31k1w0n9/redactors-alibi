@@ -98,6 +98,9 @@ func prepare_opening() -> void:
 	_streams[&"door_unlock"] = _make_bolt(0.46)
 	_streams[&"door_creak"] = _make_creak(2.1)
 	_streams[&"light_off"] = _make_relay(0.60)
+	_streams[&"phone_far"] = _make_bell(1.35, 0.13)
+	_streams[&"phone"] = _make_bell(1.35, 1.0)
+	_streams[&"mug"] = _make_clink(0.40)
 
 
 func play_pen_tap() -> void:
@@ -118,6 +121,23 @@ func play_door_creak() -> void:
 
 func play_light_off() -> void:
 	_play(&"light_off", 1.0, 1.0)
+
+
+## The phone. far: heard through a dream, or whatever it was.
+func play_phone_ring(is_far: bool = false) -> void:
+	_play(&"phone_far" if is_far else &"phone", -7.0 if is_far else -8.0, 1.0)
+
+
+func play_receiver(is_down: bool) -> void:
+	_play(&"footstep", -7.0, 1.7 if is_down else 2.2)
+
+
+func play_mug() -> void:
+	_play(&"mug", -8.0, 1.0)
+
+
+func play_clock_flap() -> void:
+	_play(&"valve_tick", -15.0, randf_range(1.5, 1.8))
 
 
 ## A sound that goes on until its level is 0 again. level 1 = normal.
@@ -405,6 +425,50 @@ func _make_relay(dur: float) -> AudioStreamWAV:
 	for i: int in range(n):
 		var t: float = float(i) / float(MIX_RATE)
 		out[i] = 0.42 * rng.randf_range(-1.0, 1.0) * exp(-t * 190.0) + 0.58 * sin(TAU * (92.0 - 40.0 * minf(t * 6.0, 1.0)) * t) * exp(-t * 11.0) + 0.05 * sin(TAU * 2310.0 * t) * exp(-t * 7.0)
+	return _wav_from_samples(out)
+
+
+## Two small bells and a hammer between them. clear 1 = in front of you, 0.1 = far away.
+func _make_bell(dur: float, clear: float) -> AudioStreamWAV:
+	var n: int = int(dur * float(MIX_RATE))
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var soft: float = 0.0
+	for i: int in range(n):
+		var t: float = float(i) / float(MIX_RATE)
+		var v: float = 0.0
+		for bell: int in range(2): # the hammer hits 11 times a second, once left, once right
+			var since: float = fposmod(t - 0.045 * bell, 0.09)
+			var hit: float = t - since
+			var loud: float = 1.0 if hit < 0.86 and hit >= 0.0 else 0.0
+			var ring: float = exp(-since * 9.0) * loud
+			if hit >= 0.86: # the last hit rings out
+				ring = exp(-(t - 0.86) * 6.0) * 0.9
+			var f: float = 1046.0 if bell == 0 else 1318.0
+			v += ring * (0.26 * sin(TAU * f * t) + 0.13 * sin(TAU * f * 2.76 * t) + 0.06 * sin(TAU * f * 5.40 * t))
+			v += 0.10 * loud * rng.randf_range(-1.0, 1.0) * exp(-since * 420.0)
+		soft = lerpf(soft, v, clear)
+		out[i] = soft * (1.0 if clear > 0.5 else 1.5)
+	return _wav_from_samples(out)
+
+
+## A full mug on a wooden desk.
+func _make_clink(dur: float) -> AudioStreamWAV:
+	var n: int = int(dur * float(MIX_RATE))
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 23
+	for i: int in range(n):
+		var t: float = float(i) / float(MIX_RATE)
+		var v: float = 0.0
+		for hit: Array in [[0.0, 1.0], [0.062, 0.42]]:
+			var th: float = t - float(hit[0])
+			if th >= 0.0:
+				v += float(hit[1]) * (0.34 * sin(TAU * 1730.0 * th) * exp(-th * 34.0) + 0.18 * sin(TAU * 2910.0 * th) * exp(-th * 46.0) + 0.30 * sin(TAU * 148.0 * th) * exp(-th * 38.0) + 0.16 * rng.randf_range(-1.0, 1.0) * exp(-th * 240.0))
+		out[i] = v * 0.8
 	return _wav_from_samples(out)
 
 

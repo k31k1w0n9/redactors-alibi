@@ -257,7 +257,7 @@ func _draw_type() -> void:
 		for s: Dictionary in _strokes[id]:
 			n += 1
 			var ink := Color(INK, alpha * (0.93 if n % 5 != 0 else 0.80)) # the ribbon is not new
-			_stroke(_type_layer, s, thick, ink)
+			StrokeLetters.draw_stroke(_type_layer, s, thick, ink)
 
 
 func _draw_hand() -> void:
@@ -272,7 +272,7 @@ func _draw_hand() -> void:
 		if left <= 0.0:
 			return
 		var part: Dictionary = _part(s, left)
-		_stroke(_hand_layer, part, 8.2, INK, true)
+		StrokeLetters.draw_stroke(_hand_layer, part, 8.2, INK, true)
 		left -= _stroke_length(s) + 40.0
 
 
@@ -312,25 +312,6 @@ func _hull(a: Vector2, b: Vector2, half: Vector2) -> PackedVector2Array:
 		for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 			corners.append(p + half * c)
 	return Geometry2D.convex_hull(corners).slice(1)
-
-
-func _stroke(on: Control, s: Dictionary, thick: float, color: Color, by_hand: bool = false) -> void:
-	var points: PackedVector2Array = s["points"]
-	if points.is_empty():
-		return
-	if s["dot"] or points.size() == 1:
-		on.draw_circle(points[0], thick * (0.62 if by_hand else 0.72), color, true, -1.0, true)
-		return
-	if not by_hand:
-		on.draw_polyline(points, color, thick, true)
-	else: # a pen that is pressed down gets wider, and thin where it is fast
-		for i: int in range(1, points.size()):
-			var d: Vector2 = points[i] - points[i - 1]
-			var w: float = thick * lerpf(0.62, 1.08, absf(d.normalized().dot(Vector2(0.35, 0.94))))
-			on.draw_line(points[i - 1], points[i], color, w, true)
-			on.draw_circle(points[i], w * 0.5, color, true, -1.0, true)
-	for p: Vector2 in [points[0], points[-1]]:
-		on.draw_circle(p, thick * 0.5, color, true, -1.0, true)
 
 
 func _stroke_length(s: Dictionary) -> float:

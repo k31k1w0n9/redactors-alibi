@@ -14,10 +14,21 @@ All shipped `.glb` assets under `res://assets/` and textures under `res://assets
 4. Press **F5** to play.
 
 ## The first minute
-A new game starts with one page and a pen. Hold the left mouse button and draw over a line: the ink follows, and what the line said stops being true. It takes about half a minute and then cuts to Case 1.
+A new game starts with one page and a pen. Hold the left mouse button and draw over a line: the ink follows, and what the line said stops being true. It takes about half a minute. Then a phone rings in the dark.
 - There is no help text on purpose. The pen rests on the start of the line, and after 4 quiet seconds it shows the way in the air.
 - **`Esc`** opens the menu the first time. Once you have seen the scene, **`Esc`** skips it.
 - The game keeps the date and time of your very first black line (`first_line_at`, in the save and in `user://progress.cfg`). It keeps nothing else about you or your computer.
+
+## Your desk
+The phone wakes you at your own desk: Wednesday, 07:12. Pick up, take your new badge ("M. Hale, 2217"), and Leah brings tea and your case book. **`E`** or a click does everything. The clock goes from 07:12 to 07:35 while you watch: that is all the time the police needed.
+- **`Esc`** opens the menu the first time. Once you have seen the scene, **`Esc`** skips it. **Restart Case 1** in the menu starts here.
+- Nobody says how much time went by since the page and the pen, or if that room was real. Keep it that way.
+- All words are in `data/locale/opening_en.csv`.
+
+## The key lines
+In Case 1, each key is shown once, right when you need it: walk, look closer, case book, blank, board, string (`scenes/ui/key_tips.gd`). A line goes away when you use the key and never comes back (`known_keys` in `user://progress.cfg`). A key that you already used is never shown.
+- They are drawn in typed letters, like Leah's notes. That is on purpose: do not type other things in these letters, and do not write these lines by hand.
+- On Victor's desk, a page looks out of the folder. It is only a thing in the room: no clue, no string, no hint.
 
 ## Controls
 - **`WASD` / Arrow Keys** + **Mouse Look**: First-person free-walk across Office 304, East Corridor, Utility Closet 302, and Office 305.
@@ -32,14 +43,14 @@ A new game starts with one page and a pen. Hold the left mouse button and draw o
 ## Directory Map
 - `project.godot` — Godot 4.8 `Forward+`, `SMAA 1x`, `1920x1080` `canvas_items`/`expand`, `BureauTheme`, autoloads, `InputMap`.
 - `autoload/` — `case_state.gd` (signals, integrity, clues, batch locks, bait tags), `screen_stack.gd` (modal focus trapping).
-- `data/` — `clue_resource.gd`, `ledger_batch_resource.gd`, `dialogue_runner.gd` (with `validate_graph()`), `case1_database.gd`, `locale/case1_en.csv`, `locale/opening_en.csv` (the words of the first minute).
+- `data/` — `clue_resource.gd`, `ledger_batch_resource.gd`, `dialogue_runner.gd` (with `validate_graph()`), `case1_database.gd`, `locale/case1_en.csv`, `locale/opening_en.csv` (the words of the first minute, your desk and the key lines).
 - `fx/` — `fluted_glass_3d.gdshader` (`spatial`, 8 uniforms), `fluted_glass_ui.gdshader` (`canvas_item`, 10 uniforms), `film_grain.gdshader` (`canvas_item`, 3 uniforms), `blue_red_grade_lut.res` (`16×16×16` RGBA8 `ImageTexture3D` colour-grading LUT).
 - `assets/` — 15 exported Blender 4.2.23 LTS `.glb` models (`13` props + `2` MPFB2 53-bone rigged characters) and `8` Poly Haven `1k` architectural PBR texture sets (`assets/environment/textures/`).
 - `art_source/blend/` — All 15 editable Blender 4.2 `.blend` source files (ignored by Godot via `art_source/.gdignore`), plus `art_source/asset_stats.json` and earlier Blender reference renders in `art_source/renders/`.
 - `docs/` — Real Godot 4.8 `Forward+` Step 1 baseline screenshots (`step1_baseline_*.png`), the reproducible capture script (`capture_step1_baselines.gd`), and the full Case 1 blueprint (`case1_office_304_blueprint.md`).
 - `tools/blender/` — Reproducible headless Blender & texture fetch scripts (`fetch_polyhaven_assets.py`, `fetch_polyhaven_textures.py`, `blender_common.py`, `build_office304_props.py`, `build_characters_1968.py`, `render_asset_showcases.py`).
-- `scenes/world/` — `first_minute_3d.gd` (the corridor, the door and Room 303), `clue_interactable_3d.gd`, `office_304_builder.gd`, `interrogation_bay_3d.gd`, `player_controller.gd`.
-- `scenes/ui/` — `first_minute.gd` (the opening scene, step by step), `first_minute_page.gd` (the page and the ink), `stroke_letters.gd` (typed letters and handwriting), `hud_controller.gd`, `clue_inspect_modal.gd`, `deduction_board_modal.gd`, `private_ledger_modal.gd`, `audit_terminal_modal.gd`, `interrogation_hud.gd`.
+- `scenes/world/` — `first_minute_3d.gd` (the corridor, the door and Room 303), `morning_desk_3d.gd` (your desk and Leah), `desk_paper_3d.gd` (badge, notes and list as things in the room), `clue_interactable_3d.gd`, `office_304_builder.gd`, `interrogation_bay_3d.gd`, `player_controller.gd`.
+- `scenes/ui/` — `first_minute.gd` (the opening scene, step by step), `first_minute_page.gd` (the page and the ink), `stroke_letters.gd` (typed letters and handwriting), `morning_desk.gd` (the phone, the badge, Leah), `key_tips.gd` and `typed_slip.gd` (the key lines), `desk_paper.gd` (what stands on the badge, the notes and the list), `hud_controller.gd`, `clue_inspect_modal.gd`, `deduction_board_modal.gd`, `private_ledger_modal.gd`, `audit_terminal_modal.gd`, `interrogation_hud.gd`.
 - `tests/` — Headless verification suite (`check_scripts_compile.gd`, `compile_shaders.gd`, `test_glb_assets.gd`, `test_case1_logic.gd`, `test_ui_layout.gd`).
 - `HANDOFF_TO_CLAUDE.md` — Full handoff, visual audit, Step 2 plan, and 12 Technical Gotchas.
 - `ASSETS_LICENSES.md` — Complete CC0 1.0 Universal provenance log.
@@ -67,5 +78,6 @@ godot --headless --path . --script res://tests/test_glb_assets.gd
 godot --headless --path . --script res://tests/test_case1_logic.gd
 godot --headless --path . --script res://tests/test_ui_layout.gd
 godot --headless --path . --script res://tests/test_first_minute.gd
+godot --headless --path . --script res://tests/test_morning_desk.gd
 godot --headless --path . --fixed-fps 60 --quit-after 30
 ```

@@ -161,7 +161,7 @@ func _build_ui() -> void:
 	_lock_banner.add_child(lock_hbox)
 
 	var lock_lbl := Label.new()
-	lock_lbl.text = "First read the new clues [T]. Then fill in your notes [Tab]."
+	lock_lbl.text = "First read the new clues [T]. Then fill in your case book [Tab]."
 	lock_lbl.add_theme_font_size_override("font_size", 22)
 	lock_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lock_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -170,7 +170,7 @@ func _build_ui() -> void:
 	lock_hbox.add_child(lock_lbl)
 
 	var open_led_btn := Button.new()
-	open_led_btn.text = "Open your notes ▶"
+	open_led_btn.text = "Open your case book ▶"
 	open_led_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	open_led_btn.pressed.connect(func() -> void:
 		_play_sfx(&"play_ui_click")

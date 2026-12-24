@@ -77,8 +77,10 @@ func _minute() -> Variant: # no type: naming the class here would load it before
 	return m if is_instance_valid(m) else null
 
 
-func _story() -> Control:
-	return _main.get_node("HUDLayer/OvernightSequenceModal") as Control
+## The next scene: test_morning_desk.gd plays it.
+func _desk() -> Variant:
+	var d: Variant = _main.get("_morning")
+	return d if is_instance_valid(d) else null
 
 
 func _menu() -> Control:
@@ -144,7 +146,7 @@ func _play_to_the_end() -> void:
 		await _draw(-0.02, 1.02)
 	Engine.time_scale = 6.0
 	var until: int = Time.get_ticks_msec() + 15000
-	while _ss.call("top_screen") != _story() and Time.get_ticks_msec() < until:
+	while _desk() == null and Time.get_ticks_msec() < until:
 		await process_frame
 	Engine.time_scale = 1.0
 	await _frames(2)
@@ -259,19 +261,16 @@ func _check_the_whole_minute() -> void:
 	if await _wait_for(&"DARK"):
 		_assert(not _minute().world.is_room_lit(), "The light in the room should go off")
 	await _play_to_the_end_of_the_cut()
-	_assert(_ss.call("top_screen") == _story(), "After the page comes the first card of Case 1")
-	var card: String = _visible_text(_story())
-	_assert(card.contains("WEDNESDAY 07:12") and card.contains("Victor Lindholm is dead"), "The first card says: %s" % card)
+	_assert(_desk() != null and _ss.call("top_screen") == _desk(), "After the page the phone rings at your own desk")
 	_assert(_minute() == null, "The first minute should be gone from memory")
-	_assert((_main.get_node("World3D/PlayerController") as Node3D).get("camera").current, "The office should be on screen again")
-	_assert((_main.get_node("HUDLayer/HUDController") as Control).visible, "The game's own screen texts should be back")
+	_assert(root.get_camera_3d() == _desk().world.camera, "The desk should be on screen")
 	_finished = true
 
 
 func _play_to_the_end_of_the_cut() -> void:
 	Engine.time_scale = 6.0
 	var until: int = Time.get_ticks_msec() + 15000
-	while _ss.call("top_screen") != _story() and Time.get_ticks_msec() < until:
+	while _desk() == null and Time.get_ticks_msec() < until:
 		await process_frame
 	Engine.time_scale = 1.0
 	await _frames(2)
@@ -355,8 +354,7 @@ func _check_seen_before_can_skip() -> void:
 	_assert(_ss.call("top_screen") == _minute(), "A second new game also opens with the page")
 	_assert(_visible_text(_minute()).contains("[Esc]"), "Now the scene should say how to skip it")
 	await _key(KEY_ESCAPE)
-	_assert(_ss.call("top_screen") == _story() and _minute() == null, "[Esc] should go straight to Case 1")
-	_assert(_visible_text(_story()).contains("Victor Lindholm is dead"), "The first card should be there")
+	_assert(_desk() != null and _ss.call("top_screen") == _desk() and _minute() == null, "[Esc] should go straight to your desk")
 	_finished = true
 
 
@@ -414,7 +412,7 @@ func _check_restart_goes_to_the_case() -> void:
 	_ss.call("pop_screen")
 	_menu().emit_signal("case1_restart_requested")
 	await _frames(3)
-	_assert(_ss.call("top_screen") == _story() and _minute() == null, "'Restart Case 1' should start with the first card of the case")
+	_assert(_desk() != null and _ss.call("top_screen") == _desk() and _minute() == null, "'Restart Case 1' should start at your desk")
 	_finished = true
 
 
@@ -423,7 +421,7 @@ func _check_restart_goes_to_the_case() -> void:
 func _check_room_number_is_only_here() -> void:
 	for path: String in ["res://data/locale/case1_en.csv", "res://data/locale/case2_en.csv"]:
 		_assert(not FileAccess.get_file_as_string(path).contains(ROOM), "%s names the room" % path)
-	for beats: Array[Dictionary] in [StoryBeats.case1_opening(), StoryBeats.case1_night(), StoryBeats.case2_opening(), StoryBeats.case2_night(PackedStringArray()), StoryBeats.case2_ending(), StoryBeats.people(1), StoryBeats.people(2)]:
+	for beats: Array[Dictionary] in [StoryBeats.case1_night(), StoryBeats.case2_opening(), StoryBeats.case2_night(PackedStringArray()), StoryBeats.case2_ending(), StoryBeats.people(1), StoryBeats.people(2)]:
 		_assert(not str(beats).contains(ROOM), "A story card names the room: %s" % str(beats))
 	for hint: Dictionary in BoardHints.for_case(1) + BoardHints.for_case(2):
 		_assert(not tr("HINT_%s" % hint["id"]).contains(ROOM), "A hint names the room")

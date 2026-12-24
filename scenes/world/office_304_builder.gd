@@ -245,6 +245,11 @@ func _build_office_304_props() -> void:
 	_spawn_glb(self, GLB_RECORDER, "CassetteRecorder", Vector3(-0.363, top, 0.449), Vector3(0.0, 14.0, 0.0), s)
 	_spawn_glb(self, GLB_NOTEBOOK, "NotebookPen", Vector3(0.063, top, 0.524), Vector3(0.0, 15.0, 0.0), s)
 	_spawn_glb(self, GLB_FOLDER, "ManilaFolder", Vector3(0.239, top, 0.228), Vector3(0.0, -25.5, 0.0), s)
+	# a page that Victor printed looks out of his folder. Only a thing in the room: no clue, no string, no hint
+	var list: DeskPaper3D = DeskPaper3D.make(&"list", 0.135)
+	list.name = "VictorsList"
+	list.transform = Transform3D(Basis.from_euler(Vector3(0.0, deg_to_rad(-25.5), 0.0)), Vector3(0.239, top + 0.0030, 0.228)) * Transform3D(Basis.from_euler(Vector3(0.0, deg_to_rad(2.5), 0.0)), Vector3(0.006, 0.0, 0.085))
+	add_child(list)
 	_spawn_glb(self, GLB_ASHTRAY, "Ashtray", Vector3(0.390, top, 0.441), Vector3.ZERO, s)
 	_spawn_glb(self, GLB_CHAIR, "SlattedDeskChair", Vector3(-0.363, 0.0, -0.272), Vector3.ZERO, Vector3(1.077, 1.0, 1.077))
 	_spawn_glb(self, GLB_CABINET, "FilingCabinetTall", Vector3(-2.012, 0.0, -2.049), Vector3.ZERO, Vector3(ROOM_SCALE, 1.0185, ROOM_SCALE))

@@ -18,6 +18,7 @@ var world: FirstMinute3D
 var page: FirstMinutePage
 var step: StringName = &"ARRIVE"            # ARRIVE, LINE_1, OPENING, WRITING, LINE_2, DARK, DATE, CUT
 var can_skip: bool = false
+var phone_rings: int = 0                    # the phone of the next scene is already heard in the dark
 
 var _story: Tween                           # everything that happens without the player
 var _black: ColorRect
@@ -192,6 +193,7 @@ func _turn_off_the_light() -> void:
 	# now the pen goes on alone
 	t.tween_callback(func() -> void: step = &"DATE")
 	_pen_to(t, page.date_start(), 1.9)
+	t.parallel().tween_callback(_ring).set_delay(0.55)
 	world.move_hand(t.parallel(), &"line_2", &"date", 1.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	world.move_eye(t.parallel(), &"date", 1.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	t.tween_callback(_sound.bind("play_pen_tap"))
@@ -199,8 +201,14 @@ func _turn_off_the_light() -> void:
 	t.tween_callback(_loop.bind(&"pen", 1.0))
 	t.tween_method(func(k: float) -> void: _pen = page.ink_date(k), 0.0, 0.62, 0.20)
 	t.tween_callback(_cut)
-	t.tween_interval(1.0)
+	t.tween_interval(0.45)
 	t.tween_callback(func() -> void: finished.emit())
+
+
+## Far away, a phone rings. MorningDesk goes on with it.
+func _ring() -> void:
+	phone_rings += 1
+	AudioManager.play_phone_ring(true)
 
 
 func _cut() -> void:

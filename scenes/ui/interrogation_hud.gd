@@ -566,7 +566,7 @@ func _on_dialogue_ended(end_tag: StringName) -> void:
 		&"REYES_CLEARED":
 			_show_own_thought("Someone else was here. Why did Marsh close this so fast?", "Question Marsh ▶", func() -> void: encounter_requested.emit(&"marsh"))
 		&"MARSH_CORNERED":
-			_show_own_thought("All lies. Now I write down what really happened.", "Open your notes [Tab] ▶", func() -> void: ledger_requested.emit())
+			_show_own_thought("All lies. Now I write down what really happened.", "Open your case book [Tab] ▶", func() -> void: ledger_requested.emit())
 		&"CASE1_LEAK_EXPOSED":
 			_show_own_thought("That was only in my secret report. Someone gave it to her.", "Go on to Case 2 ▶", func() -> void: case2_requested.emit())
 		&"CASE2_TRAP_SPRUNG":

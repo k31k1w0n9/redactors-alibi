@@ -29,10 +29,6 @@ func focus_primary() -> void:
 		_next_btn.grab_focus()
 
 
-func play_case1_opening() -> void:
-	play(StoryBeats.case1_opening(), &"office", "Look around")
-
-
 func play_case1_overnight_leak() -> void:
 	play(StoryBeats.case1_night(), &"ambush", "Go in")
 

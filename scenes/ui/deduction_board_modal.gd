@@ -95,7 +95,7 @@ func _build_ui() -> void:
 	_stage.add_child(header)
 	var title := PaperLook.label("Your board", 30, Color(0.90, 0.925, 0.95))
 	header.add_child(title)
-	_status_label = PaperLook.label(HINT, 22, Color(0.56, 0.69, 0.79))
+	_status_label = PaperLook.label("", 22, Color(0.56, 0.69, 0.79))
 	_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_status_label)
 	_zone_label = PaperLook.label("", 22, Color(0.690, 0.773, 0.831))
@@ -433,11 +433,16 @@ func _refresh_slip() -> void:
 
 
 ## Marks one photo as the start of a string. An empty name takes the mark away.
+## The first time, a typed key line shows how to tie a string. After that this line helps.
+func _hint() -> String:
+	return HINT if CaseState.knows_key(&"string") else ""
+
+
 func _pick(id: StringName) -> void:
 	_selected_clue = id
 	for other: StringName in _name_labels:
 		_style_card(_card_buttons[other], other == id)
-	_status_label.text = HINT if id == &"" else "%s + ... Now click a second photo." % CaseState.get_clue_title(id)
+	_status_label.text = _hint() if id == &"" else "%s + ... Now click a second photo." % CaseState.get_clue_title(id)
 
 
 ## Drops everything the mouse was doing.
@@ -450,7 +455,7 @@ func _let_go(also_hint: bool = true) -> void:
 	for other: StringName in _name_labels:
 		_style_card(_card_buttons[other], false)
 	if also_hint and _status_label != null:
-		_status_label.text = HINT
+		_status_label.text = _hint()
 
 
 func _to_stage(id: StringName, event: InputEvent) -> Vector2:

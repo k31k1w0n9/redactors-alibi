@@ -23,6 +23,8 @@ var _bay_title: Label
 var _bay_meter: WarrantMeter
 var _bay_meter_label: Label
 var _bay_row: HBoxContainer
+var _is_prompt_covered: bool = false
+var _prompt_clue: StringName = &""
 
 const BAR_HEIGHT: float = 36.0
 const BAY_BAR_HEIGHT: float = 66.0
@@ -105,12 +107,21 @@ func _set_bay_layout(in_bay: bool, title_text: String) -> void:
 func set_inspect_prompt(clue_id: StringName, prompt_key: StringName) -> void:
 	if _prompt_panel == null or _prompt_label == null:
 		return
+	_prompt_clue = clue_id
 	if clue_id == &"":
 		_prompt_panel.visible = false
 		return
-	_prompt_panel.visible = true
+	_prompt_panel.visible = not _is_prompt_covered
 	var done_tag: String = " ✓" if CaseState.has_clue(clue_id) else ""
 	_prompt_label.text = "[E] %s%s" % [tr(String(prompt_key)), done_tag]
+
+
+## While a typed key line says the same thing, the normal line waits.
+func cover_prompt(is_covered: bool) -> void:
+	if is_covered == _is_prompt_covered:
+		return
+	_is_prompt_covered = is_covered
+	_prompt_panel.visible = not is_covered and _prompt_clue != &"" and _reticle.visible
 
 
 func _build_ui() -> void:
@@ -138,7 +149,7 @@ func _build_ui() -> void:
 	_hint_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_row.add_child(_hint_bar)
 	_add_bar_btn(_hint_bar, "[B] Board", &"board")
-	_add_bar_btn(_hint_bar, "[Tab] Notes", &"ledger")
+	_add_bar_btn(_hint_bar, "[Tab] Case book", &"ledger")
 	_add_bar_btn(_hint_bar, "[T] Clues", &"terminal")
 	_add_bar_btn(_hint_bar, "[I] Interview", &"interrogation")
 	_redaction_btn = _add_bar_btn(_hint_bar, "[R] Desk", &"redaction")

@@ -1,17 +1,8 @@
 class_name StoryBeats
 extends RefCounted
 
-## The story between the playable parts, told in a few short cards.
+## The story between the playable parts, told in a few short cards. The start of Case 1 is a scene: MorningDesk.
 ## Keep it plain: one thought per card, 20 words at most.
-
-
-static func case1_opening() -> Array[Dictionary]:
-	return [
-		_card("CASE 1: WEDNESDAY 07:12", "Victor Lindholm is dead", "Victor kept the city's papers. This morning the caretaker unlocked Office 304 and found the body at the desk.", &"play_paper_rustle"),
-		_card("WEDNESDAY 07:35", "The police say it was an accident", "Too many sleeping pills. Deputy Director Marsh closed the case in 23 minutes.", &"play_batch_lock"),
-		_card("LAST NIGHT, 20:56", "Victor called you", "You are Hale. You check the people who work here. Victor's last call went to you. Nobody picked up.", &"play_scanner_blink"),
-		_card("YOUR JOB", "Find out what really happened", "Look around. Question people. Write down the truth.", &"play_paper_rustle"),
-	]
 
 
 static func case1_night() -> Array[Dictionary]:

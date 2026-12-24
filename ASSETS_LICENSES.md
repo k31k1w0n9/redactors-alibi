@@ -71,3 +71,14 @@ Made from scratch for this project. Released with the project as CC0 1.0.
 - The ink and paper looks are the shaders `fx/first_minute_ink.gdshader` and `fx/first_minute_page.gdshader`.
 - Pen, lock, door, lamp and room sounds are computed when the game starts, in `autoload/audio_manager.gd`. No recordings.
 - The room behind the door uses models and textures that are already in this list.
+
+## Original assets for your desk and the key lines
+
+Made for this project. Released with the project as CC0 1.0.
+
+- `assets/characters/char_leah_1968.glb` (Leah): head, hands and body shape start from the MakeHuman hm08 base mesh and its shape targets (CC0 1.0; read from the `data/mpfb2` folder of the `anny` 0.6.2 Python package, whose `LICENSE.md` is CC0 1.0), reshaped and posed by `tools/blender/v2/leah/`. Hair, pencil, cardigan, blouse, skirt, eyes and all paint are original, made by those scripts. No picture is pasted on the model.
+- `assets/environment/props/prop_case_book.glb` (the case book in Leah's arms), built by the same scripts.
+- `assets/environment/props/prop_desk_phone.glb`: this project's own phone model (`prop_bakelite_phone_p03_v2`) without the damage and with a receiver that can be lifted, made by `tools/blender/v2/leah/desk_phone.py`.
+- Clock, badge, mug, window and blinds are built in code (`scenes/world/morning_desk_3d.gd`). The steam is the shader `fx/tea_steam.gdshader`. The rest of the room uses models and textures that are already in this list.
+- All typed letters and the pencil note are line drawings in `scenes/ui/stroke_letters.gd`. No font file is added.
+- The phone, the mug and the clock are heard through computed sounds in `autoload/audio_manager.gd`. No recordings.
