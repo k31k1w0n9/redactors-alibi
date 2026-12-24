@@ -1,23 +1,45 @@
 class_name PrivateLedgerModal
 extends Control
 
-## The player's notes [Tab]: what really happened, three answers at a time.
-## A group is only right when all three answers are right, and it never says which one is wrong.
-## - Case 1: 3 groups, then the report can be sent (after Marsh was questioned)
-## - Case 2: 2 groups, then the redaction desk opens
+## The player's case book [Tab].
+## First spread: the people in the case. After that one question per spread: a picture on the left, and on the
+## right three sentences with a blank in each. The player's guesses are handwritten. Three right answers turn
+## into print. The book says how many of the three are wrong, never which one.
+## - Case 1: 3 questions, then the report can be sent (after Marsh was questioned)
+## - Case 2: 2 questions, then the redaction desk opens
 
 signal report_filed()
 signal open_redaction_requested()
 
-var _title_label: Label
-var _batches_box: VBoxContainer
+const BOOK := Rect2(130.0, 96.0, 1660.0, 850.0)
+const PAGE_LEFT := Rect2(154.0, 116.0, 802.0, 806.0)
+const PAGE_RIGHT := Rect2(964.0, 116.0, 802.0, 806.0)
+const TEXT_WIDTH: float = 660.0
+const SCENE_PICTURES: Dictionary[StringName, StringName] = {
+	&"BATCH_1": &"scene_desk", &"BATCH_2": &"scene_door", &"BATCH_3": &"scene_glass",
+	&"C2_BATCH_1": &"scene_locker", &"C2_BATCH_2": &"scene_glass",
+}
+
+var _stage: Control
+var _tabs: HBoxContainer
+var _tab_buttons: Array[Button] = []
+var _pages: Array[Dictionary] = [] # {"left": Control, "right": Control} for each spread
+var _page: int = 0
+var _leaf: TextureRect
+var _leaf_tween: Tween
+var _back_btn: Button
+var _next_btn: Button
+var _facts: Array[Dictionary] = [] # {"label", "known", "batch", "unknown"} on the people spread
 var _batches: Array[LedgerBatchResource] = []
 var _option_buttons: Dictionary[StringName, Array] = {}
 var _status_labels: Dictionary[StringName, Label] = {}
+var _stamps: Dictionary[StringName, Panel] = {}
 var _verify_buttons: Dictionary[StringName, Button] = {}
 var _action_btn: Button
 var _filing_status_label: Label
-var _first_focus_ctrl: Control
+var _close_btn: Button
+var _pen: Font = PaperLook.pen_font()
+var _print: Font = PaperLook.print_font()
 
 
 func _ready() -> void:
@@ -27,178 +49,344 @@ func _ready() -> void:
 	CaseState.batch_locked.connect(_on_batch_locked)
 	CaseState.case_changed.connect(func(_num: int) -> void: _rebuild_for_active_case())
 	visibility_changed.connect(_refresh_all)
+	resized.connect(func() -> void: PaperLook.fit_stage(_stage, size))
+	PaperLook.fit_stage(_stage, size)
 	_rebuild_for_active_case()
 
 
 func focus_primary() -> void:
-	if _first_focus_ctrl != null and is_instance_valid(_first_focus_ctrl):
-		_first_focus_ctrl.grab_focus()
+	if _next_btn != null and not _next_btn.disabled:
+		_next_btn.grab_focus()
+	elif _close_btn != null:
+		_close_btn.grab_focus()
 
+
+func page_count() -> int:
+	return _pages.size()
+
+
+func show_page(page: int, turn_the_leaf: bool = false) -> void:
+	page = clampi(page, 0, _pages.size() - 1)
+	var forward: bool = page > _page
+	var turns: bool = turn_the_leaf and page != _page and is_visible_in_tree()
+	_page = page
+	for i: int in range(_pages.size()):
+		for side: String in ["left", "right"]:
+			(_pages[i][side] as Control).visible = i == page
+			(_pages[i][side] as Control).modulate.a = 1.0
+	for i: int in range(_tab_buttons.size()):
+		_style_tab(_tab_buttons[i], i == page)
+	_back_btn.disabled = page == 0
+	_next_btn.disabled = page == _pages.size() - 1
+	if _leaf_tween != null and _leaf_tween.is_valid():
+		_leaf_tween.kill()
+	_leaf.visible = false
+	if turns:
+		_play_sfx(&"play_paper_rustle")
+		_turn_leaf(forward)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or not event.is_pressed() or event.is_echo():
+		return
+	if event.is_action("ui_page_down") or event.is_action("ui_page_up"):
+		show_page(_page + (1 if event.is_action("ui_page_down") else -1), true)
+		get_viewport().set_input_as_handled()
+
+
+# --- building ----------------------------------------------------------------------------------------------
 
 func _build_ui() -> void:
 	var dim := ColorRect.new()
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.0392, 0.0588, 0.0784, 0.78)
+	dim.color = Color(0.0157, 0.0275, 0.0431, 0.97)
 	add_child(dim)
 
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.offset_left = 48.0
-	margin.offset_top = 48.0
-	margin.offset_right = -48.0
-	margin.offset_bottom = -48.0
-	add_child(margin)
+	_stage = Control.new()
+	add_child(_stage)
 
-	var root_panel := PanelContainer.new()
-	margin.add_child(root_panel)
+	_tabs = HBoxContainer.new()
+	_tabs.position = Vector2(PAGE_RIGHT.position.x + 24.0, 44.0)
+	_tabs.add_theme_constant_override("separation", 8)
+	_stage.add_child(_tabs)
 
-	var root_vbox := VBoxContainer.new()
-	root_vbox.add_theme_constant_override("separation", 16)
-	root_panel.add_child(root_vbox)
+	var book := _BookArt.new()
+	book.size = PaperLook.STAGE
+	book.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(book)
 
-	var header := HBoxContainer.new()
-	root_vbox.add_child(header)
+	_leaf = TextureRect.new()
+	_leaf.texture = PaperLook.surface("paper")
+	_leaf.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_leaf.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_leaf.visible = false
+	_leaf.modulate = Color(0.90, 0.92, 0.95)
+	_stage.add_child(_leaf)
 
-	_title_label = Label.new()
-	_title_label.text = "What really happened?"
-	_title_label.add_theme_font_size_override("font_size", 28)
-	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(_title_label)
+	_back_btn = _arrow_button("◀", BOOK.position.x - 82.0, func() -> void: show_page(_page - 1, true))
+	_next_btn = _arrow_button("▶", BOOK.end.x + 18.0, func() -> void: show_page(_page + 1, true))
 
-	var close_btn := Button.new()
-	close_btn.text = "Close [Esc]"
-	close_btn.pressed.connect(func() -> void:
+	_close_btn = Button.new()
+	_close_btn.text = "Close [Esc]"
+	_close_btn.position = Vector2(BOOK.end.x - 136.0, 34.0)
+	_close_btn.pressed.connect(func() -> void:
 		_play_sfx(&"play_ui_click")
 		ScreenStack.pop_screen()
 	)
-	header.add_child(close_btn)
-	_first_focus_ctrl = close_btn
-
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root_vbox.add_child(scroll)
-
-	_batches_box = VBoxContainer.new()
-	_batches_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_batches_box.add_theme_constant_override("separation", 14)
-	scroll.add_child(_batches_box)
+	_stage.add_child(_close_btn)
 
 	var footer := HBoxContainer.new()
+	footer.position = Vector2(BOOK.position.x + 24.0, 968.0)
+	footer.size = Vector2(BOOK.size.x - 48.0, 60.0)
 	footer.add_theme_constant_override("separation", 18)
-	root_vbox.add_child(footer)
+	_stage.add_child(footer)
 
 	_filing_status_label = Label.new()
-	_filing_status_label.text = ""
 	_filing_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_filing_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_filing_status_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_filing_status_label.add_theme_font_size_override("font_size", 24)
 	footer.add_child(_filing_status_label)
 
 	_action_btn = Button.new()
+	_action_btn.add_theme_font_size_override("font_size", 24)
 	_action_btn.disabled = true
 	_action_btn.pressed.connect(_on_primary_action_pressed)
 	footer.add_child(_action_btn)
 
 
+func _arrow_button(text: String, x: float, action: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.position = Vector2(x, 470.0)
+	b.size = Vector2(64.0, 110.0)
+	b.add_theme_font_size_override("font_size", 30)
+	b.pressed.connect(action)
+	_stage.add_child(b)
+	return b
+
+
 func _rebuild_for_active_case() -> void:
+	for spread: Dictionary in _pages:
+		(spread["left"] as Control).queue_free()
+		(spread["right"] as Control).queue_free()
+	for tab: Button in _tab_buttons:
+		tab.queue_free()
+	_pages.clear()
+	_tab_buttons.clear()
+	_facts.clear()
 	_option_buttons.clear()
 	_status_labels.clear()
+	_stamps.clear()
 	_verify_buttons.clear()
-	for child: Node in _batches_box.get_children():
-		child.queue_free()
 
-	if CaseState.active_case == 2:
-		_title_label.text = "Your plan for tonight"
-		_batches = Case2Database.build_ledger_batches()
-	else:
-		_title_label.text = "What really happened?"
-		_batches = Case1Database.build_ledger_batches()
-
+	var is_case2: bool = CaseState.active_case == 2
+	_batches = Case2Database.build_ledger_batches() if is_case2 else Case1Database.build_ledger_batches()
+	_build_people(_new_spread("People"), StoryBeats.people(CaseState.active_case))
 	for batch: LedgerBatchResource in _batches:
-		_build_batch_card(_batches_box, batch)
+		_build_question(_new_spread(str(_pages.size())), batch)
+	_stage.move_child(_leaf, -1)
+	_page = 0
+	show_page(0)
 	_refresh_all()
 
 
-func _build_batch_card(parent: VBoxContainer, batch: LedgerBatchResource) -> void:
-	var card := PanelContainer.new()
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	parent.add_child(card)
+func _new_spread(tab_text: String) -> Dictionary:
+	var spread: Dictionary = {}
+	for side: String in ["left", "right"]:
+		var page := Control.new()
+		var rect: Rect2 = PAGE_LEFT if side == "left" else PAGE_RIGHT
+		page.position = rect.position
+		page.size = rect.size
+		page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_stage.add_child(page)
+		spread[side] = page
+	_pages.append(spread)
 
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 10)
-	card.add_child(vbox)
+	var index: int = _pages.size() - 1
+	var tab := Button.new()
+	tab.text = tab_text
+	tab.custom_minimum_size = Vector2(74.0, 62.0)
+	tab.add_theme_font_size_override("font_size", 24)
+	tab.pressed.connect(func() -> void: show_page(index, true))
+	_tabs.add_child(tab)
+	_tab_buttons.append(tab)
+	return spread
 
-	var title_row := HBoxContainer.new()
-	vbox.add_child(title_row)
 
-	var btitle := Label.new()
-	btitle.text = tr(String(batch.title_key))
-	btitle.add_theme_font_size_override("font_size", 22)
-	btitle.add_theme_color_override("font_color", Color(0.3882, 0.5333, 0.6392))
-	btitle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_row.add_child(btitle)
+func _style_tab(tab: Button, is_open: bool) -> void:
+	var sb := PaperLook.sheet_box(PaperLook.PAPER if is_open else Color(0.47, 0.56, 0.65), 0)
+	sb.set_content_margin_all(12.0)
+	sb.content_margin_bottom = 22.0
+	for state: String in ["normal", "hover", "pressed"]:
+		tab.add_theme_stylebox_override(state, sb)
+	var focus := PaperLook.sheet_box(Color.TRANSPARENT, 0, PaperLook.RED, 2)
+	tab.add_theme_stylebox_override("focus", focus)
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		tab.add_theme_color_override(state, PaperLook.INK)
 
-	var verify_btn := Button.new()
-	verify_btn.text = "Check"
-	verify_btn.pressed.connect(func() -> void: _on_verify_batch(batch))
-	title_row.add_child(verify_btn)
-	_verify_buttons[batch.batch_id] = verify_btn
 
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 8)
-	vbox.add_child(grid)
+## One big portrait on the left, the other people on the right, each with one line of what is known by now.
+func _build_people(spread: Dictionary, people: Array[Dictionary]) -> void:
+	var left: Control = spread["left"]
+	var right: Control = spread["right"]
+	var first: Dictionary = people[0]
+	var portrait: Control = PaperLook.taped_photo(PaperLook.photo(first["face"]), Vector2(330.0, 420.0), -1.6, 16.0)
+	portrait.position = Vector2(220.0, 62.0)
+	left.add_child(portrait)
+	_add_person_text(left, first, Vector2(70.0, 562.0), TEXT_WIDTH, 40, HORIZONTAL_ALIGNMENT_CENTER)
 
-	var btns: Array = []
+	var row: float = 760.0 / float(people.size() - 1)
+	var face_h: float = minf(row - 46.0, 196.0)
+	for i: int in range(1, people.size()):
+		var y: float = 26.0 + row * (i - 1)
+		var face: Control = PaperLook.taped_photo(PaperLook.photo(people[i]["face"]), Vector2(face_h * 0.78, face_h), 1.3 if i % 2 == 0 else -1.2, 9.0)
+		face.position = Vector2(78.0, y + 8.0)
+		right.add_child(face)
+		_add_person_text(right, people[i], Vector2(120.0 + face_h * 0.78, y + 14.0), 530.0, 32, HORIZONTAL_ALIGNMENT_LEFT)
+
+
+func _add_person_text(page: Control, person: Dictionary, at: Vector2, width: float, name_size: int, align: HorizontalAlignment) -> void:
+	var box := VBoxContainer.new()
+	box.position = at
+	box.size = Vector2(width, 0.0)
+	box.custom_minimum_size.x = width
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_constant_override("separation", 4)
+	page.add_child(box)
+	var fact := PaperLook.label("", 26)
+	for l: Label in [PaperLook.label(person["name"], name_size, PaperLook.INK, _print), PaperLook.label(person["job"], 22, PaperLook.FAINT), fact]:
+		l.horizontal_alignment = align
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(l)
+	_facts.append({"label": fact, "known": person["known"], "unknown": person["unknown"], "batch": person["batch"]})
+
+
+func _build_question(spread: Dictionary, batch: LedgerBatchResource) -> void:
+	var left: Control = spread["left"]
+	var right: Control = spread["right"]
+
+	var title := PaperLook.label(tr(String(batch.title_key)), 40, PaperLook.INK, _print)
+	title.position = Vector2(70.0, 60.0)
+	left.add_child(title)
+	var picture: Control = PaperLook.taped_photo(PaperLook.photo(SCENE_PICTURES[batch.batch_id]), Vector2(610.0, 430.0), -1.4, 18.0)
+	picture.position = Vector2(78.0, 200.0)
+	left.add_child(picture)
+
+	var lines := VBoxContainer.new()
+	lines.position = Vector2(76.0, 84.0)
+	lines.custom_minimum_size.x = TEXT_WIDTH
+	lines.add_theme_constant_override("separation", 46)
+	right.add_child(lines)
+
+	var slots: Array = []
 	for i: int in range(batch.clause_keys.size()):
-		var lbl := Label.new()
-		lbl.text = tr(batch.clause_keys[i])
-		lbl.custom_minimum_size = Vector2(230.0, 0.0)
-		grid.add_child(lbl)
+		var sentence := HFlowContainer.new()
+		sentence.custom_minimum_size.x = TEXT_WIDTH
+		sentence.add_theme_constant_override("h_separation", 14)
+		sentence.add_theme_constant_override("v_separation", 10)
+		lines.add_child(sentence)
+		sentence.add_child(PaperLook.label(tr(batch.clause_keys[i]), 32))
+		var slot := _new_slot(batch.option_sets[i])
+		sentence.add_child(slot)
+		slots.append(slot)
+	_option_buttons[batch.batch_id] = slots
 
-		var opt := OptionButton.new()
-		opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var opt_ids: PackedStringArray = batch.option_sets[i]
-		for j: int in range(opt_ids.size()):
-			var key: String = opt_ids[j]
-			opt.add_item(tr(key), j)
-			opt.set_item_metadata(j, StringName(key))
-		opt.select(-1)
-		opt.text = "Choose"
-		grid.add_child(opt)
-		btns.append(opt)
-	_option_buttons[batch.batch_id] = btns
+	var check := Button.new()
+	check.text = "Check"
+	check.add_theme_font_size_override("font_size", 26)
+	check.position = Vector2(76.0, 690.0)
+	check.size = Vector2(150.0, 60.0)
+	check.pressed.connect(func() -> void: _on_verify_batch(batch))
+	right.add_child(check)
+	_verify_buttons[batch.batch_id] = check
 
-	var status := Label.new()
-	status.text = ""
-	vbox.add_child(status)
+	var stamp := Panel.new()
+	stamp.position = Vector2(480.0, 660.0)
+	stamp.size = Vector2(230.0, 92.0)
+	stamp.pivot_offset = stamp.size * 0.5
+	stamp.rotation_degrees = -7.0
+	stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stamp.add_theme_stylebox_override("panel", PaperLook.sheet_box(Color.TRANSPARENT, 0, PaperLook.RED, 5))
+	right.add_child(stamp)
+	_stamps[batch.batch_id] = stamp
+
+	var status := PaperLook.label("", 28, PaperLook.RED, _pen)
+	status.position = Vector2(250.0, 690.0)
+	status.size = Vector2(480.0, 60.0)
+	status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	right.add_child(status)
 	_status_labels[batch.batch_id] = status
+	for slot: OptionButton in _option_buttons[batch.batch_id]: # a new choice: the old result is no longer true
+		slot.item_selected.connect(func(_index: int) -> void: status.text = "")
 
+
+## A blank in a sentence: a line to write on. A click shows the possible answers.
+func _new_slot(answers: PackedStringArray) -> OptionButton:
+	var slot := OptionButton.new()
+	for j: int in range(answers.size()):
+		slot.add_item(tr(answers[j]), j)
+		slot.set_item_metadata(j, StringName(answers[j]))
+	slot.select(-1)
+	slot.text = "Choose"
+	slot.add_theme_font_size_override("font_size", 32)
+	slot.add_theme_constant_override("h_separation", 14)
+	slot.add_theme_constant_override("arrow_margin", 4)
+	slot.add_theme_constant_override("modulate_arrow", 1)
+	var popup: PopupMenu = slot.get_popup()
+	var panel := PaperLook.sheet_box(Color(0.95, 0.962, 0.975), 12, PaperLook.FAINT, 1)
+	panel.set_content_margin_all(10.0)
+	popup.add_theme_stylebox_override("panel", panel)
+	popup.add_theme_stylebox_override("hover", PaperLook.sheet_box(Color(0.76, 0.83, 0.90), 0))
+	popup.add_theme_font_override("font", _pen)
+	popup.add_theme_font_size_override("font_size", 30)
+	popup.add_theme_constant_override("v_separation", 14)
+	popup.add_theme_color_override("font_color", PaperLook.PEN)
+	popup.add_theme_color_override("font_hover_color", PaperLook.INK)
+	_style_slot(slot, false)
+	return slot
+
+
+## Handwriting on a line while it is a guess, print without a line when it is certain.
+func _style_slot(slot: OptionButton, is_certain: bool) -> void:
+	var ink: Color = PaperLook.INK if is_certain else PaperLook.PEN
+	slot.add_theme_font_override("font", _print if is_certain else _pen)
+	if is_certain: # printed now: nothing more to choose, so no arrow
+		slot.add_theme_icon_override("arrow", ImageTexture.create_from_image(Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)))
+	else:
+		slot.remove_theme_icon_override("arrow")
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color", "font_disabled_color"]:
+		slot.add_theme_color_override(state, ink)
+	for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var fill := Color(0.70, 0.79, 0.88, 0.55) if state in ["hover", "pressed"] else Color.TRANSPARENT
+		var sb := PaperLook.sheet_box(fill, 0, PaperLook.RED if state == "focus" else ink)
+		sb.border_width_bottom = 0 if is_certain else 3
+		sb.set_content_margin_all(4.0)
+		sb.content_margin_left = 6.0
+		slot.add_theme_stylebox_override(state, sb)
+
+
+# --- answers -----------------------------------------------------------------------------------------------
 
 func _on_verify_batch(batch: LedgerBatchResource) -> void:
 	if CaseState.is_batch_locked(batch.batch_id):
 		return
+	var status := _status_labels[batch.batch_id] as Label
 	var selected: Array[StringName] = []
-	var btns: Array = _option_buttons[batch.batch_id]
-	for item: Variant in btns:
-		var opt := item as OptionButton
-		if opt.selected < 0:
-			(_status_labels[batch.batch_id] as Label).text = "Choose all 3 answers first."
+	for item: Variant in _option_buttons[batch.batch_id]:
+		var slot := item as OptionButton
+		if slot.selected < 0:
+			status.text = "Fill in all 3 blanks first."
 			return
-		var meta: Variant = opt.get_item_metadata(opt.selected)
-		selected.append(StringName(str(meta)))
+		selected.append(StringName(str(slot.get_item_metadata(slot.selected))))
 
 	var mismatches: int = batch.evaluate_batch(selected)
-	var status_lbl := _status_labels[batch.batch_id] as Label
 	if mismatches == 0:
 		_play_sfx(&"play_batch_lock")
 		CaseState.lock_batch(batch.batch_id)
-		status_lbl.text = tr("UI_BATCH_VERIFIED")
-		status_lbl.add_theme_color_override("font_color", Color(0.3882, 0.5333, 0.6392))
+		_press_stamp(_stamps[batch.batch_id])
 	else:
 		_play_sfx(&"play_batch_reject")
-		status_lbl.text = tr("UI_BATCH_REJECTED") % mismatches
-		status_lbl.add_theme_color_override("font_color", Color(0.851, 0.0784, 0.1098))
+		status.text = tr("UI_BATCH_REJECTED") % mismatches
 
 
 func _on_batch_locked(_batch_id: StringName) -> void:
@@ -206,47 +394,59 @@ func _on_batch_locked(_batch_id: StringName) -> void:
 
 
 func _refresh_all() -> void:
-	for batch: LedgerBatchResource in _batches:
-		var locked: bool = CaseState.is_batch_locked(batch.batch_id)
-		if _verify_buttons.has(batch.batch_id):
-			(_verify_buttons[batch.batch_id] as Button).disabled = locked
-		if _option_buttons.has(batch.batch_id):
-			var btns: Array = _option_buttons[batch.batch_id]
-			for i: int in range(btns.size()):
-				var opt := btns[i] as OptionButton
-				opt.disabled = locked
-				if locked: # also after loading a saved game
-					_select_answer(opt, batch.expected_option_ids[i])
-		if locked and _status_labels.has(batch.batch_id):
-			var st := _status_labels[batch.batch_id] as Label
-			st.text = tr("UI_BATCH_VERIFIED")
-			st.add_theme_color_override("font_color", Color(0.3882, 0.5333, 0.6392))
+	for i: int in range(_batches.size()):
+		var id: StringName = _batches[i].batch_id
+		var locked: bool = CaseState.is_batch_locked(id)
+		var slots: Array = _option_buttons[id]
+		for k: int in range(slots.size()):
+			var slot := slots[k] as OptionButton
+			if slot.disabled != locked:
+				_style_slot(slot, locked)
+			slot.disabled = locked
+			slot.add_theme_constant_override("modulate_arrow", 1)
+			if locked: # also after loading a saved game
+				_select_answer(slot, _batches[i].expected_option_ids[k])
+		(_verify_buttons[id] as Button).visible = not locked
+		(_stamps[id] as Panel).visible = locked
+		_tab_buttons[i + 1].text = "%d ✓" % (i + 1) if locked else str(i + 1)
+		var status := _status_labels[id] as Label
+		if locked:
+			_put_text_in_stamp(status, _stamps[id])
+	for fact: Dictionary in _facts:
+		var known: bool = fact["batch"] == &"" or CaseState.is_batch_locked(fact["batch"])
+		var l: Label = fact["label"]
+		l.text = fact["known"] if known else fact["unknown"]
+		l.add_theme_font_override("font", _print if known else _pen)
+		l.add_theme_color_override("font_color", PaperLook.INK if known else PaperLook.PEN)
+	_refresh_footer()
 
+
+func _refresh_footer() -> void:
 	if CaseState.active_case == 2:
 		var c2_ready: bool = CaseState.are_case2_batches_locked()
 		_action_btn.text = "Go to the desk [R] ▶"
 		_action_btn.disabled = not c2_ready
-		_filing_status_label.text = "Your plan is ready." if c2_ready else "Check both groups. Then you can change your report."
+		_filing_status_label.text = "Your plan is ready." if c2_ready else "Answer both questions. Then you can change your report."
+		return
+	var all_right: bool = CaseState.are_all_batches_locked()
+	var asked_marsh: bool = CaseState.get_flag_bool(&"case1_marsh_cornered")
+	var already_sent: bool = CaseState.get_flag_bool(&"case1_report_filed")
+	_action_btn.text = "Send your report ▶"
+	_action_btn.disabled = already_sent or not (all_right and asked_marsh)
+	if already_sent:
+		_filing_status_label.text = "Your report is sent."
+	elif not all_right:
+		_filing_status_label.text = "Answer all 3 questions. Then you can send your report."
+	elif not asked_marsh:
+		_filing_status_label.text = "All right. But question Marsh before you send it [I]."
 	else:
-		var all_right: bool = CaseState.are_all_batches_locked()
-		var asked_marsh: bool = CaseState.get_flag_bool(&"case1_marsh_cornered")
-		var already_sent: bool = CaseState.get_flag_bool(&"case1_report_filed")
-		_action_btn.text = "Send your report ▶"
-		_action_btn.disabled = already_sent or not (all_right and asked_marsh)
-		if already_sent:
-			_filing_status_label.text = "Your report is sent."
-		elif not all_right:
-			_filing_status_label.text = "Get all 3 groups right. Then you can send your report."
-		elif not asked_marsh:
-			_filing_status_label.text = "All right. But question Marsh before you send it [I]."
-		else:
-			_filing_status_label.text = "All right. Send your report."
+		_filing_status_label.text = "All right. Send your report."
 
 
-func _select_answer(opt: OptionButton, answer: StringName) -> void:
-	for i: int in range(opt.item_count):
-		if StringName(str(opt.get_item_metadata(i))) == answer:
-			opt.select(i)
+func _select_answer(slot: OptionButton, answer: StringName) -> void:
+	for i: int in range(slot.item_count):
+		if StringName(str(slot.get_item_metadata(i))) == answer:
+			slot.select(i)
 			return
 
 
@@ -260,7 +460,88 @@ func _on_primary_action_pressed() -> void:
 	report_filed.emit()
 
 
+# --- small movements ---------------------------------------------------------------------------------------
+
+## A blank leaf goes from one side of the book to the other.
+func _turn_leaf(forward: bool) -> void:
+	var from: Rect2 = PAGE_RIGHT if forward else PAGE_LEFT
+	var to: Rect2 = PAGE_LEFT if forward else PAGE_RIGHT
+	var covered: Control = _pages[_page]["left" if forward else "right"]
+	covered.modulate.a = 0.0
+	_put_leaf(from, forward, 1.0)
+	_leaf.visible = true
+	_leaf_tween = create_tween()
+	_leaf_tween.tween_property(_leaf, "scale:x", 0.0, 0.13).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
+	_leaf_tween.tween_callback(func() -> void: _put_leaf(to, not forward, 0.0))
+	_leaf_tween.tween_property(_leaf, "scale:x", 1.0, 0.15).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	_leaf_tween.tween_callback(func() -> void:
+		_leaf.visible = false
+		covered.modulate.a = 1.0
+	)
+
+
+func _put_leaf(rect: Rect2, is_right_page: bool, width: float) -> void:
+	_leaf.position = rect.position
+	_leaf.size = rect.size
+	_leaf.pivot_offset = Vector2(0.0 if is_right_page else rect.size.x, 0.0)
+	_leaf.scale = Vector2(width, 1.0)
+
+
+func _put_text_in_stamp(status: Label, stamp: Panel) -> void:
+	status.text = tr("UI_BATCH_VERIFIED")
+	if status.get_parent() == stamp:
+		return
+	status.reparent(stamp, false)
+	status.position = Vector2.ZERO
+	status.size = stamp.size
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status.add_theme_font_override("font", _print)
+	status.add_theme_font_size_override("font_size", 42)
+
+
+func _press_stamp(stamp: Panel) -> void:
+	stamp.scale = Vector2(1.7, 1.7)
+	stamp.modulate.a = 0.0
+	var t := create_tween().set_parallel()
+	t.tween_property(stamp, "scale", Vector2.ONE, 0.16).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
+	t.tween_property(stamp, "modulate:a", 1.0, 0.10)
+
+
 func _play_sfx(method_name: StringName) -> void:
 	var am := get_node_or_null("/root/AudioManager")
 	if am != null and am.has_method(String(method_name)):
 		am.call(String(method_name))
+
+
+## The open book: dark cover, a stack of page edges, two sheets, the fold and a red ribbon.
+class _BookArt extends Control:
+	func _draw() -> void:
+		var cover := PaperLook.sheet_box(Color(0.040, 0.066, 0.098), 26, Color(0.105, 0.160, 0.220), 3)
+		cover.set_corner_radius_all(14)
+		draw_style_box(cover, BOOK)
+		draw_rect(BOOK.grow(-9.0), Color(0.16, 0.225, 0.295, 0.5), false, 1.5)
+		var paper: Texture2D = PaperLook.surface("paper")
+		for side: int in [0, 1]:
+			var page: Rect2 = PAGE_LEFT if side == 0 else PAGE_RIGHT
+			var out: float = -1.0 if side == 0 else 1.0
+			for i: int in range(5, 0, -1): # the edges of the pages underneath
+				var under := Rect2(page.position + Vector2(out * i * 2.6, i * 1.5), page.size)
+				draw_rect(under, Color(0.60, 0.67, 0.74) if i % 2 == 0 else Color(0.76, 0.81, 0.86))
+			if paper != null:
+				draw_texture_rect(paper, page, false)
+			else:
+				draw_rect(page, PaperLook.PAPER)
+			var fold_x: float = page.end.x if side == 0 else page.position.x
+			_shade(Rect2(fold_x - (120.0 if side == 0 else 0.0), page.position.y, 120.0, page.size.y), side == 0)
+		draw_rect(Rect2(PAGE_LEFT.end.x, PAGE_LEFT.position.y, PAGE_RIGHT.position.x - PAGE_LEFT.end.x, PAGE_LEFT.size.y), Color(0.20, 0.25, 0.31))
+		var x: float = PAGE_LEFT.end.x - 30.0
+		var y: float = BOOK.end.y
+		draw_colored_polygon(PackedVector2Array([Vector2(x, y - 26.0), Vector2(x + 30.0, y - 26.0), Vector2(x + 34.0, y + 40.0), Vector2(x + 18.0, y + 24.0), Vector2(x + 3.0, y + 42.0)]), PaperLook.RED)
+
+	## The page gets darker toward the fold.
+	func _shade(r: Rect2, dark_right: bool) -> void:
+		var dark := Color(0.05, 0.08, 0.13, 0.42)
+		var none := Color(0.05, 0.08, 0.13, 0.0)
+		var l: Color = none if dark_right else dark
+		var rr: Color = dark if dark_right else none
+		draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([l, rr, rr, l]))

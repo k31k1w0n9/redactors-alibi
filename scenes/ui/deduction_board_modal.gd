@@ -1,25 +1,40 @@
 class_name DeductionBoardModal
 extends Control
 
-## The board [B]: every clue is a card, the player links cards with strings.
-## Links can be undone and redone (CaseState), the text of a card shows on the right.
+## The board [B]: every clue is a photo pinned to a dark board, and the player joins photos with red strings.
+## Drag from one photo to another, or click one and then the other. The small ✕ on a string cuts it.
+## The strings hang in front of the photos but behind the name strips, so every name stays readable.
+## Links live in CaseState (undo, redo, saved games). The board does not say if a link is right.
 
-var _clue_grid: GridContainer
-var _board_layer: Control
-var _link_overlay: _GlassLinkOverlay
-var _links_label: Label
+const HINT: String = "Drag from one photo to another to join them."
+const BOARD := Rect2(40.0, 84.0, 1840.0, 956.0)
+const NOTE := Rect2(1452.0, 132.0, 390.0, 860.0)
+const DRAG_START: float = 10.0
+
+var _stage: Control
+var _card_layer: Control
+var _string_layer: _Strings
+var _name_layer: Control
+var _pin_layer: Control
+var _cut_layer: Control
 var _status_label: Label
 var _zone_label: Label
+var _detail_photo: TextureRect
 var _detail_title: Label
 var _detail_meta: Label
 var _detail_body: Label
 var _undo_btn: Button
 var _redo_btn: Button
 var _close_btn: Button
-var _selected_clue: StringName = &""
 var _clues: Array[ClueResource] = []
-var _card_buttons: Dictionary[StringName, Button] = {}
 var _clue_lookup: Dictionary[StringName, ClueResource] = {}
+var _card_buttons: Dictionary[StringName, Button] = {}
+var _name_labels: Dictionary[StringName, Label] = {}
+var _pins: Dictionary[StringName, Vector2] = {}
+var _selected_clue: StringName = &""
+var _held_clue: StringName = &"" # the mouse went down on this photo
+var _press_point: Vector2 = Vector2.ZERO
+var _is_dragging: bool = false
 
 
 func _ready() -> void:
@@ -28,8 +43,10 @@ func _ready() -> void:
 	_build_ui()
 	CaseState.clue_discovered.connect(func(_id: StringName) -> void: _refresh_case_clues())
 	CaseState.board_links_changed.connect(_refresh_links)
-	CaseState.batch_locked.connect(func(_id: StringName) -> void: _refresh_links())
 	CaseState.case_changed.connect(func(_num: int) -> void: _refresh_case_clues())
+	visibility_changed.connect(_let_go)
+	resized.connect(func() -> void: PaperLook.fit_stage(_stage, size))
+	PaperLook.fit_stage(_stage, size)
 	_refresh_case_clues()
 
 
@@ -38,263 +55,400 @@ func focus_primary() -> void:
 		_close_btn.grab_focus()
 
 
+## The small ✕ buttons, one for each string.
+func get_cut_buttons() -> Array[Control]:
+	var out: Array[Control] = []
+	for n: Node in _cut_layer.get_children():
+		if not n.is_queued_for_deletion():
+			out.append(n as Control)
+	return out
+
+
+# --- building ----------------------------------------------------------------------------------------------
+
 func _build_ui() -> void:
 	var dim := ColorRect.new()
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.0392, 0.0588, 0.0784, 0.82)
+	dim.color = Color(0.0157, 0.0275, 0.0431, 0.97)
 	add_child(dim)
 
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.offset_left = 40.0
-	margin.offset_top = 40.0
-	margin.offset_right = -40.0
-	margin.offset_bottom = -40.0
-	add_child(margin)
-
-	var panel := PanelContainer.new()
-	margin.add_child(panel)
-
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 12)
-	panel.add_child(vbox)
+	_stage = Control.new()
+	add_child(_stage)
 
 	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 10)
-	vbox.add_child(header)
-
-	var title := Label.new()
-	title.text = "Your board"
-	title.add_theme_font_size_override("font_size", 24)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.position = Vector2(BOARD.position.x + 8.0, 22.0)
+	header.size = Vector2(BOARD.size.x - 16.0, 48.0)
+	header.add_theme_constant_override("separation", 14)
+	_stage.add_child(header)
+	var title := PaperLook.label("Your board", 30, Color(0.90, 0.925, 0.95))
 	header.add_child(title)
-
-	_undo_btn = Button.new()
-	_undo_btn.text = "↶ Undo"
-	_undo_btn.pressed.connect(_on_undo_pressed)
-	header.add_child(_undo_btn)
-
-	_redo_btn = Button.new()
-	_redo_btn.text = "↷ Redo"
-	_redo_btn.pressed.connect(_on_redo_pressed)
-	header.add_child(_redo_btn)
-
-	_close_btn = Button.new()
-	_close_btn.text = "Close [Esc]"
-	_close_btn.pressed.connect(func() -> void:
+	_status_label = PaperLook.label(HINT, 22, Color(0.56, 0.69, 0.79))
+	_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(_status_label)
+	_zone_label = PaperLook.label("", 22, Color(0.690, 0.773, 0.831))
+	header.add_child(_zone_label)
+	_undo_btn = _header_button(header, "↶ Undo", _on_undo_pressed)
+	_redo_btn = _header_button(header, "↷ Redo", _on_redo_pressed)
+	_close_btn = _header_button(header, "Close [Esc]", func() -> void:
 		_play_click()
 		ScreenStack.pop_screen()
 	)
-	header.add_child(_close_btn)
 
-	var sub_row := HBoxContainer.new()
-	sub_row.add_theme_constant_override("separation", 16)
-	vbox.add_child(sub_row)
+	var board := _BoardArt.new()
+	board.size = PaperLook.STAGE
+	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(board)
 
-	_status_label = Label.new()
-	_status_label.text = "Click two clues to link them."
-	_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_status_label.add_theme_color_override("font_color", Color(0.3882, 0.5333, 0.6392))
-	sub_row.add_child(_status_label)
+	_card_layer = _new_layer(Control.new())
+	_string_layer = _new_layer(_Strings.new()) as _Strings
+	_name_layer = _new_layer(Control.new())
+	_pin_layer = _new_layer(Control.new())
+	_cut_layer = _new_layer(Control.new())
+	_build_note()
 
-	_zone_label = Label.new()
-	_zone_label.add_theme_color_override("font_color", Color(0.690, 0.773, 0.831))
-	sub_row.add_child(_zone_label)
 
-	# Split body: left glass wall + drawn link strings, right forensic dossier inspector
-	var split := HBoxContainer.new()
-	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	split.add_theme_constant_override("separation", 16)
-	vbox.add_child(split)
+func _header_button(header: HBoxContainer, text: String, action: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.pressed.connect(action)
+	header.add_child(b)
+	return b
 
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_stretch_ratio = 2.15
-	scroll.get_v_scroll_bar().value_changed.connect(func(_v: float) -> void: _redraw_overlay())
-	split.add_child(scroll)
 
-	_board_layer = Control.new()
-	_board_layer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_board_layer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_board_layer.custom_minimum_size = Vector2(560.0, 420.0)
-	scroll.add_child(_board_layer)
+func _new_layer(layer: Control) -> Control:
+	layer.size = PaperLook.STAGE
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(layer)
+	return layer
 
-	_clue_grid = GridContainer.new()
-	_clue_grid.columns = 3
-	_clue_grid.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_clue_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_clue_grid.add_theme_constant_override("h_separation", 18)
-	_clue_grid.add_theme_constant_override("v_separation", 18)
-	_clue_grid.resized.connect(_sync_board_height)
-	_board_layer.add_child(_clue_grid)
 
-	_link_overlay = _GlassLinkOverlay.new()
-	_link_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_link_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_link_overlay.z_index = 2
-	_board_layer.add_child(_link_overlay)
+## The paper on the right: the photo under the mouse, larger, with its text.
+func _build_note() -> void:
+	var note := Panel.new()
+	note.position = NOTE.position
+	note.size = NOTE.size
+	note.pivot_offset = NOTE.size * 0.5
+	note.rotation_degrees = 0.8
+	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	note.add_theme_stylebox_override("panel", PaperLook.sheet_box(PaperLook.PAPER, 16))
+	_stage.add_child(note)
+	var paper := TextureRect.new()
+	paper.texture = PaperLook.surface("paper")
+	paper.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	paper.size = NOTE.size
+	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	note.add_child(paper)
 
-	# Right-hand inline forensic detail panel
-	var detail_panel := PanelContainer.new()
-	detail_panel.custom_minimum_size = Vector2(360.0, 0.0)
-	detail_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	detail_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	detail_panel.size_flags_stretch_ratio = 1.0
-	split.add_child(detail_panel)
+	_detail_photo = TextureRect.new()
+	_detail_photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_detail_photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_detail_photo.position = Vector2(26.0, 40.0)
+	_detail_photo.size = Vector2(338.0, 254.0)
+	_detail_photo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	note.add_child(_detail_photo)
 
-	var detail_vbox := VBoxContainer.new()
-	detail_vbox.add_theme_constant_override("separation", 10)
-	detail_panel.add_child(detail_vbox)
+	var text := VBoxContainer.new()
+	text.position = Vector2(28.0, 318.0)
+	text.custom_minimum_size.x = 334.0
+	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text.add_theme_constant_override("separation", 8)
+	note.add_child(text)
+	_detail_title = PaperLook.label("", 30, PaperLook.INK, PaperLook.print_font())
+	_detail_meta = PaperLook.label("", 20, PaperLook.FAINT)
+	_detail_body = PaperLook.label("", 26, PaperLook.INK)
+	for l: Label in [_detail_title, _detail_meta, _detail_body]:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text.add_child(l)
 
-	_detail_title = Label.new()
-	_detail_title.text = "Click a clue"
-	_detail_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_detail_title.add_theme_font_size_override("font_size", 28)
-	_detail_title.add_theme_color_override("font_color", Color(0.8627, 0.8902, 0.9176))
-	detail_vbox.add_child(_detail_title)
-
-	_detail_meta = Label.new()
-	_detail_meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_detail_meta.add_theme_color_override("font_color", Color(0.3882, 0.5333, 0.6392))
-	detail_vbox.add_child(_detail_meta)
-
-	_detail_body = Label.new()
-	_detail_body.add_theme_font_size_override("font_size", 22)
-	_detail_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_detail_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	detail_vbox.add_child(_detail_body)
-
-	_links_label = Label.new()
-	_links_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vbox.add_child(_links_label)
+	var tack := _Pin.new()
+	tack.position = NOTE.position + Vector2(NOTE.size.x * 0.5, 16.0)
+	tack.color = Color(0.36, 0.52, 0.66)
+	_stage.add_child(tack)
 
 
 func _refresh_case_clues() -> void:
-	_selected_clue = &""
-	if CaseState.active_case == 2:
-		_clues = Case2Database.build_clues()
-	else:
-		_clues = Case1Database.build_clues()
+	_let_go()
+	_clues = Case2Database.build_clues() if CaseState.active_case == 2 else Case1Database.build_clues()
 	_clue_lookup.clear()
 	for clue: ClueResource in _clues:
 		_clue_lookup[clue.clue_id] = clue
 	_rebuild_cards()
-	_refresh_zone_counts()
 	_refresh_links()
 
 
 func _rebuild_cards() -> void:
 	_card_buttons.clear()
-	for child: Node in _clue_grid.get_children():
-		child.queue_free()
+	_name_labels.clear()
+	_pins.clear()
+	for layer: Control in [_card_layer, _name_layer, _pin_layer]:
+		for child: Node in layer.get_children():
+			layer.remove_child(child)
+			child.queue_free()
+
+	var columns: int = 5 if _clues.size() > 8 else 4
+	var rows: int = ceili(_clues.size() / float(columns))
+	var area := Rect2(BOARD.position + Vector2(22.0, 26.0), Vector2(NOTE.position.x - BOARD.position.x - 42.0, BOARD.size.y - 44.0))
+	var cell := Vector2(area.size.x / columns, area.size.y / rows)
+	var card_size: Vector2 = Vector2(236.0, 240.0) if columns == 5 else Vector2(296.0, 290.0)
+	var found: int = 0
+	for i: int in range(_clues.size()):
+		var clue: ClueResource = _clues[i]
+		var known: bool = CaseState.has_clue(clue.clue_id)
+		var roll := RandomNumberGenerator.new() # the same small mess every time
+		roll.seed = hash(String(clue.clue_id))
+		var middle: Vector2 = area.position + cell * (Vector2(i % columns, i / columns) + Vector2(0.5, 0.5))
+		middle += Vector2(roll.randf_range(-7.0, 7.0), roll.randf_range(-12.0, 12.0))
+		var at := Transform2D(deg_to_rad(roll.randf_range(-2.4, 2.4)), middle)
+		_add_card(clue, known, at, card_size)
+		found += 1 if known else 0
+	_zone_label.text = "%d of %d clues" % [found, _clues.size()]
+	_show_detail(_clues[0].clue_id if CaseState.has_clue(_clues[0].clue_id) else _first_known_clue())
+
+
+func _first_known_clue() -> StringName:
 	for clue: ClueResource in _clues:
-		var discovered: bool = CaseState.has_clue(clue.clue_id)
-		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(210.0, 78.0)
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		btn.disabled = not discovered
-		if discovered:
-			btn.text = tr(String(clue.title_key))
-			var cid: StringName = clue.clue_id
-			btn.pressed.connect(func() -> void: _on_card_pressed(cid))
-			btn.mouse_entered.connect(func() -> void: _show_detail(cid))
-		else:
-			btn.text = "?"
-		_clue_grid.add_child(btn)
-		_card_buttons[clue.clue_id] = btn
-	_sync_board_height.call_deferred()
+		if CaseState.has_clue(clue.clue_id):
+			return clue.clue_id
+	return &""
 
 
-func _sync_board_height() -> void:
-	if _board_layer == null or _clue_grid == null:
+func _add_card(clue: ClueResource, known: bool, at: Transform2D, card_size: Vector2) -> void:
+	var id: StringName = clue.clue_id
+	var card := Button.new()
+	_place(card, at, card_size)
+	card.disabled = not known
+	_card_layer.add_child(card)
+	_card_buttons[id] = card
+	if not known:
+		card.text = "?"
+		card.add_theme_font_size_override("font_size", 44)
+		card.add_theme_color_override("font_disabled_color", Color(0.34, 0.47, 0.59, 0.75))
+		card.add_theme_stylebox_override("disabled", PaperLook.sheet_box(Color(0.03, 0.05, 0.08, 0.45), 0, Color(0.27, 0.39, 0.50, 0.55), 2))
 		return
-	var h: float = maxf(420.0, _clue_grid.get_combined_minimum_size().y + 24.0)
-	_board_layer.custom_minimum_size.y = h
-	_redraw_overlay()
+
+	card.tooltip_text = ""
+	card.set_meta(&"clue_name", tr(String(clue.title_key)))
+	_style_card(card, false)
+	card.gui_input.connect(_on_card_input.bind(id))
+	card.pressed.connect(_on_card_pressed.bind(id))
+	card.mouse_entered.connect(_show_detail.bind(id))
+	card.focus_entered.connect(_show_detail.bind(id))
+
+	var strip: float = 44.0
+	var pic := TextureRect.new()
+	pic.texture = PaperLook.photo(id)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	pic.position = Vector2(10.0, 10.0)
+	pic.size = card_size - Vector2(20.0, strip + 14.0)
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(pic)
+	card.add_child(PaperLook.soft_edge(Rect2(pic.position, pic.size), Color(0.93, 0.945, 0.96)))
+
+	# the name strip lies in its own layer, in front of the strings
+	var ghost := Control.new()
+	_place(ghost, at, card_size)
+	ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_name_layer.add_child(ghost)
+	var strip_paper := ColorRect.new()
+	strip_paper.color = Color(0.93, 0.945, 0.96)
+	strip_paper.position = Vector2(5.0, card_size.y - strip - 4.0)
+	strip_paper.size = Vector2(card_size.x - 10.0, strip)
+	strip_paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ghost.add_child(strip_paper)
+	var name_label := PaperLook.label(tr(String(clue.title_key)), 21 if card_size.x < 250.0 else 25, PaperLook.INK)
+	name_label.position = strip_paper.position
+	name_label.size = strip_paper.size
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ghost.add_child(name_label)
+	_name_labels[id] = name_label
+
+	_pins[id] = at * Vector2(0.0, -card_size.y * 0.5 + 14.0)
+	var pin := _Pin.new()
+	pin.position = _pins[id]
+	pin.color = Color(0.80, 0.05, 0.08) if clue.kind == ClueResource.Kind.TESTIMONY else (Color(0.36, 0.52, 0.66) if clue.kind == ClueResource.Kind.PHYSICAL else Color(0.70, 0.75, 0.80))
+	_pin_layer.add_child(pin)
 
 
-func _on_card_pressed(clue_id: StringName) -> void:
-	_show_detail(clue_id)
+func _place(c: Control, at: Transform2D, card_size: Vector2) -> void:
+	c.size = card_size
+	c.pivot_offset = card_size * 0.5
+	c.position = at.origin - card_size * 0.5
+	c.rotation = at.get_rotation()
+
+
+func _style_card(card: Button, is_picked: bool) -> void:
+	var paper := Color(0.93, 0.945, 0.96)
+	for state: String in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
+		var lit: bool = is_picked or state != "normal"
+		card.add_theme_stylebox_override(state, PaperLook.sheet_box(Color.TRANSPARENT if state == "focus" else paper, 0 if state == "focus" else 11, PaperLook.RED if lit else paper, 4))
+
+
+# --- joining photos ----------------------------------------------------------------------------------------
+
+func _on_card_input(event: InputEvent, id: StringName) -> void:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		if event.is_pressed():
+			_held_clue = id
+			_press_point = _to_stage(id, event)
+			_is_dragging = false
+		elif _is_dragging:
+			var target: StringName = _clue_at(_to_stage(id, event))
+			var from: StringName = _held_clue
+			_let_go(false)
+			set_deferred("_is_dragging", false) # after Godot has sent the click of this same release
+			if target != &"" and target != from:
+				_join(from, target)
+	elif event is InputEventMouseMotion and _held_clue == id:
+		var point: Vector2 = _to_stage(id, event)
+		if not _is_dragging and point.distance_to(_press_point) > DRAG_START:
+			_pick(&"")
+			_is_dragging = true
+		if _is_dragging:
+			var over: StringName = _clue_at(point)
+			for other: StringName in _name_labels:
+				_style_card(_card_buttons[other], other == id or other == over)
+			if over != &"" and over != id:
+				_show_detail(over)
+			_string_layer.loose_end = _pins[over] if over != &"" and over != id else point
+			_string_layer.loose_from = _pins[id]
+			_string_layer.is_loose = true
+			_string_layer.queue_redraw()
+
+
+func _on_card_pressed(id: StringName) -> void:
+	if _is_dragging: # the mouse came back to the photo it started on
+		return
+	_show_detail(id)
 	_play_click()
-	if _selected_clue == &"":
-		_selected_clue = clue_id
-		_status_label.text = "%s + ... Now click a second clue." % CaseState.get_clue_title(clue_id)
-	elif _selected_clue == clue_id:
-		_selected_clue = &""
-		_status_label.text = "Click two clues to link them."
+	if _selected_clue == &"" or _selected_clue == id:
+		_pick(&"" if _selected_clue == id else id)
 	else:
-		var added: bool = CaseState.toggle_board_link(_selected_clue, clue_id)
-		_status_label.text = "%s: %s + %s" % [("Linked" if added else "Link removed"), CaseState.get_clue_title(_selected_clue), CaseState.get_clue_title(clue_id)]
-		_selected_clue = &""
-	_redraw_overlay()
+		var from: StringName = _selected_clue
+		_pick(&"")
+		_join(from, id)
 
 
-func _show_detail(clue_id: StringName) -> void:
-	var clue: ClueResource = _clue_lookup.get(clue_id, null)
-	if clue == null or not CaseState.has_clue(clue_id):
+func _join(a: StringName, b: StringName) -> void:
+	var added: bool = CaseState.toggle_board_link(a, b)
+	_play_click()
+	_status_label.text = "%s: %s + %s" % ["Joined" if added else "Cut", CaseState.get_clue_title(a), CaseState.get_clue_title(b)]
+
+
+## Marks one photo as the start of a string. An empty name takes the mark away.
+func _pick(id: StringName) -> void:
+	_selected_clue = id
+	for other: StringName in _name_labels:
+		_style_card(_card_buttons[other], other == id)
+	_status_label.text = HINT if id == &"" else "%s + ... Now click a second photo." % CaseState.get_clue_title(id)
+
+
+## Drops everything the mouse was doing.
+func _let_go(also_hint: bool = true) -> void:
+	_held_clue = &""
+	_selected_clue = &""
+	if _string_layer != null:
+		_string_layer.is_loose = false
+		_string_layer.queue_redraw()
+	for other: StringName in _name_labels:
+		_style_card(_card_buttons[other], false)
+	if also_hint and _status_label != null:
+		_status_label.text = HINT
+
+
+func _to_stage(id: StringName, event: InputEvent) -> Vector2:
+	var card: Button = _card_buttons[id]
+	return card.get_transform() * (event as InputEventMouse).position
+
+
+func _clue_at(point: Vector2) -> StringName:
+	for id: StringName in _name_labels:
+		var card: Button = _card_buttons[id]
+		if Rect2(Vector2.ZERO, card.size).has_point(card.get_transform().affine_inverse() * point):
+			return id
+	return &""
+
+
+func _show_detail(id: StringName) -> void:
+	var clue: ClueResource = _clue_lookup.get(id, null)
+	if clue == null or not CaseState.has_clue(id):
 		return
+	_detail_photo.texture = PaperLook.photo(id)
 	_detail_title.text = tr(String(clue.title_key))
 	_detail_meta.text = clue.get_place_text() if CaseState.active_case == 1 else ""
+	_detail_meta.visible = _detail_meta.text != ""
 	_detail_body.text = tr(String(clue.summary_key))
 
 
 func _on_undo_pressed() -> void:
 	if CaseState.undo_board_link():
 		_play_click()
-		_status_label.text = "Last link undone."
 
 
 func _on_redo_pressed() -> void:
 	if CaseState.redo_board_link():
 		_play_click()
-		_status_label.text = "Link is back."
-
-
-func _refresh_zone_counts() -> void:
-	if _zone_label == null:
-		return
-	var found: int = 0
-	for c: ClueResource in _clues:
-		if CaseState.has_clue(c.clue_id):
-			found += 1
-	_zone_label.text = "%d of %d clues found" % [found, _clues.size()]
 
 
 func _refresh_links() -> void:
-	if _undo_btn != null:
-		_undo_btn.disabled = not CaseState.can_undo_board()
-	if _redo_btn != null:
-		_redo_btn.disabled = not CaseState.can_redo_board()
-	_links_label.text = "Links: %d" % CaseState.board_links.size()
-	_redraw_overlay()
-
-
-func _redraw_overlay() -> void:
-	if _link_overlay == null:
-		return
-	var segs: Array[Dictionary] = []
-	var origin: Vector2 = _link_overlay.global_position
+	_undo_btn.disabled = not CaseState.can_undo_board()
+	_redo_btn.disabled = not CaseState.can_redo_board()
+	for child: Node in _cut_layer.get_children():
+		_cut_layer.remove_child(child)
+		child.queue_free()
+	var strings: Array[PackedVector2Array] = []
 	for link: Dictionary in CaseState.board_links:
-		var a_id: StringName = link.get("from", &"")
-		var b_id: StringName = link.get("to", &"")
-		var btn_a: Button = _card_buttons.get(a_id, null)
-		var btn_b: Button = _card_buttons.get(b_id, null)
-		if btn_a == null or btn_b == null or not is_instance_valid(btn_a) or not is_instance_valid(btn_b):
-			continue
-		var ca: Vector2 = btn_a.global_position - origin + btn_a.size * 0.5
-		var cb: Vector2 = btn_b.global_position - origin + btn_b.size * 0.5
-		var ra: ClueResource = _clue_lookup.get(a_id, null)
-		var rb: ClueResource = _clue_lookup.get(b_id, null)
-		var is_cross: bool = (ra != null and rb != null and ra.kind != rb.kind)
-		segs.append({"a": ca, "b": cb, "cross": is_cross})
-	var sel_pos: Vector2 = Vector2(-999.0, -999.0)
-	if _selected_clue != &"" and _card_buttons.has(_selected_clue):
-		var sb: Button = _card_buttons[_selected_clue]
-		if is_instance_valid(sb):
-			sel_pos = sb.global_position - origin + sb.size * 0.5
-	_link_overlay.set_segments(segs, sel_pos)
+		var a: StringName = link.get("from", &"")
+		var b: StringName = link.get("to", &"")
+		if _pins.has(a) and _pins.has(b):
+			var curve: PackedVector2Array = _Strings.hang(_pins[a], _pins[b])
+			strings.append(curve)
+			_add_cut_button(curve, a, b)
+	_string_layer.strings = strings
+	_string_layer.queue_redraw()
+
+
+func _add_cut_button(curve: PackedVector2Array, a: StringName, b: StringName) -> void:
+	var cut := Button.new()
+	cut.text = "✕"
+	cut.custom_minimum_size = Vector2(30.0, 30.0)
+	cut.focus_mode = Control.FOCUS_NONE
+	cut.add_theme_font_size_override("font_size", 15)
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		var sb := PaperLook.sheet_box(PaperLook.RED if state == "normal" else Color(0.93, 0.945, 0.96), 4, Color(0.36, 0.01, 0.03), 2)
+		sb.set_corner_radius_all(15)
+		sb.set_content_margin_all(0.0)
+		cut.add_theme_stylebox_override(state, sb)
+	cut.add_theme_color_override("font_color", Color(1.0, 0.93, 0.93))
+	cut.add_theme_color_override("font_hover_color", PaperLook.RED)
+	cut.pressed.connect(func() -> void: _join(a, b))
+	_cut_layer.add_child(cut)
+	cut.size = cut.custom_minimum_size # last: a button never gets smaller by itself
+	# as close to the middle as possible, but never on a name or on another ✕
+	for step: int in [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6, -7, 7]:
+		cut.position = curve[curve.size() / 2 + step] - cut.size * 0.5
+		if not _covers_a_name(cut) and not _covers_a_cut_button(cut):
+			break
+
+
+func _covers_a_cut_button(cut: Control) -> bool:
+	for other: Control in get_cut_buttons():
+		if other != cut and other.get_rect().grow(6.0).intersects(cut.get_rect()):
+			return true
+	return false
+
+
+func _covers_a_name(cut: Control) -> bool:
+	var spot := Rect2(cut.position, cut.size).grow(3.0)
+	var box := PackedVector2Array([spot.position, Vector2(spot.end.x, spot.position.y), spot.end, Vector2(spot.position.x, spot.end.y)])
+	for id: StringName in _name_labels:
+		var l: Label = _name_labels[id]
+		var t: Transform2D = (l.get_parent() as Control).get_transform() * l.get_transform()
+		var strip := PackedVector2Array([t * Vector2.ZERO, t * Vector2(l.size.x, 0.0), t * l.size, t * Vector2(0.0, l.size.y)])
+		if not Geometry2D.intersect_polygons(box, strip).is_empty():
+			return true
+	return false
 
 
 func _play_click() -> void:
@@ -303,31 +457,70 @@ func _play_click() -> void:
 		am.call("play_ui_click")
 
 
-class _GlassLinkOverlay extends Control:
-	var _segments: Array[Dictionary] = []
-	var _selected_center: Vector2 = Vector2(-999.0, -999.0)
-
-	func set_segments(segs: Array[Dictionary], sel_center: Vector2) -> void:
-		_segments = segs
-		_selected_center = sel_center
-		queue_redraw()
+## The board itself: dark cork in a steel frame.
+class _BoardArt extends Control:
+	var _cork: Texture2D = PaperLook.surface("board") # kept here, a picture nobody holds is thrown away and drawn white
 
 	func _draw() -> void:
-		# Subtle vertical fluted-glass partition sheen lines
-		var rib_step: float = 36.0
-		var x: float = rib_step
-		while x < size.x:
-			draw_line(Vector2(x, 0.0), Vector2(x, size.y), Color(0.47, 0.62, 0.72, 0.06), 1.0)
-			x += rib_step
-		# Drawn hypothesis strings between linked clue cards
-		for seg: Dictionary in _segments:
-			var a: Vector2 = seg["a"]
-			var b: Vector2 = seg["b"]
-			var cross: bool = bool(seg["cross"])
-			var col: Color = Color(0.851, 0.078, 0.110, 0.88) if cross else Color(0.471, 0.659, 0.769, 0.82)
-			draw_line(a, b, Color(0.03, 0.05, 0.08, 0.65), 5.5, true)
-			draw_line(a, b, col, 2.8, true)
-			draw_circle(a, 5.0, col)
-			draw_circle(b, 5.0, col)
-		if _selected_center.x > -100.0:
-			draw_arc(_selected_center, 11.0, 0.0, TAU, 24, Color(0.95, 0.14, 0.18, 0.95), 2.5, true)
+		var frame := PaperLook.sheet_box(Color(0.115, 0.165, 0.215), 24, Color(0.225, 0.305, 0.380), 2)
+		draw_style_box(frame, BOARD)
+		var inside: Rect2 = BOARD.grow(-14.0)
+		if _cork != null:
+			draw_texture_rect(_cork, inside, false)
+		else:
+			draw_rect(inside, Color(0.075, 0.115, 0.165))
+		for i: int in range(6): # the frame throws a soft shadow on the cork
+			draw_rect(inside.grow(-1.5 - i * 3.0), Color(0.0, 0.01, 0.02, 0.26 - i * 0.04), false, 3.0)
+
+
+## A round pin with a small light spot.
+class _Pin extends Control:
+	var color: Color = PaperLook.RED
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		draw_circle(Vector2(3.0, 6.0), 9.5, Color(0.0, 0.01, 0.02, 0.45), true, -1.0, true)
+		draw_circle(Vector2.ZERO, 9.5, color.darkened(0.35), true, -1.0, true)
+		draw_circle(Vector2(-0.8, -1.2), 7.4, color, true, -1.0, true)
+		draw_circle(Vector2(-3.0, -3.6), 2.3, Color(1.0, 1.0, 1.0, 0.65), true, -1.0, true)
+
+
+## Red strings that hang a little, with a shadow and a twist like real thread.
+class _Strings extends Control:
+	var strings: Array[PackedVector2Array] = []
+	var is_loose: bool = false # one end is still at the mouse
+	var loose_from: Vector2 = Vector2.ZERO
+	var loose_end: Vector2 = Vector2.ZERO
+
+	static func hang(a: Vector2, b: Vector2) -> PackedVector2Array:
+		var sag: float = 8.0 + absf(b.x - a.x) * 0.035
+		var out := PackedVector2Array()
+		for i: int in range(33):
+			var t: float = i / 32.0
+			out.append(a.lerp(b, t) + Vector2(0.0, 4.0 * t * (1.0 - t) * sag))
+		return out
+
+	func _draw() -> void:
+		for s: PackedVector2Array in strings:
+			_thread(s)
+		if is_loose:
+			_thread(hang(loose_from, loose_end))
+
+	func _thread(points: PackedVector2Array) -> void:
+		var shade := PackedVector2Array()
+		for p: Vector2 in points:
+			shade.append(p + Vector2(4.0, 8.0))
+		draw_polyline(shade, Color(0.0, 0.01, 0.02, 0.38), 6.0, true)
+		draw_polyline(points, Color(0.42, 0.012, 0.030), 6.0, true)
+		draw_polyline(points, Color(0.80, 0.045, 0.075), 3.6, true)
+		var walked: float = 0.0
+		for i: int in range(1, points.size()):
+			var along: Vector2 = points[i] - points[i - 1]
+			var side: Vector2 = along.normalized()
+			while walked < along.length():
+				var at: Vector2 = points[i - 1] + side * walked
+				draw_line(at + side.orthogonal() * 1.8 - side * 1.6, at - side.orthogonal() * 1.8 + side * 1.6, Color(1.0, 0.45, 0.45, 0.55), 1.1, true)
+				walked += 7.0
+			walked -= along.length()

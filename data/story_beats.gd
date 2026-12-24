@@ -49,5 +49,26 @@ static func case2_ending() -> Array[Dictionary]:
 	]
 
 
+## The people on the first pages of the case book. "known" is printed once the question in "batch" is answered.
+static func people(case_number: int) -> Array[Dictionary]:
+	if case_number == 2:
+		return [
+			_person("Corinne Marsh", "Deputy Director", &"face_marsh", &"C2_BATCH_2", "How do I catch her?", "She will open locker B-14."),
+			_person("Victor Lindholm", "Kept the city's papers", &"face_victor", &"", "", "Killed by Marsh."),
+			_person("Tomas Reyes", "Records clerk", &"face_reyes", &"", "", "Quit. But he left you a note."),
+			_person("Someone", "On the Review Board", &"face_someone", &"", "", "Copies your reports for Marsh. Who?"),
+		]
+	return [
+		_person("Victor Lindholm", "Kept the city's papers", &"face_victor", &"BATCH_1", "Dead. But how?", "Killed at 20:56, during the call."),
+		_person("Bram Novak", "Looks after the building", &"face_novak", &"BATCH_2", "Where was he?", "Was in the basement."),
+		_person("Tomas Reyes", "Records clerk", &"face_reyes", &"BATCH_2", "What did he do here?", "Came back to copy papers."),
+		_person("Corinne Marsh", "Deputy Director", &"face_marsh", &"BATCH_3", "Why close the case so fast?", "The killer."),
+	]
+
+
+static func _person(full_name: String, job: String, face: StringName, batch: StringName, unknown: String, known: String) -> Dictionary:
+	return {"name": full_name, "job": job, "face": face, "batch": batch, "unknown": unknown, "known": known}
+
+
 static func _card(stamp: String, headline: String, body: String, sfx: StringName) -> Dictionary:
 	return {"stamp": stamp, "headline": headline, "body": body, "sfx": sfx}

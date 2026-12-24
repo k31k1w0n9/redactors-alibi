@@ -16,8 +16,8 @@ All shipped `.glb` assets under `res://assets/` and textures under `res://assets
 ## Controls
 - **`WASD` / Arrow Keys** + **Mouse Look**: First-person free-walk across Office 304, East Corridor, Utility Closet 302, and Office 305.
 - **`E` / Left Click**: Inspect aimed clue hotspot (`P-01`..`P-08`, unguided — zero glowing outlines).
-- **`B`**: Open Glass Partition Deduction Board (wire clue links + **Optical Clarity** accessibility slider).
-- **`Tab` / `L`**: Open **Private Ledger** (3×3 anti-brute-force batch lock + Honest Report filing).
+- **`B`**: Open **Your board**: every clue is a pinned photo. Drag from one photo to another to join them with a red string, the small ✕ cuts it.
+- **`Tab` / `L`**: Open the **case book**: the people, then one question per spread with blanks to fill in. `PageUp` / `PageDown` turn the page.
 - **`T`**: Open IA Audit Terminal (`D-01`..`D-06` + unlocked testimony `T-01`).
 - **`I`**: Switch to **3D Glass Interrogation Bay** (Reyes Warm-Up, Marsh 3-Beat, Thu `08:05` Ambush).
 - **`F8`**: Toggle Case 3 Fourth-Wall **Breach Glass** overlay preview.
