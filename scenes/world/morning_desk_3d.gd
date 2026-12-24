@@ -288,6 +288,8 @@ func _build_desk() -> void:
 	_model("prop_paper_stack_v2.glb", Vector3(0.80, TOP, -0.22), Vector3(0.0, -14.0, 0.0), Vector3(1.0, 1.7, 1.0))
 	_phone = _model("prop_desk_phone.glb", Vector3(0.43, TOP, -0.02), Vector3(0.0, -15.0, 0.0), Vector3.ONE * 0.98)
 	_handset = _phone.find_child("PhoneHandset", true, false) as Node3D
+	_dark_foot(_phone, Vector2(0.205, 0.230), 0.030)
+	_shadow_box(_handset, Vector3(0.0, -0.045, 0.0), Vector3(0.200, 0.075, 0.030)) # light between receiver and phone falls in front of it, and the phone seems to float
 	_handset.reparent(self)
 	_handset_home = _handset.position
 	_build_clock(Vector3(-0.235, TOP, -0.17), 10.0)
@@ -449,6 +451,42 @@ func _build_leah() -> void:
 	_face = _leah.find_child("LeahFace", true, false) as MeshInstance3D
 	var skeletons: Array[Node] = _leah.find_children("*", "Skeleton3D", true, false)
 	_skeleton = skeletons[0] as Skeleton3D if not skeletons.is_empty() else null
+
+
+## A box that you never see, but it throws a shadow.
+func _shadow_box(on: Node3D, at: Vector3, size: Vector3) -> void:
+	var box := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	box.mesh = mesh
+	box.position = at
+	box.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	on.add_child(box)
+
+
+## The soft dark edge where a heavy thing stands on the desk.
+func _dark_foot(under: Node3D, size: Vector2, soft: float) -> void:
+	var n: int = 64
+	var full: Vector2 = size + Vector2.ONE * soft * 2.0
+	var img: Image = Image.create_empty(n, n, false, Image.FORMAT_RGBA8)
+	for y: int in range(n):
+		for x: int in range(n):
+			var at: Vector2 = (Vector2(x + 0.5, y + 0.5) / n - Vector2(0.5, 0.5)) * full
+			var out: float = (at.abs() - size * 0.5).max(Vector2.ZERO).length()
+			img.set_pixel(x, y, Color(0.0, 0.01, 0.03, 0.72 * pow(clampf(1.0 - out / soft, 0.0, 1.0), 2.0)))
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = ImageTexture.create_from_image(img)
+	var sheet := PlaneMesh.new()
+	sheet.size = full
+	var foot := MeshInstance3D.new()
+	foot.name = "DarkFoot"
+	foot.mesh = sheet
+	foot.material_override = mat
+	foot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	foot.position.y = 0.0008
+	under.add_child(foot)
 
 
 func _build_light() -> void:
