@@ -238,6 +238,7 @@ func _take_badge() -> void:
 	t.tween_method(world.set_badge, 1.0, 2.0, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	world.move_eye(t.parallel(), &"leah", 1.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).set_delay(0.15)
 	t.parallel().tween_method(world.set_focus, 0.95, 1.9, 1.0).set_delay(0.2)
+	t.tween_callback(world.set_mug_here.bind(true))
 	t.tween_callback(func() -> void: step = &"LEAH")
 	t.tween_callback(_next_line.bind(0))
 
@@ -248,9 +249,9 @@ func _take_book() -> void:
 	var t: Tween = _new_story()
 	world.move_eye(t, &"book", 0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	t.parallel().tween_method(world.set_focus, 1.9, 0.95, 0.7)
-	t.parallel().tween_method(world.set_book, 0.01, 1.0, 0.55).set_delay(0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	t.parallel().tween_callback(AudioManager.play_paper_rustle).set_delay(0.45)
-	t.tween_interval(0.7)
+	t.tween_callback(AudioManager.play_paper_rustle)
+	t.tween_method(world.set_book, 0.0, 1.0, 0.65).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.tween_interval(0.5)
 	t.tween_callback(_wait_for_press.bind("MORNING_LEAVE", _leave))
 
 

@@ -21,7 +21,7 @@ const LOOK: Dictionary = {
 const EYE: Dictionary = {
 	&"phone": [Vector3(0.12, 1.13, 0.80), Vector3(-25.0, -11.0, 0.0)],
 	&"call": [Vector3(0.06, 1.17, 0.80), Vector3(-15.0, -2.0, 0.0)],
-	&"clock": [Vector3(-0.17, 1.00, 0.42), Vector3(-19.0, 7.0, 0.0)],
+	&"clock": [Vector3(-0.185, 0.885, 0.215), Vector3(-11.5, 7.0, 0.0)],
 	&"badge": [Vector3(0.005, 1.085, 0.345), Vector3(-53.0, 0.0, 0.0)],
 	&"leah": [Vector3(0.00, 1.24, 0.80), Vector3(3.2, 0.0, 0.0)],
 	&"leah_near": [Vector3(0.00, 1.355, 0.22), Vector3(1.0, 0.0, 0.0)],
@@ -73,6 +73,7 @@ func _ready() -> void:
 	set_eye(&"phone")
 	set_focus(0.95)
 	set_leah_here(false)
+	set_mug_here(false)
 	_set_environment.call_deferred()
 
 
@@ -150,11 +151,14 @@ func set_badge(k: float) -> void:
 	_badge.visible = k < 1.98
 
 
-## She comes in with the tea and the case book.
+## She comes in with the case book.
 func set_leah_here(is_here: bool) -> void:
 	_leah.visible = is_here
+
+
+## The tea. Only while you do not look at the desk.
+func set_mug_here(is_here: bool) -> void:
 	_mug.visible = is_here
-	_steam.visible = is_here
 
 
 func is_leah_here() -> bool:
@@ -170,11 +174,12 @@ func say(seconds: float, smile: float) -> void:
 	_smile_to = smile
 
 
-## 0 = Leah holds it, 1 = it lies in front of you.
+## Leah pushes the book over the desk. 0 = still on her side, above the picture, 1 = in front of you.
+## Call it only when you look down, or the book jumps out of her arms.
 func set_book(k: float) -> void:
-	_book.visible = k > 0.0
-	(_leah.find_child("LeahBook", true, false) as Node3D).visible = k <= 0.0
-	_book.position = Vector3(0.02, TOP + 0.011, lerpf(-0.10, 0.115, k))
+	_book.visible = true
+	(_leah.find_child("LeahBook", true, false) as Node3D).visible = false
+	_book.position = Vector3(0.02, TOP + 0.011, lerpf(-0.62, 0.115, k))
 
 
 ## Small signs of life: she breathes, blinks, moves her head a little and her mouth when she talks.
@@ -322,6 +327,7 @@ func _build_desk() -> void:
 	_build_mug()
 	_book = _model("prop_case_book.glb", Vector3(0.02, TOP + 0.011, 0.115), Vector3(-90.0, 0.0, 0.0))
 	_book.rotate_y(deg_to_rad(-2.0))
+	_book.name = "DeskBook"
 	_book.visible = false
 	var notes: DeskPaper3D = DeskPaper3D.make(&"notes", 0.150)
 	notes.name = "TypedNotes"

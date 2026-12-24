@@ -43,7 +43,7 @@ def build(X,F,G,D,B,W,names):
     for q in 'lr':
         S,E=at('upperarm_'+q),at('lowerarm_'+q); d,t=seg(P,S+(E-S)*.30,E+(E-S)*.06); f=smax(f,-(d-.046-.018*t),.006)
     f=smax(f,np.abs(x)-np.interp(z,[.85,.95,1.02,1.20,1.30],[.190,.172,.156,.158,.205]),.012)
-    v=np.where(y<.01,np.abs(x)-VE(z),1.); f=smax(f,-v*.92,.0035); f=smax(f,-(np.linalg.norm((P-[0,-.005,1.40])/[1.,1.,2.2],axis=1)-.080),.004); f=smax(f,z-1.398,.004); f=smax(f,.805-z,.005); f=np.where(z<.862,f-.0030*sm(.866,.858,z),f); f=smax(f,-(bk-.0015),.002); f=smax(f,-(tf-.0035),.003)
+    v=np.where(y<.01,np.abs(x)-VE(z),1.); f=smax(f,-v*.92,.0035); f=smax(f,-(np.linalg.norm((P-[0,-.005,1.40])/[1.,1.,2.2],axis=1)-.080),.004); f=smax(f,z-1.398,.004); f=smax(f,.805-z,.005); f=np.where(z<.862,f-.0030*sm(.866,.858,z),f); f=smax(f,-(bk-.0015),.002); f=smax(f,-(tf-.0035+.03*sm(.034,.012,bk)),.003)
     O.append(surf('LeahCardigan',f.reshape(sh),ax,h,lambda p,n,ao:wool(p,n,ao,.55*((np.abs(p[:,0])-VE(p[:,2])<.017)&(p[:,1]<.0)&(p[:,2]>1.19)|(p[:,2]<.862)).astype(float)),.5))
     for s in 'lr':
         E,Wr,S=at('lowerarm_'+s),at('hand_'+s),at('upperarm_'+s); fs=part(F,G,W,names,('upperarm_'+s,'lowerarm_'+s,'hand_'+s,'clavicle_'+s)); Q=np.array([E,Wr,S]); h=.0042; ax,Gd=grid(Q.min(0)-.10,Q.max(0)+.10,h); sh=Gd.shape[:3]; P=Gd.reshape(-1,3); a=bfield(X,fs,ax,Gd)

@@ -22,7 +22,7 @@ func _initialize() -> void:
 	_cs.set("progress_path", TEST_PROGRESS)
 	for check: String in [
 		"_check_phone_rings_in_the_dark", "_check_the_whole_morning", "_check_the_mouse_can_do_it_too", "_check_the_morning_tells_the_facts",
-		"_check_words_are_short", "_check_first_time_has_no_skip", "_check_seen_before_can_skip", "_check_menu_stops_the_scene",
+		"_check_words_are_short", "_check_nothing_pops_into_view", "_check_first_time_has_no_skip", "_check_seen_before_can_skip", "_check_menu_stops_the_scene",
 		"_check_restart_goes_to_your_desk", "_check_a_save_can_be_loaded_at_the_desk", "_check_leah_can_blink",
 		"_check_typed_letters_are_all_there", "_check_each_key_is_shown_once", "_check_only_one_line_asks_for_a_key", "_check_a_key_you_know_is_not_shown",
 		"_check_key_lines_stay_out_of_case_2", "_check_key_lines_do_not_repeat_the_goal", "_check_victors_list_is_only_a_thing",
@@ -270,6 +270,47 @@ func _check_words_are_short() -> void:
 		_assert(n <= 13, "%d words in one line: %s" % [n, line])
 	_assert(sum <= 100, "%d words in the whole morning" % sum)
 	_finished = true
+
+
+## The note, the badge, the mug and Leah are put into the room while you look somewhere else.
+func _check_nothing_pops_into_view() -> void:
+	await _go_to_desk()
+	var world: Variant = _desk().world
+	var hidden: Array[Node3D] = []
+	for name: String in ["BadgeSlip", "Badge", "TeaMug", "Leah", "DeskBook"]:
+		hidden.append(world.find_child(name, true, false) as Node3D)
+	var in_arms: Node3D = world.find_child("LeahBook", true, false) as Node3D
+	var was_in_arms: bool = true
+	var end: int = Time.get_ticks_msec() + 60000
+	Engine.time_scale = 3.0
+	while _desk() != null and not hidden.is_empty() and Time.get_ticks_msec() < end:
+		for thing: Node3D in hidden.duplicate():
+			if thing.visible:
+				hidden.erase(thing)
+				_assert(not _is_in_view(world.camera, thing), "%s pops up in front of you (%s)" % [thing.name, _desk().step])
+		if was_in_arms and not in_arms.visible:
+			was_in_arms = false
+			_assert(not _is_in_view(world.camera, in_arms), "The book in Leah's arms is gone while you look at it")
+		if _desk().is_waiting():
+			await _key(KEY_E)
+		await process_frame
+	Engine.time_scale = 1.0
+	_assert(hidden.is_empty(), "Never came: %s" % [hidden])
+	_finished = true
+
+
+func _is_in_view(camera: Camera3D, thing: Node3D) -> bool:
+	var screen := Rect2(Vector2.ZERO, root.get_visible_rect().size)
+	for n: Node in thing.find_children("*", "MeshInstance3D", true, false) + ([thing] if thing is MeshInstance3D else []):
+		var mesh := n as MeshInstance3D
+		if mesh.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY or mesh.name == "Steam":
+			continue
+		var box: AABB = mesh.get_aabb()
+		for i: int in range(8):
+			var at: Vector3 = mesh.global_transform * box.get_endpoint(i)
+			if not camera.is_position_behind(at) and screen.has_point(camera.unproject_position(at)):
+				return true
+	return false
 
 
 func _check_first_time_has_no_skip() -> void:
