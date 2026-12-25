@@ -1,14 +1,14 @@
 extends SceneTree
 
-## Office 304 has a look of its own: one lamp makes a cone of light on the desk, Victor's own things say that he was here a minute ago, and
-## the names on the glass are read from behind, with one line blacked out.
+## Office 304 has a look of its own: the lamps and the light of test-11, a nearly empty room, and Victor's own things, which say that he was
+## here a minute ago. The glass has no text on it.
 ## These checks keep it quiet, keep other games' things out of it, and keep it playable: every clue can still be reached on foot.
 
 const TEST_PROGRESS: String = "user://test_office_look.cfg"
 const TEST_SAVE: String = "user://test_office_look_save.json"
 const OFFICE := Rect2(-2.6, -2.4, 5.2, 4.8)          # Office 304 from above: x and z in metres
 const DOORWAY_Z := Vector2(0.60, 1.90)               # the only way out, in the wall with the glass
-const DETECTIVE_THINGS: Array[String] = ["fedora", "ashtray", "banker_lamp", "pendant", "chair_slatted", "light_switch", "glass_cupboard", "brass_lamp", "filing_cabinet", "cassette_recorder", "notebook_pen"]
+const DETECTIVE_THINGS: Array[String] = ["fedora", "ashtray", "chair_slatted", "light_switch", "glass_cupboard", "brass_lamp", "filing_cabinet", "cassette_recorder", "notebook_pen"]
 const MOST_THINGS_ON_THE_DESK: int = 10              # phone, mug and blotter, pills, red lamp, folder, list, bundle, recorder, glasses, pencil
 const VICTORS_THINGS: Array[String] = ["VictorsChair", "CoatStand", "RoundGlasses", "TapeRecorder"]
 const STEP: float = 0.2                              # how fine the floor is searched
@@ -28,8 +28,8 @@ func _initialize() -> void:
 	_cs.set("progress_path", TEST_PROGRESS)
 	_cs.set("save_path", TEST_SAVE)
 	for check: String in [
-		"_check_no_private_detective_things", "_check_one_line_on_the_glass_is_black", "_check_the_room_is_quiet",
-		"_check_you_see_victors_things_first", "_check_the_shadow_stands_behind_the_glass", "_check_the_lamp_makes_a_cone",
+		"_check_no_private_detective_things", "_check_nothing_is_written_on_the_glass", "_check_the_room_is_quiet",
+		"_check_you_see_victors_things_first", "_check_the_shadow_stands_behind_the_glass", "_check_the_old_lamps_and_their_light_are_back",
 		"_check_every_clue_can_be_reached_on_foot", "_check_there_is_only_one_way_out",
 	]:
 		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
@@ -135,29 +135,13 @@ func _check_no_private_detective_things() -> void:
 	_finished = true
 
 
-## The letters are on the glass. From the office they are the wrong way round, and one line is blacked out.
-func _check_one_line_on_the_glass_is_black() -> void:
-	var letters := _office().find_child("GlassLetters", true, false) as MeshInstance3D
-	_assert(letters != null, "There are no letters on the glass")
-	if letters != null:
-		var mat := letters.material_override as StandardMaterial3D
-		_assert(mat.uv1_scale.x < 0.0, "From the office you must see the letters from behind")
-		var to_you: Vector3 = _camera().global_position - letters.global_position
-		_assert(letters.global_basis.z.dot(to_you) > 0.0, "The letters face away from the office")
-		var img: Image = mat.albedo_texture.get_image()
-		if img.is_compressed():
-			img.decompress()
-		var lines: int = 0
-		var was_black: bool = false
-		for y: int in range(0, img.get_height(), 4): # a black line is one long dark bar, from side to side
-			var dark: int = 0
-			for x: int in range(0, img.get_width(), 8):
-				var c: Color = img.get_pixel(x, y)
-				dark += 1 if c.a > 0.95 and c.get_luminance() < 0.03 else 0
-			var black: bool = dark > img.get_width() / 8 / 2
-			lines += 1 if black and not was_black else 0
-			was_black = black
-		_assert(lines == 1, "%d lines are blacked out, it must be one" % lines)
+## Keiki: "what's that text on the window seems odd". So: plain ribbed glass and the shadow behind it.
+func _check_nothing_is_written_on_the_glass() -> void:
+	var glass := _office().find_child("Partition304", true, false) as Node3D
+	for n: Node in glass.find_children("*", "", true, false):
+		_assert(not (n is Label3D) and not String(n.name).contains("Letters"), "%s is on the glass" % n.name)
+		var mat := (n as MeshInstance3D).material_override as StandardMaterial3D if n is MeshInstance3D else null
+		_assert(mat == null or mat.albedo_texture == null, "%s puts a picture on the glass" % n.name)
 	_finished = true
 
 
@@ -176,7 +160,7 @@ func _check_the_room_is_quiet() -> void:
 	_assert(things.size() >= 5 and things.size() <= MOST_THINGS_ON_THE_DESK, "%d things are on the desk: %s" % [things.size(), things])
 	var lamps: int = 0
 	for n: Node in _office().get_children():
-		if n is Node3D and String(n.scene_file_path).contains("lamp") and _box_of(n as Node3D).end.y > 2.0:
+		if n is Node3D and (n.scene_file_path.contains("lamp") or n.scene_file_path.contains("pendant")) and _box_of(n as Node3D).end.y > 2.0:
 			lamps += 1
 	_assert(lamps == 1, "%d lamps hang in the room, it must be one" % lamps)
 	var ahead: Vector3 = -_camera().global_basis.z
@@ -215,12 +199,19 @@ func _check_the_shadow_stands_behind_the_glass() -> void:
 	_finished = true
 
 
-## Keiki: "Better but I still like the original one more". The old room had a lamp that lights the desk and leaves the walls dark.
-func _check_the_lamp_makes_a_cone() -> void:
-	var img: Image = (load("res://scenes/world/office_304_look.gd") as Script).call("shade_map").get_image()
-	var at := func(elevation: float) -> float: return img.get_pixel(img.get_width() / 4, int((elevation + 90.0) / 180.0 * img.get_height())).r
-	_assert(at.call(20.0) < 0.2 and at.call(-15.0) < 0.2, "The lamp lights the upper half of the walls: %.2f" % at.call(-15.0))
-	_assert(at.call(-60.0) > 0.4, "The lamp doesn't light the desk: %.2f" % at.call(-60.0))
+## Keiki: "the lamp and the lights shaped oddly now I like the original ones better". So: both lamps of test-11, and its light, number by number.
+func _check_the_old_lamps_and_their_light_are_back() -> void:
+	var lamps: Array[String] = []
+	for n: Node in _office().get_children():
+		if n.scene_file_path.contains("lamp") or n.scene_file_path.contains("pendant"):
+			lamps.append(n.scene_file_path.get_file())
+	lamps.sort()
+	_assert(lamps == (["prop_banker_lamp_red_v2.glb", "prop_pendant_cone_v2.glb"] as Array[String]), "The lamps are %s" % [lamps])
+	var look: Dictionary = (load("res://scenes/world/office_304_look.gd") as Script).get_script_constant_map()["LOOK"]
+	var test_11: Dictionary = {"pendant_energy": 4.3, "cut_high": 4.0, "cut_low": -14.0, "spill": 0.07, "side": 0.76, "down": 0.62, "lamp_down_energy": 3.0, "shade_glow": 0.80}
+	for key: String in test_11:
+		_assert(is_equal_approx(float(look[key]), float(test_11[key])), "%s is %s, in test-11 it was %s" % [key, look[key], test_11[key]])
+	_assert(_office().find_child("LampAir304", true, false) == null, "There is a cone in the air")
 	_finished = true
 
 

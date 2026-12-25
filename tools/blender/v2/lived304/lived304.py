@@ -9,7 +9,7 @@ def M():
     d={}
     d['enamel']=mat('ShadeEnamel',color='#141C24',rough=.42,spec=.4); d['inside']=mat('ShadeInside',color='#C9D6DE',rough=.6,emis='#99BACF',estr=.5); d['bulb']=mat('PendantBulb',color='#FFFFFF',rough=.3,emis='#F2F8FF',estr=3); d['fit']=mat('LampFitting',color='#0E141A',rough=.4,metal=.6)
     d['wood']=mat('ChairWood',tex=texset('chairwood','#4A3A30',.10,.50,.06,grain=(14,1),bump=.10,seed=41,mottle=1.4),nstr=.5); d['pad']=mat('ChairPad',color='#232D37',rough=.6)
-    d['wool']=mat('JacketWool',tex=texset('wool','#39291F',.05,.93,.03,bump=.22,seed=52,mottle=1.2),nstr=.6,double=True,spec=.25); d['lining']=mat('JacketLining',color='#2B2A2E',rough=.55,double=True); d['button']=mat('Horn',color='#1C1512',rough=.35)
+    d['wool']=mat('JacketWool',tex=texset('wool','#4A372B',.05,.93,.03,bump=.22,seed=52,mottle=1.2),nstr=.6,double=True,spec=.25); d['lining']=mat('JacketLining',color='#2B2A2E',rough=.55,double=True); d['button']=mat('Horn',color='#1C1512',rough=.35)
     d['stand']=mat('StandWood',color='#1B2027',rough=.42); d['felt']=mat('HatFelt',color='#3B3D42',rough=.95,double=True,spec=.2); d['band']=mat('HatBand',color='#15171B',rough=.6); d['cloth']=mat('UmbrellaCloth',color='#12161B',rough=.72); d['tip']=mat('SatinNickel',color='#A9B4BC',rough=.34,metal=1); d['cane']=mat('Cane',color='#6B4A30',rough=.4)
     d['wire']=mat('GlassesWire',color='#17191D',rough=.35,metal=.7); d['lens']=mat('Lens',color='#8FA6B2',rough=.08,alpha=.42)
     d['pwood']=mat('PencilWood',color='#B99B76',rough=.8); d['ppaint']=mat('PencilPaint',color='#8C1216',rough=.45); d['lead']=mat('Lead',color='#22262B',rough=.5)
@@ -50,28 +50,28 @@ def armchair(d):
     P.append(board(.785,.900,.011,'top')); P.append(board(.560,.615,.009,'low')); P+=jacket(d); return join('prop_arm_chair_jacket',P)
 
 def jacket(d):
-    """an old wool jacket over the back of the chair: shoulders on the top board, arms hanging down"""
-    W=d['wool']; P=[]; key=[(0,.066,.040,.955,.262),(.05,.098,.050,.950,.262),(.11,.160,.054,.936,.264),(.17,.212,.058,.905,.266),(.24,.236,.066,.845,.266),(.38,.236,.078,.740,.262),(.56,.224,.080,.600,.250),(.75,.232,.088,.450,.244),(1,.250,.100,.235,.240)]
-    K=np.array(key)
-    def at(v): return [float(np.interp(v,K[:,0],K[:,c])) for c in range(1,5)]
-    def body(u,v,off=0):
-        a,b,z,yc=at(v); gap=.16+.10*v; th=-math.pi/2+gap+u*(2*math.pi-2*gap); c,s=math.cos(th),math.sin(th); e=.78
-        x=(a+off)*math.copysign(abs(c)**e,c); y=(b+off)*math.copysign(abs(s)**e,s); front=max(0,-s)
-        fold=v*v*(.016*math.sin(5*th+1.1)+.010*math.sin(9*th+2.3*v)+.006*math.sin(14*th)); y+=fold*(1 if s>0 else .6); x+=.4*fold*c
-        z+=front*(.26*v**1.5)+v*.008*math.sin(4*th+.6)            # the front lies on the seat, the back hangs down behind it
-        y=yc+y; return (x,y,z)
-    P.append(grid('out',lambda u,v:body(u,v),96,40,W,uv=2.2,keepuv=False)); P.append(grid('in',lambda u,v:body(1-u,v,-.004),96,40,d['lining'],keepuv=False))
-    def collar(u,v):                                               # a band that stands up at the neck and folds over
-        th=-math.pi/2+.35+u*(2*math.pi-.70); c,s=math.cos(th),math.sin(th); r=[(.068,.042,.948),(.071,.045,.978),(.082,.056,.980),(.104,.070,.940)]; k=v*3; i=min(int(k),2); q=k-i; a,b,z=[r[i][j]*(1-q)+r[i+1][j]*q for j in range(3)]; return (a*c,.262+b*s,z-.018*max(0,-s))
-    P.append(grid('collar',collar,48,9,W,uv=2.2,keepuv=False))
-    for s in(-1,1):                                                # lapels, on the open side
-        L=[(s*.030,.206,.930),(s*.092,.200,.905),(s*.118,.186,.800),(s*.100,.180,.770),(s*.060,.176,.640),(s*.040,.182,.700)]; P.append(new('lapel',L,[(0,1,2,3,4,5)])); _f(P[-1],W)
-        path=[(s*.150,.266,.880),(s*.182,.266,.874),(s*.226,.268,.846),(s*.252,.268,.780),(s*.264,.262,.680),(s*.266,.248,.560),(s*.262,.232,.440),(s*.260,.226,.376)]; rad=[.012,.052,.066,.064,.059,.055,.050,.049]
-        Q=[Vector(p) for p in cr(path,6)]; rad=[float(q[0]) for q in cr([[r] for r in rad],6)]
-        def sl(u,v,Q=Q,rad=rad,s=s):
-            k=v*(len(Q)-1); i=min(int(k),len(Q)-2); q=k-i; sm=q; p=Q[i].lerp(Q[i+1],sm); r=rad[i]*(1-q)+rad[i+1]*q; a=2*math.pi*u; f=1+.07*math.sin(3*a+9*v)+.06*math.sin(17*v+2*math.cos(a))*(.4+v); return (p.x+r*.72*f*math.cos(a),p.y+r*1.02*f*math.sin(a),p.z+.10*r*math.cos(a)*s)
-        P.append(grid('sleeve',sl,28,60,W,closedu=True,uv=2.2,keepuv=False)); c=Q[-1]; o=lathe('cuff',[(0,0),(.040,0)],d['lining'],28,scale=(.78,1.12)); place(o,(c.x,c.y,c.z+.012)); P.append(o)
-        for k in range(3): b=lathe('btn',[(0,0),(.0065,0),(.0065,.0025),(0,.003)],d['button'],14); b.data.transform(Matrix.Translation((c.x+s*.036,c.y+.012,c.z+.030+.020*k))@Matrix.Rotation(s*math.pi/2,4,'Y')); P.append(b)
+    """an old wool jacket, folded once and thrown over the back of the chair. One sleeve falls over the front. Nobody is in it."""
+    W=d['wool']; P=[]; R=.021
+    def rail(x): q=min(1,abs(x)/.205); return .262+.036*(1-q*q),.900+.016*(1-q**6)                       # where the top board is: y and z
+    def lie(x,q,off):                                              # q = how far down from the top of the board: minus = front, plus = back
+        yr,zt=rail(x); r=R+off; k=max(-math.pi/2,min(math.pi/2,q/R)); y=yr+r*math.sin(k); z=zt-.006+r*math.cos(k); left=max(0,abs(q)-R*math.pi/2); z-=left; y-=left*.125
+        return y,z
+    def slab(name,m,xc,w,lf,lb,t,lift,slant,seed,n=64,nv=60):
+        def f(u,v):
+            c,s_=math.cos(2*math.pi*u),math.sin(2*math.pi*u); x=xc+w*math.copysign(abs(c)**.42,c); e=min(1,min(v,1-v)/.035); th=t*math.copysign(abs(s_)**.62,s_)*math.sqrt(max(.02,e*(2-e))); g=(x-xc)/w
+            L=lf*(1+slant*g+.05*math.sin(5*g+seed)); B=lb*(1-slant*.6*g+.04*math.sin(6*g+seed)); q=-L+(L+B)*v; far=min(1,max(0,abs(q)-.03)/.20)
+            wave=far*(.0075*(1+math.sin(11*g+seed+4*far))+.0045*(1+math.sin(23*g+2.2*seed)))
+            y,z=lie(x,q,lift+t+th+wave); return (x+far*.010*math.sin(3*g+seed+6*q),y,z)
+        o=grid(name,f,n,nv,m,closedu=True,uv=2.2,keepuv=False); P.append(o)
+    slab('under',d['lining'],.030,.146,.236,.30,.004,.000,.20,1.1); slab('cloth',W,.026,.150,.222,.33,.0085,.009,.20,1.9)
+    path=[(.090,.345,.800),(.098,.345,.880),(.108,.318,.962),(.120,.268,.972),(.130,.222,.920),(.137,.196,.840),(.146,.184,.750),(.158,.180,.670),(.164,.180,.628)]; rad=[.030,.044,.050,.051,.050,.048,.047,.045,.044]
+    Q=[Vector(p) for p in cr(path,7)]; rad=[float(q[0]) for q in cr([[r] for r in rad],7)]
+    def sl(u,v):
+        k=v*(len(Q)-1); i=min(int(k),len(Q)-2); q=k-i; p=Q[i].lerp(Q[i+1],q); r=rad[i]*(1-q)+rad[i+1]*q; T=(Q[i+1]-Q[i]).normalized(); N=Vector((1,0,0)).cross(T).normalized(); a=2*math.pi*u; c,s_=math.cos(a),math.sin(a)
+        wr=1+.10*math.sin(3*a+13*v)*(.3+v)+.07*math.sin(31*v+1.6*math.cos(a)); return p+Vector((1,0,0))*(r*c*(1+.03*math.sin(20*v)))+N*(r*.40*s_*wr)
+    P.append(grid('sleeve',lambda u,v:tuple(sl(u,v)),32,80,W,closedu=True,uv=2.2,keepuv=False)); c=Q[-1]
+    o=lathe('cuff',[(0,0),(.041,0)],d['lining'],28,scale=(1,.38)); place(o,(c.x,c.y,c.z+.010)); P.append(o)
+    for k in range(3): b=lathe('btn',[(0,0),(.0062,0),(.0062,.0025),(0,.003)],d['button'],14); b.data.transform(Matrix.Translation((c.x+.026,c.y-.0165,c.z+.026+.019*k))@Matrix.Rotation(math.pi/2,4,'X')); P.append(b)
     return P
 def _f(o,m): return _finish2(o,m)
 def _finish2(o,m):
