@@ -193,8 +193,8 @@ func _check_case1_never_mentions_case2() -> void:
 	for k: Key in [KEY_B, KEY_T, KEY_L]:
 		await _key(k)
 		seen.append_array(_visible_text())
-		for n: Node in (_ss.call("top_screen") as Control).find_children("*", "Button", true, false):
-			if k != KEY_L and (n as Button).is_visible_in_tree() and not (n as Button).text.contains("Esc"):
+		for n: Variant in (_ss.call("top_screen") as Control).find_children("*", "Button", true, false):
+			if is_instance_valid(n) and k != KEY_L and (n as Button).is_visible_in_tree() and not (n as Button).text.contains("Esc"):
 				(n as Button).pressed.emit()
 				await _frames(1)
 				seen.append_array(_visible_text())

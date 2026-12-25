@@ -110,6 +110,14 @@ static func question_page(number: int) -> int:
 	return PEOPLE + number
 
 
+## The first question without all three right answers. With none left, the last one.
+func first_open_question() -> int:
+	for i: int in range(_batches.size()):
+		if not CaseState.is_batch_locked(_batches[i].batch_id):
+			return question_page(i + 1)
+	return question_page(_batches.size())
+
+
 func show_page(page: int, turn_the_leaf: bool = false) -> void:
 	page = clampi(page, 0, _pages.size() - 1)
 	var forward: bool = page > _page

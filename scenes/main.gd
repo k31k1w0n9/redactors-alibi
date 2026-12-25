@@ -489,6 +489,7 @@ func _exit_interrogation() -> void:
 
 func _on_bay_open_ledger() -> void:
 	_exit_interrogation()
+	_ledger_modal.show_page(_ledger_modal.first_open_question())
 	ScreenStack.push_screen(_ledger_modal)
 
 
