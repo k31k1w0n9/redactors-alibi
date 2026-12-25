@@ -157,14 +157,14 @@ static func build_marsh_graph() -> Dictionary:
 		},
 		&"m_b1_line": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director)",
+			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
 			"line_key": &"C1_BAY_MARSH_B1_01",
 			"next": &"m_b1_present",
 		},
 		&"m_b1_present": {
 			"type": "present_evidence",
 			"prompt_key": &"UI_PROMPT_EVIDENCE_MARSH_B1",
-			"press_speaker": &"CORINNE MARSH (Deputy Director)",
+			"press_speaker": &"CORINNE MARSH (Deputy Director of the police)",
 			"press_line_key": &"C1_PRESS_MARSH_B1",
 			"valid_pairs": [
 				[&"P-02", &"P-07"],
@@ -191,13 +191,13 @@ static func build_marsh_graph() -> Dictionary:
 		},
 		&"m_b1_wrong": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director)",
+			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
 			"line_key": &"C1_REBUTTAL_MARSH",
 			"next": &"m_b1_present",
 		},
 		&"m_b1_adjourn": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director)",
+			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
 			"line_key": &"C1_ADJOURN_MARSH",
 			"next": &"m_b1_reset",
 		},
@@ -215,20 +215,20 @@ static func build_marsh_graph() -> Dictionary:
 		},
 		&"m_b1_brk": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director)",
+			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
 			"line_key": &"C1_BAY_MARSH_B1_BRK",
 			"next": &"m_b2_line",
 		},
 		&"m_b2_line": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director)",
+			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
 			"line_key": &"C1_BAY_MARSH_B2_01",
 			"next": &"m_b2_present",
 		},
 		&"m_b2_present": {
 			"type": "present_evidence",
 			"prompt_key": &"UI_PROMPT_EVIDENCE_MARSH_B2",
-			"press_speaker": &"CORINNE MARSH (Deputy Director)",
+			"press_speaker": &"CORINNE MARSH (Deputy Director of the police)",
 			"press_line_key": &"C1_PRESS_MARSH_B2",
 			"valid_pairs": [
 				[&"D-02", &"P-05"],
@@ -253,13 +253,13 @@ static func build_marsh_graph() -> Dictionary:
 		},
 		&"m_b2_wrong": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director)",
+			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
 			"line_key": &"C1_REBUTTAL_MARSH",
 			"next": &"m_b2_present",
 		},
 		&"m_b2_adjourn": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director)",
+			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
 			"line_key": &"C1_ADJOURN_MARSH",
 			"next": &"m_b2_reset",
 		},
@@ -277,20 +277,20 @@ static func build_marsh_graph() -> Dictionary:
 		},
 		&"m_b2_brk": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director)",
+			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
 			"line_key": &"C1_BAY_MARSH_B2_BRK",
 			"next": &"m_b3_line",
 		},
 		&"m_b3_line": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director)",
+			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
 			"line_key": &"C1_BAY_MARSH_B3_01",
 			"next": &"m_b3_present",
 		},
 		&"m_b3_present": {
 			"type": "present_evidence",
 			"prompt_key": &"UI_PROMPT_EVIDENCE_MARSH_B3",
-			"press_speaker": &"CORINNE MARSH (Deputy Director)",
+			"press_speaker": &"CORINNE MARSH (Deputy Director of the police)",
 			"press_line_key": &"C1_PRESS_MARSH_B3",
 			"valid_pairs": [
 				[&"D-05", &"T-01"],
@@ -315,13 +315,13 @@ static func build_marsh_graph() -> Dictionary:
 		},
 		&"m_b3_wrong": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director)",
+			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
 			"line_key": &"C1_REBUTTAL_MARSH",
 			"next": &"m_b3_present",
 		},
 		&"m_b3_adjourn": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director)",
+			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
 			"line_key": &"C1_ADJOURN_MARSH",
 			"next": &"m_b3_reset",
 		},
@@ -339,7 +339,7 @@ static func build_marsh_graph() -> Dictionary:
 		},
 		&"m_b3_brk": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director)",
+			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
 			"line_key": &"C1_BAY_MARSH_B3_BRK",
 			"next": &"m_end",
 		},
@@ -360,19 +360,19 @@ static func build_ambush_graph() -> Dictionary:
 		},
 		&"a_move_1": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director)",
+			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
 			"line_key": &"C1_AMBUSH_MOVE_01",
 			"next": &"a_move_2",
 		},
 		&"a_move_2": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director)",
+			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
 			"line_key": &"C1_AMBUSH_MOVE_02",
 			"next": &"a_move_3",
 		},
 		&"a_move_3": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director)",
+			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
 			"line_key": &"C1_AMBUSH_MOVE_03",
 			"next": &"a_deception_cmd",
 		},
@@ -384,7 +384,7 @@ static func build_ambush_graph() -> Dictionary:
 		},
 		&"a_slip": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director)",
+			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
 			"line_key": &"C1_AMBUSH_SLIP_01",
 			"next": &"a_mark_cmd",
 		},

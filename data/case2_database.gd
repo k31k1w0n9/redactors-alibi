@@ -7,7 +7,7 @@ extends RefCounted
 ## - 3 Public Report fields with Honest / Fluted Redact / Crimson Bait / Absurd Lie modes
 ## - Plausibility Valve evaluator + dynamic 3-way trap interrogation graph
 
-const PLAUSIBILITY_LIMIT: float = 0.65
+const PLAUSIBILITY_LIMIT: float = 0.58     # two lies pass, three are too many
 
 
 static func build_clues() -> Array[ClueResource]:
@@ -73,6 +73,7 @@ static func get_redaction_fields() -> Array[Dictionary]:
 					"risk": 0.0,
 					"bait_value": &"",
 					"contradiction": "",
+					"warns_marsh": "Marsh reads this tonight, and line 1 tells her about the powder. Hide or change it.",
 				},
 				{
 					"mode": &"REDACTED",
@@ -99,7 +100,7 @@ static func get_redaction_fields() -> Array[Dictionary]:
 					"text_key": &"C2_RD_F1_ABSURD",
 					"risk": 0.76,
 					"bait_value": &"",
-					"contradiction": "Nobody will believe this. Officers did look in that safe.",
+					"contradiction": "Nobody will believe this. The Review Board did look in that safe.",
 				},
 			],
 		},
@@ -117,6 +118,7 @@ static func get_redaction_fields() -> Array[Dictionary]:
 					"risk": 0.0,
 					"bait_value": &"",
 					"contradiction": "",
+					"warns_marsh": "Marsh reads this tonight, and line 2 tells her that you wait at 23:30. Hide or change it.",
 				},
 				{
 					"mode": &"REDACTED",
@@ -195,12 +197,14 @@ static func get_redaction_fields() -> Array[Dictionary]:
 
 
 ## Evaluates the player's current Redaction Desk draft against publicly known facts.
+## A line that is still true can warn Marsh about the trap ("warns_marsh"). Then the report must stay on the desk.
 static func evaluate_redaction_draft(draft: Dictionary) -> Dictionary:
 	var risk: float = 0.0
 	var warnings: PackedStringArray = PackedStringArray()
 	var bait_tags: Dictionary[StringName, StringName] = {}
 	var lenses: Array[StringName] = [&"NONE", &"NONE", &"NONE"]
 	var has_contradiction: bool = false
+	var reasons := PackedStringArray()          # why Marsh would know
 
 	for field: Dictionary in get_redaction_fields():
 		var fid: StringName = field["field_id"]
@@ -211,6 +215,8 @@ static func evaluate_redaction_draft(draft: Dictionary) -> Dictionary:
 			var opt := opt_v as Dictionary
 			if opt["mode"] == chosen_mode:
 				risk += float(opt["risk"])
+				if opt.has("warns_marsh"):
+					reasons.append(opt["warns_marsh"])
 				lenses[row_idx] = opt["lens"]
 				var contra: String = str(opt["contradiction"])
 				if not contra.is_empty():
@@ -224,8 +230,10 @@ static func evaluate_redaction_draft(draft: Dictionary) -> Dictionary:
 	var clamped_risk: float = clampf(risk, 0.0, 1.0)
 	var plausible: bool = (not has_contradiction) and (clamped_risk <= PLAUSIBILITY_LIMIT)
 	if not plausible and warnings.is_empty():
-		warnings.append("Too many changes. Nobody will believe this.")
+		warnings.append("3 lies are too many. Nobody will believe this.")
+	warnings.append_array(reasons)
 	return {
+		"warns_marsh": not reasons.is_empty(),
 		"risk": clamped_risk,
 		"plausible": plausible,
 		"warnings": warnings,
@@ -317,7 +325,7 @@ static func build_case2_trap_graph(primary_bait: StringName, draft: Dictionary =
 		},
 		&"c2_open": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director)",
+			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
 			"line_key": &"C2_BAY_MARSH_OPEN",
 			"next": &"c2_evasive_cmd",
 		},
@@ -329,14 +337,14 @@ static func build_case2_trap_graph(primary_bait: StringName, draft: Dictionary =
 		},
 		&"c2_slip_line": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director)",
+			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
 			"line_key": slip_key,
 			"next": &"c2_trap_present",
 		},
 		&"c2_trap_present": {
 			"type": "trap_three_way",
 			"prompt_key": &"UI_PROMPT_TRAP_THREE_WAY",
-			"press_speaker": &"CORINNE MARSH (Deputy Director)",
+			"press_speaker": &"CORINNE MARSH (Deputy Director of the police)",
 			"press_line_key": &"C2_BAY_MARSH_PRESS",
 			"slips": shown_slips,
 			"baits": baits,
@@ -351,13 +359,13 @@ static func build_case2_trap_graph(primary_bait: StringName, draft: Dictionary =
 		},
 		&"c2_wrong": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director)",
+			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
 			"line_key": &"C2_BAY_MARSH_WRONG",
 			"next": &"c2_trap_present",
 		},
 		&"c2_adjourn": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director)",
+			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
 			"line_key": &"C2_BAY_MARSH_ADJOURN",
 			"next": &"c2_reset",
 		},
@@ -375,13 +383,13 @@ static func build_case2_trap_graph(primary_bait: StringName, draft: Dictionary =
 		},
 		&"c2_break_1": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director)",
+			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
 			"line_key": &"C2_BAY_MARSH_BREAK",
 			"next": &"c2_break_2",
 		},
 		&"c2_break_2": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director)",
+			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
 			"line_key": &"C2_BAY_MARSH_FALL",
 			"next": &"c2_breach_cmd",
 		},

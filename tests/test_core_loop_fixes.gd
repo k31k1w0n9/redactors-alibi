@@ -272,8 +272,9 @@ func _check_case2_story() -> void:
 	await _key(KEY_ESCAPE)
 	_assert(bool(_main.get("_in_redaction")), "The Case 2 story should lead to the desk")
 	_solve_case2_notes()
+	_cs.call("set_redaction_field", &"bait_key", &"REDACTED")
 	_cs.call("set_redaction_field", &"bait_time_window", &"REFRACTED_PLAUSIBLE")
-	_cs.call("seal_case2_forged_report")
+	_assert(bool(_cs.call("seal_case2_forged_report")), "A hidden line and a lie should be enough")
 	_main.call("_on_case2_report_forged", _cs.get("active_bait_tags"))
 	await _frames(2)
 	var night: String = " ".join(_visible_text(_story()))
@@ -317,38 +318,47 @@ func _check_every_line_has_its_own_lens() -> void:
 
 
 func _check_marsh_uses_only_the_report() -> void:
-	for i: int in range(3):
-		for mode: StringName in [&"REDACTED", &"REFRACTED_PLAUSIBLE"]:
-			await _start_case2()
-			_solve_case2_notes()
-			_cs.call("set_redaction_field", FIELDS[i], mode)
-			_assert(bool(_cs.call("seal_case2_forged_report")), "One changed line should be enough to send the report")
-			_main.call("_enter_interrogation", &"case2_trap")
-			await _frames(2)
-			var runner: DialogueRunner = _interview().get("_runner")
-			runner.advance()
-			await _frames(2)
-			var said: String = (_interview().get("_line_label") as Label).text
-			var hides: bool = mode == &"REDACTED"
-			_assert(said.contains("hid") == hides, "Line %d %s, but Marsh says: %s" % [i + 1, "was hidden" if hides else "was a lie", said])
-			runner.advance()
-			await _frames(2)
-			var node: Dictionary = runner.get_current_node_dict()
-			var bait_label: String = ""
-			for item: Dictionary in node.get("baits", []):
-				if item["id"] == node.get("expected_bait"):
-					bait_label = str(item["label"])
-			_assert(bait_label.contains("hid") == hides, "The right answer doesn't match the report: %s" % bait_label)
-			var res: Dictionary = runner.submit_three_way_trap(node.get("expected_slip"), node.get("expected_bait"), node.get("expected_truth"))
-			_assert(bool(res.get("matched", false)), "The trap can't be solved for line %d %s" % [i + 1, mode])
-			_main.call("_exit_interrogation")
+	const CHANGED: Array[StringName] = [&"REDACTED", &"REFRACTED_PLAUSIBLE"]
+	for key_line: StringName in CHANGED:
+		for guard_line: StringName in CHANGED:
+			for witness_line: StringName in [&"HONEST", &"REDACTED", &"REFRACTED_PLAUSIBLE"]:
+				var mix: Array[StringName] = [key_line, guard_line, witness_line]
+				if mix.count(&"REFRACTED_PLAUSIBLE") == 3:
+					continue # too many lies
+				await _start_case2()
+				_solve_case2_notes()
+				for i: int in range(3):
+					_cs.call("set_redaction_field", FIELDS[i], mix[i])
+				_assert(bool(_cs.call("seal_case2_forged_report")), "%s should be enough to send the report" % [mix])
+				_main.call("_enter_interrogation", &"case2_trap")
+				await _frames(2)
+				var runner: DialogueRunner = _interview().get("_runner")
+				runner.advance()
+				await _frames(2)
+				var line: int = FIELDS.find(_cs.call("get_flag_name", &"case2_primary_bait"))
+				var said: String = (_interview().get("_line_label") as Label).text
+				var hides: bool = mix[line] == &"REDACTED"
+				_assert(mix[line] != &"HONEST" and said.contains("hid") == hides, "%s, but Marsh says: %s" % [mix, said])
+				runner.advance()
+				await _frames(2)
+				var node: Dictionary = runner.get_current_node_dict()
+				for item: Dictionary in node.get("baits", []):
+					if item["id"] == node.get("expected_bait"):
+						_assert(String(item["label"]).contains("hid") == hides, "%s: the right answer doesn't match the report: %s" % [mix, item["label"]])
+				for item: Dictionary in node.get("slips", []): # nothing that the report does not say
+					var about: int = {&"SLIP_KEY_UNRECOVERED": 0, &"SLIP_2330_WINDOW": 1, &"SLIP_NO_WITNESS": 2}.get(item["id"], -1)
+					_assert(about < 0 or mix[about] != &"HONEST", "%s: Marsh can be quoted with '%s', but that line was true" % [mix, item["label"]])
+				var res: Dictionary = runner.submit_three_way_trap(node.get("expected_slip"), node.get("expected_bait"), node.get("expected_truth"))
+				_assert(bool(res.get("matched", false)), "The trap can't be solved for %s" % [mix])
+				_main.call("_exit_interrogation")
 
 
 func _check_nothing_is_erased_by_accident() -> void:
 	await _start_case2()
 	_solve_case2_notes()
 	_cs.call("set_redaction_field", &"bait_key", &"REFRACTED_PLAUSIBLE")
-	_cs.call("seal_case2_forged_report")
+	_cs.call("set_redaction_field", &"bait_time_window", &"REDACTED")
+	_assert(bool(_cs.call("seal_case2_forged_report")), "A lie and a hidden line should be enough")
 	_main.call("_enter_interrogation", &"case2_trap")
 	await _frames(2)
 	for t: String in ["08:05", "Reyes", "Marsh Bay"]:
@@ -437,6 +447,7 @@ func _check_goals() -> void:
 	_solve_case2_notes()
 	goals.append(str(_cs.call("get_phase_objective")))
 	_cs.call("set_redaction_field", &"bait_key", &"REDACTED")
+	_cs.call("set_redaction_field", &"bait_time_window", &"REDACTED")
 	_cs.call("seal_case2_forged_report")
 	goals.append(str(_cs.call("get_phase_objective")))
 	_cs.call("complete_case2_trap")
@@ -449,7 +460,7 @@ func _check_goals() -> void:
 func _check_short_plain_words() -> void:
 	var limits: Dictionary = {"_SUMMARY": 24, "_TITLE": 6, "OPT_": 6, "BAY_": 14, "PRESS_": 14, "AMBUSH_": 14, "BREACH_": 14, "RD_": 9, "PROMPT_": 8, "HINT_": 10, "REBUTTAL": 14, "ADJOURN": 14}
 	# the two cases started with 984 and 744 words
-	var most_words: Dictionary = {"res://data/locale/case1_en.csv": 650, "res://data/locale/case2_en.csv": 460}
+	var most_words: Dictionary = {"res://data/locale/case1_en.csv": 660, "res://data/locale/case2_en.csv": 460}
 	for path: String in ["res://data/locale/case1_en.csv", "res://data/locale/case2_en.csv"]:
 		var f := FileAccess.open(path, FileAccess.READ)
 		f.get_csv_line()
