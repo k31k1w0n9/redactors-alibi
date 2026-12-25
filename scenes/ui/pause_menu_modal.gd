@@ -140,9 +140,9 @@ func _build_ui() -> void:
 
 	var controls := Label.new()
 	controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	controls.add_theme_font_size_override("font_size", 15)
+	controls.add_theme_font_size_override("font_size", 18)
 	controls.add_theme_color_override("font_color", Color(0.62, 0.72, 0.80))
-	controls.text = "Walk: WASD   Look: mouse   Pick up a clue: E or click   Speed: F3"
+	controls.text = "Walk: WASD   Look: mouse   Pick up a clue: E or click   Look closer: right click   Speed: F3"
 	vbox.add_child(controls)
 
 

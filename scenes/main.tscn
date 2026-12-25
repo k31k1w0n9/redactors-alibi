@@ -10,7 +10,6 @@
 [ext_resource type="Script" path="res://scenes/ui/clue_inspect_modal.gd" id="8_inspect"]
 [ext_resource type="Script" path="res://scenes/ui/deduction_board_modal.gd" id="9_board"]
 [ext_resource type="Script" path="res://scenes/ui/private_ledger_modal.gd" id="10_ledger"]
-[ext_resource type="Script" path="res://scenes/ui/audit_terminal_modal.gd" id="11_term"]
 [ext_resource type="Shader" path="res://fx/fluted_glass_ui.gdshader" id="12_breach"]
 [ext_resource type="Script" path="res://scenes/case2/redaction_desk.gd" id="13_rdesk"]
 [ext_resource type="Script" path="res://scenes/ui/redaction_desk_hud.gd" id="14_rhud"]
@@ -159,16 +158,6 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("10_ledger")
-
-[node name="AuditTerminalModal" type="Control" parent="HUDLayer"]
-visible = false
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("11_term")
 
 [node name="OvernightSequenceModal" type="Control" parent="HUDLayer"]
 visible = false

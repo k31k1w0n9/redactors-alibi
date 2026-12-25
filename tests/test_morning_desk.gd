@@ -234,7 +234,7 @@ func _check_the_whole_morning() -> void:
 	var steps: Array[StringName] = await _play_morning(press)
 	_assert(" ".join(steps) == "BADGE REPORT RING CALL LEAH CASE NOTE DOUBT BOOK GO", "The steps are %s" % [steps])
 	_assert(seen[&"RING"]["clock"] == "07:12", "The phone rings at %s, not at 07:12" % seen[&"RING"]["clock"])
-	_assert(seen[&"LEAH"]["clock"] == "07:35", "After the call the clock shows %s. The police needed 23 minutes" % seen[&"LEAH"]["clock"])
+	_assert(seen[&"LEAH"]["clock"] == "07:35", "After the call the clock shows %s. A lot of time went by" % seen[&"LEAH"]["clock"])
 	_assert(not seen[&"RING"]["mug"] and seen[&"LEAH"]["mug"], "The tea does not come with Leah")
 	_assert(seen[&"LEAH"]["leah"], "Leah is not there when she talks")
 	_assert(not _ss.call("is_modal_open") and _player().get("is_active"), "After the morning the player cannot walk in Office 304")
@@ -316,8 +316,8 @@ func _people_words() -> PackedStringArray:
 func _check_the_morning_tells_the_facts() -> void:
 	var words: String = " ".join(_all_words() + _people_words()).replace("\n", " ")
 	var facts: Dictionary = {
-		"what your job is": ["AUDITOR", "Audit Office", "The police write reports", "You check if they are true", "Review Board, not the police", "the police must open the case again", "M. Hale", "2217"],
-		"why you start with Victor": ["Victor Lindholm is dead", "Office 304", "Deputy Director Marsh", "23 minutes", "I will call you tonight", "20:56", "Nobody picked up", "Is the report true?"],
+		"what your job is": ["AUDITOR", "Audit Office, City Hall", "The police write reports", "You check if they are true", "Review Board, not the police", "the police must open the case again", "M. Hale", "2217"],
+		"why you start with Victor": ["Victor Lindholm is dead", "Office 304", "The police stayed 23 minutes", "Please check it", "Deputy Director Marsh", "I will call you tonight", "20:56", "Nobody picked up", "Is the report true?"],
 		"what the pen has to do with it": ["Seven months later", "My pen has been empty since that night", "Something is missing from my papers", "Did he find out about my pen?"],
 		"what to do next": ["Wednesday", "I typed your notes for today", "Write down the truth"],
 	}
@@ -329,7 +329,7 @@ func _check_the_morning_tells_the_facts() -> void:
 	for line: String in (load("res://scenes/ui/morning_desk.gd") as Script).call("spoken_words"):
 		_assert(not line.contains("Hale"), "Somebody says the name: %s" % line)
 		for word: String in line.to_lower().replace(",", " ").replace(".", " ").split(" ", false):
-			_assert(not word in ["he", "she", "him", "his", "her"] or line.contains("Victor") or line.contains("Marsh") or line.contains("desk"), "'%s' in: %s" % [word, line])
+			_assert(not word in ["he", "she", "him", "his", "her"] or line.contains("Victor") or line.contains("Marsh") or line.contains("desk") or line.contains("his call"), "'%s' in: %s" % [word, line])
 	_finished = true
 
 
@@ -339,27 +339,25 @@ func _check_words_are_short() -> void:
 		var n: int = line.split(" ", false).size()
 		sum += n
 		_assert(n <= 13, "%d words in one line: %s" % [n, line])
-	_assert(sum <= 175, "%d words in the whole morning" % sum)
+	_assert(sum <= 190, "%d words in the whole morning" % sum)
 	var on_board: int = " ".join(_people_words()).split(" ", false).size()
-	_assert(on_board <= 80, "%d words about people" % on_board)
+	_assert(on_board <= 85, "%d words about people" % on_board)
 	_finished = true
 
 
-## Nobody may talk about pills before you see the bottle. And right after that there is a reason to doubt it.
+## Nobody may talk about pills before you see the bottle: its photo lies on Victor's report. Right after that there is a reason to doubt it.
 func _check_the_pills_do_not_come_from_nowhere() -> void:
 	var words: PackedStringArray = _all_words()
-	var bottle: int = -1
+	var bottle: int = words.find((load("res://scenes/ui/desk_paper.gd") as Script).call("words", &"report_2")[1]) # the report with the photo
 	var pills: int = -1
 	var doubt: int = -1
 	for i: int in range(words.size()):
-		if words[i].contains("pill bottle") and bottle < 0:
-			bottle = i
-		elif words[i].contains("sleeping pills"):
+		if words[i].contains("sleeping pills"):
 			if pills < 0:
 				pills = i
 			elif words[i].contains("?"):
 				doubt = i
-	_assert(bottle >= 0 and pills > bottle, "'Sleeping pills' (line %d) must come after the pill bottle (line %d)" % [pills, bottle])
+	_assert(bottle >= 0 and pills >= bottle, "'Sleeping pills' (line %d) must come with the pill bottle (line %d)" % [pills, bottle])
 	_assert(doubt > pills, "Nobody asks why Victor would take sleeping pills")
 	for spoken: String in (load("res://scenes/ui/morning_desk.gd") as Script).call("spoken_words"):
 		_assert(not RegEx.create_from_string("\\d+ (sleeping )?pills").search(spoken), "The intro counts pills: %s" % spoken)
@@ -610,7 +608,7 @@ func _check_each_key_is_shown_once() -> void:
 	await _key(KEY_TAB)
 	var book: Control = _main.get_node("HUDLayer/PrivateLedgerModal")
 	_assert(_ss.call("top_screen") == book, "[Tab] does not open the case book")
-	book.call("show_page", 1)
+	book.call("show_page", 2)
 	await _until(func() -> bool: return _tip() == &"blank", "In the case book nothing says how to fill a blank")
 	var slot := _first_blank(book)
 	slot.show_popup()
@@ -718,6 +716,7 @@ func _plain(text: String) -> PackedStringArray:
 
 # --- Victor's list -----------------------------------------------------------------------------------------
 
+## You can look at the list. Hale does not want to. It is no clue, and the case book never speaks about it.
 func _check_victors_list_is_only_a_thing() -> void:
 	await _go_to_office()
 	var list: Node3D = _main.find_child("VictorsList", true, false) as Node3D
@@ -725,9 +724,26 @@ func _check_victors_list_is_only_a_thing() -> void:
 	if list != null:
 		var folder: Node3D = _main.find_child("ManilaFolder", true, false) as Node3D
 		_assert(list.global_position.distance_to(folder.global_position) < 0.2, "The list is not at the folder")
-		for body: Node in list.find_children("*", "CollisionObject3D", true, false):
-			_assert(false, "The list can be touched: %s" % body.name)
 		_assert(list.get("lines") == PackedStringArray(["M. Hale, 2211", "All dead?"]), "The list says %s" % [list.get("lines")])
+	await _look_at_clue(&"LIST")
+	var hud: Control = _main.get_node("HUDLayer/HUDController")
+	var prompt: Label = hud.get("_prompt_label")
+	_assert(prompt.is_visible_in_tree() and prompt.text == "[E] A list", "At the list stands '%s'" % prompt.text)
+	_assert(_tip() != &"pick", "The key line says that this is a clue")
+	var clues: int = _known_clues().size()
+	await _key(KEY_E)
+	var thought: Variant = _main.get("_thought")
+	_assert(thought != null and thought.text == "Not now.", "Hale does not think 'Not now.'")
+	await _until(func() -> bool: return thought.written >= 1.0, "The thought is never written")
+	_assert(not _ss.call("is_modal_open") and _known_clues().size() == clues and not bool(_cs.call("knows_key", &"pick")), "The list counts as a clue")
+	await _until(func() -> bool: return thought.text == "", "The thought stays on the screen", 10.0, 3.0)
+	await _look_at_clue(&"LIST")
+	await _key(KEY_E)
+	_assert(thought.text == "Not now.", "The second time nothing happens")
+	await _key(KEY_B)
+	_assert(thought.text == "", "The thought lies over the board")
+	var letters: Script = load("res://scenes/ui/stroke_letters.gd") as Script
+	_assert(not letters.call("missing", "Not now.", true), "The handwriting misses a letter")
 	for path: String in ["res://data/board_hints.gd", "res://data/case1_database.gd", "res://data/story_beats.gd", "res://data/locale/case1_en.csv", "res://data/locale/case2_en.csv"]:
 		var text: String = FileAccess.get_file_as_string(path)
 		_assert(not text.contains("2211") and not text.contains("All dead"), "%s speaks about the list" % path)

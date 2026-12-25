@@ -13,18 +13,18 @@ extends Control
 ## People say "Auditor" or "you", never "he" or "she" about the player.
 
 signal finished()
-signal person_came(id: StringName)          # somebody new. The scene waits until go_on() is called
+signal people_came(ids: Array[StringName])  # somebody new, sometimes two at once. The scene waits until go_on() is called
 
 const WORLD_AT := Vector3(120.0, 0.0, 0.0)
 const RING_EVERY: float = 2.7
 ## Who says what, in which step.
 const LINES: Dictionary = {
-	&"CALL": ["MORNING_CALL_1", "MORNING_CALL_2", "MORNING_CALL_3"], &"LEAH": ["MORNING_LEAH_1"], &"CASE": ["MORNING_CASE_1", "MORNING_CASE_2"],
+	&"CALL": ["MORNING_CALL_1", "MORNING_CALL_2", "MORNING_CALL_3", "MORNING_CALL_4"], &"LEAH": ["MORNING_LEAH_1"], &"CASE": ["MORNING_CASE_1", "MORNING_CASE_2"],
 	&"NOTE": ["MORNING_NOTE_1"], &"DOUBT": ["MORNING_DOUBT_1", "MORNING_DOUBT_2", "MORNING_DOUBT_3"],
 }
 
-## After which line somebody is shown on the board.
-const NEW_PEOPLE: Dictionary = {&"CALL": {0: &"novak", 2: &"victor"}, &"LEAH": {0: &"leah"}, &"CASE": {1: &"marsh"}}
+## After which line somebody is shown on the board. The call is not cut: Novak and Victor come together at its end.
+const NEW_PEOPLE: Dictionary = {&"CALL": {3: [&"novak", &"victor"]}, &"LEAH": {0: [&"leah"]}, &"CASE": {1: [&"marsh"]}}
 
 var world: MorningDesk3D
 var step: StringName = &"BADGE"             # BADGE, REPORT, RING, CALL, LEAH, CASE, NOTE, DOUBT, BOOK, GO
@@ -254,12 +254,14 @@ func _press() -> void:
 
 
 ## Somebody new. The board shows who it is, then the story goes on with "then".
-func _meet(id: StringName, then: Callable) -> void:
-	if CaseState.has_met(id) or person_came.get_connections().is_empty():
+func _meet(ids: Array, then: Callable) -> void:
+	var new_ones: Array[StringName] = []
+	new_ones.assign(ids.filter(func(id: StringName) -> bool: return not CaseState.has_met(id)))
+	if new_ones.is_empty() or people_came.get_connections().is_empty():
 		then.call()
 		return
 	_after_person = then
-	person_came.emit(id)
+	people_came.emit(new_ones)
 
 
 ## The board is closed again.
@@ -283,7 +285,7 @@ func _take_badge() -> void:
 	t.tween_property(_when, "modulate:a", 0.0, 0.3)
 	t.parallel().tween_method(world.set_badge, 0.0, 1.0, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	t.tween_interval(0.9)
-	t.tween_callback(_meet.bind(People.HALE, _read_first_report))
+	t.tween_callback(_meet.bind([People.HALE], _read_first_report))
 
 
 ## The badge goes to your jacket. Under your eyes lies the first report of the day.
@@ -373,13 +375,13 @@ func _next_line(index: int) -> void:
 		_look(t.parallel(), &"leah", 1.0)
 	var after: Dictionary = {&"CALL": _hang_up, &"LEAH": _show_case, &"CASE": _show_note, &"NOTE": _think_of_the_pen, &"DOUBT": _take_book}
 	var then: Callable = after[step] if is_last else _next_line.bind(index + 1)
-	var newcomer: StringName = NEW_PEOPLE.get(step, {}).get(index, &"")
-	if newcomer != &"":
-		then = _meet.bind(newcomer, then)
+	var newcomers: Array = NEW_PEOPLE.get(step, {}).get(index, [])
+	if not newcomers.is_empty():
+		then = _meet.bind(newcomers, then)
 	t.tween_callback(_wait_for_press.bind("MORNING_TAKE_BOOK" if step == &"DOUBT" and is_last else "MORNING_NEXT", then))
 
 
-## 23 minutes go by on the clock. That is all the time the police need. Then Leah stands there with tea.
+## Some time goes by on the clock. Then Leah stands there with tea.
 func _hang_up() -> void:
 	_say("", "")
 	var t: Tween = _new_story()

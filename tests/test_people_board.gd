@@ -23,7 +23,7 @@ func _initialize() -> void:
 	_cs.set("save_path", TEST_SAVE)
 	for check: String in [
 		"_check_everybody_new_is_introduced_once", "_check_the_game_waits_during_an_introduction", "_check_it_says_who_you_work_for",
-		"_check_strings_join_the_right_people", "_check_a_new_photo_is_alone_first", "_check_one_press_is_enough_for_a_fast_player", "_check_mouse_and_escape_go_on_too", "_check_other_keys_wait",
+		"_check_strings_join_the_right_people", "_check_a_new_photo_is_alone_first", "_check_one_press_is_enough_for_a_fast_player", "_check_two_people_share_the_paper", "_check_mouse_and_escape_go_on_too", "_check_other_keys_wait",
 		"_check_reyes_is_introduced_before_he_talks", "_check_people_opens_with_p", "_check_the_photo_under_the_mouse_tells_who_it_is",
 		"_check_people_are_saved", "_check_an_old_saved_game_knows_people", "_check_skipping_your_desk_keeps_the_people", "_check_a_restart_starts_the_board_again", "_check_case_2_knows_everybody",
 		"_check_anybody_can_be_missing", "_check_nobody_points_up_from_marsh", "_check_it_can_be_read_in_every_window",
@@ -137,7 +137,7 @@ func _go_to_desk() -> void:
 	await _until(func() -> bool: return _desk() != null, "The desk never came")
 
 
-## Presses on at the desk until the board opens (or the desk is over).
+## Presses on at the desk until the board opens (or the desk is over). Two people at once: "novak+victor".
 func _go_to_next_person() -> StringName:
 	Engine.time_scale = 8.0
 	var end: int = Time.get_ticks_msec() + 40000
@@ -146,7 +146,11 @@ func _go_to_next_person() -> StringName:
 			await _key(KEY_2 if _desk().step == &"REPORT" else KEY_E)
 		await process_frame
 	Engine.time_scale = 1.0
-	return _board().newcomer() if _is_open() else &""
+	return _new_ones() if _is_open() else &""
+
+
+func _new_ones() -> StringName:
+	return StringName("+".join(_board().newcomers()))
 
 
 func _close_board() -> void:
@@ -167,21 +171,25 @@ func _go_to_office() -> void:
 func _check_everybody_new_is_introduced_once() -> void:
 	await _go_to_desk()
 	var came: Array[StringName] = []
+	var stops: Array[StringName] = []
 	var steps: Array[StringName] = []
 	var lines: Array[String] = []
 	while came.size() < 12:
 		var who: StringName = await _go_to_next_person()
 		if who == &"":
 			break
-		came.append(who)
+		for id: String in String(who).split("+"):
+			came.append(StringName(id))
+		stops.append(who)
 		steps.append(_desk().step)
 		lines.append(_desk().last_line())
-		_assert(_board().people() == came, "With %s the board shows %s, you met %s" % [who, _board().people(), came])
+		_assert(_board().web().people() == came, "With %s the board shows %s, you met %s" % [who, _board().web().people(), came])
 		await _close_board()
 	_assert(came == Array(AT_DESK, TYPE_STRING_NAME, &"", null), "At your desk you meet %s" % [came])
-	if came.size() == 5:
-		_assert(steps[0] == &"BADGE" and steps[1] == &"CALL" and steps[2] == &"CALL" and steps[3] == &"LEAH" and steps[4] == &"CASE", "They come at %s" % [steps])
-		_assert(lines[1].contains("Novak") and lines[4].contains("Marsh"), "Novak comes after '%s', Marsh after '%s'" % [lines[1], lines[4]])
+	_assert(stops == Array([&"hale", &"novak+victor", &"leah", &"marsh"], TYPE_STRING_NAME, &"", null), "The game stops for %s" % [stops])
+	if stops.size() == 4:
+		_assert(steps[0] == &"BADGE" and steps[1] == &"CALL" and steps[2] == &"LEAH" and steps[3] == &"CASE", "They come at %s" % [steps])
+		_assert(lines[1] == tr("MORNING_CALL_4") and lines[3].contains("Marsh"), "Novak and Victor come after '%s', Marsh after '%s'" % [lines[1], lines[3]])
 	_assert(_desk() == null, "The morning did not end")
 	_finished = true
 
@@ -190,7 +198,7 @@ func _check_the_game_waits_during_an_introduction() -> void:
 	await _go_to_desk()
 	await _go_to_next_person()
 	await _close_board()
-	_assert(await _go_to_next_person() == &"novak", "Novak is not the second one")
+	_assert(await _go_to_next_person() == &"novak+victor", "Novak and Victor are not the next ones")
 	var step: StringName = _desk().step
 	var world: Node = _desk().world
 	await _frames(3)
@@ -202,7 +210,7 @@ func _check_the_game_waits_during_an_introduction() -> void:
 	await _close_board()
 	await _frames(3)
 	_assert(world.process_mode != Node.PROCESS_MODE_DISABLED, "After the board the room stands still")
-	await _until(func() -> bool: return _desk().is_waiting() and _desk().line_text().contains("dead"), "After Novak's photo the call does not go on: %s" % _desk().line_text())
+	await _until(func() -> bool: return _desk().is_waiting() and _desk().step == &"LEAH", "After the two photos the story does not go on: %s" % _desk().step)
 	_finished = true
 
 
@@ -213,7 +221,7 @@ func _check_it_says_who_you_work_for() -> void:
 	var text: String = " ".join(_board().note_words())
 	for fact: String in ["M. Hale", "Auditor", "Audit Office", "The police write reports", "You check if they are true", "Review Board", "not the police"]:
 		_assert(text.contains(fact), "Your card does not say '%s': %s" % [fact, text])
-	_assert(_board().name_under(&"hale") == "You", "Under your own photo stands '%s'" % _board().name_under(&"hale"))
+	_assert(_board().web().name_under(&"hale") == "You", "Under your own photo stands '%s'" % _board().web().name_under(&"hale"))
 	for word: String in (" " + text.to_lower().replace(".", " ").replace(",", " ") + " ").split(" ", false):
 		_assert(not word in ["he", "she", "him", "his", "her"], "Your card says '%s'" % word)
 	_finished = true
@@ -222,8 +230,8 @@ func _check_it_says_who_you_work_for() -> void:
 func _check_strings_join_the_right_people() -> void:
 	await _go_to_desk()
 	var want: Dictionary = {
-		&"hale": [], &"novak": [], &"victor": ["novak-victor found him", "victor-hale worked with you"],
-		&"leah": ["leah-hale works for you"], &"marsh": ["marsh-victor closed his case in 23 minutes"],
+		&"hale": [], &"novak+victor": ["novak-victor found him", "victor-hale worked with you"],
+		&"leah": ["leah-hale works for you"], &"marsh": ["marsh-victor closed his case"],
 	}
 	var all: Array[String] = []
 	for id: StringName in want:
@@ -232,7 +240,7 @@ func _check_strings_join_the_right_people() -> void:
 		for tie: String in want[id]:
 			all.append(tie)
 		var there: Array[String] = []
-		for tie: Array in _board().ties():
+		for tie: Array in _board().web().ties():
 			there.append("%s-%s %s" % [tie[0], tie[1], (_script().call("tie_words", tie) as String).replace("\n", " ")])
 		there.sort()
 		all.sort()
@@ -246,12 +254,29 @@ func _check_a_new_photo_is_alone_first() -> void:
 	await _go_to_desk()
 	await _go_to_next_person()
 	await _close_board()
-	_assert(await _go_to_next_person() == &"novak", "Novak does not come")
-	_assert(_board().photo_size(&"novak") > 1.8, "The new photo is not large: %.2f" % _board().photo_size(&"novak"))
-	_assert(_board().seen(&"hale") < 0.05, "Your own photo looks out from behind the new one")
-	_assert(_board().seen(&"novak") > 0.95, "The new photo cannot be seen")
+	_assert(await _go_to_next_person() == &"novak+victor", "Novak and Victor do not come")
+	_assert(_board().seen(&"hale") < 0.05, "Your own photo looks out from behind the new ones")
+	for id: StringName in [&"novak", &"victor"]:
+		_assert(_board().photo_size(id) > 1.8, "The photo of %s is not large: %.2f" % [id, _board().photo_size(id)])
+		_assert(_board().seen(id) > 0.95, "%s cannot be seen" % id)
 	await _until(func() -> bool: return _board().is_waiting(), "The board never waits")
-	_assert(_board().seen(&"hale") > 0.95 and is_equal_approx(_board().photo_size(&"novak"), 1.0), "After that the board is not complete")
+	for id: StringName in [&"novak", &"victor"]:
+		_assert(is_equal_approx(_board().photo_size(id), 1.0), "%s does not go to its place" % id)
+	_assert(_board().seen(&"hale") > 0.95, "After that the board is not complete")
+	_finished = true
+
+
+## Two people share one stop: both names, both jobs and both lines stand on the paper.
+func _check_two_people_share_the_paper() -> void:
+	await _go_to_desk()
+	await _go_to_next_person()
+	await _close_board()
+	await _go_to_next_person()
+	var words: PackedStringArray = _board().note_words()
+	for id: StringName in [&"novak", &"victor"]:
+		for part: String in ["name", "job", "text"]:
+			_assert(words.has(_script().call("words", id, part)), "The paper does not say %s of %s: %s" % [part, id, words])
+	_assert(_board().note_fits(), "Two people are too long for the paper")
 	_finished = true
 
 
@@ -273,11 +298,11 @@ func _check_mouse_and_escape_go_on_too() -> void:
 	await _until(func() -> bool: return _board().is_waiting(), "The board never waits")
 	await _click(Vector2(960.0, 1000.0))
 	await _until(func() -> bool: return not _is_open(), "A click does not go on")
-	_assert(await _go_to_next_person() == &"novak", "After a click the story does not go on")
+	_assert(await _go_to_next_person() == &"novak+victor", "After a click the story does not go on")
 	await _key(KEY_ESCAPE)
 	await _until(func() -> bool: return not _is_open(), "[Esc] does not close the photo")
 	_assert(_desk() != null and _ss.call("top_screen") == _desk(), "[Esc] on the board leaves the desk")
-	_assert(await _go_to_next_person() == &"victor", "After [Esc] the story does not go on")
+	_assert(await _go_to_next_person() == &"leah", "After [Esc] the story does not go on")
 	_finished = true
 
 
@@ -287,7 +312,7 @@ func _check_other_keys_wait() -> void:
 	await _until(func() -> bool: return _board().is_waiting(), "The board never waits")
 	for code: Key in [KEY_TAB, KEY_B, KEY_T, KEY_I, KEY_R, KEY_P, KEY_1, KEY_2]:
 		await _key(code)
-		_assert(_is_open() and _board().newcomer() == &"hale", "[%s] works during an introduction" % OS.get_keycode_string(code))
+		_assert(_is_open() and _new_ones() == &"hale", "[%s] works during an introduction" % OS.get_keycode_string(code))
 	await _close_board()
 	for code: Key in [KEY_TAB, KEY_B, KEY_T, KEY_I, KEY_R, KEY_P]:
 		await _key(code)
@@ -300,9 +325,9 @@ func _check_reyes_is_introduced_before_he_talks() -> void:
 	var talk: Control = _main.get_node("HUDLayer/InterrogationHUD") as Control
 	await _key(KEY_I)
 	await _frames(3)
-	_assert(_is_open() and _board().newcomer() == &"reyes", "Reyes is not introduced")
+	_assert(_is_open() and _new_ones() == &"reyes", "Reyes is not introduced")
 	_assert(not talk.visible, "Reyes talks behind the board")
-	_assert(_board().ties().any(func(t: Array) -> bool: return t[0] == &"reyes"), "Reyes has no string")
+	_assert(_board().web().ties().any(func(t: Array) -> bool: return t[0] == &"reyes"), "Reyes has no string")
 	await _close_board()
 	await _frames(3)
 	_assert(talk.visible and bool(_main.get("_in_interrogation")) and not _ss.call("is_modal_open"), "After his photo Reyes does not talk")
@@ -320,28 +345,24 @@ func _check_reyes_is_introduced_before_he_talks() -> void:
 
 # --- [P] ---------------------------------------------------------------------------------------------------
 
+func _book() -> Variant:
+	return _main.get_node("HUDLayer/PrivateLedgerModal")
+
+
+## [P] is a page in the case book.
 func _check_people_opens_with_p() -> void:
 	await _go_to_office()
 	await _key(KEY_P)
-	_assert(_is_open() and _board().newcomer() == &"", "[P] does not open the people")
-	_assert(_board().people() == Array(AT_DESK, TYPE_STRING_NAME, &"", null), "After the desk the board shows %s" % [_board().people()])
-	_assert(_board().ties().size() == 4, "%d strings" % _board().ties().size())
-	_assert(_board().dark_behind() >= 0.97, "The words of the office shine through the board")
-	_assert(not (_main.get_node("World3D/PlayerController") as Node).get("is_active"), "You walk behind the board")
+	_assert(_ss.call("top_screen") == _book() and _book().open_page() == 1, "[P] does not open the people in the case book")
+	var web: Variant = _book().web()
+	_assert(web.people() == Array(AT_DESK, TYPE_STRING_NAME, &"", null), "After the desk the book shows %s" % [web.people()])
+	_assert(web.ties().size() == 4, "%d strings" % web.ties().size())
+	_assert(not (_main.get_node("World3D/PlayerController") as Node).get("is_active"), "You walk behind the book")
 	await _key(KEY_P)
 	_assert(not _ss.call("is_modal_open"), "[P] does not close it")
 	await _key(KEY_P)
 	await _key(KEY_ESCAPE)
 	_assert(not _ss.call("is_modal_open"), "[Esc] does not close it")
-	var button: Button = null
-	for n: Node in _main.get_node("HUDLayer/HUDController").find_children("*", "Button", true, false):
-		if (n as Button).text.contains("[P]"):
-			button = n as Button
-	_assert(button != null and button.is_visible_in_tree(), "The top bar does not show [P]")
-	if button != null:
-		button.pressed.emit()
-		await _frames(2)
-		_assert(_is_open(), "The button in the top bar does nothing")
 	_finished = true
 
 
@@ -350,8 +371,8 @@ func _check_the_photo_under_the_mouse_tells_who_it_is() -> void:
 	await _key(KEY_P)
 	await _frames(3)
 	for id: StringName in AT_DESK:
-		await _point(_board().photo_rect(id).get_center())
-		_assert(_board().note_words()[0] == _script().call("words", id, "name"), "The mouse is on %s, the paper says %s" % [id, _board().note_words()[0]])
+		await _point(_book().web().photo_rect(id).get_center())
+		_assert(_book().person_note()[0] == _script().call("words", id, "name"), "The mouse is on %s, the page says %s" % [id, _book().person_note()[0]])
 	_finished = true
 
 
@@ -428,13 +449,16 @@ func _check_anybody_can_be_missing() -> void:
 			if id != gone:
 				left.append(id)
 		_board().show_people(left)
+		_cs.set("people_met", left)
+		_book().call("_refresh_all")
 		await _frames(2)
-		_assert(_board().people() == left, "Without %s the board shows %s" % [gone, _board().people()])
-		_assert(_board().photo_count() == 5, "Without %s there are %d photos" % [gone, _board().photo_count()])
-		for tie: Array in _board().ties():
-			_assert(tie[0] != gone and tie[1] != gone, "A string goes to %s, who is gone" % gone)
-		_assert(_board().tag_count() == _board().ties().size(), "Without %s a paper hangs on no string" % gone)
-		_assert(not (_script().call("words", gone, "name") as String) in _board().note_words(), "The paper still tells about %s" % gone)
+		for web: Variant in [_board().web(), _book().web()]:
+			_assert(web.people() == left, "Without %s the board shows %s" % [gone, web.people()])
+			_assert(web.photo_count() == 5, "Without %s there are %d photos" % [gone, web.photo_count()])
+			for tie: Array in web.ties():
+				_assert(tie[0] != gone and tie[1] != gone, "A string goes to %s, who is gone" % gone)
+			_assert(web.tag_count() == web.ties().size(), "Without %s a paper hangs on no string" % gone)
+		_assert(not (_script().call("words", gone, "name") as String) in _board().note_words() + _book().person_note(), "The paper still tells about %s" % gone)
 	_finished = true
 
 
@@ -454,29 +478,44 @@ func _check_nobody_points_up_from_marsh() -> void:
 
 func _check_it_can_be_read_in_every_window() -> void:
 	await _go_to_office()
-	await _key(KEY_I)
-	for window: Vector2i in [Vector2i(1920, 1080), Vector2i(1920, 1200), Vector2i(1280, 720), Vector2i(1600, 1200), Vector2i(2560, 1080)]:
-		root.size = window
+	for in_book: bool in [false, true]:
+		if in_book:
+			await _close_board()
+			await _key(KEY_ESCAPE)
+			await _key(KEY_P)
+		else:
+			await _key(KEY_I)
+			await _until(func() -> bool: return _board().is_waiting(), "The board never waits")
+		var web: Variant = _book().web() if in_book else _board().web()
+		var where: String = "in the book" if in_book else "on the board"
+		_assert(web.people().size() == 6, "%d people %s" % [web.people().size(), where])
+		for window: Vector2i in [Vector2i(1920, 1080), Vector2i(1920, 1200), Vector2i(1280, 720), Vector2i(1600, 1200), Vector2i(2560, 1080)]:
+			root.size = window
+			await _frames(3)
+			var screen := Rect2(Vector2.ZERO, root.get_visible_rect().size)
+			var rects: Array[Rect2] = []
+			for id: StringName in web.people():
+				var r: Rect2 = web.photo_rect(id)
+				_assert(screen.encloses(r), "%s is cut off %s at %s: %s" % [id, where, window, r])
+				for other: Rect2 in rects:
+					_assert(not r.intersects(other), "%s lies on another photo %s at %s" % [id, where, window])
+				rects.append(r)
+			for tag: Rect2 in web.tag_rects():
+				for r: Rect2 in rects:
+					_assert(not r.grow(-4.0).intersects(tag), "A paper on a string covers a photo %s at %s: %s %s" % [where, window, tag, r])
+		root.size = Vector2i(1920, 1080)
 		await _frames(3)
-		var screen := Rect2(Vector2.ZERO, root.get_visible_rect().size)
-		var rects: Array[Rect2] = []
-		for id: StringName in _board().people():
-			var r: Rect2 = _board().photo_rect(id)
-			_assert(screen.encloses(r), "%s is cut off at %s: %s" % [id, window, r])
-			for other: Rect2 in rects:
-				_assert(not r.intersects(other), "%s lies on another photo at %s" % [id, window])
-			rects.append(r)
-		for tag: Rect2 in _board().tag_rects():
-			for r: Rect2 in rects:
-				_assert(not r.grow(-4.0).intersects(tag), "A paper on a string covers a photo at %s: %s %s" % [window, tag, r])
-	root.size = Vector2i(1920, 1080)
-	await _frames(3)
-	for pin: Vector2 in _board().pin_places():
-		for id: StringName in _board().people():
-			_assert(not (_board().name_rect(id) as Rect2).grow(9.0).has_point(pin), "A pin lies on the name of %s" % id)
-	for id: StringName in _board().people():
-		_board().show_note(id)
-		await _frames(2)
-		_assert(_board().note_fits(), "The text about %s is longer than the paper" % id)
-		_assert(ResourceLoader.exists("res://assets/ui/photos/%s.png" % _script().get_script_constant_map()["ALL"][id]["photo"]), "%s has no photo" % id)
+		for pin: Vector2 in web.pin_places():
+			for id: StringName in web.people():
+				_assert(not (web.name_rect(id) as Rect2).grow(9.0).has_point(pin), "A pin lies on the name of %s %s" % [id, where])
+		for id: StringName in web.people():
+			_assert(web.fact_fits(id), "The line under %s is too long: %s" % [id, web.fact_under(id)])
+			if in_book:
+				_book().show_person(id)
+				await _frames(2)
+				_assert(_book().person_fits(), "The text about %s is longer than the page" % id)
+			else:
+				_board().show_note([id])
+				await _frames(2)
+				_assert(_board().note_fits(), "The text about %s is longer than the paper" % id)
 	_finished = true

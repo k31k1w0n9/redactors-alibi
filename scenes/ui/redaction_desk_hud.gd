@@ -6,7 +6,7 @@ extends Control
 
 signal exit_requested()
 signal open_ledger_requested()
-signal open_terminal_requested()
+signal open_clues_requested()
 signal report_forged(bait_tags: Dictionary)
 signal desk_visual_changed(lenses: Array[StringName], risk: float, truth_locked: bool)
 
@@ -133,16 +133,16 @@ func _build_ui() -> void:
 
 	var term_btn := Button.new()
 	term_btn.text = "Clues [T]"
-	term_btn.add_theme_font_size_override("font_size", 15)
+	term_btn.add_theme_font_size_override("font_size", 18)
 	term_btn.pressed.connect(func() -> void:
 		_play_sfx(&"play_ui_click")
-		open_terminal_requested.emit()
+		open_clues_requested.emit()
 	)
 	top_bar.add_child(term_btn)
 
 	var exit_btn := Button.new()
 	exit_btn.text = "Leave [Esc]"
-	exit_btn.add_theme_font_size_override("font_size", 15)
+	exit_btn.add_theme_font_size_override("font_size", 18)
 	exit_btn.pressed.connect(func() -> void:
 		_play_sfx(&"play_ui_click")
 		exit_requested.emit()

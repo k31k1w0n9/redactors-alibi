@@ -20,7 +20,7 @@ func _initialize() -> void:
 	_ss = root.get_node("ScreenStack")
 	_cs.set("progress_path", "user://test_book_progress.cfg")
 	for check: String in [
-		"_check_every_clue_has_a_photo", "_check_no_photo_is_too_dark", "_check_people_have_faces", "_check_one_question_per_spread",
+		"_check_tabs_open_with_their_keys", "_check_every_clue_lies_in_the_book", "_check_case_2_says_what_is_public", "_check_right_click_shows_it_large", "_check_nothing_says_compare_with", "_check_every_clue_has_a_photo", "_check_no_photo_is_too_dark", "_check_people_have_faces", "_check_one_question_per_spread",
 		"_check_answers_make_sentences", "_check_a_guess_stays_when_pages_turn", "_check_a_new_guess_clears_the_old_result", "_check_right_answers_turn_into_print",
 		"_check_old_saves_open_in_the_book", "_check_cards_do_not_overlap", "_check_strings_never_cover_a_name",
 		"_check_drag_makes_a_string", "_check_click_twice_makes_a_string", "_check_a_string_can_be_cut", "_check_a_drag_can_start_on_a_string", "_check_unknown_clues_stay_hidden",
@@ -127,6 +127,39 @@ func _visible_slots() -> Array[OptionButton]:
 	return out
 
 
+## The spread with question 1, 2 or 3. Clues and people come first.
+func _question(number: int) -> int:
+	return number + 1
+
+
+func _key(code: Key) -> void:
+	for down: bool in [true, false]:
+		var ev := InputEventKey.new()
+		ev.keycode = code
+		ev.physical_keycode = code
+		ev.pressed = down
+		Input.parse_input_event(ev)
+		Input.flush_buffered_events()
+		await _frames(2)
+
+
+func _right_click(at: Vector2) -> void:
+	await _mouse(at)
+	for down: bool in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_RIGHT
+		ev.position = at
+		ev.global_position = at
+		ev.pressed = down
+		Input.parse_input_event(ev)
+		Input.flush_buffered_events()
+		await _frames(2)
+
+
+func _middle(c: Control) -> Vector2:
+	return c.get_global_transform() * (c.size * 0.5)
+
+
 func _links() -> int:
 	return (_cs.get("board_links") as Array).size()
 
@@ -138,6 +171,119 @@ func _corners(c: Control) -> PackedVector2Array:
 
 
 # --- the case book -----------------------------------------------------------------------------------------
+
+## [T] and [P] are tabs in the book: they open it, change the tab, and close it again. [Tab] opens it where you left it.
+func _check_tabs_open_with_their_keys() -> void:
+	_cs.call("meet_everybody_from_the_desk")
+	for step: Array in [[KEY_T, 0], [KEY_P, 1], [KEY_T, 0], [KEY_T, -1], [KEY_P, 1], [KEY_P, -1], [KEY_TAB, 1], [KEY_TAB, -1], [KEY_T, 0], [KEY_ESCAPE, -1], [KEY_B, -2], [KEY_P, 1]]:
+		await _key(step[0])
+		await _frames(30)
+		var top: Variant = _ss.call("top_screen")
+		var name: String = OS.get_keycode_string(step[0])
+		if step[1] == -1:
+			_assert(top == null, "[%s] does not close the book" % name)
+		elif step[1] == -2:
+			_assert(top == _board(), "[%s] does not open the board" % name)
+		else:
+			_assert(top == _book() and int(_book().call("open_page")) == step[1], "[%s] does not open tab %d" % [name, step[1]])
+	var tabs: Array = (_book().get("_tab_buttons") as Array).map(func(b: Button) -> String: return b.text)
+	_assert(tabs == ["Clues [T]", "People [P]", "1", "2", "3"], "The tabs are %s" % [tabs])
+	await _click(_middle((_book().get("_tab_buttons") as Array)[0]))
+	await _frames(30)
+	_assert(int(_book().call("open_page")) == 0, "A click on the tab does not open the clues")
+	for n: Node in _main.get_node("HUDLayer/HUDController").find_children("*", "Button", true, false):
+		_assert(not (n as Button).text.contains("[T]") and not (n as Button).text.contains("[P]"), "The top bar still has '%s'" % (n as Button).text)
+	_finished = true
+
+
+## Every clue that you have is a photo with its name. The one under the mouse lies large on the right page, with all its words.
+func _check_every_clue_lies_in_the_book() -> void:
+	await _find_all_clues()
+	await _key(KEY_T)
+	await _frames(30)
+	var cards: Dictionary = _book().call("clue_cards")
+	_assert(cards.size() == Case1Database.build_clues().size(), "%d clues lie in the book" % cards.size())
+	var page := Rect2(154.0, 116.0, 802.0, 806.0)
+	var rects: Array[Rect2] = []
+	for id: StringName in cards:
+		var card: Control = cards[id]
+		var r := Rect2(card.global_position, card.size)
+		_assert(page.grow(-8.0).encloses(r), "%s leaves the page: %s" % [id, r])
+		for other: Rect2 in rects:
+			_assert(not other.grow(-2.0).intersects(r), "%s lies on another photo" % id)
+		rects.append(r)
+		_assert(card.call("shown_name") == _cs.call("get_clue_title", id) and card.call("name_fits"), "The name of %s is '%s', or it is too long" % [id, card.call("shown_name")])
+		await _mouse(_middle(card))
+		var clue: ClueResource = Case1Database.get_clue_by_id(id)
+		var note: PackedStringArray = _book().call("clue_note")
+		_assert(note[0] == tr(String(clue.title_key)) and note[2] == tr(String(clue.summary_key)), "The mouse is on %s, the page says %s" % [id, note])
+		_assert(_book().call("clue_fits"), "The text of %s is longer than the page" % id)
+	_finished = true
+
+
+func _check_case_2_says_what_is_public() -> void:
+	_cs.call("start_case2")
+	await _frames(3)
+	await _key(KEY_ESCAPE)
+	await _key(KEY_ESCAPE)
+	_ss.call("clear_all")
+	await _key(KEY_T)
+	await _frames(30)
+	var words: PackedStringArray = _texts(_book())
+	_assert(words.has("Everybody knows this") and words.has("Only you know this"), "The page does not sort the clues: %s" % [words])
+	var cards: Dictionary = _book().call("clue_cards")
+	for c: ClueResource in Case2Database.build_clues():
+		_assert(cards.has(c.clue_id), "%s is missing" % c.clue_id)
+		if cards.has(c.clue_id):
+			for other: ClueResource in Case2Database.build_clues():
+				if c.is_public_known and not other.is_public_known and cards.has(other.clue_id):
+					_assert((cards[c.clue_id] as Control).position.y < (cards[other.clue_id] as Control).position.y, "%s is public, but it lies under %s" % [c.clue_id, other.clue_id])
+			_book().call("show_clue", c.clue_id)
+			await _frames(2)
+			_assert(_book().call("clue_fits"), "The text of %s is longer than the page" % c.clue_id)
+	_finished = true
+
+
+## On the board and in the book, for clues and for people. [Esc] or another right click goes back to where you were.
+func _check_right_click_shows_it_large() -> void:
+	_cs.call("meet_everybody_from_the_desk")
+	await _find_all_clues()
+	var large: Variant = _main.get_node("HUDLayer/ClueInspectModal")
+	var last: String = tr("CLUE_P01_TITLE")
+	for step: Array in [[KEY_B, func() -> Vector2: return _card_center(&"P-01"), last, _board()], [KEY_T, func() -> Vector2: return _middle(_book().call("clue_cards")[&"P-01"]), last, _book()], [KEY_P, func() -> Vector2: return (_book().call("web").photo_rect(&"leah") as Rect2).get_center(), "Leah Moss", _book()]]:
+		_ss.call("clear_all")
+		await _key(step[0])
+		await _frames(30)
+		for closes: String in ["Esc", "right click"]:
+			await _right_click((step[1] as Callable).call())
+			_assert(_ss.call("top_screen") == large, "A right click on '%s' does nothing" % step[2])
+			if _ss.call("top_screen") != large:
+				break
+			_assert(_texts(large).has(step[2]), "The close-up shows %s, not %s" % [_texts(large), step[2]])
+			_assert(large.get_index() > (step[3] as Node).get_index(), "The close-up lies under the page")
+			if closes == "Esc":
+				await _key(KEY_ESCAPE)
+			else:
+				await _right_click(Vector2(960.0, 60.0))
+			_assert(_ss.call("top_screen") == step[3], "%s does not go back to the page" % closes)
+	for id: String in ["P-01", "D-01", "D-03", "T-01"]:
+		large.call("show_clue", Case1Database.get_clue_by_id(StringName(id)))
+		await _frames(2)
+		_assert(large.call("text_fits"), "The text of %s is longer than the sheet" % id)
+	_assert(_links() == 0, "A right click ties a string")
+	_finished = true
+
+
+## It gave away which clues belong together.
+func _check_nothing_says_compare_with() -> void:
+	await _find_all_clues()
+	for c: ClueResource in Case1Database.build_clues():
+		_main.get_node("HUDLayer/ClueInspectModal").call("show_clue", c)
+		await _frames(1)
+		for text: String in _texts(_main.get_node("HUDLayer/ClueInspectModal")):
+			_assert(not text.contains("Compare"), "%s says '%s'" % [c.clue_id, text])
+	_finished = true
+
 
 func _check_every_clue_has_a_photo() -> void:
 	for c: ClueResource in Case1Database.build_clues() + Case2Database.build_clues():
@@ -167,7 +313,10 @@ func _check_no_photo_is_too_dark() -> void:
 
 
 func _check_people_have_faces() -> void:
+	for id: StringName in [&"hale", &"novak", &"victor", &"leah", &"marsh", &"reyes"]:
+		_cs.call("meet", id)
 	await _open(_book())
+	_assert(int(_book().call("open_page")) == 1, "The first time, the book opens at the people")
 	var words: String = " ".join(_texts(_book()))
 	for who: String in ["Victor", "Novak", "Reyes", "Marsh"]:
 		_assert(words.contains(who), "The first spread should show %s" % who)
@@ -183,12 +332,12 @@ func _check_people_have_faces() -> void:
 func _check_one_question_per_spread() -> void:
 	await _open(_book())
 	for page: int in [1, 2, 3]:
-		_book().call("show_page", page)
+		_book().call("show_page", _question(page))
 		await _frames(30)
 		_assert(_visible_slots().size() == 3, "Spread %d should have 3 blanks, it has %d" % [page, _visible_slots().size()])
 	_cs.call("start_case2")
 	await _frames(3)
-	_assert(int(_book().call("page_count")) == 3, "Case 2 has the people and 2 questions")
+	_assert(int(_book().call("page_count")) == 4, "Case 2 has clues, people and 2 questions")
 	_finished = true
 
 
@@ -209,15 +358,15 @@ func _check_answers_make_sentences() -> void:
 
 func _check_a_guess_stays_when_pages_turn() -> void:
 	await _open(_book())
-	_book().call("show_page", 1)
+	_book().call("show_page", _question(1))
 	await _frames(30)
 	_visible_slots()[0].select(1)
-	_book().call("show_page", 2)
+	_book().call("show_page", _question(2))
 	await _frames(30)
 	_ss.call("clear_all")
 	await _open(_book())
 	_assert(_visible_slots().size() == 3, "The book should open where it was closed")
-	_book().call("show_page", 1)
+	_book().call("show_page", _question(1))
 	await _frames(30)
 	_assert(_visible_slots()[0].selected == 1, "A guess should still be there after turning pages")
 	_finished = true
@@ -225,7 +374,7 @@ func _check_a_guess_stays_when_pages_turn() -> void:
 
 func _check_a_new_guess_clears_the_old_result() -> void:
 	await _open(_book())
-	_book().call("show_page", 1)
+	_book().call("show_page", _question(1))
 	await _frames(30)
 	var status: Label = (_book().get("_status_labels") as Dictionary)[&"BATCH_1"]
 	((_book().get("_verify_buttons") as Dictionary)[&"BATCH_1"] as Button).pressed.emit()
@@ -238,8 +387,9 @@ func _check_a_new_guess_clears_the_old_result() -> void:
 
 
 func _check_right_answers_turn_into_print() -> void:
+	_cs.call("meet", &"victor")
 	await _open(_book())
-	_book().call("show_page", 1)
+	_book().call("show_page", _question(1))
 	await _frames(30)
 	var slot: OptionButton = _visible_slots()[0]
 	var hand: Font = slot.get_theme_font("font")
@@ -247,7 +397,7 @@ func _check_right_answers_turn_into_print() -> void:
 	await _frames(40)
 	_assert(slot.disabled and slot.get_theme_font("font") != hand, "Right answers should change from handwriting to print")
 	_assert(" ".join(_texts(_book())).contains(tr("UI_BATCH_VERIFIED")), "The page should say that the answers are right")
-	_book().call("show_page", 0)
+	_book().call("show_page", 1)
 	await _frames(30)
 	_assert(" ".join(_texts(_book())).contains("20:56"), "The people spread should tell what is known about Victor now")
 	_finished = true
@@ -261,7 +411,7 @@ func _check_old_saves_open_in_the_book() -> void:
 	_assert(bool(_cs.call("load_from_disk", path)), "Loading should work")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	await _open(_book())
-	_book().call("show_page", 2)
+	_book().call("show_page", _question(2))
 	await _frames(30)
 	for s: OptionButton in _visible_slots():
 		_assert(s.disabled and s.selected >= 0, "A solved page from a saved game should show its answers")
@@ -380,7 +530,7 @@ func _pair(a: Variant, b: Variant) -> String:
 	return "%s+%s" % ([a, b] if str(a) < str(b) else [b, a])
 
 
-## Every pair the rest of the game treats as belonging together: "Compare with" on a clue, and what breaks a lie.
+## Every pair the rest of the game treats as belonging together: what the clue lists as its partners, and what breaks a lie.
 func _pairs_of_the_game(case_number: int) -> Dictionary:
 	var out: Dictionary = {}
 	for c: ClueResource in (Case2Database.build_clues() if case_number == 2 else Case1Database.build_clues()):
@@ -474,7 +624,7 @@ func _check_three_right_strings_give_their_hints() -> void:
 	_assert(_slip().contains("All 3 are right") and _slip().contains("pages 1, 2 and 3"), "The slip should say so and name the pages, it says: %s" % _slip())
 	await _open(_book())
 	for page: int in [1, 2, 3]:
-		_book().call("show_page", page)
+		_book().call("show_page", _question(page))
 		await _frames(30)
 		_assert(" ".join(_texts(_book())).contains(_text_of(_found()[page - 1])), "Page %d should show its hint" % page)
 	_finished = true
@@ -511,7 +661,7 @@ func _check_no_marks_on_strings() -> void:
 func _check_book_and_board_count_alike() -> void:
 	await _find_all_clues()
 	await _open(_book())
-	_book().call("show_page", 1)
+	_book().call("show_page", _question(1))
 	await _frames(30)
 	var status: Label = (_book().get("_status_labels") as Dictionary)[&"BATCH_1"]
 	for try: Array in [[[2, 0, 0], "1 of 3 is wrong."], [[0, 1, 0], "3 of 3 are wrong."]]:
@@ -682,7 +832,7 @@ func _check_hints_fit_on_the_page() -> void:
 		await _frames(4)
 		_assert(_found().size() == BoardHints.for_case(case_number).size(), "All hints of case %d should be found" % case_number)
 		await _open(_book())
-		for page: int in range(1, int(_book().call("page_count"))):
+		for page: int in range(_question(1), int(_book().call("page_count"))):
 			_book().call("show_page", page)
 			await _frames(30)
 			var paper: Rect2 = Rect2(154.0, 116.0, 802.0, 806.0).grow(-20.0)

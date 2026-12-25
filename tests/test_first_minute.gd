@@ -169,7 +169,7 @@ func _check_a_new_game_opens_with_the_page() -> void:
 	_assert(_ss.call("top_screen") == _minute() and _minute() != null, "A new game should open with the page and the pen")
 	_assert(not (_main.get_node("HUDLayer/HUDController") as Control).visible, "The game's own screen texts should wait")
 	if await _wait_for(&"LINE_1"):
-		_assert(_minute().page.words() == PackedStringArray(["3/03", "Room 303.", "The door is locked.", "", ""]), "The page says %s" % _minute().page.words())
+		_assert(_minute().page.words() == PackedStringArray(["3/03", "Room 303.", "The door was locked.", "", ""]), "The page says %s" % _minute().page.words())
 		_assert(_minute().world.door_open() < 0.01 and _minute().world.is_room_lit(), "At first the door is closed and there is light in the room")
 		_assert(_visible_text(_minute()) == "", "There should be no help text, only the page. It says: %s" % _visible_text(_minute()))
 	_finished = true
@@ -186,7 +186,7 @@ func _check_ink_follows_the_hand() -> void:
 	_assert(_minute().page.covered(0) > 0.99, "The whole line should be black, it is %.2f" % _minute().page.covered(0))
 	if await _wait_for(&"LINE_2"):
 		_assert(_minute().world.door_open() > 0.9, "Now the door should be open")
-		_assert(_minute().page.words() == PackedStringArray(["3/03", "Room 303.", "The door is locked.", "Good. One more.", "M. H. did not come back."]), "The page says %s" % _minute().page.words())
+		_assert(_minute().page.words() == PackedStringArray(["3/03", "Room 303.", "The door was locked.", "Good. One more.", "M. H. did not come back."]), "The page says %s" % _minute().page.words())
 		_assert(_minute().world.is_room_lit(), "The light should still be on")
 	_finished = true
 
@@ -453,7 +453,7 @@ func _check_room_number_is_only_here() -> void:
 	_ss.call("clear_all")
 	for c: ClueResource in Case1Database.build_clues():
 		_cs.call("discover_clue", c.clue_id)
-	for screen: String in ["DeductionBoardModal", "PrivateLedgerModal", "AuditTerminalModal", "PauseMenuModal", "HUDController"]:
+	for screen: String in ["DeductionBoardModal", "PrivateLedgerModal", "PauseMenuModal", "HUDController"]:
 		var node := _main.get_node("HUDLayer/" + screen) as Control
 		if screen != "HUDController":
 			_ss.call("clear_all")

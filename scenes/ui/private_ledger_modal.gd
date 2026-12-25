@@ -1,10 +1,12 @@
 class_name PrivateLedgerModal
 extends Control
 
-## The player's case book [Tab].
-## First spread: the people in the case. After that one question per spread: a picture on the left, and on the
-## right three sentences with a blank in each. The player's guesses are handwritten. Three right answers turn
-## into print. The book says how many of the three are wrong, never which one.
+## The player's case book [Tab]. Everything that you know is in here, behind tabs:
+## - Clues [T]: every clue as a photo, the chosen one large with its text. Case 2 also says what is public
+## - People [P]: everybody you have met, red strings between them, and one line of what you know
+## - 1, 2, 3: one question per spread, a picture on the left, and on the right three sentences with a blank in each.
+## A right click on a photo shows it from close up.
+## In the sentences, the player's guesses are handwritten. Three right answers turn into print. The book says how many of the three are wrong, never which one.
 ## Hints from right strings on the board stand under the picture of the question they help with.
 ## - Case 1: 3 questions, then the report can be sent (after Marsh was questioned)
 ## - Case 2: 2 questions, then the redaction desk opens
@@ -12,11 +14,22 @@ extends Control
 signal report_filed()
 signal blank_opened()
 signal open_redaction_requested()
+signal zoom_wanted(clue_id: StringName)
+signal person_zoom_wanted(id: StringName)
 
 const BOOK := Rect2(130.0, 96.0, 1660.0, 850.0)
 const PAGE_LEFT := Rect2(154.0, 116.0, 802.0, 806.0)
 const PAGE_RIGHT := Rect2(964.0, 116.0, 802.0, 806.0)
 const TEXT_WIDTH: float = 660.0
+const CLUES: int = 0                        # the first two tabs. After them come the questions
+const PEOPLE: int = 1
+const CARD := Vector2(166.0, 180.0)
+const CARD_STEP := Vector2(182.0, 191.0)
+## Where the photos of people lie on the two pages: one person can be missing without leaving a gap in the text.
+const PEOPLE_AT: Dictionary = {
+	&"novak": Vector2(286.0, 292.0), &"victor": Vector2(650.0, 286.0), &"marsh": Vector2(1100.0, 292.0),
+	&"leah": Vector2(286.0, 748.0), &"hale": Vector2(650.0, 754.0), &"reyes": Vector2(1100.0, 748.0),
+}
 const SCENE_PICTURES: Dictionary[StringName, StringName] = {
 	&"BATCH_1": &"scene_desk", &"BATCH_2": &"scene_door", &"BATCH_3": &"scene_glass",
 	&"C2_BATCH_1": &"scene_locker", &"C2_BATCH_2": &"scene_glass",
@@ -31,7 +44,15 @@ var _leaf: TextureRect
 var _leaf_tween: Tween
 var _back_btn: Button
 var _next_btn: Button
-var _facts: Array[Dictionary] = [] # {"label", "known", "batch", "unknown"} on the people spread
+var _clue_cards: Dictionary[StringName, ClueCard] = {}
+var _clue_holder: Control
+var _clue_photo: Control
+var _clue_words: Array[Label] = []          # title, place, text
+var _clue_shown: StringName = &""
+var _web: PeopleWeb
+var _person_words: Array[Label] = []        # name, job, text
+var _person_photo: TextureRect
+var _person_shown: StringName = &""
 var _batches: Array[LedgerBatchResource] = []
 var _option_buttons: Dictionary[StringName, Array] = {}
 var _status_labels: Dictionary[StringName, Label] = {}
@@ -53,6 +74,7 @@ func _ready() -> void:
 	CaseState.batch_locked.connect(_on_batch_locked)
 	CaseState.case_changed.connect(func(_num: int) -> void: _rebuild_for_active_case())
 	CaseState.board_links_changed.connect(_refresh_hints)
+	CaseState.clue_discovered.connect(func(_id: StringName) -> void: _refresh_clues())
 	visibility_changed.connect(_refresh_all)
 	resized.connect(func() -> void: PaperLook.fit_stage(_stage, size))
 	PaperLook.fit_stage(_stage, size)
@@ -77,6 +99,15 @@ func has_open_blank() -> bool:
 
 func page_count() -> int:
 	return _pages.size()
+
+
+func open_page() -> int:
+	return _page
+
+
+## The spread with question 1, 2 or 3.
+static func question_page(number: int) -> int:
+	return PEOPLE + number
 
 
 func show_page(page: int, turn_the_leaf: bool = false) -> void:
@@ -120,7 +151,7 @@ func _build_ui() -> void:
 	add_child(_stage)
 
 	_tabs = HBoxContainer.new()
-	_tabs.position = Vector2(PAGE_RIGHT.position.x + 24.0, 44.0)
+	_tabs.position = Vector2(PAGE_LEFT.position.x + 24.0, 44.0)
 	_tabs.add_theme_constant_override("separation", 8)
 	_stage.add_child(_tabs)
 
@@ -187,7 +218,9 @@ func _rebuild_for_active_case() -> void:
 		tab.queue_free()
 	_pages.clear()
 	_tab_buttons.clear()
-	_facts.clear()
+	_clue_cards.clear()
+	_clue_words.clear()
+	_person_words.clear()
 	_option_buttons.clear()
 	_status_labels.clear()
 	_stamps.clear()
@@ -197,12 +230,12 @@ func _rebuild_for_active_case() -> void:
 
 	var is_case2: bool = CaseState.active_case == 2
 	_batches = Case2Database.build_ledger_batches() if is_case2 else Case1Database.build_ledger_batches()
-	_build_people(_new_spread("People"), StoryBeats.people(CaseState.active_case))
-	for batch: LedgerBatchResource in _batches:
-		_build_question(_new_spread(str(_pages.size())), batch)
+	_build_clues(_new_spread("Clues [T]"))
+	_build_people(_new_spread("People [P]"))
+	for i: int in range(_batches.size()):
+		_build_question(_new_spread(str(i + 1)), _batches[i])
 	_stage.move_child(_leaf, -1)
-	_page = 0
-	show_page(0)
+	show_page(PEOPLE)
 	_refresh_all()
 
 
@@ -241,40 +274,189 @@ func _style_tab(tab: Button, is_open: bool) -> void:
 		tab.add_theme_color_override(state, PaperLook.INK)
 
 
-## One big portrait on the left, the other people on the right, each with one line of what is known by now.
-func _build_people(spread: Dictionary, people: Array[Dictionary]) -> void:
-	var left: Control = spread["left"]
+## All photos on the left page, the chosen one large on the right page.
+func _build_clues(spread: Dictionary) -> void:
+	_clue_holder = Control.new()
+	_clue_holder.size = PAGE_LEFT.size
+	_clue_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	(spread["left"] as Control).add_child(_clue_holder)
 	var right: Control = spread["right"]
-	var first: Dictionary = people[0]
-	var portrait: Control = PaperLook.taped_photo(PaperLook.photo(first["face"]), Vector2(330.0, 420.0), -1.6, 16.0)
-	portrait.position = Vector2(220.0, 62.0)
-	left.add_child(portrait)
-	_add_person_text(left, first, Vector2(70.0, 562.0), TEXT_WIDTH, 40, HORIZONTAL_ALIGNMENT_CENTER)
-
-	var row: float = 760.0 / float(people.size() - 1)
-	var face_h: float = minf(row - 46.0, 196.0)
-	for i: int in range(1, people.size()):
-		var y: float = 26.0 + row * (i - 1)
-		var face: Control = PaperLook.taped_photo(PaperLook.photo(people[i]["face"]), Vector2(face_h * 0.78, face_h), 1.3 if i % 2 == 0 else -1.2, 9.0)
-		face.position = Vector2(78.0, y + 8.0)
-		right.add_child(face)
-		_add_person_text(right, people[i], Vector2(120.0 + face_h * 0.78, y + 14.0), 530.0, 32, HORIZONTAL_ALIGNMENT_LEFT)
+	_clue_photo = Control.new()
+	_clue_photo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	right.add_child(_clue_photo)
+	_clue_words = _words_on(right, Vector2(86.0, 448.0), 650.0, [38, 22, 28])
 
 
-func _add_person_text(page: Control, person: Dictionary, at: Vector2, width: float, name_size: int, align: HorizontalAlignment) -> void:
+## Name, a small grey line and the text, under each other.
+func _words_on(page: Control, at: Vector2, width: float, sizes: Array) -> Array[Label]:
 	var box := VBoxContainer.new()
 	box.position = at
-	box.size = Vector2(width, 0.0)
 	box.custom_minimum_size.x = width
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_theme_constant_override("separation", 4)
 	page.add_child(box)
-	var fact := PaperLook.label("", 26)
-	for l: Label in [PaperLook.label(person["name"], name_size, PaperLook.INK, _print), PaperLook.label(person["job"], 22, PaperLook.FAINT), fact]:
-		l.horizontal_alignment = align
+	var out: Array[Label] = [PaperLook.label("", sizes[0], PaperLook.INK, _print), PaperLook.label("", sizes[1], PaperLook.FAINT), PaperLook.label("", sizes[2], PaperLook.INK)]
+	for l: Label in out:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(l)
-	_facts.append({"label": fact, "known": person["known"], "unknown": person["unknown"], "batch": person["batch"]})
+	return out
+
+
+func _refresh_clues() -> void:
+	if _clue_holder == null or not is_instance_valid(_clue_holder):
+		return
+	for old: Node in _clue_holder.get_children():
+		_clue_holder.remove_child(old)
+		old.queue_free()
+	_clue_cards.clear()
+	var is_case2: bool = CaseState.active_case == 2
+	var known: Array[ClueResource] = []
+	for clue: ClueResource in (Case2Database.build_clues() if is_case2 else Case1Database.build_clues()):
+		if CaseState.has_clue(clue.clue_id):
+			known.append(clue)
+	if is_case2: # a lie must not break what everybody knows
+		var y: float = _lay_out(known.filter(func(c: ClueResource) -> bool: return c.is_public_known), "Everybody knows this", 26.0)
+		_lay_out(known.filter(func(c: ClueResource) -> bool: return not c.is_public_known), "Only you know this", y + 14.0)
+	else:
+		_lay_out(known, "", 24.0)
+	if not _clue_cards.has(_clue_shown):
+		_clue_shown = known[0].clue_id if not known.is_empty() else &""
+	show_clue(_clue_shown)
+
+
+func _lay_out(clues: Array, heading: String, y: float) -> float:
+	if heading != "" and not clues.is_empty():
+		var l := PaperLook.label(heading, 26, PaperLook.INK, _print)
+		l.position = Vector2(40.0, y)
+		_clue_holder.add_child(l)
+		y += 46.0
+	for i: int in range(clues.size()):
+		var card := ClueCard.make(clues[i], CARD)
+		card.position = Vector2(38.0, y) + CARD_STEP * Vector2(i % 4, i / 4)
+		card.rotation_degrees = [-0.8, 0.6, -0.4, 0.9, -0.7][(i * 3) % 5]
+		card.pressed.connect(func() -> void:
+			_play_sfx(&"play_ui_click")
+			show_clue(card.clue_id)
+		)
+		card.pointed.connect(show_clue)
+		card.zoom_wanted.connect(zoom_wanted.emit)
+		_clue_holder.add_child(card)
+		_clue_cards[card.clue_id] = card
+	return y + ceili(clues.size() / 4.0) * CARD_STEP.y
+
+
+## Lays a clue on the right page.
+func show_clue(id: StringName) -> void:
+	var clue: ClueResource = Case2Database.get_clue_by_id(id) if CaseState.active_case == 2 else Case1Database.get_clue_by_id(id)
+	var was: StringName = _clue_shown
+	_clue_shown = id
+	for other: StringName in _clue_cards:
+		_clue_cards[other].is_picked = other == id
+	for l: Label in _clue_words:
+		l.text = ""
+	if clue == null or was != id or _clue_photo.get_child_count() == 0:
+		for old: Node in _clue_photo.get_children():
+			_clue_photo.remove_child(old)
+			old.queue_free()
+	if clue == null:
+		_clue_words[0].text = "No clues yet"
+		return
+	if _clue_photo.get_child_count() == 0:
+		var pic: Control = PaperLook.taped_photo(PaperLook.photo(id), Vector2(490.0, 367.5), 1.1, 14.0)
+		pic.position = Vector2(138.0, 34.0)
+		_clue_photo.add_child(pic)
+	_clue_words[0].text = tr(String(clue.title_key))
+	_clue_words[1].text = clue.get_place_text() if CaseState.active_case == 1 else ("Public: everybody knows this" if clue.is_public_known else "Secret: only you know this")
+	_clue_words[2].text = tr(String(clue.summary_key))
+	_clue_words[2].add_theme_font_size_override("font_size", 28 if _clue_words[2].text.count("\n") < 5 else 26) # a long list of times
+
+
+## Everybody you have met, across both pages. The paper at the right edge tells about the photo under the mouse.
+func _build_people(spread: Dictionary) -> void:
+	var left: Control = spread["left"]
+	var right: Control = spread["right"]
+	_web = PeopleWeb.new()
+	_web.position = -PAGE_LEFT.position # it uses the places of the whole stage
+	_web.places = PEOPLE_AT
+	_web.card_size = Vector2(196.0, 290.0)
+	_web.fact_height = 56.0
+	_web.name_size = 22
+	_web.tag_size = 21
+	_web.pointed.connect(show_person)
+	_web.zoom_wanted.connect(person_zoom_wanted.emit)
+	left.add_child(_web)
+	_person_photo = TextureRect.new()
+	_person_photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_person_photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_person_photo.position = Vector2(300.0, 40.0)
+	_person_photo.size = Vector2(196.0, 250.0)
+	_person_photo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	right.add_child(_person_photo)
+	_person_words = _words_on(right, Vector2(300.0, 302.0), 470.0, [32, 22, 26])
+	if CaseState.active_case == 2: # somebody without a face and without a string
+		for person: Dictionary in StoryBeats.people(2):
+			if not People.has(person["id"]):
+				var face: Control = PaperLook.taped_photo(PaperLook.photo(person["face"]), Vector2(104.0, 132.0), -1.2, 8.0)
+				face.position = Vector2(300.0, 620.0)
+				right.add_child(face)
+				var words: Array[Label] = _words_on(right, Vector2(438.0, 616.0), 336.0, [26, 21, 23])
+				words[0].text = person["name"]
+				words[1].text = person["job"]
+				words[2].text = person["known"]
+				words[2].add_theme_font_override("font", _pen)
+				words[2].add_theme_color_override("font_color", PaperLook.PEN)
+
+
+func clue_fits() -> bool:
+	return _words_end(_clue_words) <= PAGE_RIGHT.size.y - 24.0
+
+
+func person_fits() -> bool:
+	return _words_end(_person_words) <= (596.0 if CaseState.active_case == 2 else PAGE_RIGHT.size.y - 24.0)
+
+
+func _words_end(words: Array[Label]) -> float:
+	var box: Control = words[0].get_parent()
+	return box.position.y + box.get_combined_minimum_size().y
+
+
+func _refresh_people() -> void:
+	if _web == null or not is_instance_valid(_web):
+		return
+	_web.facts = {}
+	for person: Dictionary in StoryBeats.people(CaseState.active_case):
+		var is_sure: bool = person["batch"] == &"" or CaseState.is_batch_locked(person["batch"])
+		_web.facts[person["id"]] = {"text": person["known"] if is_sure else person["unknown"], "is_sure": is_sure}
+	_web.show_people(CaseState.people_met)
+	if not _web.people().has(_person_shown):
+		_person_shown = _web.people()[0] if not _web.people().is_empty() else &""
+	show_person(_person_shown)
+
+
+func show_person(id: StringName) -> void:
+	_person_shown = id
+	_person_photo.texture = PaperLook.photo(People.ALL[id]["photo"]) if id != &"" else null
+	var parts: Array[String] = ["name", "job", "text"]
+	for i: int in range(3):
+		_person_words[i].text = People.words(id, parts[i]) if id != &"" else ""
+
+
+# --- for the checks ----------------------------------------------------------------------------------------
+
+func clue_cards() -> Dictionary[StringName, ClueCard]:
+	return _clue_cards
+
+
+func web() -> PeopleWeb:
+	return _web
+
+
+func clue_note() -> PackedStringArray:
+	return PackedStringArray(_clue_words.map(func(l: Label) -> String: return l.text))
+
+
+func person_note() -> PackedStringArray:
+	return PackedStringArray(_person_words.map(func(l: Label) -> String: return l.text))
 
 
 func _build_question(spread: Dictionary, batch: LedgerBatchResource) -> void:
@@ -432,16 +614,12 @@ func _refresh_all() -> void:
 				_select_answer(slot, _batches[i].expected_option_ids[k])
 		(_verify_buttons[id] as Button).visible = not locked
 		(_stamps[id] as Panel).visible = locked
-		_tab_buttons[i + 1].text = "%d ✓" % (i + 1) if locked else str(i + 1)
+		_tab_buttons[question_page(i + 1)].text = "%d ✓" % (i + 1) if locked else str(i + 1)
 		var status := _status_labels[id] as Label
 		if locked:
 			_put_text_in_stamp(status, _stamps[id])
-	for fact: Dictionary in _facts:
-		var known: bool = fact["batch"] == &"" or CaseState.is_batch_locked(fact["batch"])
-		var l: Label = fact["label"]
-		l.text = fact["known"] if known else fact["unknown"]
-		l.add_theme_font_override("font", _print if known else _pen)
-		l.add_theme_color_override("font_color", PaperLook.INK if known else PaperLook.PEN)
+	_refresh_clues()
+	_refresh_people()
 	_refresh_hints()
 	_refresh_footer()
 

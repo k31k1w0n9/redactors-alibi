@@ -50,10 +50,10 @@ func _sweep_viewport(sz: Vector2i) -> void:
 	var bounds := Rect2(Vector2.ZERO, Vector2(sz))
 	var hud: Control = _load_ui("res://scenes/ui/hud_controller.gd")
 	var ledger: Control = _load_ui("res://scenes/ui/private_ledger_modal.gd")
-	var terminal: Control = _load_ui("res://scenes/ui/audit_terminal_modal.gd")
+	var close_up: Control = _load_ui("res://scenes/ui/clue_inspect_modal.gd")
 	var board: Control = _load_ui("res://scenes/ui/deduction_board_modal.gd")
 	var ihud: Control = _load_ui("res://scenes/ui/interrogation_hud.gd")
-	var modals: Array[Control] = [ledger, terminal, board, ihud]
+	var modals: Array[Control] = [ledger, close_up, board, ihud]
 
 	if hud != null:
 		vp.add_child(hud)
@@ -98,7 +98,7 @@ func _test_screen_stack_focus_trap() -> void:
 	root.add_child(vp)
 
 	var a: Control = _load_ui("res://scenes/ui/private_ledger_modal.gd")
-	var b: Control = _load_ui("res://scenes/ui/audit_terminal_modal.gd")
+	var b: Control = _load_ui("res://scenes/ui/deduction_board_modal.gd")
 	if a == null or b == null:
 		vp.queue_free()
 		return

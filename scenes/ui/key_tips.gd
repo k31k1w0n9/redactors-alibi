@@ -46,7 +46,10 @@ func setup(player: PlayerController, hud: HUDController, book: PrivateLedgerModa
 	_slip.modulate.a = 0.0
 	add_child(_slip)
 	player.aimed_clue_changed.connect(_on_aimed)
-	player.clue_interacted.connect(func(_id: StringName) -> void: CaseState.learn_key(&"pick"))
+	player.clue_interacted.connect(func(id: StringName) -> void:
+		if id != Office304Builder.LIST:
+			CaseState.learn_key(&"pick")
+	)
 	book.blank_opened.connect(func() -> void: CaseState.learn_key(&"blank"))
 	CaseState.board_links_changed.connect(func() -> void:
 		if not CaseState.board_links.is_empty():
@@ -66,7 +69,7 @@ func shown_tip() -> StringName:
 
 
 func _on_aimed(clue_id: StringName, _prompt_key: StringName) -> void:
-	_aimed = clue_id
+	_aimed = clue_id if clue_id != Office304Builder.LIST else &""
 	_look()
 
 

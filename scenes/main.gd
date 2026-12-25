@@ -10,7 +10,6 @@ extends Node
 @onready var _inspect_modal: ClueInspectModal = $HUDLayer/ClueInspectModal
 @onready var _board_modal: DeductionBoardModal = $HUDLayer/DeductionBoardModal
 @onready var _ledger_modal: PrivateLedgerModal = $HUDLayer/PrivateLedgerModal
-@onready var _terminal_modal: AuditTerminalModal = $HUDLayer/AuditTerminalModal
 @onready var _overnight_modal: OvernightSequenceModal = $HUDLayer/OvernightSequenceModal
 @onready var _pause_modal: PauseMenuModal = $HUDLayer/PauseMenuModal
 @onready var _breach_layer: CanvasLayer = $BreachGlassLayer
@@ -27,6 +26,8 @@ var _title: TitleScreen = null # only alive on the title page
 var _first_minute: FirstMinute = null # only alive at the start of a new game
 var _morning: MorningDesk = null # only alive between the first minute and Office 304
 var _key_tips: KeyTips
+var _thought: HandLine                       # what Hale thinks, in the office
+var _thinking: Tween
 var _people: PeopleBoard
 var _after_people: Callable = Callable()     # what goes on when the board with somebody new is closed
 
@@ -45,12 +46,16 @@ func _ready() -> void:
 
 	_redaction_hud.exit_requested.connect(_exit_redaction_desk)
 	_redaction_hud.open_ledger_requested.connect(func() -> void: ScreenStack.push_screen(_ledger_modal))
-	_redaction_hud.open_terminal_requested.connect(func() -> void: ScreenStack.push_screen(_terminal_modal))
+	_redaction_hud.open_clues_requested.connect(_toggle_tab.bind(PrivateLedgerModal.CLUES))
 	_redaction_hud.desk_visual_changed.connect(_on_redaction_visual_changed)
 	_redaction_hud.report_forged.connect(_on_case2_report_forged)
 
 	_ledger_modal.report_filed.connect(_on_report_filed)
 	_ledger_modal.open_redaction_requested.connect(_on_ledger_open_redaction)
+	_ledger_modal.zoom_wanted.connect(_look_closer)
+	_ledger_modal.person_zoom_wanted.connect(_look_closer_at_person)
+	_board_modal.zoom_wanted.connect(_look_closer)
+	_interrogation_hud.zoom_wanted.connect(_look_closer)
 	_overnight_modal.sequence_finished.connect(_on_overnight_sequence_finished)
 
 	_pause_modal.case1_restart_requested.connect(_restart_case1_flow)
@@ -69,6 +74,13 @@ func _ready() -> void:
 	_hud_layer.add_child(_key_tips)
 	_hud_layer.move_child(_key_tips, _pause_modal.get_index()) # over the book and the board, under the menu
 	_key_tips.setup(_player, _hud, _ledger_modal, _board_modal)
+	_thought = HandLine.new()
+	_thought.name = "Thought"
+	_thought.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_thought.offset_top = -270.0
+	_thought.offset_bottom = -150.0
+	_hud_layer.add_child(_thought)
+	_hud_layer.move_child(_thought, _hud.get_index() + 1)
 	_people = PeopleBoard.new()
 	_people.name = "PeopleBoard"
 	_hud_layer.add_child(_people)
@@ -124,9 +136,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("toggle_ledger"):
 		_toggle_modal(_ledger_modal)
 	elif event.is_action_pressed("toggle_terminal"):
-		_toggle_modal(_terminal_modal)
+		_toggle_tab(PrivateLedgerModal.CLUES)
 	elif event.is_action_pressed("toggle_people"):
-		_toggle_people()
+		_toggle_tab(PrivateLedgerModal.PEOPLE)
 	elif event.is_action_pressed("toggle_interrogation"):
 		if _in_interrogation:
 			_leave_interrogation()
@@ -149,10 +161,6 @@ func _on_hud_action(action_name: StringName) -> void:
 			_toggle_modal(_board_modal)
 		&"ledger":
 			_toggle_modal(_ledger_modal)
-		&"terminal":
-			_toggle_modal(_terminal_modal)
-		&"people":
-			_toggle_people()
 		&"interrogation":
 			if _in_interrogation:
 				_leave_interrogation()
@@ -253,7 +261,7 @@ func _start_morning(after_pen: bool) -> void:
 	_hud.visible = false
 	_morning.begin($World3D, CaseState.has_seen_morning(), after_pen)
 	_morning.finished.connect(_on_morning_finished)
-	_morning.person_came.connect(func(id: StringName) -> void: _introduce(id, _morning.go_on))
+	_morning.people_came.connect(func(ids: Array[StringName]) -> void: _introduce(ids, _morning.go_on))
 	ScreenStack.push_screen(_morning)
 
 
@@ -310,25 +318,47 @@ func _toggle_modal(modal: Control) -> void:
 	if ScreenStack.top_screen() == modal:
 		ScreenStack.pop_screen()
 	else:
-		modal.get_parent().move_child(modal, _overnight_modal.get_index() - (1 if modal.get_index() < _overnight_modal.get_index() else 0)) # over the board or the book, under story and menu
-		ScreenStack.push_screen(modal)
+		_open_on_top(modal)
 
 
-func _toggle_people() -> void:
-	if ScreenStack.top_screen() != _people:
-		_people.open_for_reading()
-	_toggle_modal(_people)
+func _open_on_top(modal: Control) -> void:
+	modal.get_parent().move_child(modal, _overnight_modal.get_index() - (1 if modal.get_index() < _overnight_modal.get_index() else 0)) # over the board or the book, under story and menu
+	ScreenStack.push_screen(modal)
+
+
+## [T] and [P]: opens the case book at this tab, turns to it, or closes the book if it is open there.
+func _toggle_tab(tab: int) -> void:
+	if ScreenStack.top_screen() != _ledger_modal:
+		_ledger_modal.show_page(tab)
+		_open_on_top(_ledger_modal)
+	elif _ledger_modal.open_page() != tab:
+		_ledger_modal.show_page(tab, true)
+	else:
+		ScreenStack.pop_screen()
+
+
+## A right click on a photo: the same clue or person from close up.
+func _look_closer(clue_id: StringName) -> void:
+	var clue: ClueResource = Case2Database.get_clue_by_id(clue_id) if CaseState.active_case == 2 else Case1Database.get_clue_by_id(clue_id)
+	if clue != null:
+		_inspect_modal.show_clue(clue)
+		_open_on_top(_inspect_modal)
+
+
+func _look_closer_at_person(id: StringName) -> void:
+	_inspect_modal.show_person(id)
+	_open_on_top(_inspect_modal)
 
 
 ## Somebody new: everything waits, the board shows who it is, then "then" goes on.
-func _introduce(id: StringName, then: Callable) -> void:
+func _introduce(ids: Array[StringName], then: Callable) -> void:
 	_after_people = then
-	_people.introduce(id)
+	_people.introduce(ids)
 	ScreenStack.push_screen(_people)
 
 
 func _is_somebody_new() -> bool:
-	return ScreenStack.top_screen() == _people and _people.newcomer() != &""
+	return ScreenStack.top_screen() == _people and not _people.newcomers().is_empty()
 
 
 ## Later in this frame, because the screens are still changing. If the whole scene is gone too, nothing goes on.
@@ -343,6 +373,9 @@ func _on_people_closed() -> void:
 
 
 func _on_stack_changed(modal_open: bool) -> void:
+	if modal_open and _thought.text != "":
+		_thinking.kill()
+		_thought.clear()
 	if _title != null and not modal_open:
 		_close_title()
 	if _first_minute != null and not modal_open:
@@ -362,12 +395,25 @@ func _on_aimed_clue_changed(clue_id: StringName, prompt_key: StringName) -> void
 
 
 func _on_clue_interacted(clue_id: StringName) -> void:
+	if clue_id == Office304Builder.LIST:
+		_think(tr("LIST_THOUGHT"))
+		return
 	var clue: ClueResource = Case1Database.get_clue_by_id(clue_id)
 	if clue == null:
 		return
 	CaseState.discover_clue(clue_id)
-	_inspect_modal.show_clue(clue)
-	ScreenStack.push_screen(_inspect_modal)
+	_look_closer(clue_id)
+
+
+## Hale's own words for a moment, in handwriting. Nothing is picked up.
+func _think(words: String) -> void:
+	if _thought.text != "":
+		return
+	_thinking = create_tween()
+	_thought.write_on(_thinking, words)
+	_thinking.tween_interval(1.6)
+	_thinking.tween_property(_thought, "modulate:a", 0.0, 0.5)
+	_thinking.tween_callback(_thought.clear)
 
 
 func _enter_default_interrogation() -> void:
@@ -405,7 +451,7 @@ func _enter_interrogation(encounter_id: StringName) -> void:
 	_hud.set_mode(true, title, false)
 	if encounter_id == &"reyes" and not CaseState.has_met(&"reyes"):
 		_interrogation_hud.visible = false
-		_introduce(&"reyes", _start_talk.bind(encounter_id))
+		_introduce([&"reyes"] as Array[StringName], _start_talk.bind(encounter_id))
 	else:
 		_start_talk(encounter_id)
 
@@ -436,7 +482,7 @@ func _exit_interrogation() -> void:
 	_set_breach_active(false)
 	_player.camera.current = true
 	_player.is_active = not ScreenStack.is_modal_open()
-	_hud.set_mode(false, "OFFICE 304", false)
+	_hud.set_mode(false, "CITY HALL, OFFICE 304", false)
 	if not ScreenStack.is_modal_open():
 		_capture_mouse_if_windowed(true)
 
@@ -471,7 +517,7 @@ func _exit_redaction_desk() -> void:
 	_redaction_hud.visible = false
 	_player.camera.current = true
 	_player.is_active = not ScreenStack.is_modal_open()
-	_hud.set_mode(false, "OFFICE 304", false)
+	_hud.set_mode(false, "CITY HALL, OFFICE 304", false)
 	if not ScreenStack.is_modal_open():
 		_capture_mouse_if_windowed(true)
 

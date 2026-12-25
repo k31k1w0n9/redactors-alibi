@@ -11,6 +11,8 @@ extends Control
 ## - all right: the strings are pulled tight and tied for good, and their hints go to the case book
 ## There are no marks on the strings: loose ones sag and have a free end, tied ones are straight and knotted.
 
+signal zoom_wanted(clue_id: StringName)     # right click on a photo
+
 const HINT: String = "Drag from photo to photo. Click a string to cut it."
 const BOARD := Rect2(40.0, 84.0, 1840.0, 956.0)
 const NOTE := Rect2(1452.0, 112.0, 390.0, 664.0)
@@ -327,7 +329,10 @@ func _on_card_input(event: InputEvent, id: StringName) -> void:
 
 ## The mouse on a photo, or on a string that hangs in front of it. The point is on the stage.
 func _on_mouse(event: InputEvent, id: StringName, point: Vector2) -> void:
-	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT:
+		if event.is_pressed() and id != &"" and _held_clue == &"":
+			zoom_wanted.emit(id)
+	elif event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		if event.is_pressed():
 			_held_clue = id
 			_press_point = point

@@ -26,7 +26,7 @@ var _bay_row: HBoxContainer
 var _is_prompt_covered: bool = false
 var _prompt_clue: StringName = &""
 
-const BAR_HEIGHT: float = 36.0
+const BAR_HEIGHT: float = 42.0
 const BAY_BAR_HEIGHT: float = 66.0
 
 
@@ -150,13 +150,11 @@ func _build_ui() -> void:
 	top_row.add_child(_hint_bar)
 	_add_bar_btn(_hint_bar, "[B] Board", &"board")
 	_add_bar_btn(_hint_bar, "[Tab] Case book", &"ledger")
-	_add_bar_btn(_hint_bar, "[T] Clues", &"terminal")
-	_add_bar_btn(_hint_bar, "[P] People", &"people")
 	_add_bar_btn(_hint_bar, "[I] Interview", &"interrogation")
 	_redaction_btn = _add_bar_btn(_hint_bar, "[R] Desk", &"redaction")
 	_redaction_btn.visible = false
 
-	_room_label = _bar_label("OFFICE 304")
+	_room_label = _bar_label("CITY HALL, OFFICE 304")
 	_room_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_room_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_room_label.clip_text = true
@@ -172,7 +170,7 @@ func _build_ui() -> void:
 	_goal_label = Label.new()
 	_goal_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	_goal_label.offset_left = 22.0
-	_goal_label.offset_top = 50.0
+	_goal_label.offset_top = 56.0
 	_goal_label.add_theme_font_size_override("font_size", 24)
 	_goal_label.add_theme_color_override("font_color", Color(0.863, 0.890, 0.918))
 	_goal_label.add_theme_color_override("font_shadow_color", Color(0.024, 0.040, 0.058, 0.9))
@@ -301,7 +299,7 @@ func _build_ui() -> void:
 func _bar_label(text: String) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", 14)
+	l.add_theme_font_size_override("font_size", 18)
 	l.add_theme_color_override("font_color", Color(0.690, 0.773, 0.831))
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return l
@@ -324,7 +322,7 @@ func _add_bar_btn(parent: HBoxContainer, label_text: String, action_name: String
 	var btn := Button.new()
 	btn.text = label_text
 	btn.focus_mode = Control.FOCUS_ALL
-	btn.add_theme_font_size_override("font_size", 14)
+	btn.add_theme_font_size_override("font_size", 18)
 	btn.add_theme_color_override("font_color", Color(0.690, 0.773, 0.831))
 	for state: String in ["normal", "hover", "pressed", "focus"]:
 		var on: bool = state != "normal"
