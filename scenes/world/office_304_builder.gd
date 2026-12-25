@@ -487,9 +487,9 @@ func _build_corridor_and_closet_302() -> void:
 	var over_door := MeshInstance3D.new()
 	over_door.name = "OverTheDoor"
 	var strip := BoxMesh.new()
-	strip.size = Vector3(1.00, 0.40, 0.06)
+	strip.size = Vector3(1.05, 0.50, 0.06)
 	over_door.mesh = strip
-	over_door.position = Vector3(-2.10, 2.28, 1.985)
+	over_door.position = Vector3(-2.075, 2.21, 1.985)
 	over_door.rotation_degrees.y = 3.0
 	over_door.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	over_door.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
