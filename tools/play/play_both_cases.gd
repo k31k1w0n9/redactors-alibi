@@ -208,7 +208,7 @@ func run_clues() -> void:
 	for c in CL: await clue(c)
 	say("all clues: " + st()); await key(KEY_T); var dl = main._ledger_modal.clue_cards()[&"D-02"]; await mouse(dl.get_global_transform() * (dl.size * .5)); say("clue page: %s" % " / ".join(main._ledger_modal.clue_note()).replace("\n", " | ")); await snap("clue_list", 2); await key(KEY_ESCAPE); await key(KEY_B); wants("Join 3 pairs"); await links([["P-01", "D-01"], ["P-06", "P-07"]]); wants("1 more"); await links([["P-03", "D-05"]]); wants("1 of 3 is wrong"); await cut("P-03", "D-05"); wants("1 more"); await links([["P-05", "P-08"]]); wants("All 3 are right"); await links([["D-02", "D-04"], ["D-05", "P-07"], ["D-06", "P-05"]]); wants("All 3 are right"); await links([["T-01", "P-08"]]); wants("2 more"); await snap("board", 2); await key(KEY_ESCAPE)
 func run_marsh() -> void:
-	await key(KEY_I); say("[I] " + line() + " | " + buttons()); await talk(1); await click("Ask more"); await snap("marsh_pick")
+	await key(KEY_I); say("[I] " + line() + " | " + buttons()); await talk(2); await click("Ask more"); await snap("marsh_pick")
 	await pair("D-01", "D-04"); await talk(1); await pair("P-02", "P-07"); await talk(2); await pair("D-02", "P-05"); await talk(2); await pair("D-05", "T-01"); await talk(); say("end: " + line() + " | " + buttons()); await snap("marsh_end"); await click("Open your case book")
 	await run_book()
 func run_book() -> void:

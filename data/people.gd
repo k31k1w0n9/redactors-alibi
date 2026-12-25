@@ -5,6 +5,7 @@ extends RefCounted
 ## A person who is not in the list that the board gets leaves nothing behind: no frame, no string, no "?".
 ##
 ## Nobody on this board stands above Marsh, and no text here asks who does. Keep it that way.
+## Hale's own department has no head, and nobody asks why. No text may name one.
 ## People never say "he" or "she" about the player.
 
 const HALE: StringName = &"hale"
