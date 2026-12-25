@@ -381,7 +381,7 @@ func _build_things() -> void:
 	_case.visible = false
 	_note = _paper("VictorsNote", &"victors_note", 0.225, NOTE_AT, 4.0)
 	_note.visible = false
-	_print = DeskPaper3D.make(&"not_true", 0.150, 1.0)
+	_print = DeskPaper3D.make(&"stamp", 0.124, 1.0)
 	_print.name = "StampPrint"
 	_print.position = PRINT_AT
 	_print.rotation_degrees.y = 9.0

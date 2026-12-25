@@ -106,6 +106,17 @@ func _player() -> Node3D:
 	return _main.get_node("World3D/PlayerController") as Node3D
 
 
+## Somebody new is on the board with people, and the desk waits. test_people_board.gd looks at that.
+func _is_board_open() -> bool:
+	return _ss.call("top_screen") == _main.get("_people")
+
+
+func _meet_yourself() -> void:
+	await _until(_is_board_open, "After the badge the board does not show who you are")
+	while _is_board_open():
+		await _key(KEY_E)
+
+
 func _key(code: Key) -> void:
 	for down: bool in [true, false]:
 		var ev := InputEventKey.new()
@@ -153,14 +164,16 @@ func _go_to_office() -> void:
 
 
 ## Presses the key as soon as the scene waits for it, until the scene is over. Returns every step in order.
-func _play_morning(press: Callable) -> Array[StringName]:
+func _play_morning(press: Callable, press_board: Callable = _key.bind(KEY_E)) -> Array[StringName]:
 	var steps: Array[StringName] = []
 	var end: int = Time.get_ticks_msec() + 60000
 	Engine.time_scale = 6.0
 	while _desk() != null and Time.get_ticks_msec() < end:
 		if steps.is_empty() or steps[-1] != _desk().step:
 			steps.append(_desk().step)
-		if _desk().is_waiting():
+		if _is_board_open():
+			await press_board.call()
+		elif _desk().is_waiting():
 			if _desk().step == &"REPORT":
 				await _key(KEY_2)
 			else:
@@ -239,12 +252,13 @@ func _check_the_mouse_can_do_it_too() -> void:
 	await _go_to_desk()
 	await _until(func() -> bool: return _desk().is_waiting(), "The desk never waits")
 	await _click(Vector2(960.0, 540.0))
+	await _meet_yourself()
 	await _until(func() -> bool: return _desk().step == &"REPORT" and _desk().is_waiting(), "The first report never came")
 	await _click(Vector2(960.0, 300.0))
 	_assert(_desk().step == &"REPORT" and _desk().is_waiting(), "A click beside the two answers counts as an answer")
 	await _click(_desk().answer_rect(false).get_center())
-	await _until(func() -> bool: return _desk().step == &"RING", "A click on 'Not true' does nothing")
-	await _play_morning(func() -> void: await _click(Vector2(960.0, 540.0)))
+	await _until(func() -> bool: return _desk().step == &"RING", "A click on 'False' does nothing")
+	await _play_morning(func() -> void: await _click(Vector2(960.0, 540.0)), func() -> void: await _click(Vector2(960.0, 540.0)))
 	_finished = true
 
 
@@ -253,11 +267,12 @@ func _check_your_first_report() -> void:
 	await _go_to_desk()
 	await _until(func() -> bool: return _desk().is_waiting(), "The desk never waits")
 	await _key(KEY_E)
+	await _meet_yourself()
 	await _until(func() -> bool: return _desk().step == &"REPORT" and _desk().is_waiting(), "The first report never came")
 	var world: Variant = _desk().world
 	for thing: String in ["FirstReport", "ReportPhoto"]:
 		_assert(_is_in_view(world.camera, world.find_child(thing, true, false)), "%s cannot be seen" % thing)
-	_assert(_desk().slip_text().contains("You check if police reports are true"), "Nothing says what your job is: %s" % _desk().slip_text())
+	_assert(_desk().slip_text().contains("Is this report true?"), "Nothing says what to do with the report: %s" % _desk().slip_text())
 	await _key(KEY_E)
 	_assert(_desk().is_waiting() and world.stamp_text() == "", "[E] answers the report")
 	await _key(KEY_1)
@@ -266,7 +281,8 @@ func _check_your_first_report() -> void:
 	_assert(_desk().slip_text().contains("photo"), "After a wrong answer nothing helps: %s" % _desk().slip_text())
 	await _until(func() -> bool: return _desk().is_waiting(), "After a wrong answer you cannot try again")
 	await _key(KEY_2)
-	await _until(func() -> bool: return world.stamp_text() == "NOT TRUE", "The report gets no stamp")
+	await _until(func() -> bool: return world.stamp_text() == "FALSE", "The report gets no stamp")
+	await _until(func() -> bool: return _desk().slip_text().contains("open the case again"), "Nothing says what your stamp does", 20.0, 2.0)
 	await _until(func() -> bool: return _desk().step == &"RING", "After the stamp the phone never rings")
 	_finished = true
 
@@ -287,10 +303,20 @@ func _all_words() -> PackedStringArray:
 	return (load("res://scenes/ui/morning_desk.gd") as Script).call("all_words")
 
 
+## What the board tells about the people you meet at your desk.
+func _people_words() -> PackedStringArray:
+	var people: Script = load("res://data/people.gd") as Script
+	var out := PackedStringArray()
+	for id: StringName in people.get_script_constant_map()["AT_YOUR_DESK"]:
+		for part: String in ["name", "job", "text"]:
+			out.append(people.call("words", id, part))
+	return out
+
+
 func _check_the_morning_tells_the_facts() -> void:
-	var words: String = " ".join(_all_words())
+	var words: String = " ".join(_all_words() + _people_words()).replace("\n", " ")
 	var facts: Dictionary = {
-		"what your job is": ["You are the Auditor", "You check if police reports are true", "M. Hale", "2217"],
+		"what your job is": ["AUDITOR", "Audit Office", "The police write reports", "You check if they are true", "Review Board, not the police", "the police must open the case again", "M. Hale", "2217"],
 		"why you start with Victor": ["Victor Lindholm is dead", "Office 304", "Deputy Director Marsh", "23 minutes", "I will call you tonight", "20:56", "Nobody picked up", "Is the report true?"],
 		"what the pen has to do with it": ["Seven months later", "My pen has been empty since that night", "Something is missing from my papers", "Did he find out about my pen?"],
 		"what to do next": ["Wednesday", "I typed your notes for today", "Write down the truth"],
@@ -313,7 +339,9 @@ func _check_words_are_short() -> void:
 		var n: int = line.split(" ", false).size()
 		sum += n
 		_assert(n <= 13, "%d words in one line: %s" % [n, line])
-	_assert(sum <= 170, "%d words in the whole morning" % sum)
+	_assert(sum <= 175, "%d words in the whole morning" % sum)
+	var on_board: int = " ".join(_people_words()).split(" ", false).size()
+	_assert(on_board <= 80, "%d words about people" % on_board)
 	_finished = true
 
 
@@ -346,8 +374,10 @@ func _check_the_pills_do_not_come_from_nowhere() -> void:
 func _go_on_to(wanted: StringName) -> void:
 	var end: int = Time.get_ticks_msec() + 40000
 	Engine.time_scale = 6.0
-	while _desk() != null and not (_desk().step == wanted and _desk().is_waiting()) and Time.get_ticks_msec() < end:
-		if _desk().is_waiting():
+	while _desk() != null and not (_desk().step == wanted and _desk().is_waiting() and not _is_board_open()) and Time.get_ticks_msec() < end:
+		if _is_board_open():
+			await _key(KEY_E)
+		elif _desk().is_waiting():
 			await _key(KEY_2 if _desk().step == &"REPORT" else KEY_E)
 		await process_frame
 	Engine.time_scale = 1.0
@@ -413,7 +443,9 @@ func _check_nothing_pops_into_view() -> void:
 		if was_in_arms and not in_arms.visible:
 			was_in_arms = false
 			_assert(not _is_in_view(world.camera, in_arms), "The book in Leah's arms is gone while you look at it")
-		if _desk().is_waiting():
+		if _is_board_open():
+			await _key(KEY_E)
+		elif _desk().is_waiting():
 			await _key(KEY_2 if _desk().step == &"REPORT" else KEY_E)
 		await process_frame
 	Engine.time_scale = 1.0

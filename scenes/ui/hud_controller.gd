@@ -151,6 +151,7 @@ func _build_ui() -> void:
 	_add_bar_btn(_hint_bar, "[B] Board", &"board")
 	_add_bar_btn(_hint_bar, "[Tab] Case book", &"ledger")
 	_add_bar_btn(_hint_bar, "[T] Clues", &"terminal")
+	_add_bar_btn(_hint_bar, "[P] People", &"people")
 	_add_bar_btn(_hint_bar, "[I] Interview", &"interrogation")
 	_redaction_btn = _add_bar_btn(_hint_bar, "[R] Desk", &"redaction")
 	_redaction_btn.visible = false

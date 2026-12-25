@@ -61,6 +61,7 @@ var discovered_clues: Array[StringName] = []
 var locked_batches: Array[StringName] = []
 var board_links: Array[Dictionary] = [] # {"from", "to", "tied"}: tied strings were checked, they are right and stay
 var found_hints: Array[StringName] = [] # what tied strings gave, see BoardHints
+var people_met: Array[StringName] = [] # who hangs on the board with people, see People
 var flags: Dictionary[StringName, Variant] = {}
 var current_glass_states: Dictionary[StringName, StringName] = {
 	&"reyes": &"COMPOSED",
@@ -111,6 +112,7 @@ func reset_case() -> void:
 	locked_batches.clear()
 	board_links.clear()
 	found_hints.clear()
+	people_met.clear()
 	_board_undo_stack.clear()
 	_board_redo_stack.clear()
 	flags.clear()
@@ -254,6 +256,22 @@ func _write_progress(key: String, value: Variant) -> void:
 	cfg.load(progress_path) # keep what is already there
 	cfg.set_value("progress", key, value)
 	cfg.save(progress_path)
+
+
+## Puts somebody on the board with people.
+func meet(id: StringName) -> void:
+	if People.has(id) and not people_met.has(id):
+		people_met.append(id)
+
+
+func has_met(id: StringName) -> bool:
+	return people_met.has(id)
+
+
+## For a player who skips the desk, and for games saved before there was a board.
+func meet_everybody_from_the_desk() -> void:
+	for id: StringName in People.AT_YOUR_DESK:
+		meet(id)
 
 
 func post_toast(message: String, is_alert: bool = false) -> void:
@@ -642,6 +660,7 @@ func save_to_disk(path: String = save_path) -> bool:
 		"locked_batches": batches_arr,
 		"board_links": links_arr,
 		"found_hints": hints_arr,
+		"people_met": people_met.map(func(p: StringName) -> String: return String(p)),
 		"flags": flags_dict,
 		"redaction_draft": draft_dict,
 		"first_line_at": first_line_at,
@@ -721,6 +740,15 @@ func load_from_disk(path: String = save_path) -> bool:
 					flags[StringName(str(k))] = ed.get("v", null)
 			else:
 				flags[StringName(str(k))] = entry
+
+	people_met.clear()
+	if data.get("people_met") is Array:
+		for item: Variant in (data["people_met"] as Array):
+			meet(StringName(str(item)))
+	else:
+		meet_everybody_from_the_desk()
+		if has_clue(&"T-01") or active_case == 2:
+			meet(&"reyes")
 
 	if str(data.get("first_line_at", "")) != "": # games saved before the first minute do not have it
 		first_line_at = str(data["first_line_at"])

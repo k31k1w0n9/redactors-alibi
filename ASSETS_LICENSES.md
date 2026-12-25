@@ -80,6 +80,7 @@ Made for this project. Released with the project as CC0 1.0.
 - `assets/environment/props/prop_case_book.glb` (the case book in Leah's arms), built by the same scripts.
 - `assets/environment/props/prop_desk_phone.glb`: this project's own phone model (`prop_bakelite_phone_p03_v2`) without the damage and with a receiver that can be lifted, made by `tools/blender/v2/leah/desk_phone.py`.
 - `assets/ui/photos/report_window.png` (the photo on the first report): a wall, an open window, curtains and bread, built from simple shapes in code and photographed in the engine for this project. No outside photo, no AI picture. The photo on Victor's report is the game's own clue photo `P-01.png`.
+- `assets/ui/photos/face_leah.png` is a photo of Leah, taken inside this game. `face_hale.png` (your own photo) is a shape drawn by a script for this project, like the one on the badge. No outside photo, no AI picture.
 - Clock, badge, reports, stamp, mug, window and blinds are built in code (`scenes/world/morning_desk_3d.gd`, `scenes/ui/desk_paper.gd`). The title page is the same desk at night (`scenes/world/title_desk_3d.gd`). The steam is the shader `fx/tea_steam.gdshader`. The rest of the room uses models and textures that are already in this list.
 - All typed letters and the pencil note are line drawings in `scenes/ui/stroke_letters.gd`. No font file is added.
 - The phone, the mug and the clock are heard through computed sounds in `autoload/audio_manager.gd`. No recordings.

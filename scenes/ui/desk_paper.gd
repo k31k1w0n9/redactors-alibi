@@ -7,7 +7,7 @@ extends Control
 const SIZES: Dictionary = {
 	&"badge": Vector2(1000, 640), &"notes": Vector2(1080, 600), &"list": Vector2(760, 980),
 	&"report_1": Vector2(980, 1000), &"report_2": Vector2(980, 1180), &"photo_1": Vector2(744, 600), &"photo_2": Vector2(744, 600),
-	&"victors_note": Vector2(1080, 600), &"not_true": Vector2(900, 300),
+	&"victors_note": Vector2(1080, 600), &"stamp": Vector2(700, 300),
 }
 const PHOTOS: Dictionary = {&"photo_1": &"report_window", &"photo_2": &"P-01"}
 
@@ -19,9 +19,9 @@ var kind: StringName = &"badge"
 
 static func words(of_kind: StringName) -> PackedStringArray:
 	var keys: Array = {
-		&"badge": ["BADGE_JOB", "BADGE_NAME", "BADGE_NUMBER"], &"notes": ["NOTES_TODAY"], &"list": ["LIST_LINE", "LIST_PENCIL"],
+		&"badge": ["BADGE_JOB", "BADGE_NAME", "BADGE_NUMBER", "BADGE_OFFICE"], &"notes": ["NOTES_TODAY"], &"list": ["LIST_LINE", "LIST_PENCIL"],
 		&"report_1": ["REPORT_HEAD", "REPORT_1"], &"report_2": ["REPORT_HEAD", "REPORT_2", "REPORT_CLOSED"],
-		&"victors_note": ["VICTORS_NOTE"], &"not_true": ["STAMP_NOT_TRUE"],
+		&"victors_note": ["VICTORS_NOTE"], &"stamp": ["STAMP_FALSE"],
 	}.get(of_kind, [])
 	var out := PackedStringArray()
 	for key: String in keys:
@@ -46,7 +46,7 @@ func _draw() -> void:
 			_draw_photo()
 		&"victors_note":
 			_draw_victors_note()
-		&"not_true":
+		&"stamp":
 			_draw_stamp(words(kind)[0], Rect2(Vector2(20, 20), size - Vector2(40, 40)), 168)
 		&"list":
 			_draw_list()
@@ -75,9 +75,10 @@ func _draw_badge() -> void:
 		body[i] += photo.position
 	draw_colored_polygon(body, dark)
 	draw_polyline(body, dark, 3.0, true)
-	_type(w[1], Vector2(404, 320), 76, PaperLook.INK, 0.90)
-	draw_line(Vector2(404, 372), Vector2(944, 372), Color(0.36, 0.44, 0.52), 4.0)
-	_type(w[2], Vector2(404, 520), 96, Color(0.660, 0.040, 0.066), 1.0)
+	_type(w[3], Vector2(404, 246), 42, Color(0.20, 0.27, 0.35), 0.95)
+	_type(w[1], Vector2(404, 372), 76, PaperLook.INK, 0.90)
+	draw_line(Vector2(404, 412), Vector2(944, 412), Color(0.36, 0.44, 0.52), 4.0)
+	_type(w[2], Vector2(404, 544), 96, Color(0.660, 0.040, 0.066), 1.0)
 
 
 func _draw_note() -> void:

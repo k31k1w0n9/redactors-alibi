@@ -106,6 +106,7 @@ func _story() -> Control:
 
 
 func _close_story() -> void:
+	_cs.call("meet", &"reyes") # test_people_board.gd looks at his introduction
 	if _ss.call("top_screen") == _story():
 		await _key(KEY_ESCAPE)
 

@@ -3,23 +3,28 @@ extends Control
 
 ## Between the first minute and Case 1: your own desk, on the morning when Victor is found.
 ## It tells three things, mostly by what you do:
-## - your job: you check a small police report yourself, and stamp it NOT TRUE
+## - your job: the board says who you work for, then you check a small police report yourself, and stamp it FALSE
 ## - why Victor: his report comes next, closed too fast, and he wanted to tell you something
 ## - the pen: it lies here, empty since "that night", and Victor missed something in his papers
 ## [E] or a click goes on. [1] and [2] answer the first report.
+## Everybody new is shown on the board with people first (PeopleBoard). Until it is closed, everything here waits.
 ##
 ## Nobody ever says what the page in the first minute was, and nobody names that room or that day again. Keep it that way.
 ## People say "Auditor" or "you", never "he" or "she" about the player.
 
 signal finished()
+signal person_came(id: StringName)          # somebody new. The scene waits until go_on() is called
 
 const WORLD_AT := Vector3(120.0, 0.0, 0.0)
 const RING_EVERY: float = 2.7
 ## Who says what, in which step.
 const LINES: Dictionary = {
-	&"CALL": ["MORNING_CALL_1", "MORNING_CALL_2"], &"LEAH": ["MORNING_LEAH_1"], &"CASE": ["MORNING_CASE_1", "MORNING_CASE_2"],
+	&"CALL": ["MORNING_CALL_1", "MORNING_CALL_2", "MORNING_CALL_3"], &"LEAH": ["MORNING_LEAH_1"], &"CASE": ["MORNING_CASE_1", "MORNING_CASE_2"],
 	&"NOTE": ["MORNING_NOTE_1"], &"DOUBT": ["MORNING_DOUBT_1", "MORNING_DOUBT_2", "MORNING_DOUBT_3"],
 }
+
+## After which line somebody is shown on the board.
+const NEW_PEOPLE: Dictionary = {&"CALL": {0: &"novak", 2: &"victor"}, &"LEAH": {0: &"leah"}, &"CASE": {1: &"marsh"}}
 
 var world: MorningDesk3D
 var step: StringName = &"BADGE"             # BADGE, REPORT, RING, CALL, LEAH, CASE, NOTE, DOUBT, BOOK, GO
@@ -28,7 +33,9 @@ var thought: HandLine                       # what you think, in your own handwr
 
 var _story: Tween                           # everything that happens without the player
 var _on_press: Callable = Callable()        # what [E] does now. Empty: the scene is busy
-var _can_answer: bool = false               # does the first report wait for "true" or "not true"?
+var _after_person: Callable = Callable()     # what goes on after the board with somebody new
+var _said: String = ""                      # the last thing that somebody said
+var _can_answer: bool = false               # does the first report wait for "true" or "false"?
 var _ring_in: float = 0.35
 var _black: ColorRect
 var _shade: TextureRect
@@ -37,7 +44,7 @@ var _text: Label
 var _when: TypedSlip                        # day and time
 var _top: TypedSlip                         # what Leah typed for you: your job, a tip
 var _ask: TypedSlip
-var _answers: Array[TypedSlip] = []         # true, not true
+var _answers: Array[TypedSlip] = []         # true, false
 var _skip_label: Label
 
 
@@ -47,6 +54,7 @@ static func all_words() -> PackedStringArray:
 	out.append_array(DeskPaper.words(&"badge"))
 	out.append_array([_t("MORNING_THOUGHT_PEN"), _t("MORNING_JOB")])
 	out.append_array(DeskPaper.words(&"report_1"))
+	out.append(_t("MORNING_OPEN_AGAIN"))
 	for id: StringName in LINES:
 		if id == &"CASE":
 			out.append_array(DeskPaper.words(&"report_2"))
@@ -71,8 +79,8 @@ static func spoken_words() -> PackedStringArray:
 
 ## Everything that is typed on a slip, a report or the badge.
 static func typed_words() -> PackedStringArray:
-	var out := PackedStringArray([_t("MORNING_LATER"), _t("MORNING_WHEN").replace("{time}", "07:12"), _t("MORNING_JOB"), _t("MORNING_LOOK_AGAIN")])
-	for key: String in ["MORNING_ANSWER", "MORNING_TAKE_BADGE", "MORNING_TAKE_BOOK", "MORNING_LEAVE", "MORNING_TRUE", "MORNING_NOT_TRUE"]:
+	var out := PackedStringArray([_t("MORNING_LATER"), _t("MORNING_WHEN").replace("{time}", "07:12"), _t("MORNING_JOB"), _t("MORNING_LOOK_AGAIN"), _t("MORNING_OPEN_AGAIN")])
+	for key: String in ["MORNING_ANSWER", "MORNING_TAKE_BADGE", "MORNING_TAKE_BOOK", "MORNING_LEAVE", "MORNING_TRUE", "MORNING_FALSE"]:
 		out.append(TypedSlip.plain(_t(key)))
 	for kind: StringName in [&"notes", &"badge", &"report_1", &"report_2"]:
 		out.append_array(DeskPaper.words(kind))
@@ -115,7 +123,7 @@ func _ready() -> void:
 	add_child(thought)
 	_ask = TypedSlip.new()
 	add_child(_ask)
-	for key: String in ["MORNING_TRUE", "MORNING_NOT_TRUE"]:
+	for key: String in ["MORNING_TRUE", "MORNING_FALSE"]:
 		var slip := TypedSlip.new()
 		slip.text = tr(key)
 		slip.visible = false
@@ -207,12 +215,17 @@ func line_text() -> String:
 	return _text.text
 
 
+## The last thing that somebody said, also when the words are gone.
+func last_line() -> String:
+	return _said
+
+
 ## What stands on the slip at the top.
 func slip_text() -> String:
 	return _top.text if _top.visible else ""
 
 
-## Where the answer "true" or "not true" can be clicked.
+## Where the answer "true" or "false" can be clicked.
 func answer_rect(is_true: bool) -> Rect2:
 	return _answers[0 if is_true else 1].get_global_rect().grow(10.0)
 
@@ -240,11 +253,28 @@ func _press() -> void:
 	then.call()
 
 
+## Somebody new. The board shows who it is, then the story goes on with "then".
+func _meet(id: StringName, then: Callable) -> void:
+	if CaseState.has_met(id) or person_came.get_connections().is_empty():
+		then.call()
+		return
+	_after_person = then
+	person_came.emit(id)
+
+
+## The board is closed again.
+func go_on() -> void:
+	var then: Callable = _after_person
+	_after_person = Callable()
+	if then.is_valid() and not is_queued_for_deletion() and step != &"GO":
+		then.call()
+
+
 func _look(t: Tween, id: StringName, seconds: float) -> MethodTweener:
 	return world.move_eye(t, id, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
-## The badge goes to your jacket. Under your eyes lies the first report of the day.
+## The badge comes close, then the board says what it means.
 func _take_badge() -> void:
 	thought.clear()
 	_say("", "")
@@ -252,7 +282,13 @@ func _take_badge() -> void:
 	var t: Tween = _new_story()
 	t.tween_property(_when, "modulate:a", 0.0, 0.3)
 	t.parallel().tween_method(world.set_badge, 0.0, 1.0, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	t.tween_interval(0.75)
+	t.tween_interval(0.9)
+	t.tween_callback(_meet.bind(People.HALE, _read_first_report))
+
+
+## The badge goes to your jacket. Under your eyes lies the first report of the day.
+func _read_first_report() -> void:
+	var t: Tween = _new_story()
 	t.tween_method(world.set_badge, 1.0, 2.0, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	_look(t.parallel(), &"report", 1.1).set_delay(0.1)
 	t.tween_callback(func() -> void:
@@ -269,7 +305,7 @@ func _wait_for_answer(is_open: bool) -> void:
 		slip.visible = is_open
 
 
-## The first report. The photo shows that it is not true.
+## The first report. The photo shows that it is false. That has a result: the police must look again.
 func _answer(is_true: bool) -> void:
 	if not _can_answer:
 		return
@@ -289,7 +325,9 @@ func _answer(is_true: bool) -> void:
 	t.tween_callback(world.leave_print)
 	t.tween_interval(0.16)
 	t.tween_method(world.set_stamp, 1.0, 0.0, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	t.tween_interval(0.70)
+	t.tween_callback(_tell.bind("MORNING_OPEN_AGAIN"))
+	t.tween_interval(2.3)
+	t.tween_callback(_tell.bind(""))
 	t.tween_callback(AudioManager.play_paper_rustle)
 	t.tween_method(world.push_first_report, 0.0, 1.0, 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	t.tween_interval(0.15)
@@ -334,7 +372,11 @@ func _next_line(index: int) -> void:
 	if step == &"DOUBT" and is_last: # one step back, for the book in her arms
 		_look(t.parallel(), &"leah", 1.0)
 	var after: Dictionary = {&"CALL": _hang_up, &"LEAH": _show_case, &"CASE": _show_note, &"NOTE": _think_of_the_pen, &"DOUBT": _take_book}
-	t.tween_callback(_wait_for_press.bind("MORNING_TAKE_BOOK" if step == &"DOUBT" and is_last else "MORNING_NEXT", after[step] if is_last else _next_line.bind(index + 1)))
+	var then: Callable = after[step] if is_last else _next_line.bind(index + 1)
+	var newcomer: StringName = NEW_PEOPLE.get(step, {}).get(index, &"")
+	if newcomer != &"":
+		then = _meet.bind(newcomer, then)
+	t.tween_callback(_wait_for_press.bind("MORNING_TAKE_BOOK" if step == &"DOUBT" and is_last else "MORNING_NEXT", then))
 
 
 ## 23 minutes go by on the clock. That is all the time the police need. Then Leah stands there with tea.
@@ -435,6 +477,7 @@ func _leave() -> void:
 func _say(who: String, what: String) -> void:
 	_name.text = who
 	_text.text = what
+	_said = what if what != "" else _said
 
 
 func _show_time(time: String) -> void:

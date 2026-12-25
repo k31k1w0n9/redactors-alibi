@@ -27,6 +27,8 @@ var _title: TitleScreen = null # only alive on the title page
 var _first_minute: FirstMinute = null # only alive at the start of a new game
 var _morning: MorningDesk = null # only alive between the first minute and Office 304
 var _key_tips: KeyTips
+var _people: PeopleBoard
+var _after_people: Callable = Callable()     # what goes on when the board with somebody new is closed
 
 
 func _ready() -> void:
@@ -67,6 +69,11 @@ func _ready() -> void:
 	_hud_layer.add_child(_key_tips)
 	_hud_layer.move_child(_key_tips, _pause_modal.get_index()) # over the book and the board, under the menu
 	_key_tips.setup(_player, _hud, _ledger_modal, _board_modal)
+	_people = PeopleBoard.new()
+	_people.name = "PeopleBoard"
+	_hud_layer.add_child(_people)
+	_hud_layer.move_child(_people, _pause_modal.get_index())
+	_people.closed.connect(_on_people_closed)
 	show_title()
 
 
@@ -95,6 +102,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				ScreenStack.push_screen(_pause_modal)
 		return
+	if _is_somebody_new():
+		if event.is_action_pressed("ui_cancel"):
+			ScreenStack.pop_screen()
+		return
 	if _story_is_open():
 		if event.is_action_pressed("ui_cancel"):
 			_overnight_modal.skip()
@@ -114,6 +125,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_modal(_ledger_modal)
 	elif event.is_action_pressed("toggle_terminal"):
 		_toggle_modal(_terminal_modal)
+	elif event.is_action_pressed("toggle_people"):
+		_toggle_people()
 	elif event.is_action_pressed("toggle_interrogation"):
 		if _in_interrogation:
 			_leave_interrogation()
@@ -138,6 +151,8 @@ func _on_hud_action(action_name: StringName) -> void:
 			_toggle_modal(_ledger_modal)
 		&"terminal":
 			_toggle_modal(_terminal_modal)
+		&"people":
+			_toggle_people()
 		&"interrogation":
 			if _in_interrogation:
 				_leave_interrogation()
@@ -238,11 +253,13 @@ func _start_morning(after_pen: bool) -> void:
 	_hud.visible = false
 	_morning.begin($World3D, CaseState.has_seen_morning(), after_pen)
 	_morning.finished.connect(_on_morning_finished)
+	_morning.person_came.connect(func(id: StringName) -> void: _introduce(id, _morning.go_on))
 	ScreenStack.push_screen(_morning)
 
 
 func _on_morning_finished() -> void:
 	CaseState.remember_morning()
+	CaseState.meet_everybody_from_the_desk()
 	ScreenStack.clear_all()
 	_exit_interrogation()
 	_open_eyes()
@@ -295,6 +312,34 @@ func _toggle_modal(modal: Control) -> void:
 	else:
 		modal.get_parent().move_child(modal, _overnight_modal.get_index() - (1 if modal.get_index() < _overnight_modal.get_index() else 0)) # over the board or the book, under story and menu
 		ScreenStack.push_screen(modal)
+
+
+func _toggle_people() -> void:
+	if ScreenStack.top_screen() != _people:
+		_people.open_for_reading()
+	_toggle_modal(_people)
+
+
+## Somebody new: everything waits, the board shows who it is, then "then" goes on.
+func _introduce(id: StringName, then: Callable) -> void:
+	_after_people = then
+	_people.introduce(id)
+	ScreenStack.push_screen(_people)
+
+
+func _is_somebody_new() -> bool:
+	return ScreenStack.top_screen() == _people and _people.newcomer() != &""
+
+
+## Later in this frame, because the screens are still changing. If the whole scene is gone too, nothing goes on.
+func _on_people_closed() -> void:
+	var then: Callable = _after_people
+	_after_people = Callable()
+	if then.is_valid():
+		(func() -> void:
+			if then.is_valid():
+				then.call()
+		).call_deferred()
 
 
 func _on_stack_changed(modal_open: bool) -> void:
@@ -358,6 +403,16 @@ func _enter_interrogation(encounter_id: StringName) -> void:
 		&"case2_trap":
 			title = "FRIDAY 08:10 — CORINNE MARSH"
 	_hud.set_mode(true, title, false)
+	if encounter_id == &"reyes" and not CaseState.has_met(&"reyes"):
+		_interrogation_hud.visible = false
+		_introduce(&"reyes", _start_talk.bind(encounter_id))
+	else:
+		_start_talk(encounter_id)
+
+
+func _start_talk(encounter_id: StringName) -> void:
+	if not _in_interrogation or ScreenStack.is_modal_open():
+		return
 	_interrogation_hud.start_encounter(encounter_id)
 	_capture_mouse_if_windowed(false)
 
