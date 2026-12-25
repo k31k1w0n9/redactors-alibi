@@ -67,9 +67,14 @@ def jacket(d):
     def back(u,v):                                                 # the lining inside, seen between the two halves
         x=-.20+.40*u; y,z=lie(x,.012+.55*v,.0005); return (x,y,z)
     P.append(grid('lining',back,24,24,d['lining'],keepuv=False))
-    def collar(u,v):
-        a=math.pi*u; c,s_=math.cos(a),math.sin(a); k=[(.056,-.050,.030,.010,0.),(.060,-.052,.036,.021,.012),(.074,-.056,.050,.026,.013),(.092,-.062,.072,.021,.004),(.108,-.070,.092,.0165,0.)]; m=v*4; i=min(int(m),3); w=m-i
-        rx,qa,qb,off,up=[k[i][j]*(1-w)+k[i+1][j]*w for j in range(5)]; q=qa+(qb-qa)*s_**.8; y,z=lie(rx*c,q*(1-.45*s_*s_),off); return (-rx*c,y,z+up*(1+.6*s_)+.012*s_*s_*(1 if i<3 else 1-w))
+    def collar(u,v):                                               # a folded band round the neck: it stands up a little, turns over and lies on the shoulders
+        a=math.pi*u; c,s_=math.cos(a),math.sin(a); m=v*4; i=min(int(m),3); w=m-i
+        ry=.050; nx,ny=.062*c,.262+.036-.012+ry*(s_**1.0)-.030; zt=.928+.006*s_                                                              # the neck, seen from above: open to the front
+        out=Vector((c*1.0,.55*s_+.0001,0)).normalized(); drop=.030+.006*s_
+        k=[(.000,.000),(.003,.026),(.010,.032),(.024,.022),(.046,-.004)]; o_,h=[k[i][q]*(1-w)+k[i+1][q]*w for q in range(2)]
+        front=max(0,1-2.2*s_); y=ny+out.y*o_-front*.020; z=zt+h*(1-.25*front)-front*.012
+        lowx=abs(nx)+abs(out.x)*o_; q_=(y-rail(lowx)[0]); zmin=lie(lowx,max(-.09,min(.12,(q_ if abs(q_)<R else math.copysign(R*1.57+(abs(q_)-R)*2,q_)))),.013)[1]
+        return (-(nx+out.x*o_),y,max(z,zmin) if v<.99 else max(z,zmin))
     P.append(grid('collar',collar,60,16,W,uv=2.2,keepuv=False))
     for sg in(-1,1):
         def lap(u,v,sg=sg):                                        # a lapel: wide at the notch, nothing left at the button
@@ -136,6 +141,89 @@ def wallclock(d,r=.150):
         q=[box('h',(w,.0014,l+b),(0,y,(l-b)/2),mm,.0004,1),turn(lathe('hub',[(0,0),(w*.95+.002,0),(w*.95+.002,.0016),(0,.0018)],mm,20))]; q[1].data.transform(Matrix.Translation((0,y+.0008,0))); H.append(join(n,q))
     return [case]+H
 
+def computer(d):
+    """a small, dull office computer of the 1980s on a steel typing table. It is switched off. The screen looks to -Y. No brand."""
+    b=mat('OldPlastic',tex=texset('oldplastic','#7F837A',.03,.62,.05,bump=.05,seed=71,mottle=1.8),nstr=.3); dk=mat('DarkPlastic',color='#2C2F31',rough=.55); gap=mat('GapBlack',color='#07090B',rough=.9); glass=mat('DeadScreen',color='#0B1012',rough=.42,spec=.35); st=mat('TableSteel',color='#39434C',rough=.5,metal=.2); top=mat('TableTop',color='#4A555E',rough=.55); key=mat('KeyCap',color='#9A9D95',rough=.65); lamp=mat('DeadLamp',color='#2A1210',rough=.4)
+    P=[]; T=.660
+    P.append(prism('top',rrect(.62,.50,.022,6),.026,top,'z',.004,2,center=(0,0,T-.013)))                                                          # the table
+    for x in(-.278,.278):
+        for y in(-.215,.215): P.append(box('leg',(.024,.024,T-.026),(x,y,(T-.026)/2),st,.003,1))
+        P.append(box('rail',(.018,.43,.028),(x,0,T-.045),st,.002,1)); P.append(box('foot',(.018,.43,.018),(x,0,.10),st,.002,1))
+    P.append(box('back',(.55,.012,.16),(0,.215,T-.11),st,.002,1))
+    z=T; W,D,H=.400,.330,.105; y0=.055                                                                                                          # the flat case with two slots
+    P.append(box('case',(W,D,H),(0,y0,z+.008+H/2),b,.008,3,uv=3)); f=y0-D/2
+    for x in(-.15,.15): P.append(box('shoe',(.05,.25,.010),(x,y0,z+.005),dk,0,1))
+    P.append(box('face',(W-.030,.004,H-.028),(0,f-.001,z+.008+H/2),dk,.002,1))
+    for k in(0,1):
+        c=z+.008+H/2+(.021 if k else -.021); P.append(box('drive',(.150,.008,.036),(.095,f-.004,c),b,.002,1)); P.append(box('slot',(.132,.004,.005),(.095,f-.0085,c+.005),gap,0,1)); P.append(box('lever',(.030,.010,.010),(.095,f-.010,c+.001),dk,.002,1))
+    P.append(box('switch',(.022,.010,.030),(-.160,f-.006,z+.008+H/2),b,.003,1)); P.append(box('led',(.006,.004,.006),(-.125,f-.004,z+.030),lamp,.001,1))
+    for k in range(6): P.append(box('vent',(.003,.004,.052),(-.090+.012*k,f-.0035,z+.008+H/2),gap,0,1))
+    zb=z+.008+H; P.append(lathe('swivel',[(0,0),(.085,0),(.085,.012),(.060,.022),(.060,.030),(0,.030)],dk,48)); place(P[-1],(0,y0+.01,zb)); z1=zb+.028          # the screen
+    fw,fh=.330,.275; ym=f+.020
+    def ring(w,h,y,r,zc): return [(px,y,pz+zc) for px,pz in rrect(w,h,r,6)]
+    zc=z1+fh/2; secs=[ring(fw,fh,ym,.018,zc),ring(fw,fh,ym+.055,.018,zc),ring(fw-.030,fh-.030,ym+.095,.026,zc-.004),ring(fw-.120,fh-.110,ym+.265,.040,zc-.020),ring(fw-.150,fh-.140,ym+.275,.036,zc-.020)]
+    n=len(secs[0]); V=[v for r_ in secs for v in r_]; F=[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(len(secs)-1) for j in range(n)]+[tuple(range((len(secs)-1)*n,len(secs)*n))]
+    o=new('tube',V,F); bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(o.data); bm.free(); P.append(_finish2(o,b))
+    sw,sh=.240,.185; zs=zc+.014; A=ring(fw,fh,ym,.018,zc); B=ring(sw+.022,sh+.022,ym-.003,.022,zs); C=ring(sw,sh,ym+.016,.020,zs); V=A+B+C; F=[(i*n+j,(i+1)*n+j,(i+1)*n+(j+1)%n,i*n+(j+1)%n) for i in range(2) for j in range(n)]
+    o=new('bezel',V,F); bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(o.data); bm.free(); P.append(_finish2(o,b))
+    def tube_(u,v): x,zz=(u-.5)*2,(v-.5)*2; return (x*(sw/2+.002),ym+.020-.013*(1-.5*x*x-.5*zz*zz),zs+zz*(sh/2+.002))
+    P.append(grid('screen',tube_,24,20,glass,keepuv=False))
+    for k in(0,1): q=lathe('knob',[(0,0),(.007,0),(.0065,.008),(0,.008)],dk,20); q.data.transform(Matrix.Translation((.110-.026*k,ym-.0005,z1+.017))@Matrix.Rotation(math.pi/2,4,'X')); P.append(q)
+    kb=[prism('kb',[(-.082,0),(.082,0),(.082,.034),(-.082,.016)],.395,b,'x',.004,2,center=(0,-.176,T))]                                          # the keyboard: low in front
+    for r_ in range(5):
+        for c_ in range(15):
+            if r_==0 and 3<c_<10: continue
+            y=-.232+.0235*r_; zt=T+.018+(y+.258)*.1098+.004; kb.append(box('k',(.0195,.0190,.009),(-.158+.0226*c_,y,zt),key if (c_ not in(0,14)) else dk,.0015,1))
+    kb.append(box('space',(.130,.0190,.009),(-.158+.0226*6.5,-.232,T+.018+.026*.1098+.004),key,.0015,1)); P+=kb
+    P.append(prism('modem',rrect(.105,.150,.008,5),.030,dk,'z',.003,2,center=(.246,.105,T+.016)))                                               # the small box that calls through the phone
+    for k in range(4): P.append(box('ml',(.004,.003,.003),(.216+.012*k,.0295,T+.018),lamp,0,1))
+    return join('prop_old_computer',P)
+
+def fax(d):
+    """a fax machine of the 1980s, silent. The keys look to -Y. No brand"""
+    b=mat('FaxPlastic',color='#757B79',rough=.62); dk=mat('FaxDark',color='#23282C',rough=.5); key=mat('FaxKey',color='#A2A7A3',rough=.6); gap=mat('GapBlack',color='#07090B',rough=.9); pap=mat('FaxPaper',color='#B9BFBF',rough=.9,double=True)
+    side=[(-.150,0),(.150,0),(.150,.105),(.030,.112),(-.110,.062),(-.150,.050)]; P=[prism('body',side,.360,b,'x',.007,3,center=(0,0,0))]
+    ang=math.atan2(.050,.140)
+    def on(x,t,h=0): return (x,-.110+.140*t-math.sin(ang)*h,.062+.050*t+math.cos(ang)*h)                                                         # a place on the slope
+    def put(n,size,x,t,m,h=0,bev=.0012): o=box(n,size,(0,0,0),m,bev,1); o.data.transform(Matrix.Translation(on(x,t,h))@Matrix.Rotation(ang,4,'X')); P.append(o)
+    put('panel',(.215,.112,.003),.058,.48,dk,.001)
+    for r_ in range(4):
+        for c_ in range(3): put('key',(.017,.013,.006),.015+.024*c_,.18+.165*r_,key,.005)
+    for r_ in range(3): put('fn',(.030,.012,.006),.112,.20+.17*r_,key if r_ else mat('FaxStart',color='#7A1A18',rough=.6),.005)
+    put('win',(.070,.018,.003),.112,.80,gap,.003)
+    P.append(box('cradle',(.074,.215,.030),(-.135,.012,.112),dk,.006,2)); q=[(-.135,-.090,.140),(-.135,-.070,.158),(-.135,.012,.166),(-.135,.094,.158),(-.135,.114,.140)]                      # the handset on its left side
+    P.append(tube('hand',[tuple(v) for v in cr(q,6)],.0165,b,16)); 
+    for y in(-.092,.116): o=lathe('cup',[(0,0),(.027,0),(.029,.012),(.024,.030),(0,.032)],b,28); place(o,(-.135,y,.124)); P.append(o)
+    P.append(tube('cord',[tuple(v) for v in cr([(-.150,-.108,.130),(-.186,-.120,.060),(-.196,-.060,.010),(-.190,.060,.006),(-.180,.110,.030)],8)],.0040,dk,8))
+    P.append(box('slot',(.225,.006,.004),(.050,.034,.1135),gap,0,1)); P.append(box('lid',(.235,.090,.012),(.050,.098,.114),b,.003,2))
+    def sheet(u,v): return (.050+(u-.5)*.200,.118+.050*v+.030*v*v,.120+.150*v)                                                                  # an empty sheet waits at the back
+    P.append(grid('sheet',sheet,6,14,pap,keepuv=False)); P.append(box('rest',(.180,.004,.120),(.050,.158,.165),dk,.001,1)); P[-1].data.transform(Matrix.Translation((.050,.158,.165))@Matrix.Rotation(-.42,4,'X')@Matrix.Translation((-.050,-.158,-.165)))
+    return join('prop_fax_machine',P)
+
+def tray(d):
+    """a letter tray of dark steel, two shelves, some papers in the lower one"""
+    m=mat('TraySteel',color='#1B2229',rough=.45,metal=.2,double=True); pap=mat('TrayPaper',color='#C2C8C8',rough=.92); man=mat('TrayManila',color='#8D7350',rough=.85); P=[]; W,D=.265,.345
+    for z in(.006,.086):
+        P.append(prism('shelf',rrect(W,D,.012,5),.003,m,'z',0,1,center=(0,0,z)))
+        for s_ in(-1,1): P.append(box('side',(.003,D-.02,.034),(s_*(W/2-.0015),0,z+.017),m,0,1))
+        P.append(box('rear',(W-.02,.003,.034),(0,D/2-.0015,z+.017),m,0,1))
+    for sx in(-1,1):
+        for sy in(-1,1): P.append(tube('post',[(sx*(W/2-.004),sy*(D/2-.030),0),(sx*(W/2-.004),sy*(D/2-.030),.092)],.0040,m,10))
+    rg=np.random.default_rng(4)
+    for k in range(11): o=box('page',(.212,.297,.0022),(0,0,0),pap if k not in(4,8) else man,0,1); o.data.transform(Matrix.Translation((rg.uniform(-.006,.006)+(.004 if k==8 else 0),rg.uniform(-.008,.004)-.004,(.010+.0026*k) if k<7 else (.090+.0026*(k-7))))@Matrix.Rotation(rg.uniform(-.03,.03),4,'Z')); P.append(o)
+    return join('prop_letter_tray',P)
+
+def board(d,W=.90,H=.60):
+    """a small notice board with three sheets. Their lines are only strokes: nothing on them can be read. It hangs on a wall and looks to -Y. Origin: the middle of the back"""
+    fr=mat('BoardFrame',color='#1D242B',rough=.5); felt=mat('BoardFelt',tex=texset('boardfelt','#39434A',.06,.95,.02,bump=.2,seed=81,mottle=1.0),nstr=.5); pap=mat('NoticePaper',color='#B4BABA',rough=.92,double=True); yel=mat('NoticeOld',color='#9C9276',rough=.92,double=True); ink=mat('NoticeInk',color='#5E666B',rough=.9); pin=mat('NoticePin',color='#7C1417',rough=.4)
+    P=[box('felt',(W-.03,.012,H-.03),(0,-.008,0),felt,0,1,uv=3)]
+    for s_ in(-1,1): P.append(box('fv',(.022,.024,H),(s_*(W/2-.011),-.012,0),fr,.003,1)); P.append(box('fh',(W,.024,.022),(0,-.012,s_*(H/2-.011)),fr,.003,1))
+    def notice(x,z,w,h,tilt,m,lines,seed):
+        q=[]; g=grid('n',lambda u,v:((u-.5)*w,-.0165-.010*(1-v)**3*(.5+.5*math.sin(5*u+seed)),(v-.5)*h),10,14,m,keepuv=False); q.append(g); rg=np.random.default_rng(seed)
+        for k in range(lines): l=w*rg.uniform(.45,.74); q.append(box('l',(l,.0006,.0026),(-w*.38+l/2,-.0178,h*.30-k*h*.075),ink,0,1))
+        q.append(box('hd',(w*.42,.0006,.0070),(-w*.17,-.0178,h*.40),ink,0,1)); c=lathe('pin',[(0,0),(.0055,.001),(.0050,.006),(0,.008)],pin,14); c.data.transform(Matrix.Translation((0,-.0165,h*.455))@Matrix.Rotation(math.pi/2,4,'X')); q.append(c); o=join('notice',q); o.data.transform(Matrix.Translation((x,0,z))@Matrix.Rotation(tilt,4,'Y')); P.append(o)
+    notice(-.245,.045,.210,.297,.03,pap,7,1); notice(.030,.020,.210,.297,-.02,yel,5,2); notice(.270,.100,.148,.105,.05,pap,0,3); return join('prop_notice_board',P)
+
 def paperballs(d):
     """four crumpled sheets, as they lie on top of a full waste paper bin. Origin: the middle, at the height of the rim"""
     m=mat('BallPaper',color='#C9CDCB',rough=.92,spec=.2); P=[]; rg=np.random.default_rng(12)
@@ -152,7 +240,7 @@ def pencil(d,L=.150):
     for name,prof,m in(('wood',[(.0036,0),(.0013,.014)],'pwood'),('lead',[(.0013,.014),(.0002,.021)],'lead'),('end',[(0,-(L-.022)),(.0034,-(L-.022))],'pwood')): c=lathe(name,prof,d[m],12); c.data.transform(Matrix.Translation(((L-.022)/2,0,r))@Matrix.Rotation(math.pi/2,4,'Y')); P.append(c)
     return join('prop_pencil_red',P)
 
-L={'deepshade':deepshade,'armchair':armchair,'coatstand':coatstand,'glasses':glasses,'pencil':pencil,'wallclock':wallclock,'paperballs':paperballs}
+L={'deepshade':deepshade,'armchair':armchair,'coatstand':coatstand,'glasses':glasses,'pencil':pencil,'wallclock':wallclock,'paperballs':paperballs,'computer':computer,'fax':fax,'tray':tray,'board':board}
 
 # ---------- the letters on the glass ----------
 # Every letter is drawn here with a few strokes on a box of 6 x 10. No font is used.

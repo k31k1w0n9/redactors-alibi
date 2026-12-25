@@ -43,6 +43,10 @@ const GLB_CHAIR: String = "res://assets/environment/props/prop_arm_chair_jacket.
 const GLB_COAT_STAND: String = "res://assets/environment/props/prop_coat_stand.glb"
 const GLB_GLASSES: String = "res://assets/environment/props/prop_round_glasses.glb"
 const GLB_PENCIL: String = "res://assets/environment/props/prop_pencil_red.glb"
+const GLB_COMPUTER: String = "res://assets/environment/props/prop_old_computer.glb"
+const GLB_FAX: String = "res://assets/environment/props/prop_fax_machine.glb"
+const GLB_TRAY: String = "res://assets/environment/props/prop_letter_tray.glb"
+const GLB_BOARD: String = "res://assets/environment/props/prop_notice_board.glb"
 const GLB_MARSH_SIL: String = "res://assets/characters/char_marsh_1968.glb"
 
 const ROOM_SCALE: float = 1.064           # room is this much larger than the one measured in the picture
@@ -60,6 +64,8 @@ const GLASS_POST: float = 0.63                    # a thin post divides the glas
 const WALKER_AT := Vector3(-3.14, 0.0, -0.80)     # somebody stands behind the glass, in the corridor
 const WALKER_GONE: float = 4.2                    # and walks off that far to the south
 
+const COMPUTER_AT := Vector3(-1.64, 0.0, 0.06)     # a small table at the left end of the desk, beside the phone
+const COMPUTER_TURN: float = 72.0                 # the screen looks to Victor's chair
 const BIN_AT := Vector3(1.24, 0.0, -1.14)         # the waste paper bin, beside Victor's side of the desk
 const CLOCK_CASE_1: float = 7.0 * 60.0 + 50.0     # it is ten to eight when you first come in: Leah brought the tea at 07:35, and Marsh waits until 08:05 the next day
 const CLOCK_CASE_2: float = 11.0 * 60.0 + 25.0    # Thursday, after the plan at 11:20
@@ -207,6 +213,13 @@ func _build_architecture() -> void:
 	_add_solid_box(self, "SouthWall", Vector3(-1.3, 1.6, 5.3), Vector3(7.8, 3.2, 0.2), _mat_plaster)
 	_add_solid_box(self, "WestCorridorWall", Vector3(-5.3, 1.6, 1.4), Vector3(0.2, 3.2, 7.6), _mat_plaster)
 
+	# The hall: the lower half of its wall is painted darker, as in an old public building. High up the wall stays free
+	var low_paint := _mat_plaster.duplicate() as StandardMaterial3D # only a little darker, or the shadow behind the glass would be lost in it
+	low_paint.albedo_color = Color(0.74, 0.72, 0.72)
+	_add_visual_box(self, "HallDado", Vector3(-5.192, 0.60, 1.4), Vector3(0.012, 1.00, 7.6), low_paint)
+	_add_visual_box(self, "HallRail", Vector3(-5.186, 1.115, 1.4), Vector3(0.026, 0.035, 7.6), _mat_trim)
+	_add_visual_box(self, "HallSkirting", Vector3(-5.190, 0.056, 1.4), Vector3(0.018, 0.112, 7.6), _mat_trim)
+
 	# Plain painted walls with a low skirting board, and a lower plaster ceiling inside Office 304
 	_add_visual_box(self, "BaseboardNorth", Vector3(-1.3, 0.056, -2.392), Vector3(7.8, 0.112, 0.017), _mat_trim)
 	_add_visual_box(self, "BaseboardEast", Vector3(2.592, 0.056, 1.4), Vector3(0.017, 0.112, 7.6), _mat_trim)
@@ -303,6 +316,11 @@ func _build_office_304_props() -> void:
 	# beside the door, where a hand looks for it
 	_spawn_glb(self, GLB_SWITCH, "WallSwitch", Vector3(-2.600, 1.20, 0.34), Vector3(0.0, 90.0, 0.0), Vector3.ONE * 1.35)
 	var clock: Node3D = _spawn_glb(self, GLB_CLOCK, "OfficeClock", Vector3(1.32, 1.98, -2.400), Vector3.ZERO, Vector3.ONE * 1.15)
+	# his computer, beside the phone. Somebody turned it off at 21:01 (clue D-03), so the screen is dark
+	_spawn_glb(self, GLB_COMPUTER, "OldComputer", COMPUTER_AT, Vector3(0.0, COMPUTER_TURN, 0.0))
+	_add_collider_box(self, "ComputerCollider", COMPUTER_AT + Vector3(0.0, 0.54, 0.0), Vector3(0.50, 1.08, 0.62))
+	_spawn_glb(self, GLB_FAX, "FaxMachine", Vector3(1.38, 0.984, -1.98), Vector3(0.0, 6.0, 0.0))
+	_spawn_glb(self, GLB_BOARD, "NoticeBoard", Vector3(-0.55, 1.56, 2.380), Vector3(0.0, 180.0, 0.0))
 	for hand: String in ["HourHand", "MinuteHand", "SecondHand"]:
 		_clock_hands.append(clock.find_child(hand, true, false) as Node3D)
 	_turn_clock(0.0)
@@ -313,7 +331,8 @@ func _build_office_304_props() -> void:
 	_spawn_glb(self, GLB_COAT_STAND, "CoatStand", Vector3(-1.27, 0.0, -1.80), Vector3(0.0, 20.0, 0.0))
 	_add_collider_box(self, "CoatStandCollider", Vector3(-1.27, 0.90, -1.80), Vector3(0.40, 1.80, 0.40))
 	_spawn_glb(self, GLB_GLASSES, "RoundGlasses", on_desk(0.02, -0.02, 0.0085), Vector3(0.0, DESK_TURN + 18.0, 0.0), Vector3.ONE * 1.08)
-	_spawn_glb(self, GLB_BUNDLE, "PaperBundle", on_desk(0.72, -0.29), Vector3(0.0, DESK_TURN + 14.0, 0.0))
+	_spawn_glb(self, GLB_TRAY, "LetterTray", on_desk(0.78, -0.26), Vector3(0.0, DESK_TURN + 8.0, 0.0))
+	_spawn_glb(self, GLB_BUNDLE, "PaperBundle", Vector3(0.86, 0.984, -1.97), Vector3(0.0, 82.0, 0.0)) # on the cabinets
 	_spawn_glb(self, GLB_RECORDER, "TapeRecorder", on_desk(0.80, 0.11), Vector3(0.0, DESK_TURN - 14.0, 0.0))
 	_spawn_glb(self, GLB_FOLDER, "ManilaFolder", on_desk(0.48, 0.13), Vector3(0.0, DESK_TURN - 22.0, 0.0), Vector3.ONE * ROOM_SCALE)
 	# a page that Victor printed looks out of his folder. You can look at it, but it is no clue, has no string and no hint
@@ -464,6 +483,17 @@ func _build_corridor_and_closet_302() -> void:
 			var n: Node3D = door.find_child(part, true, false) as Node3D
 			if n != null:
 				n.visible = false # the frame stays in the wall now, see DoorTrim below
+	# the light of the hall must not slip over the top of the open door
+	var over_door := MeshInstance3D.new()
+	over_door.name = "OverTheDoor"
+	var strip := BoxMesh.new()
+	strip.size = Vector3(1.00, 0.40, 0.06)
+	over_door.mesh = strip
+	over_door.position = Vector3(-2.10, 2.28, 1.985)
+	over_door.rotation_degrees.y = 3.0
+	over_door.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	over_door.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	add_child(over_door)
 	_add_visual_box(self, "DoorTrimA", Vector3(-2.60, 1.08, 0.575), Vector3(0.18, 2.16, 0.05), _mat_trim)
 	_add_visual_box(self, "DoorTrimB", Vector3(-2.60, 1.08, 1.915), Vector3(0.18, 2.16, 0.05), _mat_trim)
 	_add_visual_box(self, "DoorTrimTop", Vector3(-2.60, 2.185, 1.245), Vector3(0.18, 0.05, 1.39), _mat_trim)

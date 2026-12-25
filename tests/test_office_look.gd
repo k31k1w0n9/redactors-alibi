@@ -9,7 +9,7 @@ const TEST_SAVE: String = "user://test_office_look_save.json"
 const OFFICE := Rect2(-2.6, -2.4, 5.2, 4.8)          # Office 304 from above: x and z in metres
 const DOORWAY_Z := Vector2(0.60, 1.90)               # the only way out, in the wall with the glass
 const DETECTIVE_THINGS: Array[String] = ["fedora", "ashtray", "chair_slatted", "glass_cupboard", "brass_lamp", "filing_cabinet", "cassette_recorder", "notebook_pen"]
-const MOST_THINGS_ON_THE_DESK: int = 10              # phone, mug and blotter, pills, red lamp, folder, list, bundle, recorder, glasses, pencil
+const MOST_THINGS_ON_THE_DESK: int = 10              # phone, mug and blotter, pills, red lamp, folder, list, letter tray, recorder, glasses, pencil
 const VICTORS_THINGS: Array[String] = ["VictorsChair", "CoatStand", "RoundGlasses", "TapeRecorder"]
 const STEP: float = 0.2                              # how fine the floor is searched
 
@@ -30,7 +30,7 @@ func _initialize() -> void:
 	for check: String in [
 		"_check_no_private_detective_things", "_check_nothing_is_written_on_the_glass", "_check_the_room_is_quiet",
 		"_check_you_see_victors_things_first", "_check_the_shadow_stands_behind_the_glass", "_check_the_old_lamps_and_their_light_are_back",
-		"_check_it_is_an_office", "_check_the_clock_fits_the_story",
+		"_check_it_is_an_office", "_check_the_basic_office_things", "_check_the_clock_fits_the_story",
 		"_check_every_clue_can_be_reached_on_foot", "_check_there_is_only_one_way_out",
 	]:
 		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
@@ -233,6 +233,29 @@ func _check_it_is_an_office() -> void:
 	var cabinets := (_office().find_child("Clue_P-04", true, false) as Node3D).find_child("Model_P04", true, false) as Node3D
 	_assert(cabinets.scene_file_path.contains("credenza"), "The cabinets are %s" % cabinets.scene_file_path.get_file())
 	_finished = true
+
+
+## Keiki: "Just add in like basic office stuff that it's currently missing". One clue says that Victor typed on a computer, that it made a
+## call of 4 seconds, and that somebody turned it off at 21:01. So it stands beside the phone, and its screen is dark.
+func _check_the_basic_office_things() -> void:
+	var at: Dictionary = {}
+	for thing: String in ["OldComputer", "FaxMachine", "LetterTray", "NoticeBoard", "OfficeClock", "Clue_P-03", "Model_P04"]:
+		var it := _office().find_child(thing, true, false) as Node3D
+		_assert(it != null, "%s is not in the room" % thing)
+		at[thing] = _box_of(it) if it != null else AABB()
+	_finished = true
+	if at.values().has(AABB()):
+		return
+	var gap: Vector3 = at["OldComputer"].get_center() - at["Clue_P-03"].get_center()
+	_assert(Vector2(gap.x, gap.z).length() < 0.95, "The computer is %.2f m from the phone" % Vector2(gap.x, gap.z).length())
+	for n: Node in _office().find_child("OldComputer", true, false).find_children("*", "MeshInstance3D", true, false):
+		for i: int in range((n as MeshInstance3D).mesh.get_surface_count()):
+			_assert(not ((n as MeshInstance3D).get_active_material(i) as StandardMaterial3D).emission_enabled, "The computer is on")
+	_assert(absf(at["FaxMachine"].position.y - at["Model_P04"].end.y) < 0.02, "The fax machine doesn't stand on the cabinets")
+	_assert(absf(at["FaxMachine"].get_center().x - at["OfficeClock"].get_center().x) < 0.35, "The fax machine is not under the clock")
+	var desk: Rect2 = (_office().get_script() as Script).get_script_constant_map()["DESK"]
+	_assert(desk.encloses(Rect2(at["LetterTray"].position.x, at["LetterTray"].position.z, at["LetterTray"].size.x, at["LetterTray"].size.z)), "The letter tray hangs over the edge of the desk")
+	_assert(at["NoticeBoard"].position.y > 1.0 and at["NoticeBoard"].get_center().z > 2.2, "The notice board is not on the wall behind you")
 
 
 ## It is Wednesday morning, after Leah's tea at 07:35. A clock that stands still, or one that shows 20:56, would look like a clue.
