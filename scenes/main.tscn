@@ -74,7 +74,7 @@ environment = SubResource("Environment_noir")
 script = ExtResource("2_office")
 
 [node name="PlayerController" type="CharacterBody3D" parent="World3D"]
-transform = Transform3D(-0.24192, 0, -0.97030, 0, 1, 0, 0.97030, 0, -0.24192, -1.7, 0.05, -0.545)
+transform = Transform3D(-0.173648, 0, -0.984808, 0, 1, 0, 0.984808, 0, -0.173648, -1.46, 0.05, 0.16)
 script = ExtResource("3_player")
 
 [node name="InterrogationBay3D" type="Node3D" parent="World3D"]

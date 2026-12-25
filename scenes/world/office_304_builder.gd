@@ -3,14 +3,16 @@ extends Node3D
 
 ## Builds one floor of City Hall in 1968:
 ## Office 304, East Corridor + Utility Closet 302, and Office 305 alcove.
-## The look of Office 304: a small, quiet, nearly empty room with one light over the desk. One pane of the glass wall is black, and
-## nothing else is black on purpose. tests/test_office_look.gd keeps it quiet: at most 7 things on the desk, one lamp, nothing in rows.
+## The look of Office 304: one lamp with a deep shade puts a cone of light on the desk, the walls stay dark, and Victor's own things say
+## that a man was here a minute ago. The names on the glass are read from behind, and one line is blacked out. Nobody in the game talks
+## about that line. tests/test_office_look.gd keeps these rules.
 ## Instantiates all 13 Blender 4.2 .glb props (CC0 Poly Haven + bespoke) + MPFB2 rigged corridor silhouette.
 
 const LIST: StringName = &"LIST"           # Victor's list. Not a clue: nothing in the case book, the board or the hints speaks about it
 const FLUTED_3D_SHADER_PATH: String = "res://fx/fluted_glass_3d.gdshader"
 
 const DESK_AT := Vector3(-0.03, 0.745, 0.035)    # the middle of Victor's desk top. A visitor stands on the west side of it, close to the door
+const DESK_TURN: float = -90.0                     # the desk and all things on it turn together. At 0 a visitor looks north
 const DESK := Rect2(-0.51, -1.005, 0.96, 2.08)    # Victor's desk from above: x and z in metres
 const GLB_P01: String = "res://assets/environment/props/prop_vesperin_bottle_p01.glb"
 ## Phone, mug and blotter drawn like target picture 1. Set to false to get the first black dial phone and tea cup back.
@@ -28,12 +30,17 @@ const GLB_DRESSING: String = "res://assets/environment/props/prop_office304_dres
 const GLB_FOLDER: String = "res://assets/environment/props/prop_manila_folder_v2.glb"
 # the quiet room (tools/blender/v2/quiet304)
 const GLB_DESK: String = "res://assets/environment/props/prop_desk_round_corners.glb"
-const GLB_GLOBE: String = "res://assets/environment/props/prop_globe_lamp.glb"
 const GLB_RED_LAMP: String = "res://assets/environment/props/prop_dome_lamp_red.glb"
 const GLB_LOW_CABINET: String = "res://assets/environment/props/prop_low_cabinet_p04.glb"
-const GLB_CHAIR: String = "res://assets/environment/props/prop_round_back_chair.glb"
 const GLB_RECORDER: String = "res://assets/environment/props/prop_flat_recorder.glb"
 const GLB_BUNDLE: String = "res://assets/environment/props/prop_paper_bundle.glb"
+# what Victor left here (tools/blender/v2/lived304)
+const GLB_DEEP_LAMP: String = "res://assets/environment/props/prop_deep_shade_lamp.glb"
+const GLB_CHAIR: String = "res://assets/environment/props/prop_arm_chair_jacket.glb"
+const GLB_COAT_STAND: String = "res://assets/environment/props/prop_coat_stand.glb"
+const GLB_GLASSES: String = "res://assets/environment/props/prop_round_glasses.glb"
+const GLB_PENCIL: String = "res://assets/environment/props/prop_pencil_red.glb"
+const GLASS_LETTERS: String = "res://assets/environment/textures/glass_letters/glass_letters_304.png"
 const GLB_MARSH_SIL: String = "res://assets/characters/char_marsh_1968.glb"
 
 const ROOM_SCALE: float = 1.064           # room is this much larger than the one measured in the picture
@@ -41,14 +48,15 @@ const OFFICE_CEILING_Y: float = 2.655
 const LAYER_PENDANT: int = 2              # the pendant shade is not lit by its own bulb
 const LAYER_RED_LAMP: int = 4             # the red lamp body is not lit by its own down light
 
-const GLOBE_AT := Vector3(0.45, 2.04, -0.36)      # the one light over the desk, left of the middle
+const LAMP_AT := Vector3(0.10, 1.90, 0.04)        # the bulb of the one lamp over the desk
 const RED_LAMP := Vector2(-0.56, -0.26)           # the small red lamp on the desk: right, near
-const GLASS_X := Vector2(0.20, 2.12)              # the glass wall is in the south wall, on the right when you come in
+const GLASS_X := Vector2(0.20, 2.12)              # the glass wall is in the south wall
 const GLASS_TOP: float = 2.04
-const GLASS_BAR_Y: float = 1.30                   # a thin bar between the low and the high panes
-const GLASS_COLUMNS: int = 3
-const BLACK_COLUMN: int = 0                       # its high pane is black: when the shadow walks away, it goes behind it
-const WALKER_AT := Vector3(1.66, 0.0, 2.98)       # somebody stands behind the glass, in Office 305
+const GLASS_BAR_Y: float = 0.82                   # a thin bar between the low and the high panes
+const GLASS_POST: float = 0.36                    # a thin post: a narrow pane, then a wide one with the names on it (0 to 1)
+const WALKER_AT := Vector3(1.02, 0.0, 2.98)       # somebody stands behind the glass, in Office 305
+const GLASS_GLOW_FROM := Vector3(0.90, 1.75, 2.36)  # light that comes through the glass into the room
+const GLASS_GLOW_TO := Vector3(2.55, 1.05, 1.00)
 const WALKER_GONE: float = -4.6                   # and walks off that far to the west
 
 const COL_VOID: Color = Color(0.0392, 0.0588, 0.0784)         # #0A0F14
@@ -197,96 +205,123 @@ func _build_architecture() -> void:
 	_add_visual_box(self, "SouthWall304Head", Vector3((GLASS_X.x + GLASS_X.y) * 0.5, (GLASS_TOP + 3.2) * 0.5, 2.44), Vector3(GLASS_X.y - GLASS_X.x, 3.2 - GLASS_TOP, 0.12), _mat_plaster)
 	_add_collider_box(self, "GlassWallCollider", Vector3((GLASS_X.x + GLASS_X.y) * 0.5, 1.1, 2.44), Vector3(GLASS_X.y - GLASS_X.x + 0.3, 2.2, 0.12)) # laps over the walls: at a seam you could slip through
 	_add_visual_box(self, "BaseboardSouth304", Vector3((-2.6 + GLASS_X.x) * 0.5, 0.056, 2.372), Vector3(GLASS_X.x + 2.6, 0.112, 0.017), _mat_trim)
-	_build_glass_wall()
+	_build_glass_wall(Transform3D(Basis.IDENTITY, Vector3((GLASS_X.x + GLASS_X.y) * 0.5, 0.0, 2.44)), GLASS_X.y - GLASS_X.x)
 
 
-## Ribbed glass in a thin black frame. Somebody stands behind it. One pane is black.
-func _build_glass_wall() -> void:
-	const Z: float = 2.44
+## Ribbed glass in a thin black frame, with the names of the room on it. Somebody stands behind it.
+## It is built along its own x axis. Its -z side faces Office 304, its +z side faces the people who come and read it.
+func _build_glass_wall(at: Transform3D, width: float) -> void:
 	var part := Node3D.new()
 	part.name = "Partition304"
+	part.transform = at
 	add_child(part)
 	var frame: StandardMaterial3D = matte_mat(Color(0.030, 0.042, 0.055), 0.42, 0.3)
-	var mid_x: float = (GLASS_X.x + GLASS_X.y) * 0.5
-	var span: float = (GLASS_X.y - GLASS_X.x) / float(GLASS_COLUMNS)
-	_add_visual_box(part, "GlassSill", Vector3(mid_x, 0.05, Z), Vector3(GLASS_X.y - GLASS_X.x, 0.10, 0.15), frame)
-	_add_visual_box(part, "GlassHead", Vector3(mid_x, GLASS_TOP - 0.015, Z), Vector3(GLASS_X.y - GLASS_X.x, 0.05, 0.15), frame)
-	_add_visual_box(part, "GlassBarAcross", Vector3(mid_x, GLASS_BAR_Y, Z), Vector3(GLASS_X.y - GLASS_X.x, 0.030, 0.05), frame)
-	for i: int in range(GLASS_COLUMNS + 1):
-		_add_visual_box(part, "GlassBar%d" % i, Vector3(GLASS_X.x + span * i, GLASS_TOP * 0.5, Z), Vector3(0.034, GLASS_TOP, 0.14 if i in [0, GLASS_COLUMNS] else 0.05), frame)
-	for i: int in range(GLASS_COLUMNS):
+	_add_visual_box(part, "GlassSill", Vector3(0.0, 0.05, 0.0), Vector3(width, 0.10, 0.15), frame)
+	_add_visual_box(part, "GlassHead", Vector3(0.0, GLASS_TOP - 0.015, 0.0), Vector3(width, 0.05, 0.15), frame)
+	_add_visual_box(part, "GlassBarAcross", Vector3(0.0, GLASS_BAR_Y, 0.0), Vector3(width, 0.040, 0.05), frame)
+	var posts: Array[float] = [-width * 0.5, width * (GLASS_POST - 0.5), width * 0.5]
+	for i: int in range(3):
+		_add_visual_box(part, "GlassPost%d" % i, Vector3(posts[i], GLASS_TOP * 0.5, 0.0), Vector3(0.034, GLASS_TOP, 0.05 if i == 1 else 0.14), frame)
+	for i: int in range(2):
 		for high: bool in [false, true]:
-			var low_y: float = GLASS_BAR_Y + 0.012 if high else 0.09
-			var top_y: float = GLASS_TOP - 0.03 if high else GLASS_BAR_Y - 0.012
+			var low_y: float = GLASS_BAR_Y + 0.016 if high else 0.09
+			var top_y: float = GLASS_TOP - 0.03 if high else GLASS_BAR_Y - 0.016
 			var face := QuadMesh.new()
-			face.size = Vector2(span - 0.028, top_y - low_y)
+			face.size = Vector2(posts[i + 1] - posts[i] - 0.028, top_y - low_y)
 			var pane := MeshInstance3D.new()
+			pane.name = "FlutedPane%d%s" % [i + 1, "High" if high else "Low"]
 			pane.mesh = face
-			pane.position = Vector3(GLASS_X.x + span * (i + 0.5), (low_y + top_y) * 0.5, Z)
+			pane.position = Vector3((posts[i] + posts[i + 1]) * 0.5, (low_y + top_y) * 0.5, 0.0)
 			pane.rotation_degrees.y = 180.0
 			pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			pane.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-			if high and i == BLACK_COLUMN:
-				pane.name = "BlackPane"
-				pane.material_override = matte_mat(Color(0.003, 0.004, 0.005), 0.35)
-			else:
-				pane.name = "FlutedPane%d%s" % [i + 1, "High" if high else "Low"]
-				var mat: ShaderMaterial = _make_fluted_material(roundf(face.size.x / 0.0175))
-				mat.set_shader_parameter("rib_dark", 0.30)
-				mat.set_shader_parameter("rib_light", 0.18)
-				mat.set_shader_parameter("rib_edge", 0.45)
-				mat.set_shader_parameter("rib_uneven", 0.12)
-				mat.set_shader_parameter("smear", 0.003)
-				mat.set_shader_parameter("seen_tint", Vector3(1.08, 1.0, 0.90))
-				pane.material_override = mat
-			var other := pane.duplicate() as MeshInstance3D # the same pane, seen from Office 305
-			other.name = "OtherSide%d%s" % [i + 1, "High" if high else "Low"]
-			other.position.z += 0.010
-			other.rotation_degrees.y = 0.0
-			add_child(other)
+			var mat: ShaderMaterial = _make_fluted_material(roundf(face.size.x / 0.0175))
+			mat.set_shader_parameter("rib_dark", 0.24)
+			mat.set_shader_parameter("rib_light", 0.12)
+			mat.set_shader_parameter("rib_edge", 0.32)
+			mat.set_shader_parameter("rib_uneven", 0.12)
+			mat.set_shader_parameter("smear", 0.003)
+			mat.set_shader_parameter("seen_tint", Vector3(1.08, 1.0, 0.90))
+			pane.material_override = mat
 			part.add_child(pane)
-	# frosted glass scatters light: an unseen sheet stops hard shadows from Office 305 from landing on the office walls
+			var other := pane.duplicate() as MeshInstance3D # the same pane, seen from the other side
+			other.name = "OtherSide%d%s" % [i + 1, "High" if high else "Low"]
+			other.position.z = 0.010
+			other.rotation_degrees.y = 0.0
+			part.add_child(other)
+	# gold letters: 304, CITY PAPERS, V. LINDHOLM, and one line that is blacked out. In the office you see them from behind, the wrong way round
+	var gold := StandardMaterial3D.new()
+	gold.resource_name = "GoldLetters"
+	gold.albedo_texture = load(GLASS_LETTERS) as Texture2D
+	gold.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gold.roughness = 0.55
+	gold.metallic_specular = 0.2
+	gold.emission_enabled = true
+	gold.emission_texture = gold.albedo_texture
+	gold.emission_energy_multiplier = float(Office304Look.LOOK["letters_glow"])
+	gold.render_priority = 1
+	var behind := gold.duplicate() as StandardMaterial3D # the same leaf from the back
+	behind.uv1_scale = Vector3(-1.0, 1.0, 1.0)
+	behind.uv1_offset = Vector3(1.0, 0.0, 0.0)
+	for side: float in [-1.0, 1.0]:
+		var letters := MeshInstance3D.new()
+		letters.name = "GlassLetters" if side < 0.0 else "GlassLettersOutside"
+		var sheet_of_gold := QuadMesh.new()
+		sheet_of_gold.size = Vector2(1.0, 900.0 / 1024.0) * (posts[2] - posts[1]) * 0.86
+		letters.mesh = sheet_of_gold
+		letters.material_override = gold if side > 0.0 else behind
+		if side < 0.0:
+			letters.rotation_degrees.y = 180.0
+		letters.position = Vector3((posts[1] + posts[2]) * 0.5, GLASS_BAR_Y + (GLASS_TOP - GLASS_BAR_Y) * 0.52, 0.012 * side + 0.005)
+		letters.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		letters.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		part.add_child(letters)
+	# frosted glass scatters light: an unseen sheet stops hard shadows from the other side from landing on the office walls
 	var sheet := MeshInstance3D.new()
 	sheet.name = "GlassShadowSheet"
 	var bm := BoxMesh.new()
-	bm.size = Vector3(GLASS_X.y - GLASS_X.x + 0.1, GLASS_TOP + 0.1, 0.004)
+	bm.size = Vector3(width + 0.1, GLASS_TOP + 0.1, 0.004)
 	sheet.mesh = bm
-	sheet.position = Vector3(mid_x, GLASS_TOP * 0.5, Z - 0.014)
+	sheet.position = Vector3(0.0, GLASS_TOP * 0.5, -0.020)
 	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	sheet.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	add_child(sheet)
+	part.add_child(sheet)
 
 
 ## A place on Victor's desk, as a visitor sees it: right runs from the left end (-1.04) to the right end (1.04), near from Victor's side (-0.48) to yours (0.48).
 static func on_desk(right: float, near: float, up: float = 0.0) -> Vector3:
-	return DESK_AT + Vector3(-near, up, right)
+	return DESK_AT + Vector3(right, up, near).rotated(Vector3.UP, deg_to_rad(DESK_TURN))
 
 
 func _build_office_304_props() -> void:
 	# The desk + invisible collision volume. Everything on it keeps its own clue box.
 	var dc := Vector3(DESK_AT.x, 0.0, DESK_AT.z)
-	_spawn_glb(self, GLB_DESK, "VictorsDesk", dc, Vector3(0.0, -90.0, 0.0))
-	_add_collider_box(self, "DeskCollider", dc + Vector3(0.0, 0.37, 0.0), Vector3(0.96, 0.75, 2.08))
+	_spawn_glb(self, GLB_DESK, "VictorsDesk", dc, Vector3(0.0, DESK_TURN, 0.0))
+	_add_collider_box(self, "DeskCollider", dc + Vector3(0.0, 0.37, 0.0), Vector3(DESK.size.x, 0.75, DESK.size.y))
 	_move_old_dressing(_spawn_glb(self, GLB_DRESSING, "Office304Dressing", Vector3.ZERO))
 
-	# Not clues, they cannot be inspected
-	_spawn_glb(self, GLB_BUNDLE, "PaperBundle", on_desk(0.80, -0.16), Vector3(0.0, -76.0, 0.0))
-	_spawn_glb(self, GLB_CHAIR, "VictorsChair", Vector3(0.88, 0.0, 0.66), Vector3(0.0, -68.0, 0.0))
-	_spawn_glb(self, GLB_FOLDER, "ManilaFolder", on_desk(0.55, 0.14), Vector3(0.0, -112.0, 0.0), Vector3.ONE * ROOM_SCALE)
+	# What Victor left here. Not clues, they cannot be inspected
+	_spawn_glb(self, GLB_CHAIR, "VictorsChair", Vector3(1.00, 0.0, 0.62), Vector3(0.0, -52.0, 0.0))
+	_add_collider_box(self, "ChairCollider", Vector3(1.00, 0.42, 0.62), Vector3(0.50, 0.84, 0.50))
+	_spawn_glb(self, GLB_COAT_STAND, "CoatStand", Vector3(2.02, 0.0, 1.50), Vector3(0.0, -80.0, 0.0))
+	_add_collider_box(self, "CoatStandCollider", Vector3(2.02, 0.90, 1.50), Vector3(0.40, 1.80, 0.40))
+	_spawn_glb(self, GLB_GLASSES, "RoundGlasses", on_desk(0.02, -0.02, 0.0085), Vector3(0.0, DESK_TURN + 18.0, 0.0), Vector3.ONE * 1.08)
+	_spawn_glb(self, GLB_BUNDLE, "PaperBundle", on_desk(0.76, -0.24), Vector3(0.0, DESK_TURN + 14.0, 0.0))
+	_spawn_glb(self, GLB_RECORDER, "TapeRecorder", on_desk(0.83, 0.24), Vector3(0.0, DESK_TURN - 14.0, 0.0))
+	_spawn_glb(self, GLB_FOLDER, "ManilaFolder", on_desk(0.48, 0.13), Vector3(0.0, DESK_TURN - 22.0, 0.0), Vector3.ONE * ROOM_SCALE)
 	# a page that Victor printed looks out of his folder. You can look at it, but it is no clue, has no string and no hint
 	var list: DeskPaper3D = DeskPaper3D.make(&"list", 0.135)
 	list.name = "VictorsList"
-	list.transform = Transform3D(Basis.from_euler(Vector3(0.0, deg_to_rad(-112.0), 0.0)), on_desk(0.55, 0.14, 0.0030)) * Transform3D(Basis.from_euler(Vector3(0.0, deg_to_rad(2.5), 0.0)), Vector3(0.006, 0.0, 0.085))
+	list.transform = Transform3D(Basis.from_euler(Vector3(0.0, deg_to_rad(DESK_TURN - 22.0), 0.0)), on_desk(0.48, 0.13, 0.0030)) * Transform3D(Basis.from_euler(Vector3(0.0, deg_to_rad(2.5), 0.0)), Vector3(0.006, 0.0, 0.085))
 	add_child(list)
 	_add_clue_box(LIST, &"LIST_ASK", list.position + Vector3(0.0, 0.004, 0.0), Vector3(0.20, 0.03, 0.18)).rotation = list.rotation
+	_spawn_glb(self, GLB_PENCIL, "RedPencil", on_desk(0.545, 0.33, 0.001), Vector3(0.0, DESK_TURN - 38.0, 0.0))
 
-	# One round white lamp from the ceiling, and Victor's small red lamp
-	var globe: Node3D = _spawn_glb(self, GLB_GLOBE, "GlobeLamp", GLOBE_AT, Vector3.ZERO)
-	_set_layers(globe, LAYER_PENDANT, true)
-	var opal := ShaderMaterial.new()
-	opal.shader = load("res://fx/opal_glass.gdshader") as Shader
-	opal.set_shader_parameter("glow", float(Office304Look.LOOK["opal_glow"]))
-	_set_material(globe, "OpalGlass", opal)
+	# One lamp with a narrow, deep shade over the desk, and Victor's small red lamp
+	var over: Node3D = _spawn_glb(self, GLB_DEEP_LAMP, "DeepShadeLamp", LAMP_AT, Vector3.ZERO)
+	_set_layers(over, LAYER_PENDANT, true)
+	_set_glow(over, "PendantBulb", float(Office304Look.LOOK["pendant_bulb_glow"]))
+	_set_glow(over, "ShadeInside", float(Office304Look.LOOK["pendant_inside_glow"]), Office304Look.LOOK["pendant_inside_color"] as Color)
 	var lamp: Node3D = _spawn_glb(self, GLB_RED_LAMP, "RedDomeLamp", on_desk(RED_LAMP.x, RED_LAMP.y))
 	_set_layers(lamp, LAYER_RED_LAMP)
 	_set_glow(lamp, "RedShadeGlass", float(Office304Look.LOOK["shade_glow"]))
@@ -295,7 +330,7 @@ func _build_office_304_props() -> void:
 
 	# P-01: Vesperin 25mg bottle, oil-smeared cap & 4 remaining tablets
 	var p01 := _add_clue_box(&"P-01", &"PROMPT_INSPECT_P01", on_desk(-0.27, -0.31, 0.090), Vector3(0.15, 0.18, 0.14))
-	p01.rotation_degrees.y = -90.0
+	p01.rotation_degrees.y = DESK_TURN
 	_spawn_glb(p01, GLB_P01, "Model_P01", Vector3(-0.01, -0.09, 0.0), Vector3(0.0, -24.0, 0.0), Vector3.ONE * 0.72)
 	var count := Label3D.new() # the number on the label of the bottle
 	count.name = "PillCount"
@@ -310,21 +345,20 @@ func _build_office_304_props() -> void:
 
 	# P-02: steel blotter with a lifted corner over the clear amber tea spill + chalky mug
 	var p02 := _add_clue_box(&"P-02", &"PROMPT_INSPECT_P02", on_desk(0.05, 0.02, 0.050), Vector3(0.74, 0.12, 0.48))
-	p02.rotation_degrees.y = -90.0
+	p02.rotation_degrees.y = DESK_TURN
 	_spawn_glb(p02, GLB_P02 if CLUE_PROPS_LIKE_PICTURE else GLB_P02_FIRST, "Model_P02", Vector3(0.0, -0.05, 0.0), Vector3.ZERO, Vector3.ONE * (ROOM_SCALE if CLUE_PROPS_LIKE_PICTURE else 1.0))
 	_add_clue_shape(p02, Vector3(-0.497, -0.005, -0.025), Vector3(0.11, 0.09, 0.11))
 
 	# P-03: the grey phone, cord twisted towards the visitor side, chip on the left cradle prong
-	var p03 := _add_clue_box(&"P-03", &"PROMPT_INSPECT_P03", on_desk(-0.80, 0.14, 0.080), Vector3(0.36, 0.18, 0.34))
-	p03.rotation_degrees.y = -90.0
+	var p03 := _add_clue_box(&"P-03", &"PROMPT_INSPECT_P03", on_desk(-0.76, 0.10, 0.080), Vector3(0.36, 0.18, 0.34))
+	p03.rotation_degrees.y = DESK_TURN
 	_spawn_glb(p03, GLB_P03 if CLUE_PROPS_LIKE_PICTURE else GLB_P03_FIRST, "Model_P03", Vector3(0.026, -0.08, -0.024), Vector3(0.0, 24.0, 0.0), Vector3.ONE * (0.936 if CLUE_PROPS_LIKE_PICTURE else 1.0))
 
-	# P-04: a low steel cabinet, closed. The corner next to Victor's chair has the trace. His small tape recorder lies on it
+	# P-04: a low steel cabinet, closed. The corner next to Victor's chair has the trace
 	var p04 := _add_clue_box(&"P-04", &"PROMPT_INSPECT_P04", Vector3(2.33, 0.49, -1.42), Vector3(1.64, 0.99, 0.54))
 	p04.rotation_degrees.y = -90.0
 	_spawn_glb(p04, GLB_LOW_CABINET, "Model_P04", Vector3(0.0, -0.49, 0.0))
 	_add_collider_box(self, "CabinetCollider", Vector3(2.33, 0.49, -1.42), Vector3(0.50, 0.984, 1.56))
-	_spawn_glb(self, GLB_RECORDER, "TapeRecorder", Vector3(2.36, 0.981, -1.80), Vector3(0.0, -78.0, 0.0))
 
 	# P-05: Mid-century tubular visitor chair + floor runner with pale limestone heel marks
 	var p05 := _add_clue_box(&"P-05", &"PROMPT_INSPECT_P05", Vector3(-0.85, 0.43, -0.45), Vector3(1.22, 0.86, 0.98))
@@ -448,16 +482,35 @@ func _build_office_305_alcove() -> void:
 
 func _build_lighting() -> void:
 	var look: Dictionary = Office304Look.LOOK
-	# The globe: one round light with a soft map, so the ceiling stays dark and the light falls on the desk and the empty wall
-	var globe: OmniLight3D = _omni("GlobeLight304", GLOBE_AT, look["globe_color"], look["globe_energy"], look["pendant_range"], look["pendant_attenuation"])
-	globe.rotation_degrees.y = -90.0
-	globe.light_size = look["globe_size"]
-	globe.shadow_enabled = true
-	globe.shadow_bias = 0.03
-	globe.shadow_blur = 1.2
-	globe.light_specular = 0.10
-	globe.light_cull_mask = 0xFFFFF & ~LAYER_PENDANT
-	globe.light_projector = Office304Look.shade_map(Office304Look.GLOBE)
+	# The lamp: one round light with a map of its deep shade. It makes a cone with an edge: the desk is bright, the walls stay dark
+	var over: OmniLight3D = _omni("DeskLight304", LAMP_AT, look["pendant_color"], look["pendant_energy"], look["pendant_range"], look["pendant_attenuation"])
+	over.light_size = look["pendant_size"]
+	over.shadow_enabled = true
+	over.shadow_bias = 0.03
+	over.shadow_blur = 1.2
+	over.light_specular = 0.10
+	over.light_cull_mask = 0xFFFFF & ~LAYER_PENDANT
+	over.light_projector = Office304Look.shade_map()
+	over.light_volumetric_fog_energy = 0.25 # fog knows nothing about the shade, so the cone in the air is a shape of its own
+	var air := MeshInstance3D.new()
+	air.name = "LampAir304"
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.130
+	cone.bottom_radius = 0.130 + look["air_height"] * tan(deg_to_rad(look["air_angle"]))
+	cone.height = look["air_height"]
+	cone.radial_segments = 64
+	cone.rings = 1
+	cone.cap_top = false
+	cone.cap_bottom = false
+	air.mesh = cone
+	air.position = LAMP_AT + Vector3(0.0, -0.148 - look["air_height"] * 0.5, 0.0)
+	air.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	air.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	var dust := ShaderMaterial.new()
+	dust.shader = load("res://fx/light_cone.gdshader") as Shader
+	dust.set_shader_parameter("strength", look["air_strength"])
+	air.material_override = dust
+	add_child(air)
 	# Light that comes back up from the desk and the papers
 	_omni("DeskBounce", on_desk(0.0, 0.08, 0.235), look["bounce_color"], look["bounce_energy"], 4.8, 0.8).light_specular = 0.0
 
@@ -491,6 +544,20 @@ func _build_lighting() -> void:
 	pale.light_specular = 0.0
 	pale.light_volumetric_fog_energy = 0.0
 	pale.shadow_enabled = true # or it leaks through the wall into Office 304
+	# a little of that light comes through the glass and lands on the coat stand and the wall
+	var through := SpotLight3D.new()
+	through.name = "ThroughTheGlass"
+	through.position = GLASS_GLOW_FROM
+	through.look_at_from_position(GLASS_GLOW_FROM, GLASS_GLOW_TO, Vector3.UP)
+	through.light_color = look["corridor_color"]
+	through.light_energy = look["through_energy"]
+	through.spot_range = 3.2
+	through.spot_angle = 42.0
+	through.spot_angle_attenuation = 0.6
+	through.light_specular = 0.0
+	through.light_volumetric_fog_energy = 0.0
+	through.shadow_enabled = true
+	add_child(through)
 	var spot_305 := SpotLight3D.new()
 	spot_305.name = "Spot305"
 	spot_305.position = Vector3(0.10, 2.95, 3.65)

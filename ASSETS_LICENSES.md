@@ -89,3 +89,4 @@ Made for this project. Released with the project as CC0 1.0.
 ## The quiet Office 304
 
 - `assets/environment/props/`: `prop_globe_lamp`, `prop_dome_lamp_red`, `prop_low_cabinet_p04`, `prop_round_back_chair`, `prop_flat_recorder`, `prop_desk_round_corners`, `prop_paper_bundle` (all `.glb`): original models, built by `tools/blender/v2/quiet304/quiet304.py`. All paint is computed noise, no photo. `fx/opal_glass.gdshader` is an original shader. CC0 1.0.
+- `assets/environment/props/`: `prop_deep_shade_lamp`, `prop_arm_chair_jacket`, `prop_coat_stand`, `prop_round_glasses`, `prop_pencil_red` (all `.glb`) and `assets/environment/textures/glass_letters/glass_letters_304.png`: original, built by `tools/blender/v2/lived304/lived304.py`. All paint is computed noise, and every letter is drawn with strokes in that script, so there is no photo and no font. `fx/light_cone.gdshader` is an original shader. CC0 1.0.

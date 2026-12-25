@@ -4,19 +4,17 @@ extends RefCounted
 ## One table for the light of Office 304. Change a number here, nothing else.
 ## Matched by eye and by measured colours to target picture 1 (docs/visual_targets).
 const LOOK: Dictionary = {
-	"pendant_energy": 4.3, "pendant_color": Color(0.918, 0.949, 0.973), "pendant_range": 7.5, "pendant_attenuation": 1.35, "pendant_size": 0.07,
-	# what the metal shade does to the light: full below cut_low degrees, fading out at cut_high, stronger towards the rear wall
-	"cut_high": 4.0, "cut_low": -14.0, "spill": 0.07, "side": 0.76, "side_pow": 0.6, "down": 0.62,
+	"pendant_energy": 5.6, "pendant_color": Color(0.930, 0.950, 0.965), "pendant_range": 7.5, "pendant_attenuation": 1.35, "pendant_size": 0.05,
+	# what the deep metal shade does to the light: full below cut_low degrees, nothing above cut_high, so the light on the wall has an edge
+	"cut_high": -25.0, "cut_low": -38.0, "spill": 0.15, "side": 0.0, "side_pow": 0.6, "down": 0.56,
+	"air_height": 0.86, "air_angle": 40.0, "air_strength": 0.150, "through_energy": 1.0,
 	"bounce_energy": 0.12, "bounce_color": Color(0.725, 0.812, 0.871),
 	"lamp_energy": 0.10, "lamp_color": Color(1.0, 0.141, 0.078), "lamp_down_energy": 3.4, "lamp_down_color": Color(1.0, 0.165, 0.094),
 	"shade_glow": 0.80, "shade_inside_glow": 0.35, "lamp_bulb_glow": 1.4, "pendant_bulb_glow": 3.0, "pendant_inside_glow": 0.26, "pendant_inside_color": Color(0.60, 0.73, 0.81),
-	"globe_energy": 3.6, "globe_color": Color(0.918, 0.949, 0.973), "globe_size": 0.17, "opal_glow": 0.95, "pale_wall_energy": 4.6,
+	"letters_glow": 0.16, "pale_wall_energy": 3.4,
 	"corridor_energy": 0.55, "corridor_color": Color(0.725, 0.816, 0.871), "corridor_top_energy": 2.8,
 	"gi_energy": 0.25,
 }
-
-## The round white glass lamp gives light to all sides. The ceiling and the top of the walls still stay darker than the desk.
-const GLOBE: Dictionary = {"cut_high": 16.0, "cut_low": -18.0, "spill": 0.10, "side": 0.70, "side_pow": 0.6, "down": 0.62}
 
 
 ## Soft light map for the pendant lamp. Built in code, so there is no picture file to keep in step.
