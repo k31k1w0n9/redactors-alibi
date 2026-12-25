@@ -24,7 +24,7 @@ func _initialize() -> void:
 	for check: String in [
 		"_check_the_whole_morning", "_check_the_mouse_can_do_it_too", "_check_your_first_report", "_check_seven_months_later",
 		"_check_the_morning_tells_the_facts", "_check_the_pills_do_not_come_from_nowhere", "_check_papers_can_be_read",
-		"_check_words_are_short", "_check_nothing_pops_into_view", "_check_first_time_has_no_skip", "_check_seen_before_can_skip", "_check_menu_stops_the_scene",
+		"_check_words_are_short", "_check_words_can_be_read_over_leah", "_check_nothing_pops_into_view", "_check_first_time_has_no_skip", "_check_seen_before_can_skip", "_check_menu_stops_the_scene",
 		"_check_restart_goes_to_your_desk", "_check_a_save_can_be_loaded_at_the_desk", "_check_leah_can_blink",
 		"_check_typed_letters_are_all_there", "_check_handwriting_is_one_shape", "_check_each_key_is_shown_once", "_check_only_one_line_asks_for_a_key", "_check_a_key_you_know_is_not_shown",
 		"_check_key_lines_stay_out_of_case_2", "_check_key_lines_do_not_repeat_the_goal", "_check_victors_list_is_only_a_thing",
@@ -382,6 +382,19 @@ func _on_screen(camera: Camera3D, mesh: MeshInstance3D) -> Rect2:
 
 
 ## The note, the badge, the mug and Leah are put into the room while you look somewhere else.
+## Her hands and her jacket are bright, and the words stand in front of them.
+func _check_words_can_be_read_over_leah() -> void:
+	await _go_to_desk()
+	for label: Label in [_desk().get("_text"), _desk().get("_name")]:
+		_assert(label.get_theme_constant("outline_size") >= 8, "The words have no dark edge")
+		_assert(label.get_theme_color("font_outline_color").a >= 0.7, "The dark edge of the words is too thin")
+	var shade: TextureRect = _desk().get("_shade")
+	var height: float = ((_desk().get("_text") as Label).get_rect().get_center().y - shade.get_rect().position.y) / shade.get_rect().size.y
+	var dark: float = (shade.texture as GradientTexture2D).gradient.sample(height).a
+	_assert(dark >= 0.72, "Behind the words it is only %.2f dark" % dark)
+	_finished = true
+
+
 func _check_nothing_pops_into_view() -> void:
 	await _go_to_desk()
 	var world: Variant = _desk().world

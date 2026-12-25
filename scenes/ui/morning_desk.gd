@@ -94,7 +94,8 @@ func _ready() -> void:
 	_shade = TextureRect.new() # a soft dark edge behind the words
 	var g := Gradient.new()
 	g.set_color(0, Color(0.0, 0.01, 0.02, 0.0))
-	g.set_color(1, Color(0.0, 0.01, 0.02, 0.86))
+	g.set_color(1, Color(0.0, 0.01, 0.02, 0.90))
+	g.add_point(0.40, Color(0.0, 0.01, 0.02, 0.74))
 	var t := GradientTexture2D.new()
 	t.gradient = g
 	t.fill_from = Vector2(0.0, 0.0)
@@ -152,7 +153,8 @@ func _words(font_size: int, color: Color, top: float, bottom: float) -> Label:
 	l.offset_bottom = bottom
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.add_theme_color_override("font_shadow_color", Color(0.0, 0.01, 0.02, 0.9))
+	l.add_theme_color_override("font_outline_color", Color(0.0, 0.01, 0.02, 0.85)) # Leah's hands and jacket are bright
+	l.add_theme_constant_override("outline_size", 10)
 	add_child(l)
 	return l
 
