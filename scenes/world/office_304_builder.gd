@@ -1,7 +1,7 @@
 class_name Office304Builder
 extends Node3D
 
-## Procedurally assembles an original 1968 Municipal Civic Compliance Bureau wing:
+## Builds one floor of City Hall in 1968:
 ## Office 304, East Corridor + Utility Closet 302, and Office 305 alcove.
 ## Instantiates all 13 Blender 4.2 .glb props (CC0 Poly Haven + bespoke) + MPFB2 rigged corridor silhouette.
 
@@ -279,6 +279,16 @@ func _build_office_304_props() -> void:
 	# P-01: Vesperin 25mg bottle, oil-smeared cap & 4 remaining tablets
 	var p01 := _add_clue_box(&"P-01", &"PROMPT_INSPECT_P01", Vector3(-0.755, 0.835, -0.045), Vector3(0.15, 0.18, 0.14))
 	_spawn_glb(p01, GLB_P01, "Model_P01", Vector3(-0.01, -0.09, 0.0), Vector3(0.0, -24.0, 0.0), Vector3.ONE * 0.72)
+	var count := Label3D.new() # the number on the label of the bottle
+	count.name = "PillCount"
+	count.text = "30"
+	count.font_size = 64
+	count.pixel_size = 0.00024
+	count.outline_size = 0
+	count.modulate = Color(0.055, 0.075, 0.100)
+	count.shaded = true
+	count.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(50.0)), Vector3(0.0078, -0.0600, 0.0188))
+	p01.add_child(count)
 
 	# P-02: steel blotter with a lifted corner over the clear amber tea spill + chalky mug
 	var p02 := _add_clue_box(&"P-02", &"PROMPT_INSPECT_P02", Vector3(-0.344, 0.795, 0.088), Vector3(0.74, 0.12, 0.48))

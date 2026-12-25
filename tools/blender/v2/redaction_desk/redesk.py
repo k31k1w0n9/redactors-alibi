@@ -20,8 +20,8 @@ def report():
     im=Image.fromarray((np.clip(base,0,1)*255).astype(np.uint8)); d=ImageDraw.Draw(im); X=lambda u:u*n; Y=lambda v:v*m; ink=(20,29,38); lnc=(36,49,62)
     def ln(a,b,w=3): (u0,v0),(u1,v1)=uv(a),uv(b); d.line((X(u0),Y(v0),X(u1),Y(v1)),fill=lnc,width=w)
     def bar(x0,y0,x1,y1,col): (u0,v0),(u1,v1)=uv((x0,(y0+y1)/2)),uv((x1,(y0+y1)/2)); h=(uv((900,y1))[1]-uv((900,y0))[1]); d.rectangle((X(u0),Y(v0-h/2),X(u1),Y(v0+h/2)),fill=col)
-    # headline
-    for t,(x0,x1,y0,y1) in (('OFFICIAL BUREAU',(700,1312,110,155)),('AUDIT REPORT',(752,1262,177,222))):
+    # headline (test-10 changed the words with tools/pictures/city_hall.py, the model was not built again)
+    for t,(x0,x1,y0,y1) in (('CITY HALL',(838,1176,110,155)),('AUDIT REPORT',(752,1262,177,222))):
         u0,u1=uv((x0,(y0+y1)/2))[0],uv((x1,(y0+y1)/2))[0]; v0,v1=uv((1000,y0))[1],uv((1000,y1))[1]; t_=stretch(t,FB,120,X(u1-u0),Y(v1-v0),0,4); im.paste(Image.new('RGB',t_.size,ink),(int(X((u0+u1)/2)-t_.size[0]/2),int(Y(v0))),t_)
     # straight tables: left/right from the average of the measured edges
     L,R=.075,.925; L2,R2=.075,.925

@@ -56,7 +56,7 @@ static func build_ledger_batches() -> Array[LedgerBatchResource]:
 	return [b1, b2]
 
 
-## Specification of the 3 manipulable lines on the Official Bureau Audit Report.
+## Specification of the 3 manipulable lines on the City Hall audit report.
 static func get_redaction_fields() -> Array[Dictionary]:
 	return [
 		{

@@ -178,7 +178,7 @@ func _build_ui() -> void:
 	)
 	lock_hbox.add_child(open_led_btn)
 
-	# 3 manipulable Official Bureau Audit Report rows
+	# 3 manipulable City Hall audit report rows
 	_fields_row = HBoxContainer.new()
 	_fields_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_fields_row.add_theme_constant_override("separation", 10)
