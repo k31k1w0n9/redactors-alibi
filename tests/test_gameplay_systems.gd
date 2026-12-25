@@ -15,6 +15,7 @@ func _initialize() -> void:
 	_test_board_undo_redo()
 	_test_case2_data_and_locale()
 	_test_case2_plausibility_and_desk()
+	_test_the_report_never_warns_marsh()
 	_test_case2_three_way_trap_and_breach()
 	_test_save_load_roundtrip()
 	await _test_new_ui_layouts()
@@ -173,7 +174,7 @@ func _test_case2_plausibility_and_desk() -> void:
 	cs.call("set_redaction_field", &"bait_time_window", &"REDACTED")
 	cs.call("set_redaction_field", &"bait_witness_lead", &"REFRACTED_PLAUSIBLE")
 	_assert(bool(cs.get("plausibility_ok")), "Subtle 3-field bait should pass Plausibility Valve")
-	_assert(float(cs.get("plausibility_risk")) <= 0.65, "Subtle bait risk should be <=0.65")
+	_assert(float(cs.get("plausibility_risk")) <= Case2Database.PLAUSIBILITY_LIMIT, "Subtle bait risk is over the limit")
 	_assert(cs.call("can_seal_case2_report"), "Valid Case 2 draft should be sealable")
 	_assert(cs.call("seal_case2_forged_report"), "seal_case2_forged_report should succeed")
 	_assert(cs.call("get_flag_name", &"bait_key") == &"UNRECOVERED", "bait_key flag should be UNRECOVERED")
@@ -192,6 +193,39 @@ func _test_case2_plausibility_and_desk() -> void:
 		root.remove_child(desk)
 		desk.free()
 	print("  OK: Case 2 Plausibility Valve, modular bait tags & 3D RedactionDesk kinematics verified")
+
+
+## Marsh only walks into the trap if the report hides it: the powder on B-14, and that you wait at 23:30.
+## And three lies at once are one too many, so the risk number means something.
+func _test_the_report_never_warns_marsh() -> void:
+	var cs := root.get_node("CaseState")
+	const MODES: Array[StringName] = [&"HONEST", &"REDACTED", &"REFRACTED_PLAUSIBLE", &"REFRACTED_ABSURD"]
+	var fields: Array[Dictionary] = Case2Database.get_redaction_fields()
+	var can_go: int = 0
+	for a: StringName in MODES:
+		for b: StringName in MODES:
+			for c: StringName in MODES:
+				cs.call("start_case2", true)
+				cs.call("lock_batch", &"C2_BATCH_1")
+				cs.call("lock_batch", &"C2_BATCH_2")
+				var mix: Array[StringName] = [a, b, c]
+				for i: int in range(3):
+					cs.call("set_redaction_field", fields[i]["field_id"], mix[i])
+				var warns: bool = a == &"HONEST" or b == &"HONEST"
+				var silly: bool = &"REFRACTED_ABSURD" in mix or mix.count(&"REFRACTED_PLAUSIBLE") == 3
+				var eval: Dictionary = Case2Database.evaluate_redaction_draft(cs.get("redaction_draft"))
+				_assert(bool(cs.call("can_seal_case2_report")) == not (warns or silly), "%s: the report %s" % [mix, "can go out" if warns or silly else "can't go out"])
+				var why: PackedStringArray = eval["warnings"]
+				_assert((why.size() > 0) == (warns or silly), "%s: the game says %s" % [mix, why])
+				if a == &"HONEST" and not silly:
+					_assert(why[0].contains("line 1") and why[0].contains("powder"), "%s: it does not say that line 1 is about the powder: %s" % [mix, why])
+				elif b == &"HONEST" and not silly:
+					_assert(why[0].contains("line 2"), "%s: it does not name line 2: %s" % [mix, why])
+				elif mix.count(&"REFRACTED_PLAUSIBLE") == 3:
+					_assert(why[0].contains("3 lies"), "%s: it does not say that 3 lies are too many: %s" % [mix, why])
+				can_go += 1 if cs.call("can_seal_case2_report") else 0
+	_assert(can_go == 11, "%d reports can go out, not 11" % can_go)
+	print("  OK: The report never warns Marsh")
 
 
 func _test_case2_three_way_trap_and_breach() -> void:

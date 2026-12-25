@@ -46,8 +46,8 @@ func refresh_state() -> void:
 	var eval: Dictionary = Case2Database.evaluate_redaction_draft(CaseState.redaction_draft)
 	var risk: float = float(eval.get("risk", 0.0))
 	var plausible: bool = bool(eval.get("plausible", true))
+	var warns_marsh: bool = bool(eval["warns_marsh"])
 	var warns: PackedStringArray = eval.get("warnings", PackedStringArray()) as PackedStringArray
-	var bait_tags: Dictionary = eval.get("bait_tags", {}) as Dictionary
 	var lenses: Array[StringName] = eval["lenses"]
 
 	if _lock_banner != null:
@@ -61,6 +61,9 @@ func refresh_state() -> void:
 		if not plausible:
 			_valve_label.text = "✕ Risk %d%%: too high" % risk_pct
 			_valve_label.add_theme_color_override("font_color", Color(0.95, 0.20, 0.22))
+		elif warns_marsh:
+			_valve_label.text = "✕ This warns Marsh"
+			_valve_label.add_theme_color_override("font_color", Color(0.95, 0.20, 0.22))
 		elif risk >= 0.45:
 			_valve_label.text = "◐ Risk %d%%: careful" % risk_pct
 			_valve_label.add_theme_color_override("font_color", Color(0.92, 0.72, 0.36))
@@ -73,9 +76,6 @@ func refresh_state() -> void:
 		if not warns.is_empty():
 			_warning_label.text = warns[0]
 			_warning_label.add_theme_color_override("font_color", Color(0.95, 0.24, 0.26))
-		elif bait_tags.is_empty():
-			_warning_label.text = "Hide or change at least 1 line. Marsh will read it tonight."
-			_warning_label.add_theme_color_override("font_color", Color(0.69, 0.78, 0.85))
 		else:
 			_warning_label.text = "Marsh will believe this."
 			_warning_label.add_theme_color_override("font_color", Color(0.55, 0.82, 0.88))
@@ -101,7 +101,7 @@ func refresh_state() -> void:
 		var already: bool = CaseState.get_flag_bool(&"case2_report_forged")
 		_seal_btn.visible = locked
 		_seal_btn.text = "Send it again ▶" if already else "Send the report ▶"
-		_seal_btn.disabled = not (locked and plausible and not bait_tags.is_empty())
+		_seal_btn.disabled = not (locked and plausible and not warns_marsh)
 
 	desk_visual_changed.emit(lenses, risk, locked)
 

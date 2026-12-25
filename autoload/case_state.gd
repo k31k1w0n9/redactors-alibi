@@ -76,6 +76,7 @@ var redaction_draft: Dictionary[StringName, StringName] = {
 }
 var plausibility_risk: float = 0.0
 var plausibility_ok: bool = true
+var report_warns_marsh: bool = true         # a line that is still true would tell her about the trap
 var plausibility_warnings: PackedStringArray = PackedStringArray()
 var active_bait_tags: Dictionary[StringName, StringName] = {}
 
@@ -167,6 +168,7 @@ func _reset_redaction_draft_values() -> void:
 	redaction_draft[&"bait_witness_lead"] = &"HONEST"
 	plausibility_risk = 0.0
 	plausibility_ok = true
+	report_warns_marsh = true
 	plausibility_warnings = PackedStringArray()
 	active_bait_tags.clear()
 
@@ -186,7 +188,7 @@ func get_phase_objective() -> String:
 		if get_flag_bool(&"case2_report_forged"):
 			return "Question Marsh [I]. Catch her using your report."
 		if are_case2_batches_locked():
-			return "Hide or change a line in your report [R]."
+			return "Change your report [R]. Marsh must not find out about your trap."
 		return "Read the new clues [T]. Then fill in your case book [Tab]."
 	if get_flag_bool(&"case1_leak_exposed"):
 		return "Marsh read your secret report. Go to your desk [R]."
@@ -577,6 +579,7 @@ func set_redaction_field(field_id: StringName, mode_id: StringName) -> void:
 	var eval: Dictionary = Case2Database.evaluate_redaction_draft(redaction_draft)
 	plausibility_risk = float(eval.get("risk", 0.0))
 	plausibility_ok = bool(eval.get("plausible", true))
+	report_warns_marsh = bool(eval["warns_marsh"])
 	var warns: PackedStringArray = eval.get("warnings", PackedStringArray()) as PackedStringArray
 	plausibility_warnings = warns
 	active_bait_tags.clear()
@@ -595,7 +598,7 @@ func get_redaction_mode(field_id: StringName) -> StringName:
 
 
 func can_seal_case2_report() -> bool:
-	return are_case2_batches_locked() and plausibility_ok and not active_bait_tags.is_empty()
+	return are_case2_batches_locked() and plausibility_ok and not report_warns_marsh
 
 
 func seal_case2_forged_report() -> bool:
@@ -764,6 +767,7 @@ func load_from_disk(path: String = save_path) -> bool:
 	var eval: Dictionary = Case2Database.evaluate_redaction_draft(redaction_draft)
 	plausibility_risk = float(eval.get("risk", 0.0))
 	plausibility_ok = bool(eval.get("plausible", true))
+	report_warns_marsh = bool(eval["warns_marsh"])
 	plausibility_warnings = eval.get("warnings", PackedStringArray()) as PackedStringArray
 	var raw_tags: Variant = eval.get("bait_tags", {})
 	if raw_tags is Dictionary:
