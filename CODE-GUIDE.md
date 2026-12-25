@@ -44,7 +44,7 @@ godot --headless --path . --import
 ```bash
 for t in check_scripts_compile compile_shaders test_glb_assets test_case1_logic test_ui_layout \
   test_first_minute test_morning_desk test_title_page test_people_board test_case_book_and_board \
-  test_questioning test_core_loop_fixes test_gameplay_systems test_texts test_text_size; do
+  test_questioning test_core_loop_fixes test_gameplay_systems test_texts test_text_size test_office_look; do
   godot --headless --path . --script res://tests/$t.gd || echo "FAILED: $t"
 done
 godot --headless --path . --fixed-fps 60 --quit-after 30
@@ -70,6 +70,7 @@ godot --headless --path . --script res://tests/test_core_loop_fixes.gd -- _check
 | `test_text_size` | Nothing on any screen is smaller than 18 px |
 | `test_first_minute`, `test_morning_desk`, `test_title_page` | The start of the game |
 | `test_people_board`, `test_case_book_and_board`, `test_questioning` | These three screens |
+| `test_office_look` | Office 304: the door opens and shuts, every clue can be reached, the things of the room are there. When a thing moves, change this check too |
 | `test_ui_layout` | Three window sizes, and the keyboard stays inside an open window |
 
 ### Play both cases by itself
@@ -271,7 +272,7 @@ Check: `test_gameplay_systems`. Then open a save from an older version by hand.
 
 ### Looks wrong, but is on purpose
 
-- **A cupboard** stands where the target picture has a second door. Office 304 must be a locked room.
+- **Office 304 has only one door**, with ribbed glass in its top half. File cabinets stand where the target picture has a second door, because it must be a locked room.
 - **The shadow** behind the glass has no hat. Marsh has no belt. The phone is grey, the mug is white. Keiki chose these.
 - **Two kinds of letters.** Typed = somebody else, often Leah. Slanted handwriting on the screen = Hale's thoughts. Straight pencil = Victor. Never mix them.
 - **"Not now."** on Victor's list, and that the list is no clue.
@@ -284,6 +285,7 @@ Check: `test_gameplay_systems`. Then open a save from an older version by hand.
 
 ### Breaks easily
 
+- **The shut door of Office 304** stops the feet, not the eyes: its block is on `PlayerController.LAYER_FEET`. On the normal layer it hides the lock, and then one clue can't be clicked.
 - **Scripts started with `--script`** must not name classes that use the autoloads. Load scenes with `load()` after the first frame, like the tests do.
 - **A picture used in `_draw()`** must be kept in a variable of the script. If not, it can be freed before it is drawn.
 - **A `Label` with automatic line breaks** gets its text last, after font size and width. If not, its height is wrong.

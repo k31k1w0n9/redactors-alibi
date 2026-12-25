@@ -1,12 +1,13 @@
 # Handoff to Antigravity: keep building The Redactor's Alibi
 
-Claude built test-6 to test-11. After test-11, Claude first gives Office 304 a new look, because the room is too close to a picture that I used at the start. **So do only Step 0 for now, and change nothing. When the new look is in the game, I tell you, and then you are the builder.** Only one of you changes the game at a time. I am Keiki, and it is my game.
+Claude built test-6 to test-11, and then a new look for Office 304. That look is on this branch, but **it is not finished: I want more changes** (see KEIKIS-NOTES.md, part 1). Claude stopped here because of my usage limit. **If I give you this file, you are the builder now.** Do Step 0 first, then Step 0B. Only one of you changes the game at a time. I am Keiki, and it is my game.
 
-Three files belong together. Read them in this order:
+Four files belong together. Read them in this order:
 
 1. **HANDOFF.md** (this file): what to do, my rules, what comes next
-2. **CODE-GUIDE.md**: how the code works, how to run every check, traps
-3. **STORY.md**: the whole secret story with both endings. Never show it to test players, and never pack it into the game
+2. **KEIKIS-NOTES.md**: all my issues in my own words, what is still open, and the research I sent
+3. **CODE-GUIDE.md**: how the code works, how to run every check, traps
+4. **STORY.md**: the whole secret story with both endings. Never show it to test players, and never pack it into the game
 
 If I say something else in chat, I win. If a file and the game differ, the game is right. Tell me where they differ.
 
@@ -14,7 +15,7 @@ If I say something else in chat, I win. If a file and the game differ, the game 
 
 ## 1. Get the right version first
 
-- Private repo `k31k1w0n9/redactors-alibi`, branch `gameplay/core-loop-fixes`, the newest commit. It is test-11.
+- Private repo `k31k1w0n9/redactors-alibi`, branch `gameplay/core-loop-fixes`, the newest commit. It is test-11 plus the unfinished new Office 304. There is no zip of this version yet.
 - `main` and your own older copy are out of date. Don't mix them into this branch.
 - **How to see that you have the right one:** the title page says "Nobody started the game." If it says "Start game" or "Do not start the game", you have an old version.
 - If your folder has changes that are not saved in git, stop and show me. Don't throw them away.
@@ -27,7 +28,14 @@ Do only this first. Change nothing.
 2. Play Case 1 and Case 2 to the end.
 3. Test what Claude couldn't test: the .exe on my Windows laptop, the speed, and the sounds. For the speed, press F11 and F3, then write down FPS and lowest in Office 304, with Reyes and with Marsh, on High and on Low (F5). 60 is smooth. If you can't hear sounds, say so, and tell me which ones I should listen to.
 4. Your check of test-9 was cut off in my chat at story hole 3 ("Leah's actions in Case 1 fight against her own secret plan"). If you still have the rest, send it again. First compare it with STORY.md, because some of it may be fixed.
-5. Tell me what you found, and what you would do in Step 1. Then wait.
+5. Tell me what you found, and what you would do in Step 0B. Then wait.
+
+## Step 0B: finish Office 304 (the next job)
+
+1. Fix the computer first. KEIKIS-NOTES.md, part 1, says why it looks odd and what to try.
+2. Bring the room into the 1990s with the references in KEIKIS-NOTES.md, parts 3 to 5. Tell me your plan first, because I haven't said yes to the details.
+3. Show me two real game pictures, from the first place and from Victor's chair. Wait for my answer.
+4. When I like the room: the list "Still to do after Keiki likes the room" in KEIKIS-NOTES.md, part 2.
 
 ## 3. How we work
 
@@ -54,7 +62,7 @@ I found these problems myself. Look for the same kind in your own work before yo
 
 ## 5. Finished, so please keep it
 
-**The look.** The faces, the room with Marsh and the report desk match pictures that I chose. Office 304 gets a new look right now, from Claude. Don't change models, lights, colours or cameras in any room unless I ask for it.
+**The look.** The faces, the room with Marsh and the report desk match pictures that I chose. Office 304 is the one room that is still open (Step 0B). Don't change models, lights, colours or cameras in any room unless I ask for it.
 
 **The rules of the game:**
 
@@ -151,6 +159,71 @@ They are only things in the room. They are never clue cards, they get no strings
 - The photo with everybody on Hale's desk, and the credits. Both lose the same person
 
 The game only writes in its own folder. It never reads or changes anything else on the computer.
+
+### New parts: the club, the city map, the cut tape and the fax
+
+I said yes to these parts **in the story**. That is not a yes to build them. The steps are a suggestion, and each one needs my yes. STORY.md has the story behind every step.
+
+**Step A comes first, before the other new parts.** It needs nothing from Steps 1 to 5.
+
+#### Step A: One fencing bout, very plain
+
+**A first plain test is on its own branch, `test/fencing-bout`.** Read FENCING-TEST.md there. Ask me how it feels before you build anything here.
+
+A grey room and two simple figures. No club, no music, no story. It starts on its own, so I can try it without playing Case 1.
+
+- The sword is the **épée**. A hit counts on the whole body, also on the hand and the foot
+- First to 5 touches. If both hit at the same moment, both get a touch. Only at 4 : 4 a double hit does not count, and they go on until one of them hits alone
+- Three moves: attack, block, step back. A hit into an attack counts too, because in épée nobody has the right to go first. Sometimes the other person makes a fake attack, and the player must see it in time
+- When the player is hit, one key says "Touché". The player may also say nothing. The game counts both
+- Two people to try: one always attacks first, one only waits and hits the arm that comes. Don't write on the screen which one it is
+
+I love fencing, so I decide if it feels right. If the bout isn't fun, stop here, because a pretty club doesn't help then.
+
+**Done when:** I can win and I can lose, and I can feel which of the two people I just fenced.
+
+#### Step B: The cut tape and the fax, in Case 1
+
+Only small things. No new room and no new clue card.
+
+- The clue "Door log" gets one line: "Hall tape: 20:48 to 21:08 is cut out." It stays 15 clue cards, and all right pairs stay the same
+- In Novak's closet: the tape recorder, and a shelf with tapes that have the number of the day. Tape 062 is missing. Nobody says why
+- Reyes says a few words before the sharp heels: "First soft steps. Then a fall. I was afraid, so I stayed quiet."
+- A small black fingerprint on Victor's note, and Leah puts the tea down with her left hand
+- The fax machine starts by itself while the player looks around: "To V. Lindholm: You were right. I found it. Call me." In the bin lies a paper ball: "No such day." Hale only writes: "Not now."
+
+The new words need a little room: Case 1 has a limit of 664 words. Tell me the new number before you change the check. No date, no month and no room number on the fax or on the tapes.
+
+**Done when:** players ask "Who cut the tape?", and the game doesn't answer.
+
+#### Step C: The city map and the hall
+
+- A paper map on Hale's desk. The player picks a place on it. First there are only two places: City Hall and the Civic Club
+- In City Hall, the player walks through the hall from room to room
+- Next to Office 304 the wall is a bit too long. Never say why, and never write a number there
+- **Post boxes in the hall:** a shelf with seven small boxes for letters. Six have a name card: Hale, Leah, Marsh, Novak, Reyes and Victor. The card on the last box is empty, but the box is full of letters. It is right beside Hale's box, and the player sees only the backs of the letters. A small note from Novak hangs on it: "This box is always full. Whose is it?" Hale writes nothing about it
+- The people of the story have a small house with their name on the map. One house has no name
+
+**Done when:** I can go to a place and come back, and Case 1 still plays to the end.
+
+#### Step D: A small club
+
+One room. It opens on the map when the player has read Marsh's club bill, on Wednesday evening, before the report at 22:14.
+
+- The man at the door says: "Your membership is paid, M. Hale."
+- The locker "M. Hale" with a glove for the left hand
+- Mr. Varga, the old teacher, shows how to fence. His book says that "Marsh" lost 0 : 5 on Tuesday at 21:00, with not one attack
+- One bout with Marsh. She always attacks first, so it was not Marsh on Tuesday
+
+Case 1 must still work for a player who loses every bout, and for a player who sees nothing in the book.
+
+#### Step E: Card night, in Case 2
+
+Thursday evening, and over before 22:00. A letter in Hale's post box says: "Cards on Thursday. Your usual chair is free, M. Hale." Marsh, Rowe and Renn play cards, and the fourth chair is free. "Key K-14 is at the Civic Club" is a wrong answer in Case 2, so nobody shows a key there.
+
+The other parts come with their cases: Rowe's bout and the stranger with the mask in Case 3, the City Hall ball and the file with the 20 minutes in Case 4. In Case 5, Leah plays this file, and Room 303 is the only warm room in the game. Keep every other place cold and blue until then.
+
+**With the pen (Step 1):** when a person is gone, their name on the map and on their post box is gone too, and their place is empty. The game never says it.
 
 ### Later, only when I ask
 
