@@ -23,7 +23,7 @@ func _initialize() -> void:
 	_cs.set("save_path", TEST_SAVE)
 	for check: String in [
 		"_check_everybody_new_is_introduced_once", "_check_the_game_waits_during_an_introduction", "_check_it_says_who_you_work_for",
-		"_check_strings_join_the_right_people", "_check_one_press_is_enough_for_a_fast_player", "_check_mouse_and_escape_go_on_too", "_check_other_keys_wait",
+		"_check_strings_join_the_right_people", "_check_a_new_photo_is_alone_first", "_check_one_press_is_enough_for_a_fast_player", "_check_mouse_and_escape_go_on_too", "_check_other_keys_wait",
 		"_check_reyes_is_introduced_before_he_talks", "_check_people_opens_with_p", "_check_the_photo_under_the_mouse_tells_who_it_is",
 		"_check_people_are_saved", "_check_an_old_saved_game_knows_people", "_check_skipping_your_desk_keeps_the_people", "_check_a_restart_starts_the_board_again", "_check_case_2_knows_everybody",
 		"_check_anybody_can_be_missing", "_check_nobody_points_up_from_marsh", "_check_it_can_be_read_in_every_window",
@@ -238,6 +238,20 @@ func _check_strings_join_the_right_people() -> void:
 		all.sort()
 		_assert(there == all, "With %s the strings are %s, not %s" % [id, there, all])
 		await _close_board()
+	_finished = true
+
+
+## While the new photo is large, no other photo looks out from behind it.
+func _check_a_new_photo_is_alone_first() -> void:
+	await _go_to_desk()
+	await _go_to_next_person()
+	await _close_board()
+	_assert(await _go_to_next_person() == &"novak", "Novak does not come")
+	_assert(_board().photo_size(&"novak") > 1.8, "The new photo is not large: %.2f" % _board().photo_size(&"novak"))
+	_assert(_board().seen(&"hale") < 0.05, "Your own photo looks out from behind the new one")
+	_assert(_board().seen(&"novak") > 0.95, "The new photo cannot be seen")
+	await _until(func() -> bool: return _board().is_waiting(), "The board never waits")
+	_assert(_board().seen(&"hale") > 0.95 and is_equal_approx(_board().photo_size(&"novak"), 1.0), "After that the board is not complete")
 	_finished = true
 
 

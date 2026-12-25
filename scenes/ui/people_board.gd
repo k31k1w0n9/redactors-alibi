@@ -17,6 +17,7 @@ const NOTE_TEXT_BOTTOM: float = 676.0
 const ASK_AT := Vector2(1640.0, 880.0)
 const CLOSE_UP := Vector2(770.0, 560.0)     # where a new photo is shown first
 const CLOSE_UP_SCALE: float = 2.3
+const DARK: float = 0.80                    # the frozen room can still be seen at the edges
 const WHITE := Color(0.93, 0.945, 0.96)
 
 var _dim: ColorRect                         # over the frozen room
@@ -66,7 +67,6 @@ func introduce(id: StringName) -> void:
 	_newcomer = id
 	show_note(id)
 	_header.visible = false
-	_dim.color.a = 0.80 # the frozen room can be seen at the edges
 	for card: Button in _cards.values():
 		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_play_introduction()
@@ -79,7 +79,6 @@ func open_for_reading() -> void:
 	_dim.color.a = 1.0
 	_ask.visible = false
 	_sheet.position.y = 0.0
-	_sheet.modulate.a = 1.0
 	show_note(People.HALE if _people.has(People.HALE) else (_people[0] if not _people.is_empty() else &""))
 
 
@@ -87,6 +86,8 @@ func open_for_reading() -> void:
 func show_people(ids: Array[StringName]) -> void:
 	_stop_story()
 	_newcomer = &""
+	for layer: Control in [_strings, _pin_layer, _tag_layer]:
+		layer.modulate.a = 1.0
 	_people.assign(ids.filter(People.has))
 	_cards.clear()
 	for layer: Control in [_card_layer, _pin_layer, _tag_layer]:
@@ -158,6 +159,16 @@ func tag_rects() -> Array[Rect2]:
 	return out
 
 
+## How large a photo is now. 1 = in its place.
+func photo_size(id: StringName) -> float:
+	return _cards[id].scale.x
+
+
+## How well a photo can be seen now, 0..1.
+func seen(id: StringName) -> float:
+	return _cards[id].modulate.a
+
+
 func name_rect(id: StringName) -> Rect2:
 	var label: Label = _cards[id].get_node("Name") as Label
 	var wide: float = label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
@@ -195,12 +206,13 @@ func _play_introduction() -> void:
 	card.z_index = 1
 	_strings.grow(_newcomer, 0.0)
 	_show_new_tags(false)
-	_sheet.position.y = 70.0
-	_sheet.modulate.a = 0.0
+	_show_others(0.0)
+	_sheet.position.y = PaperLook.STAGE.y
+	_dim.color.a = 0.0
 	AudioManager.play_paper_rustle()
 	_story = create_tween()
-	_story.tween_property(_sheet, "modulate:a", 1.0, 0.22)
-	_story.parallel().tween_property(_sheet, "position:y", 0.0, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_story.tween_property(_sheet, "position:y", 0.0, 0.40).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_story.parallel().tween_property(_dim, "color:a", DARK, 0.30)
 	_story.parallel().tween_method(func(k: float) -> void:
 		card.scale = Vector2.ONE * CLOSE_UP_SCALE * lerpf(1.10, 1.0, k)
 		card.position = CLOSE_UP - CARD * 0.5
@@ -211,6 +223,7 @@ func _play_introduction() -> void:
 		card.scale = Vector2.ONE * lerpf(CLOSE_UP_SCALE, 1.0, k)
 		card.position = (CLOSE_UP - CARD * 0.5).lerp(home, k)
 		card.rotation = lerpf(-0.015, turn, k)
+		_show_others(k)
 	, 0.0, 1.0, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	_story.tween_callback(AudioManager.play_pen_tap) # the pin goes in
 	_story.tween_callback(func() -> void: card.z_index = 0)
@@ -228,10 +241,19 @@ func _finish_introduction() -> void:
 		card.position = (People.ALL[_newcomer]["at"] as Vector2) - CARD * 0.5
 		card.rotation = deg_to_rad(People.ALL[_newcomer]["turn"])
 	_sheet.position.y = 0.0
-	_sheet.modulate.a = 1.0
+	_dim.color.a = DARK
+	_show_others(1.0)
 	_strings.grow(_newcomer, 1.0)
 	_show_new_tags(true)
 	_ask.visible = true
+
+
+## Everything that hung there before. It waits until the new photo goes to its place.
+func _show_others(amount: float) -> void:
+	for id: StringName in _cards:
+		_cards[id].modulate.a = amount if id != _newcomer else 1.0
+	for layer: Control in [_strings, _pin_layer, _tag_layer]:
+		layer.modulate.a = amount
 
 
 func _show_new_tags(is_shown: bool) -> void:
