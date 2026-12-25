@@ -28,6 +28,7 @@ func _initialize() -> void:
 		"_check_restart_goes_to_your_desk", "_check_a_save_can_be_loaded_at_the_desk", "_check_leah_can_blink",
 		"_check_typed_letters_are_all_there", "_check_handwriting_is_one_shape", "_check_each_key_is_shown_once", "_check_only_one_line_asks_for_a_key", "_check_a_key_you_know_is_not_shown",
 		"_check_key_lines_stay_out_of_case_2", "_check_key_lines_do_not_repeat_the_goal", "_check_victors_list_is_only_a_thing",
+		"_check_long_thoughts_have_two_rows", "_check_a_slip_can_have_two_rows", "_check_hale_thinks_at_victors_desk", "_check_the_thought_at_the_desk_waits_for_its_turn",
 	]:
 		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
 			continue
@@ -316,15 +317,16 @@ func _people_words() -> PackedStringArray:
 func _check_the_morning_tells_the_facts() -> void:
 	var words: String = " ".join(_all_words() + _people_words()).replace("\n", " ")
 	var facts: Dictionary = {
-		"what your job is": ["AUDITOR", "Audit Office, City Hall", "The police write reports", "You check if they are true", "Review Board, not the police", "the police must open the case again", "M. Hale", "2217"],
+		"what your job is": ["INVESTIGATOR", "Department of Investigation", "City Hall", "You check police cases and city money", "You may enter every city office", "City workers must answer you", "Review Board, not the police", "the police must open the case again", "M. Hale", "2217"],
+		"why a bakery": ["The baker asks for your help", "Is this report true?"],
 		"why you start with Victor": ["Victor Lindholm is dead", "Office 304", "The police stayed 23 minutes", "Please check it", "Deputy Director Marsh", "I will call you tonight", "20:56", "Nobody picked up", "Is the report true?"],
-		"what the pen has to do with it": ["Seven months later", "My pen has been empty since that night", "Something is missing from my papers", "Did he find out about my pen?"],
+		"what the pen has to do with it": ["Seven months later", "Part of my job: I black out names in reports.", "But this pen has been empty since that night.", "Something is missing from my papers", "My pen makes things go missing."],
 		"what to do next": ["Wednesday", "I typed your notes for today", "Write down the truth"],
 	}
 	for what: String in facts:
 		for fact: String in facts[what]:
 			_assert(words.contains(fact), "The morning does not tell %s: '%s'" % [what, fact])
-	for banned: String in ["303", "3/03", "march", "2211", "dream", "lesson", "hours"]:
+	for banned: String in ["303", "3/03", "march", "2211", "dream", "lesson", "hours", "audit", "find out about my pen"]:
 		_assert(not words.to_lower().contains(banned), "The morning says '%s'" % banned)
 	for line: String in (load("res://scenes/ui/morning_desk.gd") as Script).call("spoken_words"):
 		_assert(not line.contains("Hale"), "Somebody says the name: %s" % line)
@@ -339,9 +341,9 @@ func _check_words_are_short() -> void:
 		var n: int = line.split(" ", false).size()
 		sum += n
 		_assert(n <= 13, "%d words in one line: %s" % [n, line])
-	_assert(sum <= 190, "%d words in the whole morning" % sum)
+	_assert(sum <= 206, "%d words in the whole morning" % sum)
 	var on_board: int = " ".join(_people_words()).split(" ", false).size()
-	_assert(on_board <= 85, "%d words about people" % on_board)
+	_assert(on_board <= 94, "%d words about people" % on_board)
 	_finished = true
 
 
@@ -410,6 +412,9 @@ func _check_no_word_leaves_its_paper() -> void:
 		_assert(paper.typed.size() >= 1, "Nothing is typed on %s" % kind)
 		for line: String in paper.typed:
 			_assert(sheet.encloses(paper.typed[line]), "'%s' leaves the paper %s: %s" % [line, kind, paper.typed[line]])
+			_assert(kind != &"badge" or not (paper.typed[line] as Rect2).grow(10.0).intersects(Rect2(840.0, 46.0, 104.0, 34.0)), "'%s' runs into the hole of the badge: %s" % [line, paper.typed[line]])
+			for other: String in paper.typed:
+				_assert(other == line or not (paper.typed[line] as Rect2).intersects(paper.typed[other]), "'%s' and '%s' stand on each other" % [line, other])
 		paper.queue_free()
 	_finished = true
 
@@ -760,4 +765,118 @@ func _check_victors_list_is_only_a_thing() -> void:
 	for path: String in ["res://data/board_hints.gd", "res://data/case1_database.gd", "res://data/story_beats.gd", "res://data/locale/case1_en.csv", "res://data/locale/case2_en.csv"]:
 		var text: String = FileAccess.get_file_as_string(path)
 		_assert(not text.contains("2211") and not text.contains("All dead"), "%s speaks about the list" % path)
+	_finished = true
+
+
+# --- what Hale thinks ----------------------------------------------------------------------------------------
+
+const AT_THE_DESK: Array[String] = ["My pen can open a door.", "It can't bring back the dead."]
+
+
+## Two short sentences stand under each other. Both fit on the screen, and no row touches the other.
+func _check_long_thoughts_have_two_rows() -> void:
+	var script: Script = load("res://scenes/ui/hand_line.gd") as Script
+	var line: Variant = script.new()
+	root.add_child(line)
+	line.size = Vector2(1920.0, 120.0)
+	for key: String in ["MORNING_THOUGHT_PEN", "DESK_THOUGHT"]:
+		var rows: PackedStringArray = script.call("rows_of", String(TranslationServer.translate(key)))
+		_assert(rows.size() == 2, "%s has %d rows: %s" % [key, rows.size(), rows])
+		var strokes: Array = line.strokes_of(String(TranslationServer.translate(key)))
+		var box := Rect2(strokes[0]["points"][0], Vector2.ZERO)
+		for s: Dictionary in strokes:
+			for at: Vector2 in s["points"]:
+				box = box.expand(at)
+		_assert(box.position.x > 60.0 and box.end.x < 1860.0, "%s is too wide: %s" % [key, box])
+		_assert(box.size.y > 120.0 and box.size.y < 200.0, "The two rows of %s are %.0f px high" % [key, box.size.y])
+		_assert(box.end.y < 130.0, "%s hangs down to %.0f px, over the line that asks for a key" % [key, box.end.y])
+		_assert(script.call("seconds_for", String(TranslationServer.translate(key))) < 6.0, "%s takes %.1f seconds" % [key, script.call("seconds_for", String(TranslationServer.translate(key)))])
+	line.queue_free()
+	_finished = true
+
+
+func _check_a_slip_can_have_two_rows() -> void:
+	var slip: Variant = (load("res://scenes/ui/typed_slip.gd") as Script).new()
+	root.add_child(slip)
+	slip.text = "[1] True"
+	var low: float = slip.size.y
+	slip.text = "The baker asks for your help.\nIs this report true? Look at the photo."
+	_assert(slip.size.y > low + 25.0, "Two rows are as high as one: %.0f and %.0f px" % [slip.size.y, low])
+	_assert(slip.size.x < 1300.0, "The slip is %.0f px wide" % slip.size.x)
+	slip.queue_free()
+	await _go_to_desk()
+	await _go_on_to(&"REPORT")
+	await _until(func() -> bool: return _desk().slip_text() != "", "Nobody says what to do with the report")
+	_assert(_desk().slip_text().replace("\n", " ") == "The baker asks for your help. Is this report true? Look at the photo.", "The slip says '%s'" % _desk().slip_text())
+	_finished = true
+
+
+func _stand_at_the_desk() -> void:
+	var p: Node3D = _player()
+	p.global_position = Vector3(-0.75, 0.05, 1.12)
+	p.rotation.y = 0.0
+	await physics_frame
+	await _frames(3)
+
+
+func _walk_away_from_the_desk() -> void:
+	_player().global_position = Vector3(0.345, 0.05, 1.9)
+	await physics_frame
+	await _frames(3)
+
+
+## The most important rule of the pen, said once: when you stand at Victor's desk for the first time.
+func _check_hale_thinks_at_victors_desk() -> void:
+	await _go_to_office()
+	var thought: Variant = _main.get("_thought")
+	await _frames(20)
+	_assert(thought.text == "", "Hale thinks '%s' before you are at the desk" % thought.text)
+	var clues: int = _known_clues().size()
+	await _stand_at_the_desk()
+	_assert(thought.text == "\n".join(AT_THE_DESK), "At the desk Hale thinks '%s'" % thought.text)
+	await _until(func() -> bool: return thought.written >= 1.0, "The thought is never written")
+	_assert(not _ss.call("is_modal_open") and bool(_player().get("is_active")) and _known_clues().size() == clues, "The thought stops the game")
+	await _until(func() -> bool: return thought.text == "", "The thought stays on the screen", 12.0, 3.0)
+	await _walk_away_from_the_desk()
+	await _stand_at_the_desk()
+	await _frames(20)
+	_assert(thought.text == "", "Hale thinks it a second time")
+	# a saved game remembers it
+	_assert(bool(_cs.call("save_to_disk", TEST_SAVE)), "The game cannot be saved")
+	_cs.call("reset_case")
+	_assert(bool(_cs.call("load_from_disk", TEST_SAVE)), "The game cannot be loaded")
+	await _walk_away_from_the_desk()
+	await _stand_at_the_desk()
+	await _frames(20)
+	_assert(thought.text == "", "After loading Hale thinks it again")
+	# a new game starts from the beginning
+	_cs.call("reset_case")
+	await _stand_at_the_desk()
+	_assert(thought.text != "", "In a new game Hale does not think it")
+	_ss.call("clear_all")
+	_cs.call("start_case2")
+	_main.get("_thinking").kill()
+	thought.clear()
+	await _stand_at_the_desk()
+	await _frames(20)
+	_assert(thought.text == "", "Hale thinks it in Case 2")
+	_finished = true
+
+
+## It never lies over a book or a clue, and what you just did is more important.
+func _check_the_thought_at_the_desk_waits_for_its_turn() -> void:
+	await _go_to_office()
+	var thought: Variant = _main.get("_thought")
+	await _key(KEY_B)
+	_assert(bool(_ss.call("is_modal_open")), "The board does not open")
+	await _stand_at_the_desk()
+	await _frames(20)
+	_assert(thought.text == "", "The thought lies over the board")
+	await _key(KEY_B)
+	await _frames(6)
+	_assert(thought.text == "\n".join(AT_THE_DESK), "After the board Hale thinks '%s'" % thought.text)
+	await _look_at_clue(&"LIST")
+	await _key(KEY_E)
+	_assert(thought.text == "Not now.", "At the list Hale still thinks '%s'" % thought.text)
+	await _until(func() -> bool: return thought.text == "\n".join(AT_THE_DESK), "The thought was cut off, and it never comes again", 12.0, 3.0)
 	_finished = true

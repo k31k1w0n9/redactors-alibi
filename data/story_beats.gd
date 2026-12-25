@@ -9,7 +9,7 @@ static func case1_night() -> Array[Dictionary]:
 	return [
 		_card("WEDNESDAY 22:14", "You send your report", "It has everything: the white dust, the 42 copied pages. Only the Review Board may read it.", &"play_batch_lock"),
 		_card("WEDNESDAY 22:30", "The office is empty. Almost.", "In the mail room, a copy machine blinks twice. Behind the glass, someone walks away.", &"play_scanner_blink"),
-		_card("THURSDAY 08:05", "Marsh wants to see you", "She has a letter from the Review Board. From Friday, you are off the case.", &"play_glass_slide"),
+		_card("THURSDAY 08:05", "Marsh wants to see you", "She has a letter from the Review Board. You have until Friday noon. Then your case is closed.", &"play_glass_slide"),
 	]
 
 

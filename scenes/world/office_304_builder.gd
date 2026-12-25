@@ -8,6 +8,7 @@ extends Node3D
 const LIST: StringName = &"LIST"           # Victor's list. Not a clue: nothing in the case book, the board or the hints speaks about it
 const FLUTED_3D_SHADER_PATH: String = "res://fx/fluted_glass_3d.gdshader"
 
+const DESK := Rect2(-1.275, -0.25, 2.08, 0.96) # Victor's desk from above: x and z in metres
 const GLB_DESK: String = "res://assets/environment/props/prop_desk_slate_v2.glb"
 const GLB_BANKER_LAMP: String = "res://assets/environment/props/prop_banker_lamp_red_v2.glb"
 const GLB_PENDANT: String = "res://assets/environment/props/prop_pendant_cone_v2.glb"

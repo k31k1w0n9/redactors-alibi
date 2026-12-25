@@ -1,14 +1,16 @@
 class_name HandLine
 extends Control
 
-## One line of Hale's handwriting on the dark, that writes itself. This is what Hale thinks, not what stands on a paper.
+## One thought of Hale in handwriting on the dark, that writes itself: one row, or two under each other. This is what Hale thinks, not what stands on a paper.
 ## Typed lines come from somebody else. Do not mix the two.
 
 const SCALE: float = 0.098                  # px per letter unit
 const THICK: float = 5.2
 const LIFT: float = 26.0
+const ROW: float = 88.0                     # px from one row to the next
 const PALE := Color(0.800, 0.880, 0.930)
 const SPEED: float = 1500.0                 # px of ink per second
+const SPEED_TWO_ROWS: float = 2100.0        # nobody wants to wait for a long thought
 
 var text: String = ""
 var written: float = 0.0                    # 0..1
@@ -36,12 +38,29 @@ func clear() -> void:
 	queue_redraw()
 
 
+static func rows_of(line: String) -> PackedStringArray:
+	return line.replace("\\n", "\n").split("\n")
+
+
 static func seconds_for(line: String) -> float:
-	return StrokeLetters.length(StrokeLetters.write(line, Vector2.ZERO, SCALE, true), LIFT) / SPEED
+	var long: float = 0.0
+	for row: String in rows_of(line):
+		long += StrokeLetters.length(StrokeLetters.write(row, Vector2.ZERO, SCALE, true), LIFT)
+	return long / (SPEED if rows_of(line).size() == 1 else SPEED_TWO_ROWS)
+
+
+## All strokes of a thought, in the middle of this control. The last row always stands at the same height.
+func strokes_of(line: String) -> Array:
+	var out: Array = []
+	var rows: PackedStringArray = rows_of(line)
+	for i: int in range(rows.size()):
+		var at := Vector2((size.x - StrokeLetters.width(rows[i], SCALE, true)) * 0.5, size.y * 0.5 + 24.0 - ROW * (rows.size() - 1 - i))
+		out.append_array(StrokeLetters.write(rows[i], at, SCALE, true))
+	return out
 
 
 func _begin(line: String) -> void:
-	text = line
+	text = "\n".join(rows_of(line))
 	written = 0.0
 	modulate.a = 1.0
 	_place()
@@ -53,9 +72,8 @@ func _write(k: float) -> void:
 	queue_redraw()
 
 
-## In the middle of this control.
 func _place() -> void:
-	_ink = HandInk.of(StrokeLetters.write(text, Vector2((size.x - StrokeLetters.width(text, SCALE, true)) * 0.5, size.y * 0.5 + 24.0), SCALE, true), THICK, LIFT)
+	_ink = HandInk.of(strokes_of(text), THICK, LIFT)
 	queue_redraw()
 
 

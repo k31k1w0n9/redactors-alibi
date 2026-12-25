@@ -63,7 +63,7 @@ func _draw_badge() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.800, 0.850, 0.885))
 	draw_rect(Rect2(0, 0, size.x, 132), Color(0.070, 0.118, 0.168))
 	draw_rect(Rect2(0, 132, size.x, 16), Color(0.690, 0.040, 0.066))
-	_type(w[0], Vector2(56, 92), 58, Color(0.900, 0.930, 0.950), 1.12)
+	_type(w[0], Vector2(56, 88), 50, Color(0.900, 0.930, 0.950), 1.08)
 	draw_rect(Rect2(840, 46, 104, 34), Color(0.02, 0.03, 0.045)) # the hole for the clip
 	# the photo: a head and shoulders against the light. Nobody has seen this face yet
 	var photo := Rect2(56, 196, 292, 372)
@@ -77,10 +77,10 @@ func _draw_badge() -> void:
 		body[i] += photo.position
 	draw_colored_polygon(body, dark)
 	draw_polyline(body, dark, 3.0, true)
-	var y: float = 226.0 # the office, and under it the house
-	for line: String in w[3].split(", "):
-		_type(line, Vector2(404, y), 40, Color(0.20, 0.27, 0.35), 0.95)
-		y += 64.0
+	var y: float = 216.0 # the department, and under it the house
+	for line: String in w.slice(3):
+		_type(line, Vector2(404, y), 32, Color(0.20, 0.27, 0.35), 0.93)
+		y += 49.0
 	_type(w[1], Vector2(404, 404), 70, PaperLook.INK, 0.90)
 	draw_line(Vector2(404, 438), Vector2(944, 438), Color(0.36, 0.44, 0.52), 4.0)
 	_type(w[2], Vector2(404, 560), 90, Color(0.660, 0.040, 0.066), 1.0)

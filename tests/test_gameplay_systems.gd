@@ -75,6 +75,7 @@ func _test_case1_unguided_and_press() -> void:
 
 	# Marsh 3 beats via alternate canonical pairs
 	runner.start(Case1Database.build_marsh_graph(), &"start")
+	runner.advance() # m_must_answer -> m_b1_line
 	runner.advance() # m_b1_present
 	_assert(runner.press_statement(), "Marsh B1 Press should work")
 	_assert(runner.submit_clue_pair(&"P-06", &"P-02"), "Marsh B1 should accept P-06+P-02")

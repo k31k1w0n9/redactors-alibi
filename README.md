@@ -2,7 +2,7 @@
 
 Playable **Godot 4.8 (`Forward+`)** vertical slice for **Case 1: Office 304 ("The Quiet Filing")** in our **Slate-Blue & Vivid Crimson Fluted Privacy Glass** art direction.
 
-> **Handoff & Visual Status**: See [HANDOFF_TO_CLAUDE.md](HANDOFF_TO_CLAUDE.md) for the full technical handoff, Step 1 visual audit against the 3 target concept images, and Step 2 polish plan. **No visual changes were made after Step 1** — this repository captures the exact verified baseline ready for the next contributor to continue visual refinement.
+> **New here? Read these three files in this order:** [HANDOFF.md](HANDOFF.md) (what to do and the rules), [CODE-GUIDE.md](CODE-GUIDE.md) (how the code works, all checks, traps), [STORY.md](STORY.md) (the whole secret story, never show it to test players). [HANDOFF_TO_CLAUDE.md](HANDOFF_TO_CLAUDE.md) is old. Only its "12 Technical Gotchas" still count.
 
 ## Provenance & Originality Notice
 All shipped `.glb` assets under `res://assets/` and textures under `res://assets/environment/textures/` derive exclusively from **100% CC0 1.0 Universal (Public Domain)** sources (**Poly Haven** `1k` glTF models & PBR textures + **MPFB v2.0.18** / MakeHuman CC0 `01`-series/Toigo rigged characters) or original project-built **Blender 4.2.23 LTS** / procedural assets (zero CC-BY/NC/proprietary assets, zero AI-generated 3D meshes). See [ASSETS_LICENSES.md](ASSETS_LICENSES.md) for the full provenance log.
@@ -27,25 +27,27 @@ A new game starts with one page and a pen. Hold the left mouse button and draw o
 
 ## Your desk
 Seven months later, at your own desk: Wednesday, 07:04. This scene has to answer three questions.
-1. **What is my job?** Put on your badge ("M. Hale, 2217", Audit Office, City Hall). The board with people says who you are: the Auditor in the Audit Office. The police write reports, you check if they are true, and you work for the city's Review Board, not for the police. Then read a small police report and look at its photo. The report says that the window was shut. The photo shows it open. **`1`** = True, **`2`** = False. A wrong answer costs nothing. After the stamp, a slip says that the police must open the case again.
+1. **What is my job?** Put on your badge ("M. Hale, 2217", Investigator, Department of Investigation, City Hall). The board with people says who you are: you check police cases and city money, you may enter every city office, city workers must answer you, and your boss is the city's Review Board, not the police. Then a baker asks for your help: read a small police report and look at its photo. The report says that the window was shut. The photo shows it open. **`1`** = True, **`2`** = False. A wrong answer costs nothing. After the stamp, a slip says that the police must open the case again.
 2. **Why Victor?** The police were in Office 304 from 06:49 to 07:12. Then Novak calls you: they stayed 23 minutes, please check it. At 07:35 their report is on your desk, already closed. It shows the pill bottle before anybody says "sleeping pills", and Leah gives one plain reason to doubt it.
-3. **What about the pen?** It lies here, empty since that night. Victor's own note says that something is missing from his papers.
+3. **What about the pen?** You black out names in reports, that is part of your job. But this pen lies here, empty since that night. Victor's own note says that something is missing from his papers.
 
 **`E`** or a click does the rest. All words are in `data/locale/opening_en.csv`.
 - **`Esc`** opens the menu the first time. Once you have seen the scene, **`Esc`** skips it. **Restart Case 1** in the menu starts here.
 - Three hands, and the player can tell them apart: typed = somebody else, slanted handwriting on the screen = what you think, straight pencil = Victor.
 - After the first minute, nobody names that room or that day again, or says what the page was. Keep it that way.
+- The department has no head, and nobody asks why. Keep that too: `test_texts.gd` looks for it.
 
 ## The board with people
 Everybody new stops the game for a moment: the photo comes close, is pinned to the board and gets red strings to the people they know. The paper on the right says the name, the job and one thing to remember (`scenes/ui/people_board.gd`, `data/people.gd`).
 - At your desk: you, Novak and Victor together after the call, Leah, Marsh. Reyes comes when you question him for the first time.
 - **`E`**, a click or **`Esc`** goes on. The first press finishes the moving photo, the second one closes the board. After that, everybody hangs in the case book, tab **People** (**`P`**). Both use `people_web.gd`.
 - Who hangs here is only a list (`people_met` in the save). Take a name out, and the photo and its strings are gone without a trace.
-- No photo and no string goes up from Marsh, and Leah is only "your assistant". Keep it that way.
+- No photo and no string goes up from Marsh, nobody names a head of your own department, and Leah is only "your assistant". Keep it that way.
 
 ## The key lines
 In Case 1, each key is shown once, right when you need it: walk, look closer, case book, blank, board, string (`scenes/ui/key_tips.gd`). A line goes away when you use the key and never comes back (`known_keys` in `user://progress.cfg`). A key that you already used is never shown.
 - They are drawn in typed letters, like Leah's notes. That is on purpose: do not type other things in these letters, and do not write these lines by hand.
+- When you stand at Victor's desk for the first time, Hale thinks once: "My pen can open a door. It can't bring back the dead." It is the most important rule of the pen.
 - On Victor's desk, a list looks out of the folder. You can look at it with **`E`**, and Hale only thinks "Not now." It is no clue: no string, no hint, and the case book never speaks about it.
 
 ## Controls
@@ -67,12 +69,13 @@ In Case 1, each key is shown once, right when you need it: walk, look closer, ca
 - `assets/` — 15 exported Blender 4.2.23 LTS `.glb` models (`13` props + `2` MPFB2 53-bone rigged characters) and `8` Poly Haven `1k` architectural PBR texture sets (`assets/environment/textures/`).
 - `art_source/blend/` — All 15 editable Blender 4.2 `.blend` source files (ignored by Godot via `art_source/.gdignore`), plus `art_source/asset_stats.json` and earlier Blender reference renders in `art_source/renders/`.
 - `docs/` — Real Godot 4.8 `Forward+` Step 1 baseline screenshots (`step1_baseline_*.png`), the reproducible capture script (`capture_step1_baselines.gd`), and the full Case 1 blueprint (`case1_office_304_blueprint.md`).
-- `tools/pictures/` — `city_hall.py` draws the wall map and the head of the report in Case 2, and puts both into their models.
+- `tools/pictures/` — `city_hall.py` draws the wall map and the head of the report in Case 2, and puts both into their models. `photos.gd`, `mkphotos.py` and `mkfaces.py` make the photos on the clue cards and of the people.
+- `tools/play/play_both_cases.gd` — plays the whole game by itself with real keys and clicks, see CODE-GUIDE.md.
 - `tools/blender/` — Reproducible headless Blender & texture fetch scripts (`fetch_polyhaven_assets.py`, `fetch_polyhaven_textures.py`, `blender_common.py`, `build_office304_props.py`, `build_characters_1968.py`, `render_asset_showcases.py`).
 - `scenes/world/` — `first_minute_3d.gd` (the corridor, the door and Room 303), `morning_desk_3d.gd` (your desk and Leah), `title_desk_3d.gd` (the same desk at night), `desk_paper_3d.gd` (badge, reports, photos, notes and list as things in the room), `clue_interactable_3d.gd`, `office_304_builder.gd`, `interrogation_bay_3d.gd`, `player_controller.gd`.
 - `scenes/ui/` — `title_screen.gd` and `title_page.gd` (the title), `settings_rows.gd` (settings for the title and the menu), `first_minute.gd` (the opening scene, step by step), `first_minute_page.gd` (the page and the ink), `stroke_letters.gd` (typed letters and handwriting), `hand_ink.gd` and `hand_line.gd` (handwriting that writes itself, as one shape), `morning_desk.gd` (the badge, the reports, the phone, Leah), `key_tips.gd` and `typed_slip.gd` (the key lines), `desk_paper.gd` (what stands on the badge, the reports, the notes and the list), `hud_controller.gd`, `clue_inspect_modal.gd` (a clue or a person from close up), `clue_card.gd` (a clue as a small photo), `deduction_board_modal.gd`, `people_board.gd` and `people_web.gd` (people and their strings), `private_ledger_modal.gd` (the case book with its tabs), `interrogation_hud.gd`. `audit_terminal_modal.gd` is the old clue list. Nothing uses it now.
 - `tests/` — Headless verification suite (`check_scripts_compile.gd`, `compile_shaders.gd`, `test_glb_assets.gd`, `test_case1_logic.gd`, `test_ui_layout.gd`).
-- `HANDOFF_TO_CLAUDE.md` — Full handoff, visual audit, Step 2 plan, and 12 Technical Gotchas.
+- `HANDOFF.md`, `CODE-GUIDE.md`, `STORY.md` — for whoever builds the game next. `HANDOFF_TO_CLAUDE.md` is old, only its 12 Technical Gotchas still count.
 - `ASSETS_LICENSES.md` — Complete CC0 1.0 Universal provenance log.
 
 ## What Was Left Out of Git (and Where to Re-Download / Rebuild It)

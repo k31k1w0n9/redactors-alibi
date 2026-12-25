@@ -153,6 +153,12 @@ static func build_marsh_graph() -> Dictionary:
 			"type": "command",
 			"cmd": &"glass_state",
 			"args": ["marsh", "composed"],
+			"next": &"m_must_answer",
+		},
+		&"m_must_answer": {
+			"type": "line",
+			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
+			"line_key": &"C1_BAY_MARSH_00",
 			"next": &"m_b1_line",
 		},
 		&"m_b1_line": {
@@ -406,6 +412,7 @@ static func get_all_dialogue_line_keys() -> PackedStringArray:
 		"C1_BAY_REYES_01",
 		"C1_BAY_REYES_02",
 		"C1_BAY_REYES_03",
+		"C1_BAY_MARSH_00",
 		"C1_BAY_MARSH_B1_01",
 		"C1_BAY_MARSH_B1_BRK",
 		"C1_BAY_MARSH_B2_01",

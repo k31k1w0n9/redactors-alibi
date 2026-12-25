@@ -19,7 +19,7 @@ func _initialize() -> void:
 	_ss = root.get_node("ScreenStack")
 	_cs.set("progress_path", "user://test_questioning.cfg")
 	for check: String in [
-		"_check_you_pick_photos_not_names", "_check_two_photos_break_a_lie", "_check_a_photo_can_be_taken_back", "_check_a_third_photo_takes_the_place_of_the_first",
+		"_check_marsh_says_why_she_answers", "_check_you_pick_photos_not_names", "_check_two_photos_break_a_lie", "_check_a_photo_can_be_taken_back", "_check_a_third_photo_takes_the_place_of_the_first",
 		"_check_the_mouse_shows_what_a_photo_says", "_check_a_wrong_pair_stays_on_the_table", "_check_a_right_click_shows_it_large", "_check_the_keyboard_can_do_it_too",
 		"_check_only_your_clues_are_there", "_check_the_trap_is_made_of_papers", "_check_no_words_touch_the_edge_of_a_trap_paper", "_check_everything_fits_in_every_window",
 	]:
@@ -154,6 +154,16 @@ func _check_you_pick_photos_not_names() -> void:
 			_assert(card.shown_name() == _cs.call("get_clue_title", id) and card.name_fits(), "The name of %s does not fit" % id)
 			_assert(card.is_visible_in_tree(), "%s cannot be seen" % id)
 	_main.call("_exit_interrogation")
+	_finished = true
+
+
+## Why does a police boss sit there at all? She says it first.
+func _check_marsh_says_why_she_answers() -> void:
+	var graph: Dictionary = Case1Database.build_marsh_graph()
+	var first: Dictionary = graph[graph[&"start"]["next"]]
+	_assert(first["type"] == "line" and tr(String(first["line_key"])) == "I must answer you. So ask.", "Marsh's first words are '%s'" % tr(String(first.get("line_key", ""))))
+	_assert(tr(String(graph[first["next"]]["line_key"])).contains("Locked from the inside"), "Her statement does not come right after that")
+	_assert(Case1Database.get_all_dialogue_line_keys().has(String(first["line_key"])), "The line is not in the list of all lines")
 	_finished = true
 
 

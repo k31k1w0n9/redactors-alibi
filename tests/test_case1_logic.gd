@@ -130,6 +130,7 @@ func _test_full_case1_simulation() -> void:
 	# Marsh 3-beat: exhaust integrity 3 -> 0 to test adjourn reset preserving BATCH_1
 	seen_states.clear()
 	runner.start(Case1Database.build_marsh_graph(), &"start")
+	runner.advance() # m_must_answer -> m_b1_line
 	runner.advance() # m_b1_line -> m_b1_present
 	runner.select_choice(1) # 3 -> 2
 	runner.advance()

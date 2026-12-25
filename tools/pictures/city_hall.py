@@ -25,7 +25,7 @@ def city_hall_map():
     # who works here
     d.rectangle((600, 58, 962, 250), fill=(20, 31, 46), outline=pale, width=3)
     say(622, 72, 'IN THIS BUILDING', 28, soft)
-    for i, t in enumerate(('POLICE', 'AUDIT OFFICE', 'CITY PAPERS')): say(622, 114 + i * 42, t, 34)
+    for i, t in enumerate(('POLICE', 'INVESTIGATION', 'CITY PAPERS')): say(622, 114 + i * 42, t, 34)
     # the building
     d.rectangle((68, 150, 430, 580), fill=room, outline=pale, width=5)
     d.rectangle((210, 150, 430, 386), outline=pale, width=4); d.rectangle((210, 386, 430, 580), outline=pale, width=4)
@@ -58,10 +58,10 @@ def report_head(old):
     patch = np.clip(np.ones((260, 850, 3)) * clean + grain, 0, 255).astype(np.uint8)
     mask = Image.new('L', (850, 260), 0); ImageDraw.Draw(mask).rectangle((14, 14, 836, 246), fill=255); mask = mask.filter(ImageFilter.GaussianBlur(7))
     im.paste(Image.fromarray(patch).filter(ImageFilter.GaussianBlur(.6)), box[:2], mask)
-    for text, y in (('CITY HALL', 100), ('AUDIT REPORT', 214)):
-        f = ImageFont.truetype(HEAD, 100); t = Image.new('L', (1400, 150), 0); q = ImageDraw.Draw(t); x = 4
+    for text, y in (('CITY HALL', 100), ('INVESTIGATION REPORT', 214)):
+        f = ImageFont.truetype(HEAD, 100); t = Image.new('L', (2200, 150), 0); q = ImageDraw.Draw(t); x = 4
         for c in text: q.text((x, 0), c, font=f, fill=255); x += int(f.getlength(c)) + 5
-        t = t.crop(t.getbbox()); t = t.resize((int(t.width * .72), 76), Image.LANCZOS)
+        t = t.crop(t.getbbox()); k = min(1.0, 826 / (t.width * .72)); t = t.resize((int(t.width * .72 * k), int(76 * (.35 + .65 * k))), Image.LANCZOS)
         im.paste(Image.new('RGB', t.size, (20, 29, 38)), ((w - t.width) // 2, y), t)
     return im
 

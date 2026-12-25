@@ -52,7 +52,7 @@ var _skip_label: Label
 static func all_words() -> PackedStringArray:
 	var out := PackedStringArray([_t("MORNING_LATER"), _t("MORNING_WHEN").replace("{time}", "07:04")])
 	out.append_array(DeskPaper.words(&"badge"))
-	out.append_array([_t("MORNING_THOUGHT_PEN"), _t("MORNING_JOB")])
+	out.append_array(_rows("MORNING_THOUGHT_PEN") + _rows("MORNING_JOB"))
 	out.append_array(DeskPaper.words(&"report_1"))
 	out.append(_t("MORNING_OPEN_AGAIN"))
 	for id: StringName in LINES:
@@ -79,7 +79,7 @@ static func spoken_words() -> PackedStringArray:
 
 ## Everything that is typed on a slip, a report or the badge.
 static func typed_words() -> PackedStringArray:
-	var out := PackedStringArray([_t("MORNING_LATER"), _t("MORNING_WHEN").replace("{time}", "07:12"), _t("MORNING_JOB"), _t("MORNING_LOOK_AGAIN"), _t("MORNING_OPEN_AGAIN")])
+	var out := PackedStringArray([_t("MORNING_LATER"), _t("MORNING_WHEN").replace("{time}", "07:12"), _t("MORNING_LOOK_AGAIN"), _t("MORNING_OPEN_AGAIN")]) + _rows("MORNING_JOB")
 	for key: String in ["MORNING_ANSWER", "MORNING_TAKE_BADGE", "MORNING_TAKE_BOOK", "MORNING_LEAVE", "MORNING_TRUE", "MORNING_FALSE"]:
 		out.append(TypedSlip.plain(_t(key)))
 	for kind: StringName in [&"notes", &"badge", &"report_1", &"report_2"]:
@@ -89,11 +89,15 @@ static func typed_words() -> PackedStringArray:
 
 ## Everything that is written by hand: your thoughts and Victor's note.
 static func written_words() -> PackedStringArray:
-	return PackedStringArray([_t("MORNING_THOUGHT_PEN"), _t("MORNING_THOUGHT_VICTOR"), _t("REPORT_SIGNED")]) + DeskPaper.words(&"victors_note")
+	return _rows("MORNING_THOUGHT_PEN") + PackedStringArray([_t("MORNING_THOUGHT_VICTOR"), _t("REPORT_SIGNED")]) + DeskPaper.words(&"victors_note")
 
 
 static func _t(key: String) -> String:
 	return String(TranslationServer.translate(key))
+
+
+static func _rows(key: String) -> PackedStringArray:
+	return _t(key).replace("\\n", "\n").split("\n")
 
 
 func _ready() -> void:

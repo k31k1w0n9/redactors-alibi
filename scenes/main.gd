@@ -17,6 +17,7 @@ extends Node
 @onready var _hud_layer: CanvasLayer = $HUDLayer
 
 const HUD_LAYER: int = 2
+const AT_THE_DESK: float = 0.75             # metres from the edge of Victor's desk
 
 var _in_interrogation: bool = false
 var _in_redaction: bool = false
@@ -87,6 +88,10 @@ func _ready() -> void:
 	_hud_layer.move_child(_people, _pause_modal.get_index())
 	_people.closed.connect(_on_people_closed)
 	show_title()
+
+
+func _process(_delta: float) -> void:
+	_think_at_victors_desk()
 
 
 ## [Tab] also means "next button" for Godot, so the notes key is handled before the buttons see it.
@@ -406,14 +411,31 @@ func _on_clue_interacted(clue_id: StringName) -> void:
 
 
 ## Hale's own words for a moment, in handwriting. Nothing is picked up.
-func _think(words: String) -> void:
-	if _thought.text != "":
+## What you just did comes first: it takes the place of the thought before.
+func _think(words: String, stays: float = 1.6, when_written: Callable = Callable()) -> void:
+	if _thought.text == words:
 		return
+	if _thought.text != "":
+		_thinking.kill()
+		_thought.clear()
 	_thinking = create_tween()
 	_thought.write_on(_thinking, words)
-	_thinking.tween_interval(1.6)
+	if when_written.is_valid():
+		_thinking.tween_callback(when_written)
+	_thinking.tween_interval(stays)
 	_thinking.tween_property(_thought, "modulate:a", 0.0, 0.5)
 	_thinking.tween_callback(_thought.clear)
+
+
+## The most important rule of the pen, once in a game: when you stand at Victor's desk for the first time.
+## If you open something while Hale still writes, it comes again the next time.
+func _think_at_victors_desk() -> void:
+	if CaseState.active_case != 1 or not _player.is_active or ScreenStack.is_modal_open() or (_thinking != null and _thinking.is_valid()) or CaseState.get_flag_bool(&"thought_at_victors_desk"):
+		return
+	var here := Vector2(_player.global_position.x, _player.global_position.z)
+	if here.distance_to(here.clamp(Office304Builder.DESK.position, Office304Builder.DESK.end)) > AT_THE_DESK:
+		return
+	_think(tr("DESK_THOUGHT"), 2.4, CaseState.set_flag.bind(&"thought_at_victors_desk", true))
 
 
 func _enter_default_interrogation() -> void:

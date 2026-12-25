@@ -30,7 +30,9 @@ const NEEDED: Dictionary = {
 	# Your own desk
 	"MORNING_CALL_1": ["Novak"], "MORNING_CALL_2": ["Victor Lindholm", "dead", "304"], "MORNING_CALL_3": ["23 minutes", "accident"], "MORNING_CALL_4": ["check"],
 	"MORNING_CASE_2": ["Marsh"], "MORNING_NOTE_1": ["Victor"], "MORNING_DOUBT_1": ["phone list", "20:56"],
-	"REPORT_2": ["Victor Lindholm", "City Hall", "304", "06:49 to 07:12"], "BADGE_OFFICE": ["City Hall"], "PERSON_NOVAK_JOB": ["City Hall"], "PERSON_MARSH_TEXT": ["City Hall"],
+	"REPORT_2": ["Victor Lindholm", "City Hall", "304", "06:49 to 07:12"], "BADGE_OFFICE": ["Department of Investigation", "City Hall"], "PERSON_HALE_JOB": ["Investigator", "Department of Investigation"],
+	"PERSON_HALE_TEXT": ["police cases", "city money", "every city office", "must answer you", "Review Board, not the police"], "MORNING_JOB": ["The baker asks"], "C1_BAY_MARSH_00": ["must answer you"],
+	"DESK_THOUGHT": ["can open a door", "can't bring back the dead"], "MORNING_THOUGHT_VICTOR": ["makes things go missing"], "PERSON_NOVAK_JOB": ["City Hall"], "PERSON_MARSH_TEXT": ["City Hall"],
 	"PERSON_MARSH_JOB": ["Deputy Director of the police"], "PERSON_REYES_TEXT": ["19:30"], "LIST_LINE": ["M. Hale, 2211"], "BADGE_NUMBER": ["2217"],
 }
 
@@ -47,7 +49,7 @@ const TIMES: Dictionary = {
 }
 
 ## Old facts. "Director" alone would tell a secret, and so would the room and the day of the first page.
-const GONE: Array[String] = ["Bureau", "Annex", "Compliance", "02:41", "police station", "The police opened my safe", "Officers did look", "12 pills", "No name given", "Compare with", "chief"]
+const GONE: Array[String] = ["Bureau", "Annex", "Compliance", "02:41", "police station", "The police opened my safe", "Officers did look", "12 pills", "No name given", "Compare with", "chief", "Audit", "AUDIT", "audit", "Inspector", "From Friday"]
 const SECRET: Array[String] = ["303", "3/03", "March", "2211", "Director"]
 const MAY_TELL: Array[String] = ["OPENING_DATE", "OPENING_ROOM", "LIST_LINE"]
 
@@ -60,7 +62,7 @@ func _initialize() -> void:
 	_read_everything()
 	for check: String in [
 		"_check_every_text_has_its_facts", "_check_every_time_is_known", "_check_no_old_fact_comes_back", "_check_nobody_tells_the_secret",
-		"_check_both_police_reports_say_the_same", "_check_numbers_fit_together", "_check_times_fit_together", "_check_every_right_pair_can_be_seen", "_check_a_missing_fact_is_found",
+		"_check_both_police_reports_say_the_same", "_check_nobody_names_a_head_of_the_department", "_check_the_letter_leaves_time_for_the_trap", "_check_numbers_fit_together", "_check_times_fit_together", "_check_every_right_pair_can_be_seen", "_check_a_missing_fact_is_found",
 	]:
 		var before: int = _errors.size()
 		call(check)
@@ -161,6 +163,32 @@ func _check_both_police_reports_say_the_same() -> void:
 	for sentence: String in quote.split(".", false):
 		_assert(on_the_desk.contains(sentence.strip_edges() + "."), "The report on your desk does not say '%s'" % sentence.strip_edges())
 	_assert(not quote.contains("Voucher"), "The police report knows the voucher")
+
+
+## The department has no head, and nobody asks why. That is the big secret.
+func _check_nobody_names_a_head_of_the_department() -> void:
+	var named: int = 0
+	for key: String in _texts:
+		var text: String = String(_texts[key]).replace("\n", " ").to_lower()
+		named += 1 if text.contains("department") else 0
+		if text.contains("department") or text.contains("your boss") or text.contains("review board"):
+			for word: String in ["head of", "leads", "empty chair", "used to", "no boss", "who runs", "your old", "former"]:
+				_assert(not text.contains(word), "%s says '%s': '%s'" % [key, word, _texts[key]])
+		if text.contains("boss"):
+			_assert(text.contains("your boss is the city's review board"), "%s names another boss: '%s'" % [key, _texts[key]])
+	_assert(named == 2, "The department stands in %d texts: your badge and your own card are enough" % named)
+
+
+## The letter gives Hale time until Friday noon, so every scene of Case 2 on Friday must be earlier.
+func _check_the_letter_leaves_time_for_the_trap() -> void:
+	var beats: Array = StoryBeats.case1_night()
+	var letter: String = beats[-1]["body"]
+	_assert(letter.contains("letter from the Review Board") and letter.contains("until Friday noon") and letter.contains("your case is closed"), "The letter says: %s" % letter)
+	var fridays: int = 0
+	for hit: RegExMatch in RegEx.create_from_string("FRIDAY (\\d\\d:\\d\\d)").search_all(_all_text()):
+		fridays += 1
+		_assert(_minutes(hit.get_string(1)) < _minutes("12:00"), "%s is after the time in the letter" % hit.get_string())
+	_assert(fridays >= 2, "Only %d scenes on Friday" % fridays)
 
 
 func _check_numbers_fit_together() -> void:

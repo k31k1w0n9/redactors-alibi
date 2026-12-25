@@ -460,7 +460,7 @@ func _check_goals() -> void:
 func _check_short_plain_words() -> void:
 	var limits: Dictionary = {"_SUMMARY": 24, "_TITLE": 6, "OPT_": 6, "BAY_": 14, "PRESS_": 14, "AMBUSH_": 14, "BREACH_": 14, "RD_": 9, "PROMPT_": 8, "HINT_": 10, "REBUTTAL": 14, "ADJOURN": 14}
 	# the two cases started with 984 and 744 words
-	var most_words: Dictionary = {"res://data/locale/case1_en.csv": 660, "res://data/locale/case2_en.csv": 460}
+	var most_words: Dictionary = {"res://data/locale/case1_en.csv": 664, "res://data/locale/case2_en.csv": 460}
 	for path: String in ["res://data/locale/case1_en.csv", "res://data/locale/case2_en.csv"]:
 		var f := FileAccess.open(path, FileAccess.READ)
 		f.get_csv_line()

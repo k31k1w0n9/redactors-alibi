@@ -76,7 +76,7 @@ func show_note(ids: Array) -> void:
 			pic.texture = PaperLook.photo(People.ALL[id]["photo"])
 			pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-			pic.custom_minimum_size = Vector2(204.0, 262.0)
+			pic.custom_minimum_size = Vector2(204.0, 262.0) if People.words(id, "text").length() < 110 else Vector2(144.0, 185.0) # your own card says the most
 			pic.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_note_text.add_child(pic)

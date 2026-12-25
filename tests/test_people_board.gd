@@ -219,7 +219,7 @@ func _check_it_says_who_you_work_for() -> void:
 	await _go_to_desk()
 	_assert(await _go_to_next_person() == &"hale", "The first photo is not you")
 	var text: String = " ".join(_board().note_words())
-	for fact: String in ["M. Hale", "Auditor", "Audit Office", "The police write reports", "You check if they are true", "Review Board", "not the police"]:
+	for fact: String in ["M. Hale", "Investigator", "Department of Investigation", "You check police cases and city money", "You may enter every city office", "City workers must answer you", "Review Board", "not the police"]:
 		_assert(text.contains(fact), "Your card does not say '%s': %s" % [fact, text])
 	_assert(_board().web().name_under(&"hale") == "You", "Under your own photo stands '%s'" % _board().web().name_under(&"hale"))
 	for word: String in (" " + text.to_lower().replace(".", " ").replace(",", " ") + " ").split(" ", false):
@@ -467,7 +467,7 @@ func _check_nobody_points_up_from_marsh() -> void:
 		_assert(not text.replace("Deputy Director", "").contains("Director"), "The board talks about a Director: %s" % text)
 		for banned: String in ["303", "2211", "March", "glass", "?"]:
 			_assert(not text.contains(banned), "The board says '%s': %s" % [banned, text])
-		_assert(text.split(" ", false).size() <= 22, "%d words: %s" % [text.split(" ", false).size(), text])
+		_assert(text.split(" ", false).size() <= (27 if text.begins_with("You check") else 22), "%d words: %s" % [text.split(" ", false).size(), text]) # what you may do needs a few more words
 	for tie: Array in _script().get_script_constant_map()["TIES"]:
 		_assert(not &"marsh" in tie or &"victor" in tie, "Marsh has a string to %s" % [tie])
 		_assert(not &"leah" in tie or &"hale" in tie, "Leah has a string to %s" % [tie])
