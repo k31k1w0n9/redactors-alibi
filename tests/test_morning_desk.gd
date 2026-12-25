@@ -835,6 +835,7 @@ func _check_hale_thinks_at_victors_desk() -> void:
 	await _stand_at_the_desk()
 	_assert(thought.text == "\n".join(AT_THE_DESK), "At the desk Hale thinks '%s'" % thought.text)
 	await _until(func() -> bool: return thought.written >= 1.0, "The thought is never written")
+	_assert(thought.darkness() >= 0.6, "Pale words over white papers: behind them it is only %.2f dark" % thought.darkness())
 	_assert(not _ss.call("is_modal_open") and bool(_player().get("is_active")) and _known_clues().size() == clues, "The thought stops the game")
 	await _until(func() -> bool: return thought.text == "", "The thought stays on the screen", 12.0, 3.0)
 	await _walk_away_from_the_desk()

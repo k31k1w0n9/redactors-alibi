@@ -80,6 +80,7 @@ func _ready() -> void:
 	_thought.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_thought.offset_top = -270.0
 	_thought.offset_bottom = -150.0
+	_thought.shade = 0.8
 	_hud_layer.add_child(_thought)
 	_hud_layer.move_child(_thought, _hud.get_index() + 1)
 	_people = PeopleBoard.new()

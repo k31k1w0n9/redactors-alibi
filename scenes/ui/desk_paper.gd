@@ -77,13 +77,13 @@ func _draw_badge() -> void:
 		body[i] += photo.position
 	draw_colored_polygon(body, dark)
 	draw_polyline(body, dark, 3.0, true)
-	var y: float = 216.0 # the department, and under it the house
+	var y: float = 210.0 # the department, and under it the house
 	for line: String in w.slice(3):
-		_type(line, Vector2(404, y), 32, Color(0.20, 0.27, 0.35), 0.93)
-		y += 49.0
-	_type(w[1], Vector2(404, 404), 70, PaperLook.INK, 0.90)
-	draw_line(Vector2(404, 438), Vector2(944, 438), Color(0.36, 0.44, 0.52), 4.0)
-	_type(w[2], Vector2(404, 560), 90, Color(0.660, 0.040, 0.066), 1.0)
+		_type(line, Vector2(404, y), 31, Color(0.12, 0.18, 0.25), 0.93)
+		y += 47.0
+	_type(w[1], Vector2(404, 424), 62, PaperLook.INK, 0.90)
+	draw_line(Vector2(404, 454), Vector2(944, 454), Color(0.36, 0.44, 0.52), 4.0)
+	_type(w[2], Vector2(404, 566), 82, Color(0.660, 0.040, 0.066), 1.0)
 
 
 func _draw_note() -> void:

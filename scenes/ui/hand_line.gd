@@ -14,8 +14,10 @@ const SPEED_TWO_ROWS: float = 2100.0        # nobody wants to wait for a long th
 
 var text: String = ""
 var written: float = 0.0                    # 0..1
+var shade: float = 0.0                      # how dark it gets behind the words. Pale words over white papers cannot be read
 
 var _ink: HandInk
+var _dark: GradientTexture2D                # kept, or it is gone before it is drawn
 
 
 func _ready() -> void:
@@ -59,6 +61,11 @@ func strokes_of(line: String) -> Array:
 	return out
 
 
+## How dark it is behind the words now.
+func darkness() -> float:
+	return shade * minf(written * 5.0, 1.0) * modulate.a if text != "" else 0.0
+
+
 func _begin(line: String) -> void:
 	text = "\n".join(rows_of(line))
 	written = 0.0
@@ -78,5 +85,18 @@ func _place() -> void:
 
 
 func _draw() -> void:
+	if shade > 0.0 and text != "":
+		if _dark == null:
+			var g := Gradient.new()
+			g.set_color(0, Color(0.0, 0.01, 0.02, 0.0))
+			g.set_color(1, Color(0.0, 0.01, 0.02, 1.0))
+			g.add_point(0.42, Color(0.0, 0.01, 0.02, 0.86))
+			_dark = GradientTexture2D.new()
+			_dark.gradient = g
+			_dark.fill_from = Vector2(0.0, 0.0)
+			_dark.fill_to = Vector2(0.0, 1.0)
+		var rows: int = rows_of(text).size()
+		var top: float = size.y * 0.5 - 100.0 - ROW * (rows - 1)
+		draw_texture_rect(_dark, Rect2(0.0, top, size.x, size.y + 170.0 - top), false, Color(1.0, 1.0, 1.0, shade * minf(written * 5.0, 1.0)))
 	if _ink != null:
 		_ink.draw(self, written, PALE)
