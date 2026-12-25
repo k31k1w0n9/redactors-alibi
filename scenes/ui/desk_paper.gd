@@ -15,6 +15,7 @@ var _picture: Texture2D                     # held here, or it is gone before th
 const PENCIL := Color(0.215, 0.230, 0.250, 0.86)
 
 var kind: StringName = &"badge"
+var typed: Dictionary = {}                  # every typed line -> where it stands, for the checks
 
 
 static func words(of_kind: StringName) -> PackedStringArray:
@@ -54,6 +55,7 @@ func _draw() -> void:
 
 func _type(text: String, at: Vector2, cap: float, color: Color, spacing: float = 0.95) -> void:
 	StrokeLetters.type_line(self, text, at, cap / 560.0, cap * 0.115, color, spacing)
+	typed[text] = Rect2(at - Vector2(0.0, cap), Vector2(StrokeLetters.width(text, cap / 560.0, false, spacing), cap))
 
 
 func _draw_badge() -> void:
@@ -75,10 +77,13 @@ func _draw_badge() -> void:
 		body[i] += photo.position
 	draw_colored_polygon(body, dark)
 	draw_polyline(body, dark, 3.0, true)
-	_type(w[3], Vector2(404, 246), 42, Color(0.20, 0.27, 0.35), 0.95)
-	_type(w[1], Vector2(404, 372), 76, PaperLook.INK, 0.90)
-	draw_line(Vector2(404, 412), Vector2(944, 412), Color(0.36, 0.44, 0.52), 4.0)
-	_type(w[2], Vector2(404, 544), 96, Color(0.660, 0.040, 0.066), 1.0)
+	var y: float = 226.0 # the office, and under it the house
+	for line: String in w[3].split(", "):
+		_type(line, Vector2(404, y), 40, Color(0.20, 0.27, 0.35), 0.95)
+		y += 64.0
+	_type(w[1], Vector2(404, 404), 70, PaperLook.INK, 0.90)
+	draw_line(Vector2(404, 438), Vector2(944, 438), Color(0.36, 0.44, 0.52), 4.0)
+	_type(w[2], Vector2(404, 560), 90, Color(0.660, 0.040, 0.066), 1.0)
 
 
 func _draw_note() -> void:
@@ -98,8 +103,8 @@ func _draw_report() -> void:
 	draw_rect(Rect2(70, 158, size.x - 140, 7), PaperLook.INK)
 	var y: float = 270.0
 	for i: int in range(1, w.size() - (1 if closed != "" else 0)):
-		_type(w[i], Vector2(70, y), 35.0, Color(0.012, 0.022, 0.050), 1.0)
-		_type(w[i], Vector2(71.2, y), 35.0, Color(0.012, 0.022, 0.050), 1.0) # a fresh ribbon
+		_type(w[i], Vector2(70, y), 34.0, Color(0.012, 0.022, 0.050), 0.93)
+		_type(w[i], Vector2(71.2, y), 34.0, Color(0.012, 0.022, 0.050), 0.93) # a fresh ribbon
 		draw_line(Vector2(70, y + 30), Vector2(size.x - 70, y + 30), Color(0.42, 0.50, 0.58, 0.55), 2.5)
 		y += 104.0
 	if closed != "":

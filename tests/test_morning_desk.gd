@@ -23,7 +23,7 @@ func _initialize() -> void:
 	_cs.set("progress_path", TEST_PROGRESS)
 	for check: String in [
 		"_check_the_whole_morning", "_check_the_mouse_can_do_it_too", "_check_your_first_report", "_check_seven_months_later",
-		"_check_the_morning_tells_the_facts", "_check_the_pills_do_not_come_from_nowhere", "_check_papers_can_be_read",
+		"_check_the_morning_tells_the_facts", "_check_the_pills_do_not_come_from_nowhere", "_check_no_word_leaves_its_paper", "_check_papers_can_be_read",
 		"_check_words_are_short", "_check_words_can_be_read_over_leah", "_check_nothing_pops_into_view", "_check_first_time_has_no_skip", "_check_seen_before_can_skip", "_check_menu_stops_the_scene",
 		"_check_restart_goes_to_your_desk", "_check_a_save_can_be_loaded_at_the_desk", "_check_leah_can_blink",
 		"_check_typed_letters_are_all_there", "_check_handwriting_is_one_shape", "_check_each_key_is_shown_once", "_check_only_one_line_asks_for_a_key", "_check_a_key_you_know_is_not_shown",
@@ -398,6 +398,19 @@ func _check_papers_can_be_read() -> void:
 			_assert(screen.encloses(on_screen), "%s is cut off at %s: %s" % [at[1], window, on_screen])
 			_assert(on_screen.size.x > screen.size.y * 0.27, "%s is too small to read at %s: %s" % [at[1], window, on_screen])
 	root.size = Vector2i(1920, 1080)
+	_finished = true
+
+
+func _check_no_word_leaves_its_paper() -> void:
+	for kind: StringName in [&"badge", &"notes", &"report_1", &"report_2", &"list"]:
+		var paper: Variant = (load("res://scenes/ui/desk_paper.gd") as Script).new(kind)
+		root.add_child(paper)
+		await _frames(3)
+		var sheet := Rect2(Vector2.ZERO, paper.size).grow(-12.0)
+		_assert(paper.typed.size() >= 1, "Nothing is typed on %s" % kind)
+		for line: String in paper.typed:
+			_assert(sheet.encloses(paper.typed[line]), "'%s' leaves the paper %s: %s" % [line, kind, paper.typed[line]])
+		paper.queue_free()
 	_finished = true
 
 

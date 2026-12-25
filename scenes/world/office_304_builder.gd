@@ -372,6 +372,20 @@ func _set_surface(node: Node, mat_name: String, tint: Color, specular: float, ro
 			mi.set_surface_override_material(i, m)
 
 
+## The map says which house this is, so it can be read in the dark: a little of its own light, like a lit sign.
+func _light_up_map(map: Node3D) -> void:
+	for n: Node in map.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i: int in range(mi.mesh.get_surface_count()):
+			var src := mi.get_active_material(i) as StandardMaterial3D
+			if src != null and src.resource_name == "mat_p08_blueprint":
+				var m := src.duplicate() as StandardMaterial3D
+				m.emission_enabled = true
+				m.emission_texture = m.albedo_texture
+				m.emission_energy_multiplier = 0.42
+				mi.set_surface_override_material(i, m)
+
+
 func _set_glow(node: Node, mat_name: String, energy: float, color: Color = Color(0, 0, 0, 0)) -> void:
 	if node == null:
 		return
@@ -413,7 +427,7 @@ func _build_corridor_and_closet_302() -> void:
 func _build_office_305_alcove() -> void:
 	# P-08: Mounted relief Corridor Grounds Plan highlighting the 45m East Service Alley
 	var p08 := _add_clue_box(&"P-08", &"PROMPT_INSPECT_P08", Vector3(-1.35, 1.56, 2.48), Vector3(1.16, 0.88, 0.14))
-	_spawn_glb(p08, GLB_P08, "Model_P08", Vector3.ZERO)
+	_light_up_map(_spawn_glb(p08, GLB_P08, "Model_P08", Vector3.ZERO))
 
 
 func _build_lighting() -> void:

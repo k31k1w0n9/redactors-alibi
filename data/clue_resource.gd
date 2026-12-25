@@ -8,7 +8,7 @@ enum Kind { PHYSICAL, DIGITAL, PAPER, TESTIMONY }
 @export var summary_key: StringName = &""
 @export var kind: Kind = Kind.PHYSICAL
 @export var zone_id: StringName = &"ZONE_304"
-@export var linked_ids: Array[StringName] = []
+@export var linked_ids: Array[StringName] = [] # the strings that are right on the board. No screen shows them
 @export var is_public_known: bool = false
 
 
