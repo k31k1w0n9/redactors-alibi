@@ -7,7 +7,7 @@ extends SceneTree
 const TEST_PROGRESS: String = "user://test_office_look.cfg"
 const TEST_SAVE: String = "user://test_office_look_save.json"
 const OFFICE := Rect2(-2.6, -2.4, 5.2, 4.8)          # Office 304 from above: x and z in metres
-const DOORWAY_Z := Vector2(0.60, 1.90)               # the only way out, in the wall with the glass
+const DOORWAY_Z := Vector2(-1.49, -0.41)             # the only way out: a door with ribbed glass in its top half, on the left of the first view
 const DETECTIVE_THINGS: Array[String] = ["fedora", "ashtray", "chair_slatted", "glass_cupboard", "brass_lamp", "filing_cabinet", "cassette_recorder", "notebook_pen"]
 const MOST_THINGS_ON_THE_DESK: int = 10              # phone, mug and blotter, pills, red lamp, folder, list, letter tray, recorder, glasses, pencil
 const VICTORS_THINGS: Array[String] = ["VictorsChair", "CoatStand", "RoundGlasses", "TapeRecorder"]
@@ -29,8 +29,8 @@ func _initialize() -> void:
 	_cs.set("save_path", TEST_SAVE)
 	for check: String in [
 		"_check_no_private_detective_things", "_check_nothing_is_written_on_the_glass", "_check_the_room_is_quiet",
-		"_check_you_see_victors_things_first", "_check_the_shadow_stands_behind_the_glass", "_check_the_old_lamps_and_their_light_are_back",
-		"_check_it_is_an_office", "_check_the_basic_office_things", "_check_the_clock_fits_the_story",
+		"_check_you_see_victors_things_first", "_check_the_shadow_stands_behind_the_door", "_check_the_door_opens_and_nobody_is_there", "_check_the_old_lamps_and_their_light_are_back",
+		"_check_it_is_an_office", "_check_the_basic_office_things", "_check_victor_can_use_his_things", "_check_red_tape_and_old_books", "_check_the_clock_fits_the_story",
 		"_check_every_clue_can_be_reached_on_foot", "_check_there_is_only_one_way_out",
 	]:
 		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
@@ -138,12 +138,16 @@ func _check_no_private_detective_things() -> void:
 
 ## Keiki: "what's that text on the window seems odd". So: plain ribbed glass and the shadow behind it.
 func _check_nothing_is_written_on_the_glass() -> void:
-	var glass := _office().find_child("Partition304", true, false) as Node3D
-	for n: Node in glass.find_children("*", "", true, false):
+	var door := _office().find_child("Door304", true, false) as Node3D
+	_assert(door != null, "Office 304 has no door")
+	_finished = true
+	if door == null:
+		return
+	for n: Node in door.find_children("*", "", true, false):
 		_assert(not (n is Label3D) and not String(n.name).contains("Letters"), "%s is on the glass" % n.name)
 		var mat := (n as MeshInstance3D).material_override as StandardMaterial3D if n is MeshInstance3D else null
 		_assert(mat == null or mat.albedo_texture == null, "%s puts a picture on the glass" % n.name)
-	_finished = true
+	_assert(_office().find_child("Partition304", true, false) == null, "The big glass wall is still there")
 
 
 ## Keiki: the first try was "too overwhelming and dense". So: few things on the desk, one lamp on the ceiling, only a clock on the wall you look at.
@@ -187,17 +191,67 @@ func _check_you_see_victors_things_first() -> void:
 	_finished = true
 
 
-func _check_the_shadow_stands_behind_the_glass() -> void:
-	var walker := _office().find_child("CorridorSilhouette", true, false) as Node3D
-	var glass := _office().find_child("Partition304", true, false) as Node3D
-	var panes := Rect2()
-	for pane: Node in glass.find_children("FlutedPane*", "MeshInstance3D", true, false):
-		var r: Rect2 = _screen_rect((pane as MeshInstance3D).global_transform * (pane as MeshInstance3D).get_aabb())
-		panes = r if panes.size == Vector2.ZERO else panes.merge(r)
-	var chest: Vector2 = _on_screen(walker.global_position + Vector3(0.0, 1.2, 0.0))
-	_assert(panes.grow(-0.02).has_point(chest), "The shadow stands at %s, the glass is at %s" % [chest, panes])
-	_assert(panes.position.x > -0.05 and panes.end.x < 1.05, "The glass is cut off by the picture: %s" % panes)
+func _pane() -> MeshInstance3D:
+	return _office().find_child("FlutedPane304", true, false) as MeshInstance3D
+
+
+func _shadow() -> Node3D:
+	return _office().find_child("CorridorSilhouette", true, false) as Node3D
+
+
+## Keiki: "usually the window is like on the door". So: a shut door, ribbed glass only in its top half, and somebody's head and shoulders in it.
+func _check_the_shadow_stands_behind_the_door() -> void:
 	_finished = true
+	var pane: MeshInstance3D = _pane()
+	_assert(pane != null, "The door has no glass")
+	if pane == null:
+		return
+	var glass: AABB = pane.global_transform * pane.get_aabb()
+	_assert(glass.position.y > 0.90 and glass.end.y < 2.05, "The glass is not only in the top half: %s" % glass)
+	_assert(glass.size.z < 0.80, "The glass is too wide for a door: %.2f m" % glass.size.z)
+	_assert(float(_office().call("door_open")) == 0.0, "The door is open when you come in")
+	var picture: Rect2 = _screen_rect(glass)
+	_assert(picture.position.x > 0.05 and picture.end.x < 0.30, "The door is not on the left of the first view: %s" % picture)
+	_assert(_shadow().is_visible_in_tree(), "Nobody stands there")
+	for y: float in [1.35, 1.70]:
+		var at: Vector2 = _on_screen(Vector3(_shadow().global_position.x, y, _shadow().global_position.z))
+		_assert(picture.grow_individual(-0.012, 0.0, -0.012, 0.0).has_point(at), "The shadow at %.2f m is at %s, the glass is at %s" % [y, at, picture])
+	for thing: String in ["OldComputer", "CrimsonBankerLamp", "CoatStand", "VictorsChair"]:
+		_assert(not _screen_rect(_box_of(_office().find_child(thing, true, false) as Node3D)).intersects(picture), "%s stands before the glass" % thing)
+
+
+## You walk to the door, the shadow goes, the door swings open, and nobody is there. When you go back to the desk it falls shut again.
+func _check_the_door_opens_and_nobody_is_there() -> void:
+	_finished = true
+	var pane: MeshInstance3D = _pane()
+	if pane == null:
+		_assert(false, "There is no door to open")
+		return
+	var p: CharacterBody3D = _player()
+	p.set("is_active", false)
+	var door := Vector3(OFFICE.position.x, 0.0, (DOORWAY_Z.x + DOORWAY_Z.y) * 0.5)
+	p.global_position = Vector3(-0.08, 0.05, -0.90) # where Victor sat: he sees the shadow, too
+	p.rotation.y = PI * 0.5
+	await create_timer(0.6).timeout
+	_assert(_shadow().is_visible_in_tree() and absf(_shadow().global_position.z - door.z) < 0.45, "Victor could not see the shadow from his chair")
+	p.global_position = door + Vector3(2.0, 0.05, 0.9)
+	await create_timer(1.4).timeout
+	_assert(float(_office().call("door_open")) == 0.0, "The door opens before you are there")
+	_assert(not _shadow().is_visible_in_tree() or _shadow().global_position.z > DOORWAY_Z.y + 0.3, "Somebody still stands there when you come close")
+	p.global_position = door + Vector3(1.14, 0.05, 0.3)
+	p.rotation.y = PI * 0.5
+	_camera().rotation.x = -0.30
+	p.force_update_transform()
+	p.call("_update_aim_target")
+	_assert(p.get("_last_clue_id") == &"P-06", "You can't look at the lock of the shut door")
+	_assert(p.test_move(p.global_transform, Vector3(-1.6, 0.0, -0.3)), "You can walk through the shut door")
+	await create_timer(1.6).timeout
+	_assert(float(_office().call("door_open")) == 1.0, "The door does not open: %.2f" % float(_office().call("door_open")))
+	_assert(not _shadow().is_visible_in_tree(), "You see the man himself in the open door")
+	_assert(not p.test_move(p.global_transform, Vector3(-1.9, 0.0, -0.3)), "Something is in the way in the open door")
+	p.global_position = Vector3(0.33, 0.05, 1.9)
+	await create_timer(2.6).timeout
+	_assert(float(_office().call("door_open")) == 0.0, "The door stays open")
 
 
 ## Keiki: "the lamp and the lights shaped oddly now I like the original ones better". So: both lamps of test-11, and its light, number by number.
@@ -219,17 +273,16 @@ func _check_the_old_lamps_and_their_light_are_back() -> void:
 ## Keiki: "Missing bin (which usually can find evidence inside), light switch, and I like cabinets more than closet feels more like an office,
 ## and add a clock maybe". The switch is beside the door, where a hand looks for it.
 func _check_it_is_an_office() -> void:
-	var picture := Rect2(0.02, 0.05, 0.96, 0.93)
 	var bin := _office().find_child("WasteBin", true, false) as Node3D
 	_assert(bin != null and _office().find_child("PaperBalls", true, false) != null, "There is no bin with paper in it")
 	if bin != null:
-		_assert(picture.encloses(_screen_rect(_box_of(bin))), "You don't see the whole bin at the start: %s" % _screen_rect(_box_of(bin)))
+		_assert(Rect2(0.0, 0.0, 1.0, 1.0).encloses(_screen_rect(_box_of(bin))), "You don't see the whole bin at the start: %s" % _screen_rect(_box_of(bin)))
 	var switch := _office().find_child("WallSwitch", true, false) as Node3D
 	_assert(switch != null, "There is no light switch")
 	if switch != null:
 		var at: Vector3 = _box_of(switch).get_center()
 		_assert(absf(at.x - OFFICE.position.x) < 0.06 and at.y > 1.0 and at.y < 1.4, "The light switch is not on the wall with the door: %s" % at)
-		_assert(at.z > DOORWAY_Z.x - 0.45 and at.z < DOORWAY_Z.x - 0.08, "The light switch is not beside the door: %s" % at)
+		_assert(at.z > DOORWAY_Z.y + 0.08 and at.z < DOORWAY_Z.y + 0.45, "The light switch is not beside the handle of the door: %s" % at)
 	var cabinets := (_office().find_child("Clue_P-04", true, false) as Node3D).find_child("Model_P04", true, false) as Node3D
 	_assert(cabinets.scene_file_path.contains("credenza"), "The cabinets are %s" % cabinets.scene_file_path.get_file())
 	_finished = true
@@ -258,6 +311,41 @@ func _check_the_basic_office_things() -> void:
 	_assert(at["NoticeBoard"].position.y > 1.0 and at["NoticeBoard"].get_center().z > 2.2, "The notice board is not on the wall behind you")
 
 
+## Keiki: "Computer place looks weird". So: every thing stands where Victor, who sits in his chair, would use it.
+func _check_victor_can_use_his_things() -> void:
+	_finished = true
+	var chair := _office().find_child("VictorsChair", true, false) as Node3D
+	var seat := Vector2(chair.global_position.x, chair.global_position.z)
+	var desk: Rect2 = (_office().get_script() as Script).get_script_constant_map()["DESK"]
+	var pad: Vector3 = _box_of(_office().find_child("Model_P02", true, false) as Node3D).get_center()
+	_assert(seat.y < desk.position.y and absf(seat.x - pad.x) < 0.25, "The chair does not stand behind the writing pad: %s and %s" % [seat, pad])
+	for thing: String in ["OldComputer", "LetterTray", "TapeRecorder"]:
+		var it := _office().find_child(thing, true, false) as Node3D
+		var front := Vector2(it.global_basis.z.x, it.global_basis.z.z).normalized()
+		var way: Vector2 = seat - Vector2(it.global_position.x, it.global_position.z)
+		_assert(front.dot(way.normalized()) > 0.70, "%s does not look to Victor: %.2f" % [thing, front.dot(way.normalized())])
+		_assert(way.length() < 1.45, "%s is %.2f m from his chair" % [thing, way.length()])
+	var pc: AABB = _box_of(_office().find_child("OldComputer", true, false) as Node3D)
+	_assert(pc.get_center().z < desk.position.y and pc.end.z > desk.position.y - 0.12, "The table of the computer does not stand at Victor's side of the desk: %s" % pc)
+	var body := _office().find_child("VictorsDesk", true, false) as Node3D
+	_assert(body.global_basis.z.z < -0.9, "The drawers of the desk look to the visitor")
+	var bin: Vector3 = (_office().find_child("WasteBin", true, false) as Node3D).global_position
+	_assert(seat.distance_to(Vector2(bin.x, bin.z)) < 1.20, "The bin is too far from the chair")
+	var cabinets: AABB = _box_of(_office().find_child("Model_P04", true, false) as Node3D)
+	_assert(bin.z - cabinets.end.z > 0.58, "The bin stands before the drawers of the cabinets")
+
+
+## Keiki, on old lawyers' offices: "those also fits the games feeling". Two small things: papers tied with flat red tape, and a short row of old books.
+func _check_red_tape_and_old_books() -> void:
+	_finished = true
+	var cabinets: AABB = _box_of(_office().find_child("Model_P04", true, false) as Node3D)
+	for thing: String in ["TapedBundle", "TapedBundleInTray", "OfficeBooks"]:
+		var it := _office().find_child(thing, true, false) as Node3D
+		_assert(it != null, "%s is not in the room" % thing)
+		if it != null and thing != "TapedBundleInTray":
+			_assert(absf(_box_of(it).position.y - cabinets.end.y) < 0.02, "%s does not stand on the cabinets" % thing)
+
+
 ## It is Wednesday morning, after Leah's tea at 07:35. A clock that stands still, or one that shows 20:56, would look like a clue.
 func _check_the_clock_fits_the_story() -> void:
 	var clock := _office().find_child("OfficeClock", true, false) as Node3D
@@ -283,6 +371,9 @@ func _check_the_clock_fits_the_story() -> void:
 
 func _check_every_clue_can_be_reached_on_foot() -> void:
 	var p: CharacterBody3D = _player()
+	_office().call("hold_door_open", true)
+	await physics_frame
+	await physics_frame
 	var places: Dictionary = _floor_you_can_walk_on()
 	_assert(places.size() > 150, "You can only walk to %d places" % places.size())
 	var ids: Array[StringName] = [&"P-01", &"P-02", &"P-03", &"P-04", &"P-05", &"P-06", &"P-07", &"P-08", &"LIST"]
@@ -310,17 +401,7 @@ func _check_every_clue_can_be_reached_on_foot() -> void:
 
 
 func _check_there_is_only_one_way_out() -> void:
-	var door := StaticBody3D.new()                   # shut the doorway, then nobody may leave the office
-	var col := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(0.12, 2.2, DOORWAY_Z.y - DOORWAY_Z.x + 0.2)
-	col.shape = shape
-	door.add_child(col)
-	door.position = Vector3(OFFICE.position.x, 1.1, (DOORWAY_Z.x + DOORWAY_Z.y) * 0.5)
-	_office().add_child(door)
-	await physics_frame
-	await physics_frame
-	for place: Vector3 in _floor_you_can_walk_on().values():
+	for place: Vector3 in _floor_you_can_walk_on().values(): # the door is shut, so nobody may leave the office
 		if not OFFICE.has_point(Vector2(place.x, place.z)):
 			_assert(false, "With the door shut you can still walk to %s" % place)
 			break

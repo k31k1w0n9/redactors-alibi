@@ -4,7 +4,8 @@ extends Node3D
 ## Builds one floor of City Hall in 1968:
 ## Office 304, East Corridor + Utility Closet 302, and Office 305 alcove.
 ## The look of Office 304: the lamps and the light of test-11 in a small, nearly empty room. Victor's own things say that a man was here
-## a minute ago: glasses, a jacket on the chair, a hat and an umbrella. The glass is plain. tests/test_office_look.gd keeps these rules.
+## a minute ago: glasses, a jacket on the chair, a hat and an umbrella. Everything stands where he would use it from his chair.
+## The only window is in the door: ribbed glass, and somebody stands behind it. tests/test_office_look.gd keeps these rules.
 ## Instantiates all 13 Blender 4.2 .glb props (CC0 Poly Haven + bespoke) + MPFB2 rigged corridor silhouette.
 
 const LIST: StringName = &"LIST"           # Victor's list. Not a clue: nothing in the case book, the board or the hints speaks about it
@@ -22,7 +23,7 @@ const GLB_P03: String = "res://assets/environment/props/prop_bakelite_phone_p03_
 const GLB_P02_FIRST: String = "res://assets/environment/props/prop_blotter_tea_mug_p02.glb"
 const GLB_P03_FIRST: String = "res://assets/environment/props/prop_bakelite_phone_p03.glb"
 const GLB_P05: String = "res://assets/environment/props/prop_visitor_chair_runner_p05.glb"
-const GLB_P06: String = "res://assets/environment/props/prop_series68_door_p06.glb"
+const GLB_P06: String = "res://assets/environment/props/prop_door_304.glb"   # the same kind of door as 303
 const GLB_P07: String = "res://assets/environment/props/prop_closet302_bench_p07.glb"
 const GLB_P08: String = "res://assets/environment/props/prop_grounds_plan_p08.glb"
 const GLB_DRESSING: String = "res://assets/environment/props/prop_office304_dressing.glb"
@@ -37,7 +38,7 @@ const GLB_SWITCH: String = "res://assets/environment/props/prop_light_switch_v2.
 const GLB_CLOCK: String = "res://assets/environment/props/prop_office_clock.glb"
 const GLB_PAPER_BALLS: String = "res://assets/environment/props/prop_paper_balls.glb"
 const GLB_RECORDER: String = "res://assets/environment/props/prop_flat_recorder.glb"
-const GLB_BUNDLE: String = "res://assets/environment/props/prop_paper_bundle.glb"
+const GLB_BUNDLE: String = "res://assets/environment/props/prop_taped_bundles.glb"
 # what Victor left here (tools/blender/v2/lived304)
 const GLB_CHAIR: String = "res://assets/environment/props/prop_arm_chair_jacket.glb"
 const GLB_COAT_STAND: String = "res://assets/environment/props/prop_coat_stand.glb"
@@ -47,6 +48,9 @@ const GLB_COMPUTER: String = "res://assets/environment/props/prop_old_computer.g
 const GLB_FAX: String = "res://assets/environment/props/prop_fax_machine.glb"
 const GLB_TRAY: String = "res://assets/environment/props/prop_letter_tray.glb"
 const GLB_BOARD: String = "res://assets/environment/props/prop_notice_board.glb"
+const GLB_BUNDLE_THIN: String = "res://assets/environment/props/prop_taped_bundle_thin.glb"
+const GLB_BOOKS: String = "res://assets/environment/props/prop_office_books.glb"
+const GLB_CABLE: String = "res://assets/environment/props/prop_phone_cable.glb"
 const GLB_MARSH_SIL: String = "res://assets/characters/char_marsh_1968.glb"
 
 const ROOM_SCALE: float = 1.064           # room is this much larger than the one measured in the picture
@@ -55,18 +59,24 @@ const LAYER_PENDANT: int = 2              # the pendant shade is not lit by its 
 const LAYER_RED_LAMP: int = 4             # the red lamp body is not lit by its own down light
 
 const LAMP_AT := Vector3(-0.038, 1.709, -0.091)    # the bulb of the hanging lamp
-const RED_LAMP := Vector2(-0.56, -0.26)           # the small red lamp on the desk: right, near
+const RED_LAMP := Vector2(-0.70, -0.26)           # the small red lamp on the desk: right, near
 const RED_LAMP_TURN: float = 16.0                  # its shade looks a little to the middle of the desk
-const GLASS_Z := Vector2(-2.10, -0.06)            # the glass wall is in the west wall, between the office and the corridor
-const GLASS_TOP: float = 2.04
-const GLASS_BAR_Y: float = 0.82                   # a thin bar between the low and the high panes
-const GLASS_POST: float = 0.63                    # a thin post divides the glass in two (0 to 1)
-const WALKER_AT := Vector3(-3.14, 0.0, -0.80)     # somebody stands behind the glass, in the corridor
-const WALKER_GONE: float = 4.2                    # and walks off that far to the south
 
-const COMPUTER_AT := Vector3(-1.64, 0.0, 0.06)     # a small table at the left end of the desk, beside the phone
-const COMPUTER_TURN: float = 72.0                 # the screen looks to Victor's chair
-const BIN_AT := Vector3(1.24, 0.0, -1.14)         # the waste paper bin, beside Victor's side of the desk
+const DOOR_AT := Vector3(-2.700, 0.0, -0.95)      # the door is in the west wall, between the office and the hall. This is the middle of it
+const DOOR_WIDTH: float = 1.06                    # with its frame
+const DOOR_TOP: float = 2.165
+const DOOR_ANGLE: float = 94.0                    # it opens into the room, away from Victor's desk
+const DOOR_SECONDS: float = 0.85
+const DOOR_NEAR: float = 1.75                     # it opens when you come this close and look at it ...
+const DOOR_FAR: float = 3.05                      # ... and falls shut when you are this far away again
+const WALKER_AT := Vector3(-3.05, 0.0, -1.20)     # somebody stands right behind the glass of the door, in the hall
+const WALKER_GONE: float = 4.6                    # and walks off that far to the south
+const WALKER_FLEES: float = 2.35                  # when you come this close to the door, he goes. From his chair Victor still sees him
+
+const CHAIR_AT := Vector3(-0.08, 0.0, -0.84)      # Victor's chair, behind his writing pad
+const COMPUTER_AT := Vector3(-0.84, 0.0, -0.585)  # a small table beside the chair, at a right angle to the desk: he turns to it and types
+const COMPUTER_TURN: float = 90.0                 # the screen looks to the chair
+const BIN_AT := Vector3(1.05, 0.0, -0.99)         # the waste paper bin, in reach of the chair and not before the drawers of the cabinets
 const CLOCK_CASE_1: float = 7.0 * 60.0 + 50.0     # it is ten to eight when you first come in: Leah brought the tea at 07:35, and Marsh waits until 08:05 the next day
 const CLOCK_CASE_2: float = 11.0 * 60.0 + 25.0    # Thursday, after the plan at 11:20
 
@@ -81,6 +91,12 @@ const COL_CRIMSON: Color = Color(0.7686, 0.0471, 0.0784)      # #C40C14
 var _glass_materials: Array[ShaderMaterial] = []
 var _corridor_walker: Node3D = null
 var _walker_time: float = 0.0
+var _walker_fled: float = 0.0                     # 0 = he stands at the door, 1 = he is gone
+var _door_leaf: Node3D = null
+var _door_open: float = 0.0
+var _door_wanted: bool = false
+var _door_held: bool = false                      # for tests and pictures: the door stays open
+var _door_blocks: Array[CollisionShape3D] = []    # the shut door, and the floor that it swings over
 var _clock_hands: Array[Node3D] = []              # hour, minute, second
 var _clock_seconds: float = 0.0                   # how long you have been in this part of the house
 var _mat_wall: StandardMaterial3D
@@ -106,15 +122,66 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_turn_clock(delta)
-	if _corridor_walker != null:
-		# walks the corridor, stands a while behind the glass of 304, walks on
-		_walker_time = fmod(_walker_time + delta, 26.0)
-		var go: float = smoothstep(9.0, 16.0, _walker_time) - smoothstep(18.0, 26.0, _walker_time)
-		_corridor_walker.position.z = lerpf(WALKER_AT.z, WALKER_GONE, go)
-		var eye: Camera3D = get_viewport().get_camera_3d()
-		if eye != null: # you only ever see a shadow: when you go and look, nobody is there
-			var from: Vector3 = to_local(eye.global_position)
-			_corridor_walker.visible = from.x > -2.6
+	_work_door(delta)
+
+
+## How far the door is open: 0 = shut, 1 = wide open.
+func door_open() -> float:
+	return _door_open
+
+
+func hold_door_open(on: bool) -> void:
+	_door_held = on
+	if on:
+		_set_door(1.0)
+
+
+## The door opens when you walk up to it, and falls shut when you are gone. You only ever see a shadow behind its glass:
+## when you come close he walks off, and in the open door nobody is there.
+func _work_door(delta: float) -> void:
+	var eye: Camera3D = get_viewport().get_camera_3d()
+	if eye == null or _door_leaf == null:
+		return
+	var from: Vector3 = to_local(eye.global_position)
+	var way := Vector2(DOOR_AT.x - from.x, DOOR_AT.z - from.z)
+	if way.length() > 12.0: # the player is in another place of the game
+		return
+	var look: Vector3 = -(global_basis.inverse() * eye.global_basis.z)
+	var looks_at_it: bool = Vector2(look.x, look.z).normalized().dot(way.normalized()) > 0.60
+	if way.length() < DOOR_NEAR and looks_at_it:
+		_door_wanted = true
+	elif way.length() > DOOR_FAR:
+		_door_wanted = false
+	var somebody_there: bool = _corridor_walker != null and _corridor_walker.visible and _corridor_walker.position.z < DOOR_AT.z + 0.85
+	var goal: float = 1.0 if (_door_wanted and not somebody_there) or _door_held or _door_open > 0.0 and _door_wanted else 0.0
+	if not is_equal_approx(_door_open, goal):
+		if _door_open <= 0.0 and not _door_held:
+			_door_sound(&"play_door_creak")
+		_set_door(move_toward(_door_open, goal, delta / DOOR_SECONDS))
+	if _corridor_walker == null:
+		return
+	# he stands behind the glass a while, walks off along the hall and comes back
+	_walker_time = fmod(_walker_time + delta, 26.0)
+	var go: float = smoothstep(9.0, 16.0, _walker_time) - smoothstep(18.0, 26.0, _walker_time)
+	if way.length() < WALKER_FLEES or _door_open > 0.0:
+		_walker_fled = minf(1.0, _walker_fled + delta / 0.7)
+	elif way.length() > DOOR_FAR:
+		_walker_fled = maxf(0.0, _walker_fled - delta / 5.0)
+	_corridor_walker.position.z = lerpf(WALKER_AT.z, WALKER_GONE, go) + _walker_fled * 2.0
+	_corridor_walker.visible = from.x > -2.6 and _door_open <= 0.0 and _walker_fled < 1.0
+
+
+func _set_door(amount: float) -> void:
+	_door_open = amount
+	_door_leaf.rotation_degrees.y = DOOR_ANGLE * smoothstep(0.0, 1.0, amount)
+	for shape: CollisionShape3D in _door_blocks: # nobody walks into a door that is still swinging
+		shape.disabled = amount >= 1.0
+
+
+func _door_sound(what: StringName) -> void:
+	var am := get_node_or_null("/root/AudioManager")
+	if am != null and am.has_method(what):
+		am.call(what)
 
 
 ## The clock runs, but only while you are here. A clock that stands still looks like a clue.
@@ -227,72 +294,74 @@ func _build_architecture() -> void:
 	_add_visual_box(self, "CeilingBeamC", Vector3(-1.3, 3.09, 3.6), Vector3(7.8, 0.22, 0.20), _mat_mullion)
 	_add_visual_box(self, "Office304Ceiling", Vector3(-0.05, OFFICE_CEILING_Y + 0.05, -0.03), Vector3(5.3, 0.10, 4.74), _mat_plaster)
 
-	# West wall of Office 304: plaster with a glass wall, and the only door (z=0.6..1.9)
-	_add_solid_box(self, "WestWallRear", Vector3(-2.67, 1.6, (GLASS_Z.x - 2.4) * 0.5), Vector3(0.14, 3.2, GLASS_Z.x + 2.4), _mat_plaster)
-	_add_solid_box(self, "WestWallFront", Vector3(-2.67, 1.6, (GLASS_Z.y + 0.6) * 0.5), Vector3(0.14, 3.2, 0.6 - GLASS_Z.y), _mat_plaster)
-	_add_visual_box(self, "WestWallHead", Vector3(-2.67, (GLASS_TOP + 3.2) * 0.5, (GLASS_Z.x + GLASS_Z.y) * 0.5), Vector3(0.14, 3.2 - GLASS_TOP, GLASS_Z.y - GLASS_Z.x), _mat_plaster)
-	_add_collider_box(self, "GlassWallCollider", Vector3(-2.67, 1.1, (GLASS_Z.x + GLASS_Z.y) * 0.5), Vector3(0.14, 2.2, GLASS_Z.y - GLASS_Z.x + 0.3)) # laps over the walls: at a seam you could slip through
-	_add_visual_box(self, "BaseboardWest", Vector3(-2.592, 0.056, (GLASS_Z.y + 0.6) * 0.5), Vector3(0.017, 0.112, 0.6 - GLASS_Z.y), _mat_trim)
-	_add_visual_box(self, "DoorHeader304", Vector3(-2.67, 2.68, 1.25), Vector3(0.14, 1.04, 1.32), _mat_plaster)
-	_add_solid_box(self, "DoorPier305", Vector3(-2.67, 1.6, 2.15), Vector3(0.14, 3.2, 0.5), _mat_plaster)
-	_build_glass_wall(Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-2.66, 0.0, (GLASS_Z.x + GLASS_Z.y) * 0.5)), GLASS_Z.y - GLASS_Z.x)
+	# West wall of Office 304: plain plaster, and the only door
+	var gap := Vector2(DOOR_AT.z - DOOR_WIDTH * 0.5, DOOR_AT.z + DOOR_WIDTH * 0.5)
+	_add_solid_box(self, "WestWallRear", Vector3(-2.67, 1.6, (gap.x - 2.4) * 0.5), Vector3(0.14, 3.2, gap.x + 2.4), _mat_plaster)
+	_add_solid_box(self, "WestWallFront", Vector3(-2.67, 1.6, (gap.y + 2.4) * 0.5), Vector3(0.14, 3.2, 2.4 - gap.y), _mat_plaster)
+	_add_visual_box(self, "WestWallHead", Vector3(-2.67, (DOOR_TOP + 3.2) * 0.5, DOOR_AT.z), Vector3(0.14, 3.2 - DOOR_TOP, DOOR_WIDTH), _mat_plaster)
+	_add_visual_box(self, "BaseboardWestRear", Vector3(-2.592, 0.056, (gap.x - 2.4) * 0.5), Vector3(0.017, 0.112, gap.x + 2.4), _mat_trim)
+	_add_visual_box(self, "BaseboardWest", Vector3(-2.592, 0.056, (gap.y + 2.4) * 0.5), Vector3(0.017, 0.112, 2.4 - gap.y), _mat_trim)
+	_build_door()
 
 	# South wall, between Office 304 and Office 305: plain plaster
 	_add_solid_box(self, "SouthWall304", Vector3(0.0, 1.6, 2.44), Vector3(5.2, 3.2, 0.12), _mat_plaster)
 	_add_visual_box(self, "BaseboardSouth304", Vector3(0.0, 0.056, 2.372), Vector3(5.2, 0.112, 0.017), _mat_trim)
 
 
-## Plain ribbed glass in a thin black frame. Somebody stands behind it.
-## It is built along its own x axis. Its -z side faces Office 304, its +z side faces the corridor.
-func _build_glass_wall(at: Transform3D, width: float) -> void:
-	var part := Node3D.new()
-	part.name = "Partition304"
-	part.transform = at
-	add_child(part)
-	var frame: StandardMaterial3D = matte_mat(Color(0.030, 0.042, 0.055), 0.42, 0.3)
-	_add_visual_box(part, "GlassSill", Vector3(0.0, 0.05, 0.0), Vector3(width, 0.10, 0.15), frame)
-	_add_visual_box(part, "GlassHead", Vector3(0.0, GLASS_TOP - 0.015, 0.0), Vector3(width, 0.05, 0.15), frame)
-	_add_visual_box(part, "GlassBarAcross", Vector3(0.0, GLASS_BAR_Y, 0.0), Vector3(width, 0.040, 0.05), frame)
-	var posts: Array[float] = [-width * 0.5, width * (GLASS_POST - 0.5), width * 0.5]
-	for i: int in range(3):
-		_add_visual_box(part, "GlassPost%d" % i, Vector3(posts[i], GLASS_TOP * 0.5, 0.0), Vector3(0.034, GLASS_TOP, 0.05 if i == 1 else 0.14), frame)
-	for i: int in range(2):
-		for high: bool in [false, true]:
-			var low_y: float = GLASS_BAR_Y + 0.016 if high else 0.09
-			var top_y: float = GLASS_TOP - 0.03 if high else GLASS_BAR_Y - 0.016
-			var face := QuadMesh.new()
-			face.size = Vector2(posts[i + 1] - posts[i] - 0.028, top_y - low_y)
-			var pane := MeshInstance3D.new()
-			pane.name = "FlutedPane%d%s" % [i + 1, "High" if high else "Low"]
-			pane.mesh = face
-			pane.position = Vector3((posts[i] + posts[i + 1]) * 0.5, (low_y + top_y) * 0.5, 0.0)
-			pane.rotation_degrees.y = 180.0
-			pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			pane.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-			var mat: ShaderMaterial = _make_fluted_material(roundf(face.size.x / 0.0175))
-			mat.set_shader_parameter("rib_dark", 0.18)
-			mat.set_shader_parameter("rib_light", 0.08)
-			mat.set_shader_parameter("rib_edge", 0.24)
-			mat.set_shader_parameter("rib_uneven", 0.12)
-			mat.set_shader_parameter("smear", 0.003)
-			mat.set_shader_parameter("seen_tint", Vector3(1.08, 1.0, 0.90))
-			pane.material_override = mat
-			part.add_child(pane)
-			var other := pane.duplicate() as MeshInstance3D # the same pane, seen from the other side
-			other.name = "OtherSide%d%s" % [i + 1, "High" if high else "Low"]
-			other.position.z = 0.010
-			other.rotation_degrees.y = 0.0
-			part.add_child(other)
-	# frosted glass scatters light: an unseen sheet stops hard shadows from the other side from landing on the office walls
+## An old City Hall door, like 303. Plain ribbed glass in its top half: you see a shape, never a face.
+## The frame looks along its own z axis: +z is the hall, -z is Office 304. The leaf hangs on the north side, the handle is on the south side.
+func _build_door() -> void:
+	var door: Node3D = _spawn_glb(self, GLB_P06, "Door304", DOOR_AT, Vector3(0.0, -90.0, 0.0))
+	_door_leaf = door.find_child("DoorLeaf304", true, false) as Node3D
+	var size := Vector2(0.664, 0.944)
+	for side: String in ["FlutedPane304", "OtherSide304"]:
+		var face := QuadMesh.new()
+		face.size = size
+		var pane := MeshInstance3D.new()
+		pane.name = side
+		pane.mesh = face
+		pane.position = Vector3(0.464, 1.460, 0.018 if side == "FlutedPane304" else 0.028)
+		pane.rotation_degrees.y = 180.0 if side == "FlutedPane304" else 0.0
+		pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pane.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		var mat: ShaderMaterial = _make_fluted_material(roundf(size.x / 0.0175))
+		mat.set_shader_parameter("rib_dark", 0.18)
+		mat.set_shader_parameter("rib_light", 0.08)
+		mat.set_shader_parameter("rib_edge", 0.24)
+		mat.set_shader_parameter("rib_uneven", 0.12)
+		mat.set_shader_parameter("smear", 0.003)
+		mat.set_shader_parameter("seen_tint", Vector3(1.08, 1.0, 0.90))
+		pane.material_override = mat
+		_door_leaf.add_child(pane)
+	# ribbed glass scatters light: an unseen sheet stops hard shadows from the hall from landing on the office walls
 	var sheet := MeshInstance3D.new()
 	sheet.name = "GlassShadowSheet"
 	var bm := BoxMesh.new()
-	bm.size = Vector3(width + 0.1, GLASS_TOP + 0.1, 0.004)
+	bm.size = Vector3(size.x + 0.04, size.y + 0.04, 0.004)
 	sheet.mesh = bm
-	sheet.position = Vector3(0.0, GLASS_TOP * 0.5, -0.020)
+	sheet.position = Vector3(0.464, 1.460, 0.023)
 	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	sheet.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	part.add_child(sheet)
+	_door_leaf.add_child(sheet)
+	# P-06: the lock. The hall side of it has the fresh key scratch and the oil: you see it when the door is open
+	var p06 := _add_clue_box(&"P-06", &"PROMPT_INSPECT_P06", Vector3.ZERO, Vector3(0.90, 2.07, 0.05))
+	remove_child(p06)
+	_door_leaf.add_child(p06)
+	p06.position = Vector3(0.460, 1.045, 0.023)
+	# what you can't walk through while the door is not open: the door itself, and the floor that it swings over
+	var body := StaticBody3D.new()
+	body.name = "DoorBlock"
+	body.collision_layer = PlayerController.LAYER_FEET # you can still look at the lock through it
+	add_child(body)
+	body.position = DOOR_AT
+	for box: Array in [[Vector3(0.05, 1.1, 0.0), Vector3(0.16, 2.2, DOOR_WIDTH + 0.04)], [Vector3(0.52, 1.1, 0.0), Vector3(0.80, 2.2, 0.94)]]:
+		var col := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = box[1]
+		col.shape = shape
+		col.position = box[0]
+		body.add_child(col)
+		_door_blocks.append(col)
 
 
 ## A place on Victor's desk, as a visitor sees it: right runs from the left end (-1.04) to the right end (1.04), near from Victor's side (-0.48) to yours (0.48).
@@ -303,7 +372,7 @@ static func on_desk(right: float, near: float, up: float = 0.0) -> Vector3:
 func _build_office_304_props() -> void:
 	# The desk + invisible collision volume. Everything on it keeps its own clue box.
 	var dc := Vector3(DESK_AT.x, 0.0, DESK_AT.z)
-	_spawn_glb(self, GLB_DESK, "VictorsDesk", dc, Vector3(0.0, DESK_TURN, 0.0))
+	_spawn_glb(self, GLB_DESK, "VictorsDesk", dc, Vector3(0.0, DESK_TURN + 180.0, 0.0)) # its drawers look to Victor
 	_add_collider_box(self, "DeskCollider", dc + Vector3(0.0, 0.37, 0.0), Vector3(DESK.size.x, 0.75, DESK.size.y))
 	# the bin of the first set, with crumpled paper in it. No clue is in it
 	var bin := Node3D.new()
@@ -313,12 +382,14 @@ func _build_office_304_props() -> void:
 	_keep_only_the_bin(_spawn_glb(self, GLB_DRESSING, "Office304Dressing", Vector3.ZERO), bin)
 	_spawn_glb(bin, GLB_PAPER_BALLS, "PaperBalls", Vector3(0.0, 0.415, 0.0), Vector3(0.0, 35.0, 0.0))
 	_add_collider_box(self, "BinCollider", BIN_AT + Vector3(0.0, 0.23, 0.0), Vector3(0.32, 0.46, 0.32))
-	# beside the door, where a hand looks for it
-	_spawn_glb(self, GLB_SWITCH, "WallSwitch", Vector3(-2.600, 1.20, 0.34), Vector3(0.0, 90.0, 0.0), Vector3.ONE * 1.35)
+	# beside the handle of the door, where a hand looks for it
+	_spawn_glb(self, GLB_SWITCH, "WallSwitch", Vector3(-2.600, 1.20, DOOR_AT.z + DOOR_WIDTH * 0.5 + 0.19), Vector3(0.0, 90.0, 0.0), Vector3.ONE * 1.35)
 	var clock: Node3D = _spawn_glb(self, GLB_CLOCK, "OfficeClock", Vector3(1.32, 1.98, -2.400), Vector3.ZERO, Vector3.ONE * 1.15)
-	# his computer, beside the phone. Somebody turned it off at 21:01 (clue D-03), so the screen is dark
+	# his computer: he turns his chair to the right and types. The phone is behind it on the desk, and a cable goes to it, because
+	# the computer made the call of 4 seconds. Somebody turned it off at 21:01 (clue D-03), so the screen is dark
 	_spawn_glb(self, GLB_COMPUTER, "OldComputer", COMPUTER_AT, Vector3(0.0, COMPUTER_TURN, 0.0))
 	_add_collider_box(self, "ComputerCollider", COMPUTER_AT + Vector3(0.0, 0.54, 0.0), Vector3(0.50, 1.08, 0.62))
+	_spawn_glb(self, GLB_CABLE, "PhoneCable", Vector3(-0.95, 0.745, -0.25))
 	_spawn_glb(self, GLB_FAX, "FaxMachine", Vector3(1.38, 0.984, -1.98), Vector3(0.0, 6.0, 0.0))
 	_spawn_glb(self, GLB_BOARD, "NoticeBoard", Vector3(-0.55, 1.56, 2.380), Vector3(0.0, 180.0, 0.0))
 	for hand: String in ["HourHand", "MinuteHand", "SecondHand"]:
@@ -326,14 +397,16 @@ func _build_office_304_props() -> void:
 	_turn_clock(0.0)
 
 	# What Victor left here. Not clues, they cannot be inspected
-	_spawn_glb(self, GLB_CHAIR, "VictorsChair", Vector3(0.10, 0.0, -0.80), Vector3(0.0, -24.0, 0.0))
-	_add_collider_box(self, "ChairCollider", Vector3(0.10, 0.42, -0.80), Vector3(0.50, 0.84, 0.50))
-	_spawn_glb(self, GLB_COAT_STAND, "CoatStand", Vector3(-1.27, 0.0, -1.80), Vector3(0.0, 20.0, 0.0))
-	_add_collider_box(self, "CoatStandCollider", Vector3(-1.27, 0.90, -1.80), Vector3(0.40, 1.80, 0.40))
+	_spawn_glb(self, GLB_CHAIR, "VictorsChair", CHAIR_AT, Vector3(0.0, -24.0, 0.0))
+	_add_collider_box(self, "ChairCollider", CHAIR_AT + Vector3(0.0, 0.42, 0.0), Vector3(0.50, 0.84, 0.50))
+	_spawn_glb(self, GLB_COAT_STAND, "CoatStand", Vector3(-1.12, 0.0, -2.08), Vector3(0.0, 20.0, 0.0))
+	_add_collider_box(self, "CoatStandCollider", Vector3(-1.12, 0.90, -2.08), Vector3(0.40, 1.80, 0.40))
 	_spawn_glb(self, GLB_GLASSES, "RoundGlasses", on_desk(0.02, -0.02, 0.0085), Vector3(0.0, DESK_TURN + 18.0, 0.0), Vector3.ONE * 1.08)
-	_spawn_glb(self, GLB_TRAY, "LetterTray", on_desk(0.78, -0.26), Vector3(0.0, DESK_TURN + 8.0, 0.0))
-	_spawn_glb(self, GLB_BUNDLE, "PaperBundle", Vector3(0.86, 0.984, -1.97), Vector3(0.0, 82.0, 0.0)) # on the cabinets
-	_spawn_glb(self, GLB_RECORDER, "TapeRecorder", on_desk(0.80, 0.11), Vector3(0.0, DESK_TURN - 14.0, 0.0))
+	var tray: Node3D = _spawn_glb(self, GLB_TRAY, "LetterTray", on_desk(0.78, -0.25), Vector3(0.0, DESK_TURN + 189.0, 0.0)) # its open side looks to Victor
+	_spawn_glb(tray, GLB_BUNDLE_THIN, "TapedBundleInTray", Vector3(0.0, 0.0885, 0.004), Vector3(0.0, 2.0, 0.0))
+	_spawn_glb(self, GLB_BUNDLE, "TapedBundle", Vector3(0.84, 0.984, -1.98), Vector3(0.0, 82.0, 0.0)) # on the cabinets
+	_spawn_glb(self, GLB_BOOKS, "OfficeBooks", Vector3(2.02, 0.984, -2.08), Vector3.ZERO)
+	_spawn_glb(self, GLB_RECORDER, "TapeRecorder", on_desk(0.80, 0.13), Vector3(0.0, DESK_TURN + 200.0, 0.0)) # its keys look to Victor
 	_spawn_glb(self, GLB_FOLDER, "ManilaFolder", on_desk(0.48, 0.13), Vector3(0.0, DESK_TURN - 22.0, 0.0), Vector3.ONE * ROOM_SCALE)
 	# a page that Victor printed looks out of his folder. You can look at it, but it is no clue, has no string and no hint
 	var list: DeskPaper3D = DeskPaper3D.make(&"list", 0.135)
@@ -474,30 +547,6 @@ func _set_glow(node: Node, mat_name: String, energy: float, color: Color = Color
 
 
 func _build_corridor_and_closet_302() -> void:
-	# P-06: Series-68 door & brass mortise lockset, hung on the south side of the doorway and standing open, so the walkway and the glass wall stay clear
-	var p06 := _add_clue_box(&"P-06", &"PROMPT_INSPECT_P06", Vector3(-2.090, 1.06, 1.985), Vector3(0.90, 2.12, 0.16))
-	p06.rotation_degrees.y = 3.0
-	var door: Node3D = _spawn_glb(p06, GLB_P06, "Model_P06", Vector3(0.0, -1.06, 0.0), Vector3.ZERO, Vector3(1.0, 1.0, -1.0)) # mirrored: the outer lock plate faces the room
-	if door != null:
-		for part: String in ["JambL", "JambR", "Header"]:
-			var n: Node3D = door.find_child(part, true, false) as Node3D
-			if n != null:
-				n.visible = false # the frame stays in the wall now, see DoorTrim below
-	# the light of the hall must not slip over the top of the open door
-	var over_door := MeshInstance3D.new()
-	over_door.name = "OverTheDoor"
-	var strip := BoxMesh.new()
-	strip.size = Vector3(1.05, 0.50, 0.06)
-	over_door.mesh = strip
-	over_door.position = Vector3(-2.075, 2.21, 1.985)
-	over_door.rotation_degrees.y = 3.0
-	over_door.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	over_door.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	add_child(over_door)
-	_add_visual_box(self, "DoorTrimA", Vector3(-2.60, 1.08, 0.575), Vector3(0.18, 2.16, 0.05), _mat_trim)
-	_add_visual_box(self, "DoorTrimB", Vector3(-2.60, 1.08, 1.915), Vector3(0.18, 2.16, 0.05), _mat_trim)
-	_add_visual_box(self, "DoorTrimTop", Vector3(-2.60, 2.185, 1.245), Vector3(0.18, 0.05, 1.39), _mat_trim)
-
 	# P-07: Utility Closet 302 workbench with ruptured ballast #3E-4, Breaker 3E & MK-3 key
 	var p07 := _add_clue_box(&"P-07", &"PROMPT_INSPECT_P07", Vector3(-4.55, 0.78, 3.85), Vector3(0.84, 1.58, 1.44))
 	_spawn_glb(p07, GLB_P07, "Model_P07", Vector3(0.0, -0.78, 0.0))

@@ -4,6 +4,8 @@ extends CharacterBody3D
 signal aimed_clue_changed(clue_id: StringName, prompt_key: StringName)
 signal clue_interacted(clue_id: StringName)
 
+const LAYER_FEET: int = 2 # things on this layer stop the feet, not the eyes
+
 @export var move_speed: float = 3.2
 @export var mouse_sensitivity: float = 0.0024
 
@@ -24,6 +26,7 @@ func _ready() -> void:
 	col.shape = cap
 	col.position = Vector3(0.0, 0.85, 0.0)
 	add_child(col)
+	collision_mask |= LAYER_FEET
 
 	camera = Camera3D.new()
 	camera.name = "PlayerCamera"

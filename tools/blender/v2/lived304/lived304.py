@@ -175,8 +175,8 @@ def computer(d):
             if r_==0 and 3<c_<10: continue
             y=-.232+.0235*r_; zt=T+.018+(y+.258)*.1098+.004; kb.append(box('k',(.0195,.0190,.009),(-.158+.0226*c_,y,zt),key if (c_ not in(0,14)) else dk,.0015,1))
     kb.append(box('space',(.130,.0190,.009),(-.158+.0226*6.5,-.232,T+.018+.026*.1098+.004),key,.0015,1)); P+=kb
-    P.append(prism('modem',rrect(.105,.150,.008,5),.030,dk,'z',.003,2,center=(.246,.105,T+.016)))                                               # the small box that calls through the phone
-    for k in range(4): P.append(box('ml',(.004,.003,.003),(.216+.012*k,.0295,T+.018),lamp,0,1))
+    P.append(prism('modem',rrect(.105,.150,.008,5),.030,dk,'z',.003,2,center=(-.246,.105,T+.016)))                                               # the small box that calls through the phone
+    for k in range(4): P.append(box('ml',(.004,.003,.003),(-.264+.012*k,.0295,T+.018),lamp,0,1))
     return join('prop_old_computer',P)
 
 def fax(d):
@@ -210,8 +210,108 @@ def tray(d):
     for sx in(-1,1):
         for sy in(-1,1): P.append(tube('post',[(sx*(W/2-.004),sy*(D/2-.030),0),(sx*(W/2-.004),sy*(D/2-.030),.092)],.0040,m,10))
     rg=np.random.default_rng(4)
-    for k in range(11): o=box('page',(.212,.297,.0022),(0,0,0),pap if k not in(4,8) else man,0,1); o.data.transform(Matrix.Translation((rg.uniform(-.006,.006)+(.004 if k==8 else 0),rg.uniform(-.008,.004)-.004,(.010+.0026*k) if k<7 else (.090+.0026*(k-7))))@Matrix.Rotation(rg.uniform(-.03,.03),4,'Z')); P.append(o)
+    for k in range(7): o=box('page',(.212,.297,.0022),(0,0,0),pap if k not in(4,8) else man,0,1); o.data.transform(Matrix.Translation((rg.uniform(-.006,.006)+(.004 if k==8 else 0),rg.uniform(-.008,.004)-.004,(.010+.0026*k) if k<7 else (.090+.0026*(k-7))))@Matrix.Rotation(rg.uniform(-.03,.03),4,'Z')); P.append(o)
     return join('prop_letter_tray',P)
+
+def hole(name,W,H,t,holes,m,bevel):
+    """a flat board with rectangular openings (x0,x1,z0,z1), made of strips that touch (as for door 303)"""
+    from lib import _finish
+    xs=sorted({0,W,*[v for h in holes for v in h[:2]]}); zs=sorted({0,H,*[v for h in holes for v in h[2:]]}); v={}; V=[]; F=[]
+    def vi(x,y,z):
+        k=(round(x,5),y,round(z,5))
+        if k not in v: v[k]=len(V); V.append(k)
+        return v[k]
+    solid=lambda i,j: 0<=i<len(xs)-1 and 0<=j<len(zs)-1 and not any(h[0]<=(xs[i]+xs[i+1])/2<=h[1] and h[2]<=(zs[j]+zs[j+1])/2<=h[3] for h in holes)
+    a,b=-t/2,t/2
+    for i in range(len(xs)-1):
+        for j in range(len(zs)-1):
+            if not solid(i,j): continue
+            x0,x1,z0,z1=xs[i],xs[i+1],zs[j],zs[j+1]
+            F.append((vi(x0,a,z0),vi(x1,a,z0),vi(x1,a,z1),vi(x0,a,z1))); F.append((vi(x0,b,z0),vi(x0,b,z1),vi(x1,b,z1),vi(x1,b,z0)))
+            if not solid(i-1,j): F.append((vi(x0,a,z0),vi(x0,a,z1),vi(x0,b,z1),vi(x0,b,z0)))
+            if not solid(i+1,j): F.append((vi(x1,a,z0),vi(x1,b,z0),vi(x1,b,z1),vi(x1,a,z1)))
+            if not solid(i,j-1): F.append((vi(x0,a,z0),vi(x0,b,z0),vi(x1,b,z0),vi(x1,a,z0)))
+            if not solid(i,j+1): F.append((vi(x0,a,z1),vi(x1,a,z1),vi(x1,b,z1),vi(x0,b,z1)))
+    o=new(name,V,F); bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.dissolve_limit(bm,angle_limit=.01,verts=bm.verts,edges=bm.edges); bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>4]); bm.to_mesh(o.data); bm.free(); return _finish(o,m,bevel,2,uv=1.0)
+
+def door304(d):
+    """the door of Office 304: the same kind of City Hall door as 303, older. Ribbed glass goes into its top half (made in the game). The hall is at -Y.
+    The lock plate at the hall side has a fresh key scratch and a drop of yellow oil (clue: Door lock). Leaf: origin at the hinge, it opens to +Y."""
+    paint=mat('Door304Paint',tex=texset('door304_paint','#3E4F5D',.07,.46,.07,bump=.12,seed=15,mottle=1.5),nstr=.5); frame=mat('Door304Frame',tex=texset('door304_frame','#2F3D49',.05,.48,.05,bump=.10,seed=19),nstr=.5)
+    brass=mat('Door304Brass',tex=texset('door304_brass','#7F7050',.07,.42,.08,metal=1,grain=(1,12),bump=.10,seed=22,mottle=1.6),nstr=.35); steel=mat('Door304Kick',tex=texset('door304_kick','#59636A',.07,.44,.08,metal=1,grain=(1,14),bump=.12,seed=23,mottle=1.8),nstr=.35)
+    dark=mat('Door304Dark',color='#0A0E12',rough=.6); fresh=mat('FreshScratch',color='#E9DDB4',rough=.25,metal=1); oil=mat('YellowOil',color='#B8860F',rough=.10,spec=.7)
+    W,H,T=.92,2.09,.046; G=(.13,.79,.98,1.92); Q=(.13,.79,.33,.84); P=[]
+    for s_ in(-1,1): P.append(box('p',(.075,.17,H+.09),(s_*(W/2+.0405),.03,(H+.09)/2),frame,.004,2)); P.append(box('s',(.016,.028,H),(s_*(W/2-.004),.034,H/2),frame,.002,1))
+    P+=[box('p',(W+.004,.17,.085),(0,.03,H+.046),frame,.004,2),box('s',(W,.028,.016),(0,.034,H-.005),frame,.002,1),box('t',(W,.16,.012),(0,.03,.006),steel,.003,1)]
+    fr=join('DoorFrame304',P)
+    P=[hole('l',W-.008,H-.018,T,[G,Q],paint,.0025)]
+    for (x0,x1,z0,z1),dp in((G,.012),(Q,.010)):
+        for s_ in(-1,1):
+            y=s_*(T/2-.002); P+=[box('m',(x1-x0+.03,dp,.022),((x0+x1)/2,y,z0),paint,.004,2),box('m',(x1-x0+.03,dp,.022),((x0+x1)/2,y,z1),paint,.004,2),box('m',(.022,dp,z1-z0),(x0,y,(z0+z1)/2),paint,.004,2),box('m',(.022,dp,z1-z0),(x1,y,(z0+z1)/2),paint,.004,2)]
+    lx=W-.070; P+=[box('m',(Q[1]-Q[0]+.01,.016,Q[3]-Q[2]+.01),((Q[0]+Q[1])/2,0,(Q[2]+Q[3])/2),paint,.001,1),box('k',(W-.09,.0025,.20),(W/2-.004,-T/2-.001,.125),steel,.001,1),box('e',(.052,.007,.235),(lx,-T/2-.0035,1.045),brass,.003,2),box('e',(.052,.007,.235),(lx,T/2+.0035,1.045),brass,.003,2)]
+    f=-T/2-.0072
+    for sd,ff in((-1,f),(1,-f)):
+        P.append(box('kh',(.007,.001,.020),(lx,ff,.973),dark,0,1)); q=lathe('kc',[(0,0),(.0058,0),(.0058,.0010),(0,.0010)],dark,20); q.data.transform(Matrix.Translation((lx,ff+(.0005 if sd<0 else -.0005),.987))@Matrix.Rotation(math.pi/2,4,'X')); P.append(q)
+    for pts,r in(([(.004,.984),(.013,.991),(.021,1.004)],.00075),([(.005,.979),(.012,.983),(.017,.990)],.0005)): P.append(tube('scr',[(lx+a,f-.0002,b) for a,b in pts],r,fresh,6))                 # the fresh scratch
+    P.append(sphere('oil',.0062,(lx-.002,f+.0004,.955),oil,18,12,(1.15,.34,1.0))); P.append(tube('run',[(lx-.002,f,.955),(lx-.0024,f,.944),(lx-.0020,f,.935)],[.0034,.0019,.0026],oil,10)); P.append(sphere('oil2',.0030,(lx-.002,f+.0002,.9335),oil,14,10,(1,.5,1.2)))
+    for z in(.25,1.05,1.85): q=lathe('h',[(0,-.05),(.008,-.05),(.008,.05),(0,.05)],brass,20); place(q,(-.004,T/2+.004,z)); P.append(q)
+    leaf=join('DoorLeaf304',P); leaf.data.transform(Matrix.Translation((.004,-T/2,.010))); leaf.location=(-W/2,.098,0); hs=[]
+    for s_ in(-1,1):
+        r=lathe('r',[(0,0),(.0165,0),(.0165,.004),(.0115,.007),(.0095,.020),(.0095,.044),(0,.044)],brass,28); r.data.transform(Matrix.Translation((0,s_*(T/2+.006),0))@Matrix.Rotation(-s_*math.pi/2,4,'X')); hs.append(r); y=s_*(T/2+.044)
+        hs.append(tube('g',[(.004,y,0),(-.012,y,0),(-.04,y,-.001),(-.085,y,-.004),(-.112,y,-.003),(-.122,y,0)],[.0092,.0095,.0088,.0082,.0076,.0060],brass,14))
+    h=join('DoorHandle304',hs); h.parent=leaf; h.location=(W-.066,-T/2,1.095); return (fr,leaf,h)
+
+def ribbon(name,pts,wide,m,w=.0095):
+    """a flat tape along points. wide(i) = the direction across it"""
+    V=[]; F=[]
+    for i,p in enumerate(pts): a=Vector(wide(i)).normalized()*w/2; V+=[tuple(Vector(p)-a),tuple(Vector(p)+a)]
+    F=[(2*i,2*i+2,2*i+3,2*i+1) for i in range(len(pts)-1)]; return _finish2(new(name,V,F),m)
+
+def tied(P,w,l,h,at,turn,seed,cover,paper,tape):
+    """papers between two thin covers, tied both ways with flat red tape"""
+    rg=np.random.default_rng(seed); Q=[]; n=max(5,int(h/.0052)); t=(h-.004)/n; ox=oy=0
+    def leafs(z,th,m,ex,ang): o=box('s',(w+ex,l+ex,th),(0,0,0),m,0,1); o.data.transform(Matrix.Translation((ox,oy,z))@Matrix.Rotation(ang,4,'Z')); Q.append(o)
+    leafs(.001,.002,cover,.006,0)
+    for i in range(n): ox=.6*ox+rg.normal(0,.0016); oy=.6*oy+rg.normal(0,.0016); leafs(.002+t*(i+.5),t*(.82 if i%3 else .97),paper,float(rg.normal(0,.0010)),float(rg.normal(0,.008)))
+    ox=oy=0; leafs(h-.001,.002,cover,.006,.006); e=.0012; a,b=w/2+.0052,l/2+.0052
+    def loop(r,c,axis):
+        q=[(-r+.02,-.0004),(-r,.001),(-r,h*.5),(-r+.0006,h-.0006),(-r+.010,h+e),(-r*.4,h+e*.7),(0,h+e*.6),(r*.4,h+e*.7),(r-.010,h+e),(r-.0006,h-.0006),(r,h*.5),(r,.001),(r-.02,-.0004)]
+        return [((x,c,z) if axis=='x' else (c,x,z)) for x,z in q]
+    Q.append(ribbon('tx',loop(a,.014,'x'),lambda i:(0,1,0),tape)); Q.append(ribbon('ty',loop(b,-.008,'y'),lambda i:(1,0,0),tape)); kx,ky,kz=-.008,.014,h+e
+    Q.append(box('knot',(.013,.011,.004),(kx,ky,kz+.0016),tape,.0014,2))
+    for s_,k in((1,1),(-1,.72)):                                                                                   # no bow: a plain knot with two ends
+        q=cr([(kx,ky,kz+.0015),(kx+s_*.020*k,ky-.016*k,kz+.0034),(kx+s_*.034*k,ky-.040*k,kz+.0010),(kx+s_*.040*k,ky-.064*k,kz+.0012)],6); q=[Vector(v) for v in q]; Q.append(ribbon('end',q,lambda i,q=q:((q[min(i+1,len(q)-1)]-q[max(i-1,0)]).cross(Vector((0,0,1)))),tape,.0088))
+    o=join('tied',Q); o.data.transform(Matrix.Translation(at)@Matrix.Rotation(math.radians(turn),4,'Z')); P.append(o)
+
+def tapemats(): return mat('BundleCover',tex=texset('bundlecover','#7C7462',.06,.93,.03,bump=.12,seed=91,mottle=1.4),nstr=.4),mat('BundlePaper',color='#A39C89',rough=.93),mat('RedTape',color='#7B2422',rough=.85,double=True)
+def tapedbundles(d):
+    """two bundles of old papers, one on the other"""
+    c,p,t=tapemats(); P=[]; tied(P,.235,.325,.050,(0,0,0),2,31,c,p,t); tied(P,.220,.315,.034,(.012,-.008,.0535),-9,32,c,p,t); return join('prop_taped_bundles',P)
+def traybundle(d):
+    """one thin bundle, for the letter tray"""
+    c,p,t=tapemats(); P=[]; tied(P,.205,.292,.026,(0,0,0),1.5,33,c,p,t); return join('prop_taped_bundle_thin',P)
+
+def books(d):
+    """a short row of old office books, all one kind, dark and worn. Nothing is written on them. The spines look to -Y"""
+    lea=[mat('BookLeather%d'%k,tex=texset('bookleather%d'%k,c,.10,.62,.08,bump=.22,seed=95+k,mottle=2.2),nstr=.6) for k,c in enumerate(('#33221D','#3B2A21','#2A2424'))]; lab=mat('BookLabel',color='#4A1A18',rough=.6); lab2=mat('BookLabelDark',color='#17181B',rough=.55); pg=mat('BookPages',color='#8E8671',rough=.95); P=[]; rg=np.random.default_rng(8); x=0
+    for k in range(6):
+        t=.046+rg.uniform(-.003,.005); h=.236+rg.uniform(-.001,.001); dp=.158; Q=[]; m=lea[(0,1,0,2,1,0)[k]]
+        for s_ in(-1,1): Q.append(box('c',(.0032,dp,h),(s_*(t/2-.0016),0,h/2),m,.0012,2,uv=3))
+        def spine(u,v): a=math.pi*u; return (-math.cos(a)*t/2,-dp/2-.0075*math.sin(a),v*h)
+        g=grid('sp',spine,14,10,m,uv=3,keepuv=False); Q.append(g); Q.append(box('pg',(t-.0070,dp-.010,h-.008),(0,.001,h/2),pg,0,1))
+        for z in(.16,.33,.50,.67,.84): Q.append(tube('band',[(-math.cos(a)*(t/2+.0004),-dp/2-.0085*math.sin(a),z*h) for a in np.linspace(.12,math.pi-.12,12)],.0017,m,6))
+        for z,mm in((.755,lab),(.585,lab2)):
+            def patch(u,v,z=z): a=.22+(math.pi-.44)*u; return (-math.cos(a)*(t/2+.0003),-dp/2-.0081*math.sin(a),(z-.062+.124*v)*h)
+            Q.append(grid('lb',patch,10,4,mm,keepuv=False))
+        o=join('book',Q); tilt=0
+        if k==5: tilt=math.radians(-9.5)
+        o.data.transform(Matrix.Translation((x+t/2+(.036 if k==5 else 0),rg.uniform(-.004,.004),.003 if k==5 else 0))@Matrix.Rotation(tilt,4,'Y')); P.append(o); x+=t+.0012
+    o=join('prop_office_books',P); o.data.transform(Matrix.Translation((-x/2,0,0))); return o
+
+def phonecable(d):
+    """the cable from the small box beside the computer to the phone. Origin: the rear edge of the desk top"""
+    c=mat('CableBlack',color='#15181C',rough=.6); g=lambda x,y,z:(x+.95,-(z+.25),y-.745)
+    return soft('prop_phone_cable',[g(-.945,.690,-.288),g(-.950,.718,-.266),g(-.965,.7525,-.236),g(-1.045,.7485,-.165),g(-1.105,.7485,-.030),g(-1.085,.7485,.120),g(-1.030,.760,.222)],.0030,c,8,n=8)
 
 def board(d,W=.90,H=.60):
     """a small notice board with three sheets. Their lines are only strokes: nothing on them can be read. It hangs on a wall and looks to -Y. Origin: the middle of the back"""
@@ -240,7 +340,7 @@ def pencil(d,L=.150):
     for name,prof,m in(('wood',[(.0036,0),(.0013,.014)],'pwood'),('lead',[(.0013,.014),(.0002,.021)],'lead'),('end',[(0,-(L-.022)),(.0034,-(L-.022))],'pwood')): c=lathe(name,prof,d[m],12); c.data.transform(Matrix.Translation(((L-.022)/2,0,r))@Matrix.Rotation(math.pi/2,4,'Y')); P.append(c)
     return join('prop_pencil_red',P)
 
-L={'deepshade':deepshade,'armchair':armchair,'coatstand':coatstand,'glasses':glasses,'pencil':pencil,'wallclock':wallclock,'paperballs':paperballs,'computer':computer,'fax':fax,'tray':tray,'board':board}
+L={'deepshade':deepshade,'armchair':armchair,'coatstand':coatstand,'glasses':glasses,'pencil':pencil,'wallclock':wallclock,'paperballs':paperballs,'computer':computer,'fax':fax,'tray':tray,'board':board,'door304':door304,'tapedbundles':tapedbundles,'traybundle':traybundle,'books':books,'phonecable':phonecable}
 
 # ---------- the letters on the glass ----------
 # Every letter is drawn here with a few strokes on a box of 6 x 10. No font is used.
@@ -276,7 +376,7 @@ def letters(path,W=1024,H=900,SS=2):
 if __name__=='__main__':
     for n,f in L.items():
         if only and n not in only: continue
-        reset(); r=f(M()); r=r[0] if isinstance(r,list) else r; fn=r.name+'.glb'
+        reset(); r=f(M()); r=r[0] if isinstance(r,list) else r; fn='prop_door_304.glb' if n=='door304' else r.name+'.glb'; r=r[1] if isinstance(r,tuple) else r
         bpy.ops.export_scene.gltf(filepath=f'{OUT}/{fn}',export_format='GLB',export_yup=True,export_apply=True,export_tangents=False,export_image_format='AUTO',export_animations=False)
         print('OK',fn,dict(tris=tris(r),size=[round(x,3) for x in r.dimensions],kb=os.path.getsize(f'{OUT}/{fn}')//1024),flush=True)
     if not only or 'letters' in only: letters(f'{OUT}/glass_letters_304.png')
