@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"_check_everybody_new_is_introduced_once", "_check_the_game_waits_during_an_introduction", "_check_it_says_who_you_work_for",
 		"_check_strings_join_the_right_people", "_check_one_press_is_enough_for_a_fast_player", "_check_mouse_and_escape_go_on_too", "_check_other_keys_wait",
 		"_check_reyes_is_introduced_before_he_talks", "_check_people_opens_with_p", "_check_the_photo_under_the_mouse_tells_who_it_is",
-		"_check_people_are_saved", "_check_an_old_saved_game_knows_people", "_check_skipping_your_desk_keeps_the_people", "_check_a_restart_starts_the_board_again",
+		"_check_people_are_saved", "_check_an_old_saved_game_knows_people", "_check_skipping_your_desk_keeps_the_people", "_check_a_restart_starts_the_board_again", "_check_case_2_knows_everybody",
 		"_check_anybody_can_be_missing", "_check_nobody_points_up_from_marsh", "_check_it_can_be_read_in_every_window",
 	]:
 		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
@@ -391,6 +391,15 @@ func _check_a_restart_starts_the_board_again() -> void:
 	_main.call("show_title")
 	await _frames(4)
 	_assert(_desk() == null and not _is_open(), "The board stays over the title page")
+	_finished = true
+
+
+## The menu can start Case 2 at once. By then you know everybody from Case 1.
+func _check_case_2_knows_everybody() -> void:
+	await _frames(2)
+	_main.call("_start_case2_flow")
+	await _frames(3)
+	_assert((_cs.get("people_met") as Array).size() == 6, "In Case 2 you know %s" % [_cs.get("people_met")])
 	_finished = true
 
 
