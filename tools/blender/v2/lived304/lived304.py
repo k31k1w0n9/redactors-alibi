@@ -8,7 +8,7 @@ OUT=os.environ.get('OUT','/home/user/work/glb'); only=sys.argv[1:]
 def M():
     d={}
     d['enamel']=mat('ShadeEnamel',color='#141C24',rough=.42,spec=.4); d['inside']=mat('ShadeInside',color='#C9D6DE',rough=.6,emis='#99BACF',estr=.5); d['bulb']=mat('PendantBulb',color='#FFFFFF',rough=.3,emis='#F2F8FF',estr=3); d['fit']=mat('LampFitting',color='#0E141A',rough=.4,metal=.6)
-    d['wood']=mat('ChairWood',tex=texset('chairwood','#4A3A30',.10,.50,.06,grain=(14,1),bump=.10,seed=41,mottle=1.4),nstr=.5); d['pad']=mat('ChairPad',color='#232D37',rough=.6)
+    d['wood']=mat('ChairWood',tex=texset('chairwood','#3E2E25',.05,.50,.05,grain=(14,1),bump=.05,seed=41,mottle=1.4),nstr=.5); d['pad']=mat('ChairPad',color='#232D37',rough=.6)
     d['wool']=mat('JacketWool',tex=texset('wool','#4A372B',.05,.93,.03,bump=.22,seed=52,mottle=1.2),nstr=.6,double=True,spec=.25); d['lining']=mat('JacketLining',color='#2B2A2E',rough=.55,double=True); d['button']=mat('Horn',color='#1C1512',rough=.35)
     d['stand']=mat('StandWood',color='#1B2027',rough=.42); d['felt']=mat('HatFelt',color='#3B3D42',rough=.95,double=True,spec=.2); d['band']=mat('HatBand',color='#15171B',rough=.6); d['cloth']=mat('UmbrellaCloth',color='#12161B',rough=.72); d['tip']=mat('SatinNickel',color='#A9B4BC',rough=.34,metal=1); d['cane']=mat('Cane',color='#6B4A30',rough=.4)
     d['wire']=mat('GlassesWire',color='#17191D',rough=.35,metal=.7); d['lens']=mat('Lens',color='#8FA6B2',rough=.08,alpha=.42)
@@ -50,28 +50,43 @@ def armchair(d):
     P.append(board(.785,.900,.011,'top')); P.append(board(.560,.615,.009,'low')); P+=jacket(d); return join('prop_arm_chair_jacket',P)
 
 def jacket(d):
-    """an old wool jacket, folded once and thrown over the back of the chair. One sleeve falls over the front. Nobody is in it."""
-    W=d['wool']; P=[]; R=.021
-    def rail(x): q=min(1,abs(x)/.205); return .262+.036*(1-q*q),.900+.016*(1-q**6)                       # where the top board is: y and z
-    def lie(x,q,off):                                              # q = how far down from the top of the board: minus = front, plus = back
-        yr,zt=rail(x); r=R+off; k=max(-math.pi/2,min(math.pi/2,q/R)); y=yr+r*math.sin(k); z=zt-.006+r*math.cos(k); left=max(0,abs(q)-R*math.pi/2); z-=left; y-=left*.125
-        return y,z
-    def slab(name,m,xc,w,lf,lb,t,lift,slant,seed,n=64,nv=60):
+    """an old wool jacket that hangs open on the back of the chair: collar on the board, lapels, flat empty front, one sleeve over the armrest"""
+    W=d['wool']; P=[]; R=.022
+    def rail(x): k=min(1,abs(x)/.205); return .262+.036*(1-k*k),.902+.016*(1-k**6)-.9*max(0,abs(x)-.200)
+    def lie(x,q,off):                                              # q = how far down from the top of the board: minus = in front, plus = behind
+        yr,zt=rail(x); r=R+off; k=max(-math.pi/2,min(math.pi/2,q/R)); y=yr+r*math.sin(k); z=zt-.006+r*math.cos(k); left=max(0,abs(q)-R*math.pi/2); return y-left*.125,z-left
+    ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(max(0,min(1,(x-a)/(b-a))))
+    def inner(q): return .058*ss(.03,-.02,q)+.050*ss(-.05,-.40,q)     # the front stands open, the two halves meet behind
+    def half(sg,seed,lf,lb,t=.0045):
         def f(u,v):
-            c,s_=math.cos(2*math.pi*u),math.sin(2*math.pi*u); x=xc+w*math.copysign(abs(c)**.42,c); e=min(1,min(v,1-v)/.035); th=t*math.copysign(abs(s_)**.62,s_)*math.sqrt(max(.02,e*(2-e))); g=(x-xc)/w
-            L=lf*(1+slant*g+.05*math.sin(5*g+seed)); B=lb*(1-slant*.6*g+.04*math.sin(6*g+seed)); q=-L+(L+B)*v; far=min(1,max(0,abs(q)-.03)/.20)
-            wave=far*(.0075*(1+math.sin(11*g+seed+4*far))+.0045*(1+math.sin(23*g+2.2*seed)))
-            y,z=lie(x,q,lift+t+th+wave); return (x+far*.010*math.sin(3*g+seed+6*q),y,z)
-        o=grid(name,f,n,nv,m,closedu=True,uv=2.2,keepuv=False); P.append(o)
-    slab('under',d['lining'],.030,.146,.236,.30,.004,.000,.20,1.1); slab('cloth',W,.026,.150,.222,.33,.0085,.009,.20,1.9)
-    path=[(.090,.345,.800),(.098,.345,.880),(.108,.318,.962),(.120,.268,.972),(.130,.222,.920),(.137,.196,.840),(.146,.184,.750),(.158,.180,.670),(.164,.180,.628)]; rad=[.030,.044,.050,.051,.050,.048,.047,.045,.044]
-    Q=[Vector(p) for p in cr(path,7)]; rad=[float(q[0]) for q in cr([[r] for r in rad],7)]
-    def sl(u,v):
-        k=v*(len(Q)-1); i=min(int(k),len(Q)-2); q=k-i; p=Q[i].lerp(Q[i+1],q); r=rad[i]*(1-q)+rad[i+1]*q; T=(Q[i+1]-Q[i]).normalized(); N=Vector((1,0,0)).cross(T).normalized(); a=2*math.pi*u; c,s_=math.cos(a),math.sin(a)
-        wr=1+.10*math.sin(3*a+13*v)*(.3+v)+.07*math.sin(31*v+1.6*math.cos(a)); return p+Vector((1,0,0))*(r*c*(1+.03*math.sin(20*v)))+N*(r*.40*s_*wr)
-    P.append(grid('sleeve',lambda u,v:tuple(sl(u,v)),32,80,W,closedu=True,uv=2.2,keepuv=False)); c=Q[-1]
-    o=lathe('cuff',[(0,0),(.041,0)],d['lining'],28,scale=(1,.38)); place(o,(c.x,c.y,c.z+.010)); P.append(o)
-    for k in range(3): b=lathe('btn',[(0,0),(.0062,0),(.0062,.0025),(0,.003)],d['button'],14); b.data.transform(Matrix.Translation((c.x+.026,c.y-.0165,c.z+.026+.019*k))@Matrix.Rotation(math.pi/2,4,'X')); P.append(b)
+            c,s_=math.cos(2*math.pi*u),math.sin(2*math.pi*u); g=.5-.5*math.copysign(abs(c)**.45,c); q=-lf+(lf+lb)*v; e=min(1,min(v,1-v)/.02); th=t*math.copysign(abs(s_)**.6,s_)*math.sqrt(max(.03,e*(2-e)))
+            x=inner(q)+(.228+.016*ss(.05,.5,abs(q))-inner(q))*g; far=ss(.05,.34,abs(q)); fold=far*(.0065*(1+math.sin(9*g+seed+3*far))+.004*(1+math.sin(21*g+2*seed)))+.004*ss(.75,1,g)
+            y,z=lie(x,q,t+.001+th+fold); return (sg*x,y,z)
+        return grid('half',f,72,90,W,closedu=True,uv=2.2,keepuv=False)
+    P+=[half(-1,1.0,.40,.60),half(1,2.3,.385,.62)]
+    def back(u,v):                                                 # the lining inside, seen between the two halves
+        x=-.20+.40*u; y,z=lie(x,.012+.55*v,.0005); return (x,y,z)
+    P.append(grid('lining',back,24,24,d['lining'],keepuv=False))
+    def collar(u,v):
+        a=math.pi*u; c,s_=math.cos(a),math.sin(a); k=[(.056,-.050,.030,.010,0.),(.060,-.052,.036,.021,.012),(.074,-.056,.050,.026,.013),(.092,-.062,.072,.021,.004),(.108,-.070,.092,.0165,0.)]; m=v*4; i=min(int(m),3); w=m-i
+        rx,qa,qb,off,up=[k[i][j]*(1-w)+k[i+1][j]*w for j in range(5)]; q=qa+(qb-qa)*s_**.8; y,z=lie(rx*c,q*(1-.45*s_*s_),off); return (-rx*c,y,z+up*(1+.6*s_)+.012*s_*s_*(1 if i<3 else 1-w))
+    P.append(grid('collar',collar,60,16,W,uv=2.2,keepuv=False))
+    for sg in(-1,1):
+        def lap(u,v,sg=sg):                                        # a lapel: wide at the notch, nothing left at the button
+            q=-.072-.235*v; w=(.070*(1-v)**.75)*(.86+.14*ss(0,.10,v)); x=inner(q)-.003+w*u; y,z=lie(x,q-.018*u*(1-v),.0185+.006*math.sin(math.pi*u)*(1-v)); return (sg*x,y,z)
+        P.append(grid('lapel',lap,14,30,W,uv=2.2,keepuv=False))
+    def sleeve(path,rad,flat,cuff):
+        Q=[Vector(p) for p in cr(path,8)]; rr=[float(q[0]) for q in cr([[r] for r in rad],8)]; ff=[Vector(p).normalized() for p in cr(flat,8)]      # flat = where the flat side looks
+        def f(u,v):
+            k=v*(len(Q)-1); i=min(int(k),len(Q)-2); w=k-i; p=Q[i].lerp(Q[i+1],w); r=rr[i]*(1-w)+rr[i+1]*w; T=(Q[i+1]-Q[i]).normalized(); N=ff[i].lerp(ff[i+1],w); N=(N-T*N.dot(T)).normalized(); B=T.cross(N); a=2*math.pi*u; c,s_=math.cos(a),math.sin(a)
+            wr=.30+.07*math.sin(3*a+11*v)+.06*math.sin(27*v+1.5*c); return tuple(p+B*(r*c*(1+.04*math.sin(19*v)))+N*(r*s_*wr))
+        P.append(grid('sleeve',f,32,90,W,closedu=True,uv=2.2,keepuv=False))
+        if cuff:
+            c0,n0=Q[-1],ff[-1]
+            for k in range(3): b=lathe('btn',[(0,0),(.0062,0),(.0062,.0025),(0,.003)],d['button'],14); M_=n0.to_track_quat('Z','Y').to_matrix().to_4x4(); b.data.transform(Matrix.Translation(c0+n0*.0125+Vector((0,-.012,.020+.019*k)))@M_); P.append(b)
+    sleeve([(-.196,.272,.905),(-.234,.268,.888),(-.262,.246,.840),(-.268,.205,.775),(-.262,.150,.728),(-.252,.070,.706),(-.254,-.010,.703),(-.278,-.052,.690),(-.300,-.066,.640),(-.304,-.068,.585)],[.020,.046,.054,.053,.051,.049,.047,.046,.045,.044],
+           [(-.7,0,.7),(-.8,-.1,.6),(-.9,-.3,.3),(-.5,-.6,.6),(-.2,-.4,.9),(-.05,-.05,1),(-.2,-.1,1),(-.8,-.3,.6),(-1,-.2,.15),(-1,-.2,0)],True)
+    sleeve([(.196,.272,.905),(.234,.280,.888),(.262,.292,.835),(.270,.294,.740),(.264,.284,.620),(.262,.272,.500),(.266,.266,.400)],[.020,.046,.054,.052,.050,.048,.046],[(.7,0,.7),(.8,-.1,.6),(1,-.2,.2),(1,-.3,0),(1,-.3,0),(1,-.25,0),(1,-.2,0)],False)
     return P
 def _f(o,m): return _finish2(o,m)
 def _finish2(o,m):
@@ -109,12 +124,35 @@ def glasses(d):
         P.append(soft('arm',[(s*.0660,.005,z-.004),(s*.040,y,.0032 if s>0 else .0018),(-s*.030,y+.002,.0032 if s>0 else .0018),(-s*.052,y-.004,.0030 if s>0 else .0018),(-s*.062,y-.018,.0030 if s>0 else .0018),(-s*.063,y-.028,.0030 if s>0 else .0018)],.0011,w,8))
     P.append(soft('bridge',[(-.0105,.006,z),(-.005,.0105,z+.001),(.005,.0105,z+.001),(.0105,.006,z)],.0013,w,8)); return join('prop_round_glasses',P)
 
+def wallclock(d,r=.150):
+    """a plain round office clock. The hands are parts of their own, so the game can turn them. They point to 12. Origin: the middle of the back."""
+    m=mat('ClockCase',color='#12161B',rough=.45); f=mat('ClockFace',color='#B9C1C4',rough=.75,spec=.2); k=mat('ClockInk',color='#11151A',rough=.7,spec=.2); red=mat('ClockSecond',color='#8C1216',rough=.6)
+    turn=lambda o:(o.data.transform(Matrix.Rotation(math.pi/2,4,'X')),o)[1]                         # from lying on a table to hanging on a wall that looks to -Y
+    P=[turn(lathe('case',[(0,0),(r-.004,0),(r,.004),(r,.036),(r-.004,.040),(r-.010,.040),(r-.013,.034),(r-.013,.027)],m,96)),turn(lathe('face',[(r-.012,.028),(0,.028)],f,96))]
+    for h in range(12):
+        big=h%3==0; o=box('mark',(.0075 if big else .0045,.0008,.026 if big else .016),(0,-.0288,r-.030 if big else r-.025),k,0,1); o.data.transform(Matrix.Rotation(-math.pi/6*h,4,'Y')); P.append(o)
+    case=join('prop_office_clock',P); H=[]
+    for n,l,w,b,y,mm in(('HourHand',.070,.0085,.016,-.0305,k),('MinuteHand',.108,.0060,.020,-.0325,k),('SecondHand',.112,.0022,.030,-.0345,red)):
+        q=[box('h',(w,.0014,l+b),(0,y,(l-b)/2),mm,.0004,1),turn(lathe('hub',[(0,0),(w*.95+.002,0),(w*.95+.002,.0016),(0,.0018)],mm,20))]; q[1].data.transform(Matrix.Translation((0,y+.0008,0))); H.append(join(n,q))
+    return [case]+H
+
+def paperballs(d):
+    """four crumpled sheets, as they lie on top of a full waste paper bin. Origin: the middle, at the height of the rim"""
+    m=mat('BallPaper',color='#C9CDCB',rough=.92,spec=.2); P=[]; rg=np.random.default_rng(12)
+    for i,(x,y,z,r) in enumerate([(-.052,-.028,-.022,.047),(.046,-.044,-.028,.043),(.012,.052,-.024,.046),(.004,-.004,.026,.041)]):
+        bm=bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=3,radius=1); me=bpy.data.meshes.new('ball'); bm.to_mesh(me); bm.free(); o=bpy.data.objects.new('ball',me); bpy.context.scene.collection.objects.link(o); me.materials.append(m); D=[(Vector(v).normalized(),h) for v,h in zip(rg.normal(size=(26,3)),rg.uniform(.80,1.0,26))]
+        for v in o.data.vertices:
+            n=v.co.normalized(); c=min(h/max(.05,n.dot(q)) for q,h in D if n.dot(q)>.05); v.co=n*min(1.12,c)*r*(1+.05*math.sin(9*n.x+i)*math.sin(11*n.y))     # flat faces and sharp folds, as in crumpled paper
+        for f_ in o.data.polygons: f_.use_smooth=False
+        o.data.transform(Matrix.Translation((x,y,z))@Matrix.Rotation(1.3*i,4,(.4,.7,.6))); P.append(o)
+    return join('prop_paper_balls',P)
+
 def pencil(d,L=.150):
     r=.0037; hexa=[(r*math.cos(a),r*math.sin(a)) for a in np.linspace(0,2*math.pi,7)[:-1]]; o=prism('body',hexa,L-.022,d['ppaint'],'x',.0004,1,center=(0,0,r)); P=[o]
     for name,prof,m in(('wood',[(.0036,0),(.0013,.014)],'pwood'),('lead',[(.0013,.014),(.0002,.021)],'lead'),('end',[(0,-(L-.022)),(.0034,-(L-.022))],'pwood')): c=lathe(name,prof,d[m],12); c.data.transform(Matrix.Translation(((L-.022)/2,0,r))@Matrix.Rotation(math.pi/2,4,'Y')); P.append(c)
     return join('prop_pencil_red',P)
 
-L={'deepshade':deepshade,'armchair':armchair,'coatstand':coatstand,'glasses':glasses,'pencil':pencil}
+L={'deepshade':deepshade,'armchair':armchair,'coatstand':coatstand,'glasses':glasses,'pencil':pencil,'wallclock':wallclock,'paperballs':paperballs}
 
 # ---------- the letters on the glass ----------
 # Every letter is drawn here with a few strokes on a box of 6 x 10. No font is used.
@@ -150,7 +188,7 @@ def letters(path,W=1024,H=900,SS=2):
 if __name__=='__main__':
     for n,f in L.items():
         if only and n not in only: continue
-        reset(); r=f(M()); fn=r.name+'.glb'
+        reset(); r=f(M()); r=r[0] if isinstance(r,list) else r; fn=r.name+'.glb'
         bpy.ops.export_scene.gltf(filepath=f'{OUT}/{fn}',export_format='GLB',export_yup=True,export_apply=True,export_tangents=False,export_image_format='AUTO',export_animations=False)
         print('OK',fn,dict(tris=tris(r),size=[round(x,3) for x in r.dimensions],kb=os.path.getsize(f'{OUT}/{fn}')//1024),flush=True)
     if not only or 'letters' in only: letters(f'{OUT}/glass_letters_304.png')

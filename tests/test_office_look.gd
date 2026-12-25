@@ -8,7 +8,7 @@ const TEST_PROGRESS: String = "user://test_office_look.cfg"
 const TEST_SAVE: String = "user://test_office_look_save.json"
 const OFFICE := Rect2(-2.6, -2.4, 5.2, 4.8)          # Office 304 from above: x and z in metres
 const DOORWAY_Z := Vector2(0.60, 1.90)               # the only way out, in the wall with the glass
-const DETECTIVE_THINGS: Array[String] = ["fedora", "ashtray", "chair_slatted", "light_switch", "glass_cupboard", "brass_lamp", "filing_cabinet", "cassette_recorder", "notebook_pen"]
+const DETECTIVE_THINGS: Array[String] = ["fedora", "ashtray", "chair_slatted", "glass_cupboard", "brass_lamp", "filing_cabinet", "cassette_recorder", "notebook_pen"]
 const MOST_THINGS_ON_THE_DESK: int = 10              # phone, mug and blotter, pills, red lamp, folder, list, bundle, recorder, glasses, pencil
 const VICTORS_THINGS: Array[String] = ["VictorsChair", "CoatStand", "RoundGlasses", "TapeRecorder"]
 const STEP: float = 0.2                              # how fine the floor is searched
@@ -30,6 +30,7 @@ func _initialize() -> void:
 	for check: String in [
 		"_check_no_private_detective_things", "_check_nothing_is_written_on_the_glass", "_check_the_room_is_quiet",
 		"_check_you_see_victors_things_first", "_check_the_shadow_stands_behind_the_glass", "_check_the_old_lamps_and_their_light_are_back",
+		"_check_it_is_an_office", "_check_the_clock_fits_the_story",
 		"_check_every_clue_can_be_reached_on_foot", "_check_there_is_only_one_way_out",
 	]:
 		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
@@ -145,7 +146,7 @@ func _check_nothing_is_written_on_the_glass() -> void:
 	_finished = true
 
 
-## Keiki: the first try was "too overwhelming and dense". So: few things on the desk, one lamp on the ceiling, nothing on the wall you look at.
+## Keiki: the first try was "too overwhelming and dense". So: few things on the desk, one lamp on the ceiling, only a clock on the wall you look at.
 func _check_the_room_is_quiet() -> void:
 	var desk: Rect2 = (_office().get_script() as Script).get_script_constant_map()["DESK"]
 	var things: Array[String] = []
@@ -169,7 +170,7 @@ func _check_the_room_is_quiet() -> void:
 		var box: AABB = mi.global_transform * mi.get_aabb()
 		var mid: Vector3 = box.get_center()
 		var on_it: bool = mid.x > OFFICE.end.x - 0.25 if absf(ahead.x) > absf(ahead.z) else mid.z < OFFICE.position.y + 0.25
-		if on_it and mi.is_visible_in_tree() and maxf(box.size.x, box.size.z) < 1.9 and box.position.y > 1.2 and OFFICE.has_point(Vector2(mid.x, mid.z)):
+		if on_it and mi.is_visible_in_tree() and maxf(box.size.x, box.size.z) < 1.9 and box.position.y > 1.2 and OFFICE.has_point(Vector2(mid.x, mid.z)) and not String(n.get_path()).contains("OfficeClock"):
 			_assert(false, "%s hangs on the wall you look at" % n.get_path())
 	_finished = true
 
@@ -212,6 +213,46 @@ func _check_the_old_lamps_and_their_light_are_back() -> void:
 	for key: String in test_11:
 		_assert(is_equal_approx(float(look[key]), float(test_11[key])), "%s is %s, in test-11 it was %s" % [key, look[key], test_11[key]])
 	_assert(_office().find_child("LampAir304", true, false) == null, "There is a cone in the air")
+	_finished = true
+
+
+## Keiki: "Missing bin (which usually can find evidence inside), light switch, and I like cabinets more than closet feels more like an office,
+## and add a clock maybe". The switch is beside the door, where a hand looks for it.
+func _check_it_is_an_office() -> void:
+	var picture := Rect2(0.02, 0.05, 0.96, 0.93)
+	var bin := _office().find_child("WasteBin", true, false) as Node3D
+	_assert(bin != null and _office().find_child("PaperBalls", true, false) != null, "There is no bin with paper in it")
+	if bin != null:
+		_assert(picture.encloses(_screen_rect(_box_of(bin))), "You don't see the whole bin at the start: %s" % _screen_rect(_box_of(bin)))
+	var switch := _office().find_child("WallSwitch", true, false) as Node3D
+	_assert(switch != null, "There is no light switch")
+	if switch != null:
+		var at: Vector3 = _box_of(switch).get_center()
+		_assert(absf(at.x - OFFICE.position.x) < 0.06 and at.y > 1.0 and at.y < 1.4, "The light switch is not on the wall with the door: %s" % at)
+		_assert(at.z > DOORWAY_Z.x - 0.45 and at.z < DOORWAY_Z.x - 0.08, "The light switch is not beside the door: %s" % at)
+	var cabinets := (_office().find_child("Clue_P-04", true, false) as Node3D).find_child("Model_P04", true, false) as Node3D
+	_assert(cabinets.scene_file_path.contains("credenza"), "The cabinets are %s" % cabinets.scene_file_path.get_file())
+	_finished = true
+
+
+## It is Wednesday morning, after Leah's tea at 07:35. A clock that stands still, or one that shows 20:56, would look like a clue.
+func _check_the_clock_fits_the_story() -> void:
+	var clock := _office().find_child("OfficeClock", true, false) as Node3D
+	_assert(clock != null, "There is no clock")
+	if clock != null:
+		_assert(Rect2(0.02, 0.05, 0.96, 0.93).encloses(_screen_rect(_box_of(clock))), "You don't see the clock at the start")
+		var hour := clock.find_child("HourHand", true, false) as Node3D
+		var minute := clock.find_child("MinuteHand", true, false) as Node3D
+		var second := clock.find_child("SecondHand", true, false) as Node3D
+		var hours: float = fposmod(-hour.rotation.z / TAU, 1.0) * 12.0
+		var minutes: float = fposmod(-minute.rotation.z / TAU, 1.0) * 60.0
+		_assert(hours * 60.0 > 7 * 60 + 36 and hours * 60.0 < 8 * 60 + 5, "The clock shows %.2f hours" % hours)
+		_assert(absf(fmod(hours, 1.0) * 60.0 - minutes) < 1.0, "The two hands don't fit together: %.2f and %.1f" % [hours, minutes])
+		var before: float = second.rotation.z
+		await create_timer(1.2).timeout
+		_assert(not is_equal_approx(before, second.rotation.z), "The clock stands still")
+	for n: Node in _office().find_children("wall_clock*", "MeshInstance3D", true, false):
+		_assert(not (n as MeshInstance3D).is_visible_in_tree(), "There are two clocks")
 	_finished = true
 
 

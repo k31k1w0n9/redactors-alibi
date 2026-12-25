@@ -32,7 +32,10 @@ const GLB_BANKER_LAMP: String = "res://assets/environment/props/prop_banker_lamp
 const GLB_PENDANT: String = "res://assets/environment/props/prop_pendant_cone_v2.glb"
 # the quiet room (tools/blender/v2/quiet304)
 const GLB_DESK: String = "res://assets/environment/props/prop_desk_round_corners.glb"
-const GLB_LOW_CABINET: String = "res://assets/environment/props/prop_low_cabinet_p04.glb"
+const GLB_P04: String = "res://assets/environment/props/prop_steel_credenza_p04_v2.glb" # the row of file cabinets
+const GLB_SWITCH: String = "res://assets/environment/props/prop_light_switch_v2.glb"
+const GLB_CLOCK: String = "res://assets/environment/props/prop_office_clock.glb"
+const GLB_PAPER_BALLS: String = "res://assets/environment/props/prop_paper_balls.glb"
 const GLB_RECORDER: String = "res://assets/environment/props/prop_flat_recorder.glb"
 const GLB_BUNDLE: String = "res://assets/environment/props/prop_paper_bundle.glb"
 # what Victor left here (tools/blender/v2/lived304)
@@ -57,6 +60,10 @@ const GLASS_POST: float = 0.63                    # a thin post divides the glas
 const WALKER_AT := Vector3(-3.14, 0.0, -0.80)     # somebody stands behind the glass, in the corridor
 const WALKER_GONE: float = 4.2                    # and walks off that far to the south
 
+const BIN_AT := Vector3(1.24, 0.0, -1.14)         # the waste paper bin, beside Victor's side of the desk
+const CLOCK_CASE_1: float = 7.0 * 60.0 + 50.0     # it is ten to eight when you first come in: Leah brought the tea at 07:35, and Marsh waits until 08:05 the next day
+const CLOCK_CASE_2: float = 11.0 * 60.0 + 25.0    # Thursday, after the plan at 11:20
+
 const COL_VOID: Color = Color(0.0392, 0.0588, 0.0784)         # #0A0F14
 const COL_NAVY: Color = Color(0.0588, 0.1059, 0.1608)         # #0F1B29
 const COL_NAVY_DEEP: Color = Color(0.0902, 0.1529, 0.2196)    # #172738
@@ -68,6 +75,8 @@ const COL_CRIMSON: Color = Color(0.7686, 0.0471, 0.0784)      # #C40C14
 var _glass_materials: Array[ShaderMaterial] = []
 var _corridor_walker: Node3D = null
 var _walker_time: float = 0.0
+var _clock_hands: Array[Node3D] = []              # hour, minute, second
+var _clock_seconds: float = 0.0                   # how long you have been in this part of the house
 var _mat_wall: StandardMaterial3D
 var _mat_wall_alt: StandardMaterial3D
 var _mat_floor: StandardMaterial3D
@@ -90,6 +99,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_turn_clock(delta)
 	if _corridor_walker != null:
 		# walks the corridor, stands a while behind the glass of 304, walks on
 		_walker_time = fmod(_walker_time + delta, 26.0)
@@ -99,6 +109,19 @@ func _process(delta: float) -> void:
 		if eye != null: # you only ever see a shadow: when you go and look, nobody is there
 			var from: Vector3 = to_local(eye.global_position)
 			_corridor_walker.visible = from.x > -2.6
+
+
+## The clock runs, but only while you are here. A clock that stands still looks like a clue.
+func _turn_clock(delta: float) -> void:
+	if _clock_hands.is_empty():
+		return
+	var eye: Camera3D = get_viewport().get_camera_3d()
+	if eye != null and absf(to_local(eye.global_position).x) < 6.0:
+		_clock_seconds += delta
+	var minutes: float = (CLOCK_CASE_1 if CaseState.active_case == 1 else CLOCK_CASE_2) + _clock_seconds / 60.0
+	_clock_hands[0].rotation.z = -TAU * fposmod(minutes / 720.0, 1.0)
+	_clock_hands[1].rotation.z = -TAU * fposmod(minutes / 60.0, 1.0)
+	_clock_hands[2].rotation.z = -TAU * floorf(fposmod(_clock_seconds, 60.0)) / 60.0
 
 
 func set_optical_clarity(clarity: float) -> void:
@@ -269,7 +292,20 @@ func _build_office_304_props() -> void:
 	var dc := Vector3(DESK_AT.x, 0.0, DESK_AT.z)
 	_spawn_glb(self, GLB_DESK, "VictorsDesk", dc, Vector3(0.0, DESK_TURN, 0.0))
 	_add_collider_box(self, "DeskCollider", dc + Vector3(0.0, 0.37, 0.0), Vector3(DESK.size.x, 0.75, DESK.size.y))
-	_move_old_dressing(_spawn_glb(self, GLB_DRESSING, "Office304Dressing", Vector3.ZERO))
+	# the bin of the first set, with crumpled paper in it. No clue is in it
+	var bin := Node3D.new()
+	bin.name = "WasteBin"
+	bin.position = BIN_AT
+	add_child(bin)
+	_keep_only_the_bin(_spawn_glb(self, GLB_DRESSING, "Office304Dressing", Vector3.ZERO), bin)
+	_spawn_glb(bin, GLB_PAPER_BALLS, "PaperBalls", Vector3(0.0, 0.415, 0.0), Vector3(0.0, 35.0, 0.0))
+	_add_collider_box(self, "BinCollider", BIN_AT + Vector3(0.0, 0.23, 0.0), Vector3(0.32, 0.46, 0.32))
+	# beside the door, where a hand looks for it
+	_spawn_glb(self, GLB_SWITCH, "WallSwitch", Vector3(-2.600, 1.20, 0.34), Vector3(0.0, 90.0, 0.0), Vector3.ONE * 1.35)
+	var clock: Node3D = _spawn_glb(self, GLB_CLOCK, "OfficeClock", Vector3(1.32, 1.98, -2.400), Vector3.ZERO, Vector3.ONE * 1.15)
+	for hand: String in ["HourHand", "MinuteHand", "SecondHand"]:
+		_clock_hands.append(clock.find_child(hand, true, false) as Node3D)
+	_turn_clock(0.0)
 
 	# What Victor left here. Not clues, they cannot be inspected
 	_spawn_glb(self, GLB_CHAIR, "VictorsChair", Vector3(0.10, 0.0, -0.80), Vector3(0.0, -24.0, 0.0))
@@ -326,10 +362,10 @@ func _build_office_304_props() -> void:
 	p03.rotation_degrees.y = DESK_TURN
 	_spawn_glb(p03, GLB_P03 if CLUE_PROPS_LIKE_PICTURE else GLB_P03_FIRST, "Model_P03", Vector3(0.026, -0.08, -0.024), Vector3(0.0, 24.0, 0.0), Vector3.ONE * (0.936 if CLUE_PROPS_LIKE_PICTURE else 1.0))
 
-	# P-04: a low steel cabinet, closed. The corner next to Victor's chair has the trace
-	var p04 := _add_clue_box(&"P-04", &"PROMPT_INSPECT_P04", Vector3(1.54, 0.49, -2.13), Vector3(1.64, 0.99, 0.54))
-	_spawn_glb(p04, GLB_LOW_CABINET, "Model_P04", Vector3(0.0, -0.49, 0.0), Vector3.ZERO, Vector3(-1.0, 1.0, 1.0))
-	_add_collider_box(self, "CabinetCollider", Vector3(1.54, 0.49, -2.13), Vector3(1.56, 0.984, 0.50))
+	# P-04: a row of low steel file cabinets, all drawers shut. The corner next to Victor's chair has the trace
+	var p04 := _add_clue_box(&"P-04", &"PROMPT_INSPECT_P04", Vector3(1.31, 0.49, -1.96), Vector3(2.22, 0.99, 0.65))
+	_spawn_glb(p04, GLB_P04, "Model_P04", Vector3(0.0, -0.49, 0.0))
+	_add_collider_box(self, "CabinetCollider", Vector3(1.31, 0.49, -1.96), Vector3(2.06, 0.984, 0.62))
 
 	# P-05: Mid-century tubular visitor chair + floor runner with pale limestone heel marks
 	var p05 := _add_clue_box(&"P-05", &"PROMPT_INSPECT_P05", Vector3(0.25, 0.43, 1.05), Vector3(1.22, 0.86, 0.98))
@@ -337,20 +373,14 @@ func _build_office_304_props() -> void:
 	_add_collider_box(self, "VisitorChairCollider", Vector3(0.25, 0.42, 1.25), Vector3(0.56, 0.84, 0.56))
 
 
-## Of the first set only two things stay: the clock, over the door, and the waste paper bin.
-func _move_old_dressing(dressing: Node3D) -> void:
-	if dressing == null:
-		return
-	_set_surface(dressing, "wall_clock_glass", Color(1.0, 1.0, 1.0, 0.0), 0.0, 1.0)
+## Of the first set only the waste paper bin stays.
+func _keep_only_the_bin(dressing: Node3D, bin: Node3D) -> void:
 	for n: Node in dressing.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
-		var id: String = String(mi.name)
-		if id.begins_with("wall_clock"):
-			# model hangs on the rear wall at (-1.15, 2.09, -2.38); turn it onto the west wall
-			var turn := Basis(Vector3.UP, PI / 2.0)
-			mi.transform = Transform3D(turn, Vector3(-2.598, 2.38, 1.25) - turn * Vector3(-1.15, 2.09, -2.385))
-		elif id.contains("trash"):
-			mi.position = Vector3(-1.02, 0.0, -0.52) - Vector3(mi.get_aabb().get_center().x, mi.get_aabb().position.y, mi.get_aabb().get_center().z)
+		if String(mi.name).contains("trash"):
+			var box: AABB = mi.get_aabb()
+			mi.reparent(bin, false)
+			mi.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z)
 		else:
 			mi.visible = false
 
