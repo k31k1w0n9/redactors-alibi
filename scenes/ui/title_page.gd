@@ -2,8 +2,8 @@ class_name TitlePage
 extends Control
 
 ## The typed page of the title, drawn as a flat picture. TitleDesk3D shows it on the paper on your desk.
-## Every line forbids something: "Do not start the game". The pen blacks out the word "not", and it happens.
-## That is the rule of the game: what is black never was. In the texts, the word for the pen stands in [ ]. Settings has none.
+## Every line is true: "Nobody started the game." The pen blacks it out from end to end, and then somebody did.
+## That is the rule of the whole game: what is black never was. In the texts, the part for the pen stands in [ ]. Settings has none.
 ## All sizes are in page pixels (1240 wide), like FirstMinutePage.
 
 signal changed()
@@ -51,7 +51,7 @@ func text_of(line: StringName) -> String:
 	return _marked(line).replace("[", "").replace("]", "")
 
 
-## What the line says now. A word that is black is not there any more.
+## What can still be read of a line. Black words are not there any more.
 func read_now(line: StringName) -> String:
 	var all: String = _marked(line)
 	if covered(line) < 0.99 or not all.contains("["):
@@ -59,7 +59,7 @@ func read_now(line: StringName) -> String:
 	return (all.get_slice("[", 0).strip_edges() + " " + all.get_slice("]", 1).strip_edges()).strip_edges()
 
 
-## With a saved game, "Start the game" becomes "Start a new game".
+## With a saved game, the line speaks of a new game.
 func _marked(line: StringName) -> String:
 	match line:
 		&"start":
@@ -98,7 +98,7 @@ func rect_of(line: StringName) -> Rect2:
 	return Rect2(LEFT - 14.0, y - 84.0, StrokeLetters.width(text_of(line), LINE_SCALE, false, SPACING) + 28.0, 116.0)
 
 
-## The word for the pen. Empty when a line has none.
+## The part for the pen. Empty when a line has none.
 func word_rect(line: StringName) -> Rect2:
 	var all: String = _marked(line)
 	if not all.contains("["):
@@ -109,7 +109,7 @@ func word_rect(line: StringName) -> Rect2:
 	return Rect2(LEFT + before - 6.0, r.position.y + 6.0, word + 12.0, r.size.y - 12.0)
 
 
-## Where the pen is when it has drawn this much of its word. 0 = in front of it.
+## Where the pen is when it has drawn this much of its part. 0 = in front of it.
 func pen_place(line: StringName, amount: float) -> Vector2:
 	var r: Rect2 = word_rect(line)
 	return Vector2(lerpf(r.position.x, r.end.x, amount), rect_of(line).position.y + 60.0)

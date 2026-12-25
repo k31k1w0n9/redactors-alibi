@@ -1,7 +1,7 @@
 extends SceneTree
 
-## The title page: a typed page on your desk at night. Every line says "Do not ...". You choose a line, and the pen blacks out
-## the word "not", so what is left is what happens. It is the rule of the whole game: black means it never was.
+## The title page: a typed page on your desk at night. Every line is true: "Nobody started the game." You choose a line, the pen
+## blacks it out from end to end, and then it is not true any more. It is the rule of the whole game: black means it never was.
 ## Also: Continue, the settings, and the way back from the game to the title page.
 
 const TEST_PROGRESS: String = "user://test_title_page.cfg"
@@ -22,7 +22,7 @@ func _initialize() -> void:
 	_cs.set("progress_path", TEST_PROGRESS)
 	_cs.set("save_path", TEST_SAVE)
 	for check: String in [
-		"_check_the_game_opens_with_the_title", "_check_start_begins_with_the_pen", "_check_the_pen_blacks_out_only_the_not", "_check_what_is_left_is_what_happens",
+		"_check_the_game_opens_with_the_title", "_check_start_begins_with_the_pen", "_check_the_pen_blacks_out_the_whole_line", "_check_every_line_is_true_until_it_is_black",
 		"_check_continue_only_with_a_saved_game", "_check_continue_opens_the_saved_game", "_check_a_broken_save_does_not_stop_you", "_check_the_keyboard_can_do_it", "_check_the_mouse_can_do_it",
 		"_check_settings_work", "_check_escape_is_safe", "_check_quit_asks_the_game_to_close", "_check_other_keys_do_nothing",
 		"_check_back_to_the_title_keeps_your_game", "_check_leaving_the_intro_saves_nothing", "_check_a_new_game_after_an_old_one_is_empty",
@@ -164,7 +164,7 @@ func _check_the_game_opens_with_the_title() -> void:
 		_assert(_title().title_text() == "The Redactor's Alibi", "The title is '%s'" % _title().title_text())
 		_assert(root.get_camera_3d() == _title().world.camera, "The picture is not the desk at night")
 		_assert(_title().lines() == [&"start", &"settings", &"quit"], "Without a saved game the lines are %s" % [_title().lines()])
-		_assert(_title().line_text(&"start") == "Do not start the game", "The first line says '%s'" % _title().line_text(&"start"))
+		_assert(_title().line_text(&"start") == "Nobody started the game.", "The first line says '%s'" % _title().line_text(&"start"))
 		for text: String in _title().words():
 			for banned: String in ["303", "3/03", "2211", "Hale"]:
 				_assert(not text.contains(banned), "The title page says '%s'" % text)
@@ -178,9 +178,9 @@ func _check_start_begins_with_the_pen() -> void:
 	_finished = true
 
 
-func _check_the_pen_blacks_out_only_the_not() -> void:
+func _check_the_pen_blacks_out_the_whole_line() -> void:
 	await _ready_to_choose()
-	_assert(_title().covered(&"start") == 0.0 and _title().read_now(&"start") == "Do not start the game", "A word is black before you choose")
+	_assert(_title().covered(&"start") == 0.0 and _title().read_now(&"start") == "Nobody started the game.", "A word is black before you choose")
 	_title().choose(&"start")
 	_assert(not _title().is_waiting(), "You can choose two lines at once")
 	_title().choose(&"quit")
@@ -191,27 +191,27 @@ func _check_the_pen_blacks_out_only_the_not() -> void:
 			most[0] = maxf(most[0], _title().covered(&"start"))
 			last[0] = _title().read_now(&"start")
 		return _title() == null, "The game never starts")
-	_assert(most[0] >= 0.99, "The pen blacks out only %.2f of the word" % most[0])
-	_assert(last[0] == "Do start the game", "After the pen the line reads '%s'" % last[0])
+	_assert(most[0] >= 0.99, "The pen blacks out only %.2f of the line" % most[0])
+	_assert(last[0] == "", "After the pen something of the line is left: '%s'" % last[0])
 	_finished = true
 
 
-## With and without a saved game: every line that the pen touches says the opposite after it. Settings is only a tool, no pen.
-func _check_what_is_left_is_what_happens() -> void:
+## The rule of the whole game: a line is true, the pen blacks it out from end to end, and then it never was. Settings is only a tool, no pen.
+func _check_every_line_is_true_until_it_is_black() -> void:
 	_save_with(&"P-01")
 	await _reboot()
 	await _ready_to_choose()
 	var page: Variant = _title().world.page
 	var want: Dictionary = {
-		&"continue": ["Do not continue", "Do continue"], &"start": ["Do not start a new game", "Do start a new game"],
-		&"settings": ["Settings", "Settings"], &"quit": ["Do not quit", "Do quit"],
+		&"continue": ["Nobody continued.", ""], &"start": ["Nobody started a new game.", ""],
+		&"settings": ["Settings", "Settings"], &"quit": ["Nobody quit.", ""],
 	}
 	for line: StringName in _title().lines():
 		_assert(page.text_of(line) == want[line][0], "%s says '%s'" % [line, page.text_of(line)])
 		var word: Rect2 = page.word_rect(line)
 		_assert(word.has_area() == (line != &"settings"), "The pen has the wrong work on %s: %s" % [line, word])
 		if word.has_area():
-			_assert(page.rect_of(line).encloses(word) and word.size.x < page.rect_of(line).size.x * 0.40, "The pen blacks out more than one word of %s" % line)
+			_assert(page.rect_of(line).encloses(word) and word.size.x > page.rect_of(line).size.x * 0.90, "The pen does not black out the whole line of %s" % line)
 		page.cover(line, 1.0)
 		_assert(_title().read_now(line) == want[line][1], "Black, %s reads '%s'" % [line, _title().read_now(line)])
 	# and when you come back to the title page, nothing is black
@@ -227,7 +227,7 @@ func _check_continue_only_with_a_saved_game() -> void:
 	await _reboot()
 	await _ready_to_choose()
 	_assert(_title().lines() == [&"continue", &"start", &"settings", &"quit"], "With a saved game the lines are %s" % [_title().lines()])
-	_assert(_title().line_text(&"continue") == "Do not continue" and _title().line_text(&"start") == "Do not start a new game", "The lines say %s" % [_title().words()])
+	_assert(_title().line_text(&"continue") == "Nobody continued." and _title().line_text(&"start") == "Nobody started a new game.", "The lines say %s" % [_title().words()])
 	_assert(_title().chosen_line() == &"continue", "With a saved game, Continue should be the first choice, it is %s" % _title().chosen_line())
 	_finished = true
 

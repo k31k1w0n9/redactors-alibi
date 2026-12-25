@@ -1,7 +1,7 @@
 class_name TitleScreen
 extends Control
 
-## The title: your desk at night, and a typed page with the menu. "Do not start the game": the pen blacks out "not", then it happens.
+## The title: your desk at night, and a typed page with the menu. "Nobody started the game.": the pen blacks out the line, so it is not true any more.
 ## Mouse, or the arrow keys and [Enter]. Built by main.gd when the game opens, gone when a game starts.
 
 signal start_requested()
@@ -147,9 +147,9 @@ func choose(line: StringName) -> void:
 	var rest: Vector2 = world.page.pen_rest(line)
 	_story.tween_method(func(k: float) -> void: _hold_pen(from.lerp(start, k), PEN_WAITS * (1.0 - k)), 0.0, 1.0, 0.34).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_story.tween_callback(AudioManager.set_loop.bind(&"pen", 1.0))
-	_story.tween_method(_black_out.bind(line), 0.0, 1.0, 0.30).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_story.tween_method(_black_out.bind(line), 0.0, 1.0, 0.18 + start.distance_to(world.page.pen_place(line, 1.0)) / 1900.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_story.tween_callback(AudioManager.set_loop.bind(&"pen", 0.0))
-	_story.tween_interval(0.08) # the pen goes away, so you can read what is left
+	_story.tween_interval(0.08) # the pen goes away, so you can see the black line
 	_story.tween_method(func(k: float) -> void: _hold_pen(world.page.pen_place(line, 1.0).lerp(rest, k), PEN_WAITS * k), 0.0, 1.0, 0.30).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_story.tween_interval(0.55)
 	_story.tween_property(_black, "color:a", 1.0, 0.55)
