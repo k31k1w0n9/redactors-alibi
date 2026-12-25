@@ -1,7 +1,7 @@
 class_name TitleScreen
 extends Control
 
-## The title: your desk at night, and a typed page with the menu. The pen blacks out the line you choose, then it happens.
+## The title: your desk at night, and a typed page with the menu. "Do not start the game": the pen blacks out "not", then it happens.
 ## Mouse, or the arrow keys and [Enter]. Built by main.gd when the game opens, gone when a game starts.
 
 signal start_requested()
@@ -84,6 +84,11 @@ func covered(line: StringName) -> float:
 	return world.page.covered(line)
 
 
+## What a line says after the pen.
+func read_now(line: StringName) -> String:
+	return world.page.read_now(line)
+
+
 func note_text() -> String:
 	return _note.text if _note.visible else ""
 
@@ -139,11 +144,14 @@ func choose(line: StringName) -> void:
 	var from: Vector2 = _pen_at
 	var start: Vector2 = world.page.pen_place(line, 0.0)
 	_story = create_tween()
-	_story.tween_method(func(k: float) -> void: _hold_pen(from.lerp(start, k), PEN_WAITS * (1.0 - k)), 0.0, 1.0, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var rest: Vector2 = world.page.pen_rest(line)
+	_story.tween_method(func(k: float) -> void: _hold_pen(from.lerp(start, k), PEN_WAITS * (1.0 - k)), 0.0, 1.0, 0.34).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_story.tween_callback(AudioManager.set_loop.bind(&"pen", 1.0))
-	_story.tween_method(_black_out.bind(line), 0.0, 1.0, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_story.tween_method(_black_out.bind(line), 0.0, 1.0, 0.30).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_story.tween_callback(AudioManager.set_loop.bind(&"pen", 0.0))
-	_story.tween_interval(0.25)
+	_story.tween_interval(0.08) # the pen goes away, so you can read what is left
+	_story.tween_method(func(k: float) -> void: _hold_pen(world.page.pen_place(line, 1.0).lerp(rest, k), PEN_WAITS * k), 0.0, 1.0, 0.30).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_story.tween_interval(0.55)
 	_story.tween_property(_black, "color:a", 1.0, 0.55)
 	_story.parallel().tween_callback(AudioManager.set_loop.bind(&"room_hum", 0.0)).set_delay(0.2)
 	_story.tween_interval(0.12)

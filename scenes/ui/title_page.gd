@@ -2,7 +2,8 @@ class_name TitlePage
 extends Control
 
 ## The typed page of the title, drawn as a flat picture. TitleDesk3D shows it on the paper on your desk.
-## The name of the writer is already black. The line you choose gets black too.
+## Every line forbids something: "Do not start the game". The pen blacks out the word "not", and it happens.
+## That is the rule of the game: what is black never was. In the texts, the word for the pen stands in [ ]. Settings has none.
 ## All sizes are in page pixels (1240 wide), like FirstMinutePage.
 
 signal changed()
@@ -12,10 +13,10 @@ const TITLE_Y: float = 345.0
 const TITLE_STEP: float = 168.0             # the title stands on two lines
 const FIRST_LINE_Y: float = 838.0
 const LINE_STEP: float = 160.0
-const LINE_SCALE: float = 0.105             # px per letter unit
+const LINE_SCALE: float = 0.079             # px per letter unit
 const SMALL_SCALE: float = 0.046
 const SPACING: float = 0.93
-const BAR: float = 92.0
+const BAR: float = 78.0
 
 var lines: Array[StringName] = []           # what you can choose, from top to bottom
 var chosen: StringName = &""
@@ -45,8 +46,21 @@ func _ready() -> void:
 	_bar_layer = _layer(ink, _draw_bars)
 
 
-## The words of a line. With a saved game, "Start game" is called "New game".
+## The words of a line, as they are typed.
 func text_of(line: StringName) -> String:
+	return _marked(line).replace("[", "").replace("]", "")
+
+
+## What the line says now. A word that is black is not there any more.
+func read_now(line: StringName) -> String:
+	var all: String = _marked(line)
+	if covered(line) < 0.99 or not all.contains("["):
+		return text_of(line)
+	return (all.get_slice("[", 0).strip_edges() + " " + all.get_slice("]", 1).strip_edges()).strip_edges()
+
+
+## With a saved game, "Start the game" becomes "Start a new game".
+func _marked(line: StringName) -> String:
 	match line:
 		&"start":
 			return tr("TITLE_NEW") if lines.has(&"continue") else tr("TITLE_START")
@@ -84,15 +98,26 @@ func rect_of(line: StringName) -> Rect2:
 	return Rect2(LEFT - 14.0, y - 84.0, StrokeLetters.width(text_of(line), LINE_SCALE, false, SPACING) + 28.0, 116.0)
 
 
-## Where the pen is when it has drawn this much of the line. 0 = in front of it.
-func pen_place(line: StringName, amount: float) -> Vector2:
+## The word for the pen. Empty when a line has none.
+func word_rect(line: StringName) -> Rect2:
+	var all: String = _marked(line)
+	if not all.contains("["):
+		return Rect2()
+	var before: float = StrokeLetters.width(all.get_slice("[", 0), LINE_SCALE, false, SPACING)
+	var word: float = StrokeLetters.width(all.get_slice("[", 1).get_slice("]", 0), LINE_SCALE, false, SPACING)
 	var r: Rect2 = rect_of(line)
-	return Vector2(lerpf(r.position.x, r.end.x, amount), r.position.y + 55.0)
+	return Rect2(LEFT + before - 6.0, r.position.y + 6.0, word + 12.0, r.size.y - 12.0)
+
+
+## Where the pen is when it has drawn this much of its word. 0 = in front of it.
+func pen_place(line: StringName, amount: float) -> Vector2:
+	var r: Rect2 = word_rect(line)
+	return Vector2(lerpf(r.position.x, r.end.x, amount), rect_of(line).position.y + 60.0)
 
 
 ## Where the pen waits: behind the last letter, so it never lies over a word.
 func pen_rest(line: StringName) -> Vector2:
-	return pen_place(line, 1.0) + Vector2(52.0, -6.0)
+	return Vector2(rect_of(line).end.x + 40.0, rect_of(line).position.y + 49.0)
 
 
 func redraw() -> void:
