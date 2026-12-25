@@ -11,9 +11,9 @@ extends Node3D
 const LIST: StringName = &"LIST"           # Victor's list. Not a clue: nothing in the case book, the board or the hints speaks about it
 const FLUTED_3D_SHADER_PATH: String = "res://fx/fluted_glass_3d.gdshader"
 
-const DESK_AT := Vector3(-0.03, 0.745, 0.035)    # the middle of Victor's desk top. A visitor stands on the west side of it, close to the door
-const DESK_TURN: float = -90.0                     # the desk and all things on it turn together. At 0 a visitor looks north
-const DESK := Rect2(-0.51, -1.005, 0.96, 2.08)    # Victor's desk from above: x and z in metres
+const DESK_AT := Vector3(-0.235, 0.745, 0.23)     # the middle of Victor's desk top. A visitor stands on the south side of it, close to the door
+const DESK_TURN: float = 0.0                     # the desk and all things on it turn together. At 0 a visitor looks north
+const DESK := Rect2(-1.275, -0.25, 2.08, 0.96)     # Victor's desk from above: x and z in metres
 const GLB_P01: String = "res://assets/environment/props/prop_vesperin_bottle_p01.glb"
 ## Phone, mug and blotter drawn like target picture 1. Set to false to get the first black dial phone and tea cup back.
 ## Both versions show the same clue facts and use the same clue boxes.
@@ -48,16 +48,17 @@ const OFFICE_CEILING_Y: float = 2.655
 const LAYER_PENDANT: int = 2              # the pendant shade is not lit by its own bulb
 const LAYER_RED_LAMP: int = 4             # the red lamp body is not lit by its own down light
 
-const LAMP_AT := Vector3(0.10, 1.90, 0.04)        # the bulb of the one lamp over the desk
+const LAMP_AT := Vector3(-0.21, 1.90, 0.10)        # the bulb of the one lamp over the desk
 const RED_LAMP := Vector2(-0.56, -0.26)           # the small red lamp on the desk: right, near
-const GLASS_X := Vector2(0.20, 2.12)              # the glass wall is in the south wall
+const GLASS_Z := Vector2(-2.10, -0.06)            # the glass wall is in the west wall, between the office and the corridor
 const GLASS_TOP: float = 2.04
 const GLASS_BAR_Y: float = 0.82                   # a thin bar between the low and the high panes
-const GLASS_POST: float = 0.36                    # a thin post: a narrow pane, then a wide one with the names on it (0 to 1)
-const WALKER_AT := Vector3(1.02, 0.0, 2.98)       # somebody stands behind the glass, in Office 305
-const GLASS_GLOW_FROM := Vector3(0.90, 1.75, 2.36)  # light that comes through the glass into the room
-const GLASS_GLOW_TO := Vector3(2.55, 1.05, 1.00)
-const WALKER_GONE: float = -4.6                   # and walks off that far to the west
+const GLASS_POST: float = 0.63                    # a thin post: a wide pane with the names on it, then a narrow one (0 to 1)
+const NAMES_PANE: int = 0                         # the names are on this pane
+const WALKER_AT := Vector3(-3.14, 0.0, -0.80)     # somebody stands behind the glass, in the corridor
+const GLASS_GLOW_FROM := Vector3(-2.50, 1.75, -0.70)  # light that comes through the glass into the room
+const GLASS_GLOW_TO := Vector3(-0.60, 1.05, -2.45)
+const WALKER_GONE: float = 4.2                    # and walks off that far to the south
 
 const COL_VOID: Color = Color(0.0392, 0.0588, 0.0784)         # #0A0F14
 const COL_NAVY: Color = Color(0.0588, 0.1059, 0.1608)         # #0F1B29
@@ -93,14 +94,14 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if _corridor_walker != null:
-		# walks through Office 305, stands a while behind the glass of 304, walks on
+		# walks the corridor, stands a while behind the glass of 304, walks on
 		_walker_time = fmod(_walker_time + delta, 26.0)
 		var go: float = smoothstep(9.0, 16.0, _walker_time) - smoothstep(18.0, 26.0, _walker_time)
-		_corridor_walker.position.x = lerpf(WALKER_AT.x, WALKER_GONE, go)
+		_corridor_walker.position.z = lerpf(WALKER_AT.z, WALKER_GONE, go)
 		var eye: Camera3D = get_viewport().get_camera_3d()
 		if eye != null: # you only ever see a shadow: when you go and look, nobody is there
 			var from: Vector3 = to_local(eye.global_position)
-			_corridor_walker.visible = from.x > -2.6 and from.z < 2.4
+			_corridor_walker.visible = from.x > -2.6
 
 
 func set_optical_clarity(clarity: float) -> void:
@@ -193,19 +194,19 @@ func _build_architecture() -> void:
 	_add_visual_box(self, "CeilingBeamC", Vector3(-1.3, 3.09, 3.6), Vector3(7.8, 0.22, 0.20), _mat_mullion)
 	_add_visual_box(self, "Office304Ceiling", Vector3(-0.05, OFFICE_CEILING_Y + 0.05, -0.03), Vector3(5.3, 0.10, 4.74), _mat_plaster)
 
-	# West wall of Office 304: plaster, with the only door (z=0.6..1.9)
-	_add_solid_box(self, "WestWall", Vector3(-2.67, 1.6, -0.90), Vector3(0.14, 3.2, 3.0), _mat_plaster)
-	_add_visual_box(self, "BaseboardWest", Vector3(-2.592, 0.056, -0.90), Vector3(0.017, 0.112, 3.0), _mat_trim)
+	# West wall of Office 304: plaster with a glass wall, and the only door (z=0.6..1.9)
+	_add_solid_box(self, "WestWallRear", Vector3(-2.67, 1.6, (GLASS_Z.x - 2.4) * 0.5), Vector3(0.14, 3.2, GLASS_Z.x + 2.4), _mat_plaster)
+	_add_solid_box(self, "WestWallFront", Vector3(-2.67, 1.6, (GLASS_Z.y + 0.6) * 0.5), Vector3(0.14, 3.2, 0.6 - GLASS_Z.y), _mat_plaster)
+	_add_visual_box(self, "WestWallHead", Vector3(-2.67, (GLASS_TOP + 3.2) * 0.5, (GLASS_Z.x + GLASS_Z.y) * 0.5), Vector3(0.14, 3.2 - GLASS_TOP, GLASS_Z.y - GLASS_Z.x), _mat_plaster)
+	_add_collider_box(self, "GlassWallCollider", Vector3(-2.67, 1.1, (GLASS_Z.x + GLASS_Z.y) * 0.5), Vector3(0.14, 2.2, GLASS_Z.y - GLASS_Z.x + 0.3)) # laps over the walls: at a seam you could slip through
+	_add_visual_box(self, "BaseboardWest", Vector3(-2.592, 0.056, (GLASS_Z.y + 0.6) * 0.5), Vector3(0.017, 0.112, 0.6 - GLASS_Z.y), _mat_trim)
 	_add_visual_box(self, "DoorHeader304", Vector3(-2.67, 2.68, 1.25), Vector3(0.14, 1.04, 1.32), _mat_plaster)
 	_add_solid_box(self, "DoorPier305", Vector3(-2.67, 1.6, 2.15), Vector3(0.14, 3.2, 0.5), _mat_plaster)
+	_build_glass_wall(Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-2.66, 0.0, (GLASS_Z.x + GLASS_Z.y) * 0.5)), GLASS_Z.y - GLASS_Z.x)
 
-	# South wall, between Office 304 and Office 305: plaster with a glass wall in its east half
-	_add_solid_box(self, "SouthWall304Left", Vector3((-2.6 + GLASS_X.x) * 0.5, 1.6, 2.44), Vector3(GLASS_X.x + 2.6, 3.2, 0.12), _mat_plaster)
-	_add_solid_box(self, "SouthWall304Right", Vector3((GLASS_X.y + 2.6) * 0.5, 1.6, 2.44), Vector3(2.6 - GLASS_X.y, 3.2, 0.12), _mat_plaster)
-	_add_visual_box(self, "SouthWall304Head", Vector3((GLASS_X.x + GLASS_X.y) * 0.5, (GLASS_TOP + 3.2) * 0.5, 2.44), Vector3(GLASS_X.y - GLASS_X.x, 3.2 - GLASS_TOP, 0.12), _mat_plaster)
-	_add_collider_box(self, "GlassWallCollider", Vector3((GLASS_X.x + GLASS_X.y) * 0.5, 1.1, 2.44), Vector3(GLASS_X.y - GLASS_X.x + 0.3, 2.2, 0.12)) # laps over the walls: at a seam you could slip through
-	_add_visual_box(self, "BaseboardSouth304", Vector3((-2.6 + GLASS_X.x) * 0.5, 0.056, 2.372), Vector3(GLASS_X.x + 2.6, 0.112, 0.017), _mat_trim)
-	_build_glass_wall(Transform3D(Basis.IDENTITY, Vector3((GLASS_X.x + GLASS_X.y) * 0.5, 0.0, 2.44)), GLASS_X.y - GLASS_X.x)
+	# South wall, between Office 304 and Office 305: plain plaster
+	_add_solid_box(self, "SouthWall304", Vector3(0.0, 1.6, 2.44), Vector3(5.2, 3.2, 0.12), _mat_plaster)
+	_add_visual_box(self, "BaseboardSouth304", Vector3(0.0, 0.056, 2.372), Vector3(5.2, 0.112, 0.017), _mat_trim)
 
 
 ## Ribbed glass in a thin black frame, with the names of the room on it. Somebody stands behind it.
@@ -236,9 +237,9 @@ func _build_glass_wall(at: Transform3D, width: float) -> void:
 			pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			pane.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 			var mat: ShaderMaterial = _make_fluted_material(roundf(face.size.x / 0.0175))
-			mat.set_shader_parameter("rib_dark", 0.24)
-			mat.set_shader_parameter("rib_light", 0.12)
-			mat.set_shader_parameter("rib_edge", 0.32)
+			mat.set_shader_parameter("rib_dark", 0.18)
+			mat.set_shader_parameter("rib_light", 0.08)
+			mat.set_shader_parameter("rib_edge", 0.24)
 			mat.set_shader_parameter("rib_uneven", 0.12)
 			mat.set_shader_parameter("smear", 0.003)
 			mat.set_shader_parameter("seen_tint", Vector3(1.08, 1.0, 0.90))
@@ -267,12 +268,12 @@ func _build_glass_wall(at: Transform3D, width: float) -> void:
 		var letters := MeshInstance3D.new()
 		letters.name = "GlassLetters" if side < 0.0 else "GlassLettersOutside"
 		var sheet_of_gold := QuadMesh.new()
-		sheet_of_gold.size = Vector2(1.0, 900.0 / 1024.0) * (posts[2] - posts[1]) * 0.86
+		sheet_of_gold.size = Vector2(1.0, 900.0 / 1024.0) * (posts[NAMES_PANE + 1] - posts[NAMES_PANE]) * 0.86
 		letters.mesh = sheet_of_gold
 		letters.material_override = gold if side > 0.0 else behind
 		if side < 0.0:
 			letters.rotation_degrees.y = 180.0
-		letters.position = Vector3((posts[1] + posts[2]) * 0.5, GLASS_BAR_Y + (GLASS_TOP - GLASS_BAR_Y) * 0.52, 0.012 * side + 0.005)
+		letters.position = Vector3((posts[NAMES_PANE] + posts[NAMES_PANE + 1]) * 0.5, GLASS_BAR_Y + (GLASS_TOP - GLASS_BAR_Y) * 0.52, 0.012 * side + 0.005)
 		letters.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		letters.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		part.add_child(letters)
@@ -301,13 +302,13 @@ func _build_office_304_props() -> void:
 	_move_old_dressing(_spawn_glb(self, GLB_DRESSING, "Office304Dressing", Vector3.ZERO))
 
 	# What Victor left here. Not clues, they cannot be inspected
-	_spawn_glb(self, GLB_CHAIR, "VictorsChair", Vector3(1.00, 0.0, 0.62), Vector3(0.0, -52.0, 0.0))
-	_add_collider_box(self, "ChairCollider", Vector3(1.00, 0.42, 0.62), Vector3(0.50, 0.84, 0.50))
-	_spawn_glb(self, GLB_COAT_STAND, "CoatStand", Vector3(2.02, 0.0, 1.50), Vector3(0.0, -80.0, 0.0))
-	_add_collider_box(self, "CoatStandCollider", Vector3(2.02, 0.90, 1.50), Vector3(0.40, 1.80, 0.40))
+	_spawn_glb(self, GLB_CHAIR, "VictorsChair", Vector3(0.10, 0.0, -0.80), Vector3(0.0, -24.0, 0.0))
+	_add_collider_box(self, "ChairCollider", Vector3(0.10, 0.42, -0.80), Vector3(0.50, 0.84, 0.50))
+	_spawn_glb(self, GLB_COAT_STAND, "CoatStand", Vector3(-1.34, 0.0, -1.80), Vector3(0.0, 20.0, 0.0))
+	_add_collider_box(self, "CoatStandCollider", Vector3(-1.34, 0.90, -1.80), Vector3(0.40, 1.80, 0.40))
 	_spawn_glb(self, GLB_GLASSES, "RoundGlasses", on_desk(0.02, -0.02, 0.0085), Vector3(0.0, DESK_TURN + 18.0, 0.0), Vector3.ONE * 1.08)
-	_spawn_glb(self, GLB_BUNDLE, "PaperBundle", on_desk(0.76, -0.24), Vector3(0.0, DESK_TURN + 14.0, 0.0))
-	_spawn_glb(self, GLB_RECORDER, "TapeRecorder", on_desk(0.83, 0.24), Vector3(0.0, DESK_TURN - 14.0, 0.0))
+	_spawn_glb(self, GLB_BUNDLE, "PaperBundle", on_desk(0.72, -0.29), Vector3(0.0, DESK_TURN + 14.0, 0.0))
+	_spawn_glb(self, GLB_RECORDER, "TapeRecorder", on_desk(0.80, 0.11), Vector3(0.0, DESK_TURN - 14.0, 0.0))
 	_spawn_glb(self, GLB_FOLDER, "ManilaFolder", on_desk(0.48, 0.13), Vector3(0.0, DESK_TURN - 22.0, 0.0), Vector3.ONE * ROOM_SCALE)
 	# a page that Victor printed looks out of his folder. You can look at it, but it is no clue, has no string and no hint
 	var list: DeskPaper3D = DeskPaper3D.make(&"list", 0.135)
@@ -355,16 +356,14 @@ func _build_office_304_props() -> void:
 	_spawn_glb(p03, GLB_P03 if CLUE_PROPS_LIKE_PICTURE else GLB_P03_FIRST, "Model_P03", Vector3(0.026, -0.08, -0.024), Vector3(0.0, 24.0, 0.0), Vector3.ONE * (0.936 if CLUE_PROPS_LIKE_PICTURE else 1.0))
 
 	# P-04: a low steel cabinet, closed. The corner next to Victor's chair has the trace
-	var p04 := _add_clue_box(&"P-04", &"PROMPT_INSPECT_P04", Vector3(2.33, 0.49, -1.42), Vector3(1.64, 0.99, 0.54))
-	p04.rotation_degrees.y = -90.0
-	_spawn_glb(p04, GLB_LOW_CABINET, "Model_P04", Vector3(0.0, -0.49, 0.0))
-	_add_collider_box(self, "CabinetCollider", Vector3(2.33, 0.49, -1.42), Vector3(0.50, 0.984, 1.56))
+	var p04 := _add_clue_box(&"P-04", &"PROMPT_INSPECT_P04", Vector3(1.54, 0.49, -2.13), Vector3(1.64, 0.99, 0.54))
+	_spawn_glb(p04, GLB_LOW_CABINET, "Model_P04", Vector3(0.0, -0.49, 0.0), Vector3.ZERO, Vector3(-1.0, 1.0, 1.0))
+	_add_collider_box(self, "CabinetCollider", Vector3(1.54, 0.49, -2.13), Vector3(1.56, 0.984, 0.50))
 
 	# P-05: Mid-century tubular visitor chair + floor runner with pale limestone heel marks
-	var p05 := _add_clue_box(&"P-05", &"PROMPT_INSPECT_P05", Vector3(-0.85, 0.43, -0.45), Vector3(1.22, 0.86, 0.98))
-	p05.rotation_degrees.y = -90.0
+	var p05 := _add_clue_box(&"P-05", &"PROMPT_INSPECT_P05", Vector3(0.25, 0.43, 1.05), Vector3(1.22, 0.86, 0.98))
 	_spawn_glb(p05, GLB_P05, "Model_P05", Vector3(0.0, -0.43, 0.0), Vector3(0.0, 180.0, 0.0))
-	_add_collider_box(self, "VisitorChairCollider", Vector3(-1.05, 0.42, -0.45), Vector3(0.56, 0.84, 0.56))
+	_add_collider_box(self, "VisitorChairCollider", Vector3(0.25, 0.42, 1.25), Vector3(0.56, 0.84, 0.56))
 
 
 ## Of the first set only two things stay: the clock, over the door, and the waste paper bin.
@@ -380,7 +379,7 @@ func _move_old_dressing(dressing: Node3D) -> void:
 			var turn := Basis(Vector3.UP, PI / 2.0)
 			mi.transform = Transform3D(turn, Vector3(-2.598, 2.38, 1.25) - turn * Vector3(-1.15, 2.09, -2.385))
 		elif id.contains("trash"):
-			mi.position = Vector3(0.80, 0.0, 1.35) - Vector3(mi.get_aabb().get_center().x, mi.get_aabb().position.y, mi.get_aabb().get_center().z)
+			mi.position = Vector3(-1.02, 0.0, -0.52) - Vector3(mi.get_aabb().get_center().x, mi.get_aabb().position.y, mi.get_aabb().get_center().z)
 		else:
 			mi.visible = false
 
@@ -535,12 +534,12 @@ func _build_lighting() -> void:
 	red_down.shadow_caster_mask = 0xFFFFFFFF & ~LAYER_RED_LAMP
 	add_child(red_down)
 
-	# Cool light behind the ribbed glass, in Office 305
-	var back: OmniLight3D = _omni("GlassLight305", Vector3(-0.19, 2.33, 3.57), look["corridor_color"], look["corridor_energy"], 5.3, 1.0)
+	# Cool light behind the ribbed glass, in the corridor
+	var back: OmniLight3D = _omni("CorridorGlassLight", Vector3(-3.77, 2.33, 0.39), look["corridor_color"], look["corridor_energy"], 5.3, 1.0)
 	back.shadow_enabled = true
 	back.light_specular = 0.0
 	# a pale wall behind whoever stands there
-	var pale: OmniLight3D = _omni("PaleWall305", Vector3(1.75, 1.45, 3.75), look["corridor_color"], look["pale_wall_energy"], 2.2, 0.9)
+	var pale: OmniLight3D = _omni("PaleWallCorridor", Vector3(-4.35, 1.45, -1.70), look["corridor_color"], look["pale_wall_energy"], 2.4, 0.9)
 	pale.light_specular = 0.0
 	pale.light_volumetric_fog_energy = 0.0
 	pale.shadow_enabled = true # or it leaks through the wall into Office 304
@@ -558,17 +557,6 @@ func _build_lighting() -> void:
 	through.light_volumetric_fog_energy = 0.0
 	through.shadow_enabled = true
 	add_child(through)
-	var spot_305 := SpotLight3D.new()
-	spot_305.name = "Spot305"
-	spot_305.position = Vector3(0.10, 2.95, 3.65)
-	spot_305.rotation_degrees = Vector3(-86.0, 90.0, 0.0)
-	spot_305.light_color = Color(0.45, 0.68, 0.88)
-	spot_305.light_energy = 3.0
-	spot_305.spot_range = 8.4
-	spot_305.spot_angle = 72.0
-	spot_305.shadow_enabled = true
-	add_child(spot_305)
-
 	var spot_corridor := SpotLight3D.new()
 	spot_corridor.name = "CorridorSpot"
 	spot_corridor.position = Vector3(-3.85, 2.95, 0.1)
@@ -642,7 +630,7 @@ func _bake_global_light() -> void:
 
 
 func _build_corridor_walker() -> void:
-	var walker: Node3D = _spawn_glb(self, GLB_MARSH_SIL, "CorridorSilhouette", WALKER_AT, Vector3(0.0, 222.0, 0.0))
+	var walker: Node3D = _spawn_glb(self, GLB_MARSH_SIL, "CorridorSilhouette", WALKER_AT, Vector3(0.0, 52.0, 0.0))
 	if walker != null:
 		_apply_material_recursive(walker, _mat_void)
 		for n: Node in walker.find_children("*", "MeshInstance3D", true, false):

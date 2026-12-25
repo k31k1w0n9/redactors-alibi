@@ -6,8 +6,8 @@ extends RefCounted
 const LOOK: Dictionary = {
 	"pendant_energy": 5.6, "pendant_color": Color(0.930, 0.950, 0.965), "pendant_range": 7.5, "pendant_attenuation": 1.35, "pendant_size": 0.05,
 	# what the deep metal shade does to the light: full below cut_low degrees, nothing above cut_high, so the light on the wall has an edge
-	"cut_high": -25.0, "cut_low": -38.0, "spill": 0.15, "side": 0.0, "side_pow": 0.6, "down": 0.56,
-	"air_height": 0.86, "air_angle": 40.0, "air_strength": 0.150, "through_energy": 1.0,
+	"cut_high": -25.0, "cut_low": -38.0, "spill": 0.19, "side": 0.0, "side_pow": 0.6, "down": 0.56,
+	"air_height": 0.86, "air_angle": 40.0, "air_strength": 0.150, "through_energy": 1.5,
 	"bounce_energy": 0.12, "bounce_color": Color(0.725, 0.812, 0.871),
 	"lamp_energy": 0.10, "lamp_color": Color(1.0, 0.141, 0.078), "lamp_down_energy": 3.4, "lamp_down_color": Color(1.0, 0.165, 0.094),
 	"shade_glow": 0.80, "shade_inside_glow": 0.35, "lamp_bulb_glow": 1.4, "pendant_bulb_glow": 3.0, "pendant_inside_glow": 0.26, "pendant_inside_color": Color(0.60, 0.73, 0.81),
