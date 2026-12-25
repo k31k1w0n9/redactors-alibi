@@ -564,7 +564,7 @@ func _on_trap_prompt(
 			paper.text = str(item.get("label", ""))
 			paper.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			paper.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			paper.custom_minimum_size = Vector2(0.0, 98.0)
+			paper.custom_minimum_size = Vector2(0.0, 110.0)
 			paper.add_theme_font_size_override("font_size", 21)
 			for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 				paper.add_theme_color_override(state, PaperLook.INK)

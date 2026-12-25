@@ -21,7 +21,7 @@ func _initialize() -> void:
 	for check: String in [
 		"_check_you_pick_photos_not_names", "_check_two_photos_break_a_lie", "_check_a_photo_can_be_taken_back", "_check_a_third_photo_takes_the_place_of_the_first",
 		"_check_the_mouse_shows_what_a_photo_says", "_check_a_wrong_pair_stays_on_the_table", "_check_a_right_click_shows_it_large", "_check_the_keyboard_can_do_it_too",
-		"_check_only_your_clues_are_there", "_check_the_trap_is_made_of_papers", "_check_everything_fits_in_every_window",
+		"_check_only_your_clues_are_there", "_check_the_trap_is_made_of_papers", "_check_no_words_touch_the_edge_of_a_trap_paper", "_check_everything_fits_in_every_window",
 	]:
 		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
 			continue
@@ -311,6 +311,27 @@ func _check_the_trap_is_made_of_papers() -> void:
 
 
 # --- how it looks ------------------------------------------------------------------------------------------
+
+## Words need some white paper above and below them, for every line that your report can have.
+func _check_no_words_touch_the_edge_of_a_trap_paper() -> void:
+	await _start_trap()
+	var rows: Array = _talk().trap_papers()
+	var words: Array[String] = []
+	for row: Dictionary in rows:
+		for id: StringName in row:
+			words.append(str(row[id].text))
+	for field: StringName in [&"bait_key", &"bait_time_window", &"bait_witness_lead"]:
+		for state: StringName in [&"HONEST", &"REDACTED", &"REFRACTED_PLAUSIBLE", &"REFRACTED_ABSURD"]:
+			words.append(Case2Database._report_line({field: state}, field))
+	var paper: Button = rows[1][&"BAIT_KEY"]
+	var box: StyleBox = paper.get_theme_stylebox("normal")
+	var wide: float = paper.size.x - box.content_margin_left - box.content_margin_right
+	for text: String in words:
+		_assert(text.ends_with("."), "\"%s\" has no full stop" % text)
+		var tall: float = paper.get_theme_font("font").get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, wide, paper.get_theme_font_size("font_size")).y
+		_assert(paper.size.y - tall >= 16.0, "\"%s\" is %d px high on a paper of %d" % [text, tall, paper.size.y])
+	_finished = true
+
 
 func _check_everything_fits_in_every_window() -> void:
 	for is_trap: bool in [false, true]:

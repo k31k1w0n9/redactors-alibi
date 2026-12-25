@@ -311,9 +311,9 @@ static func build_case2_trap_graph(primary_bait: StringName, draft: Dictionary =
 		{"id": &"BAIT_WITNESS", "label": _report_line(draft, &"bait_witness_lead")},
 	]
 	var truths: Array[Dictionary] = [
-		{"id": &"TRUTH_UV_KEY", "label": "The key was copied"},
-		{"id": &"TRUTH_ROTATION_DUST", "label": "B-14 was opened at 23:36"},
-		{"id": &"TRUTH_REYES_RADIATOR", "label": "Reyes told us about a second key"},
+		{"id": &"TRUTH_UV_KEY", "label": "The key was copied."},
+		{"id": &"TRUTH_ROTATION_DUST", "label": "B-14 was opened at 23:36."},
+		{"id": &"TRUTH_REYES_RADIATOR", "label": "Reyes told us about a second key."},
 	]
 
 	return {
