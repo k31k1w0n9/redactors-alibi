@@ -1,6 +1,7 @@
 extends SceneTree
 
-## The scene between the pen and Case 1: the phone rings in the dark, your own desk, the badge, Leah with tea and the case book.
+## The scene between the pen and Case 1: your badge and the pen, a small report that you check, the phone, and Leah with Victor's report.
+## It must tell three things: what your job is, why you start with Victor, and what the pen has to do with him.
 ## Then the key lines in Office 304: each key is shown once, right when it is needed.
 ## Also: Victor's list, the skip, the menu, saved games and "Restart Case 1".
 
@@ -21,10 +22,11 @@ func _initialize() -> void:
 	_ss = root.get_node("ScreenStack")
 	_cs.set("progress_path", TEST_PROGRESS)
 	for check: String in [
-		"_check_phone_rings_in_the_dark", "_check_the_whole_morning", "_check_the_mouse_can_do_it_too", "_check_the_morning_tells_the_facts",
+		"_check_the_whole_morning", "_check_the_mouse_can_do_it_too", "_check_your_first_report", "_check_seven_months_later",
+		"_check_the_morning_tells_the_facts", "_check_the_pills_do_not_come_from_nowhere", "_check_papers_can_be_read",
 		"_check_words_are_short", "_check_nothing_pops_into_view", "_check_first_time_has_no_skip", "_check_seen_before_can_skip", "_check_menu_stops_the_scene",
 		"_check_restart_goes_to_your_desk", "_check_a_save_can_be_loaded_at_the_desk", "_check_leah_can_blink",
-		"_check_typed_letters_are_all_there", "_check_each_key_is_shown_once", "_check_only_one_line_asks_for_a_key", "_check_a_key_you_know_is_not_shown",
+		"_check_typed_letters_are_all_there", "_check_handwriting_is_one_shape", "_check_each_key_is_shown_once", "_check_only_one_line_asks_for_a_key", "_check_a_key_you_know_is_not_shown",
 		"_check_key_lines_stay_out_of_case_2", "_check_key_lines_do_not_repeat_the_goal", "_check_victors_list_is_only_a_thing",
 	]:
 		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
@@ -57,6 +59,8 @@ func _boot() -> void:
 	_cs.call("reset_case")
 	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(_main)
+	await _frames(2)
+	_main.call("start_new_game") # test_title_page.gd plays the title page
 	await _frames(4)
 
 
@@ -157,7 +161,10 @@ func _play_morning(press: Callable) -> Array[StringName]:
 		if steps.is_empty() or steps[-1] != _desk().step:
 			steps.append(_desk().step)
 		if _desk().is_waiting():
-			await press.call()
+			if _desk().step == &"REPORT":
+				await _key(KEY_2)
+			else:
+				await press.call()
 		await process_frame
 	Engine.time_scale = 1.0
 	_assert(_desk() == null, "The morning never ended, last step %s" % [steps])
@@ -200,32 +207,21 @@ func _known_clues() -> Array:
 
 # --- the phone, the desk, the badge, Leah ------------------------------------------------------------------
 
-func _check_phone_rings_in_the_dark() -> void:
-	var minute: Variant = _alive("_first_minute")
-	minute.page.ink_to(minute.page.line_start(0), true)
-	minute._on_line_blackened(1)
-	await _until(func() -> bool: return minute.step == &"DATE", "The pen never went to the date")
-	await _until(func() -> bool: return minute.phone_rings >= 1, "The phone does not ring while the pen moves in the dark")
-	_assert(minute.step == &"DATE", "The phone rings too late: %s" % minute.step)
-	await _until(func() -> bool: return _desk() != null, "After the first minute the desk never came")
-	_assert(_desk() != null and _desk().step == &"RING", "The desk does not start with the ringing phone")
-	_finished = true
-
-
 func _check_the_whole_morning() -> void:
 	await _go_to_desk()
 	var world: Variant = _desk().world
 	_assert(root.get_camera_3d() == world.camera, "The picture is not taken at the desk")
 	_assert(not (_main.get_node("HUDLayer/HUDController") as Control).visible, "The top bar of the office is on the screen at the desk")
-	_assert(world.clock_text() == "07:12", "The clock shows %s, not 07:12" % world.clock_text())
+	_assert(world.clock_text() == "07:04", "The clock shows %s, not 07:04" % world.clock_text())
 	_assert(not world.is_leah_here(), "Leah is there before the phone rings")
 	var seen: Dictionary = {}
 	var press := func() -> void:
 		seen[_desk().step] = {"clock": world.clock_text(), "leah": world.is_leah_here(), "mug": world.is_mug_here(), "line": _desk().line_text()}
 		await _key(KEY_E)
 	var steps: Array[StringName] = await _play_morning(press)
-	_assert(" ".join(steps) == "RING CALL BADGE LEAH BOOK GO", "The steps are %s" % [steps])
-	_assert(seen[&"BADGE"]["clock"] == "07:35", "After the call the clock shows %s. The police needed 23 minutes" % seen[&"BADGE"]["clock"])
+	_assert(" ".join(steps) == "BADGE REPORT RING CALL LEAH CASE NOTE DOUBT BOOK GO", "The steps are %s" % [steps])
+	_assert(seen[&"RING"]["clock"] == "07:12", "The phone rings at %s, not at 07:12" % seen[&"RING"]["clock"])
+	_assert(seen[&"LEAH"]["clock"] == "07:35", "After the call the clock shows %s. The police needed 23 minutes" % seen[&"LEAH"]["clock"])
 	_assert(not seen[&"RING"]["mug"] and seen[&"LEAH"]["mug"], "The tea does not come with Leah")
 	_assert(seen[&"LEAH"]["leah"], "Leah is not there when she talks")
 	_assert(not _ss.call("is_modal_open") and _player().get("is_active"), "After the morning the player cannot walk in Office 304")
@@ -241,7 +237,49 @@ func _check_the_whole_morning() -> void:
 
 func _check_the_mouse_can_do_it_too() -> void:
 	await _go_to_desk()
+	await _until(func() -> bool: return _desk().is_waiting(), "The desk never waits")
+	await _click(Vector2(960.0, 540.0))
+	await _until(func() -> bool: return _desk().step == &"REPORT" and _desk().is_waiting(), "The first report never came")
+	await _click(Vector2(960.0, 300.0))
+	_assert(_desk().step == &"REPORT" and _desk().is_waiting(), "A click beside the two answers counts as an answer")
+	await _click(_desk().answer_rect(false).get_center())
+	await _until(func() -> bool: return _desk().step == &"RING", "A click on 'Not true' does nothing")
 	await _play_morning(func() -> void: await _click(Vector2(960.0, 540.0)))
+	_finished = true
+
+
+## The job in one small example: read the report, look at the photo, say if it is true.
+func _check_your_first_report() -> void:
+	await _go_to_desk()
+	await _until(func() -> bool: return _desk().is_waiting(), "The desk never waits")
+	await _key(KEY_E)
+	await _until(func() -> bool: return _desk().step == &"REPORT" and _desk().is_waiting(), "The first report never came")
+	var world: Variant = _desk().world
+	for thing: String in ["FirstReport", "ReportPhoto"]:
+		_assert(_is_in_view(world.camera, world.find_child(thing, true, false)), "%s cannot be seen" % thing)
+	_assert(_desk().slip_text().contains("You check if police reports are true"), "Nothing says what your job is: %s" % _desk().slip_text())
+	await _key(KEY_E)
+	_assert(_desk().is_waiting() and world.stamp_text() == "", "[E] answers the report")
+	await _key(KEY_1)
+	await _frames(3)
+	_assert(_desk().step == &"REPORT" and world.stamp_text() == "", "A wrong answer is stamped on the report")
+	_assert(_desk().slip_text().contains("photo"), "After a wrong answer nothing helps: %s" % _desk().slip_text())
+	await _until(func() -> bool: return _desk().is_waiting(), "After a wrong answer you cannot try again")
+	await _key(KEY_2)
+	await _until(func() -> bool: return world.stamp_text() == "NOT TRUE", "The report gets no stamp")
+	await _until(func() -> bool: return _desk().step == &"RING", "After the stamp the phone never rings")
+	_finished = true
+
+
+## Coming from the pen, the game says how long ago that was. After "Restart Case 1" it does not.
+func _check_seven_months_later() -> void:
+	await _go_to_desk()
+	_assert(_desk().slip_text() == "Seven months later", "After the pen the slip says '%s'" % _desk().slip_text())
+	_desk().skip()
+	await _until(func() -> bool: return _desk() == null and not _ss.call("is_modal_open"), "The office never came")
+	_menu().emit_signal("case1_restart_requested")
+	await _until(func() -> bool: return _desk() != null, "Restart Case 1 does not go to your desk")
+	_assert(not _desk().slip_text().contains("later"), "After a restart the slip says '%s'" % _desk().slip_text())
 	_finished = true
 
 
@@ -251,9 +289,16 @@ func _all_words() -> PackedStringArray:
 
 func _check_the_morning_tells_the_facts() -> void:
 	var words: String = " ".join(_all_words())
-	for fact: String in ["Victor Lindholm is dead", "Office 304", "sleeping pills", "Deputy Director Marsh", "23 minutes", "20:56", "last call", "Nobody picked up", "Write down the truth", "I typed your notes for today", "new badge", "2217", "M. Hale", "Auditor", "Wednesday"]:
-		_assert(words.contains(fact), "The morning does not say '%s'" % fact)
-	for banned: String in ["303", "3/03", "2211", "last night", "yesterday", "dream", "lesson", "hours"]:
+	var facts: Dictionary = {
+		"what your job is": ["You are the Auditor", "You check if police reports are true", "M. Hale", "2217"],
+		"why you start with Victor": ["Victor Lindholm is dead", "Office 304", "Deputy Director Marsh", "23 minutes", "I will call you tonight", "20:56", "Nobody picked up", "Is the report true?"],
+		"what the pen has to do with it": ["Seven months later", "My pen has been empty since that night", "Something is missing from my papers", "Did he find out about my pen?"],
+		"what to do next": ["Wednesday", "I typed your notes for today", "Write down the truth"],
+	}
+	for what: String in facts:
+		for fact: String in facts[what]:
+			_assert(words.contains(fact), "The morning does not tell %s: '%s'" % [what, fact])
+	for banned: String in ["303", "3/03", "march", "2211", "dream", "lesson", "hours"]:
 		_assert(not words.to_lower().contains(banned), "The morning says '%s'" % banned)
 	for line: String in (load("res://scenes/ui/morning_desk.gd") as Script).call("spoken_words"):
 		_assert(not line.contains("Hale"), "Somebody says the name: %s" % line)
@@ -268,8 +313,72 @@ func _check_words_are_short() -> void:
 		var n: int = line.split(" ", false).size()
 		sum += n
 		_assert(n <= 13, "%d words in one line: %s" % [n, line])
-	_assert(sum <= 100, "%d words in the whole morning" % sum)
+	_assert(sum <= 170, "%d words in the whole morning" % sum)
 	_finished = true
+
+
+## Nobody may talk about pills before you see the bottle. And right after that there is a reason to doubt it.
+func _check_the_pills_do_not_come_from_nowhere() -> void:
+	var words: PackedStringArray = _all_words()
+	var bottle: int = -1
+	var pills: int = -1
+	var doubt: int = -1
+	for i: int in range(words.size()):
+		if words[i].contains("pill bottle") and bottle < 0:
+			bottle = i
+		elif words[i].contains("sleeping pills"):
+			if pills < 0:
+				pills = i
+			elif words[i].contains("?"):
+				doubt = i
+	_assert(bottle >= 0 and pills > bottle, "'Sleeping pills' (line %d) must come after the pill bottle (line %d)" % [pills, bottle])
+	_assert(doubt > pills, "Nobody asks why Victor would take sleeping pills")
+	for spoken: String in (load("res://scenes/ui/morning_desk.gd") as Script).call("spoken_words"):
+		_assert(not RegEx.create_from_string("\\d+ (sleeping )?pills").search(spoken), "The intro counts pills: %s" % spoken)
+	await _go_to_desk()
+	await _go_on_to(&"CASE")
+	var world: Variant = _desk().world
+	for thing: String in ["CaseReport", "PillPhoto"]:
+		_assert(_is_in_view(world.camera, world.find_child(thing, true, false)), "%s cannot be seen when Leah talks about Victor" % thing)
+	_finished = true
+
+
+func _go_on_to(wanted: StringName) -> void:
+	var end: int = Time.get_ticks_msec() + 40000
+	Engine.time_scale = 6.0
+	while _desk() != null and not (_desk().step == wanted and _desk().is_waiting()) and Time.get_ticks_msec() < end:
+		if _desk().is_waiting():
+			await _key(KEY_2 if _desk().step == &"REPORT" else KEY_E)
+		await process_frame
+	Engine.time_scale = 1.0
+	_assert(_desk() != null and _desk().step == wanted, "The scene never came to %s" % wanted)
+
+
+## Every paper that matters lies inside the picture and is large enough to read, in every shape of window.
+func _check_papers_can_be_read() -> void:
+	await _go_to_desk()
+	for at: Array in [[&"BADGE", "Badge"], [&"REPORT", "FirstReport"], [&"CASE", "CaseReport"], [&"NOTE", "VictorsNote"], [&"BOOK", "TypedNotes"]]:
+		await _go_on_to(at[0])
+		for window: Vector2i in [Vector2i(1920, 1080), Vector2i(1920, 1200), Vector2i(1600, 1200), Vector2i(2560, 1080)]:
+			root.size = window
+			await _frames(3)
+			var paper: MeshInstance3D = _desk().world.find_child(at[1], true, false) as MeshInstance3D
+			if paper == null:
+				paper = (_desk().world.find_child(at[1], true, false) as Node3D).find_children("*", "MeshInstance3D", true, false)[0]
+			var on_screen: Rect2 = _on_screen(_desk().world.camera, paper)
+			var screen: Rect2 = Rect2(Vector2.ZERO, root.get_visible_rect().size)
+			_assert(screen.encloses(on_screen), "%s is cut off at %s: %s" % [at[1], window, on_screen])
+			_assert(on_screen.size.x > screen.size.y * 0.27, "%s is too small to read at %s: %s" % [at[1], window, on_screen])
+	root.size = Vector2i(1920, 1080)
+	_finished = true
+
+
+func _on_screen(camera: Camera3D, mesh: MeshInstance3D) -> Rect2:
+	var out := Rect2()
+	for i: int in range(8):
+		var at: Vector2 = camera.unproject_position(mesh.global_transform * mesh.get_aabb().get_endpoint(i))
+		out = Rect2(at, Vector2.ZERO) if i == 0 else out.expand(at)
+	return out
 
 
 ## The note, the badge, the mug and Leah are put into the room while you look somewhere else.
@@ -277,7 +386,7 @@ func _check_nothing_pops_into_view() -> void:
 	await _go_to_desk()
 	var world: Variant = _desk().world
 	var hidden: Array[Node3D] = []
-	for name: String in ["BadgeSlip", "Badge", "TeaMug", "Leah", "DeskBook"]:
+	for name: String in ["TeaMug", "Leah", "DeskBook", "CaseReport", "PillPhoto", "VictorsNote", "StampPrint"]:
 		hidden.append(world.find_child(name, true, false) as Node3D)
 	var in_arms: Node3D = world.find_child("LeahBook", true, false) as Node3D
 	var was_in_arms: bool = true
@@ -285,14 +394,14 @@ func _check_nothing_pops_into_view() -> void:
 	Engine.time_scale = 3.0
 	while _desk() != null and not hidden.is_empty() and Time.get_ticks_msec() < end:
 		for thing: Node3D in hidden.duplicate():
-			if thing.visible:
+			if thing.is_visible_in_tree():
 				hidden.erase(thing)
-				_assert(not _is_in_view(world.camera, thing), "%s pops up in front of you (%s)" % [thing.name, _desk().step])
+				_assert(thing.name == "StampPrint" or not _is_in_view(world.camera, thing), "%s pops up in front of you (%s)" % [thing.name, _desk().step])
 		if was_in_arms and not in_arms.visible:
 			was_in_arms = false
 			_assert(not _is_in_view(world.camera, in_arms), "The book in Leah's arms is gone while you look at it")
 		if _desk().is_waiting():
-			await _key(KEY_E)
+			await _key(KEY_2 if _desk().step == &"REPORT" else KEY_E)
 		await process_frame
 	Engine.time_scale = 1.0
 	_assert(hidden.is_empty(), "Never came: %s" % [hidden])
@@ -337,7 +446,7 @@ func _check_seen_before_can_skip() -> void:
 
 func _check_menu_stops_the_scene() -> void:
 	await _go_to_desk()
-	await _until(func() -> bool: return _desk().is_waiting(), "The phone never waits for you")
+	await _go_on_to(&"RING")
 	await _key(KEY_E)
 	_ss.call("push_screen", _menu())
 	await _frames(2)
@@ -412,7 +521,32 @@ func _check_typed_letters_are_all_there() -> void:
 	typed.append_array(["ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz", "0123456789", ".,:'?!-/", "M. Hale", "2217", "2211"])
 	for text: String in typed:
 		_assert(not letters.call("missing", text, false), "The typed letters are not all there for '%s'" % text)
-	_assert(not letters.call("missing", "All dead?", true), "The hand letters are not all there for 'All dead?'")
+	var by_hand: PackedStringArray = PackedStringArray(["All dead?"])
+	by_hand.append_array((load("res://scenes/ui/morning_desk.gd") as Script).call("written_words"))
+	by_hand.append_array((load("res://scenes/ui/first_minute.gd") as Script).call("written_words"))
+	for text: String in by_hand:
+		_assert(not letters.call("missing", text, true), "The hand letters are not all there for '%s'" % text)
+	_finished = true
+
+
+## Every little piece of a letter was drawn on its own: 6000 pieces for one line, more than the whole office.
+func _check_handwriting_is_one_shape() -> void:
+	var letters: Script = load("res://scenes/ui/stroke_letters.gd") as Script
+	var strokes: Array = letters.call("write", "My pen has been empty since that night.", Vector2(100.0, 200.0), 0.098, true)
+	var ink: Variant = (load("res://scenes/ui/hand_ink.gd") as Script).call("of", strokes, 5.2, 26.0)
+	_assert(ink.shape(0.0).is_empty(), "Before the pen starts there is ink")
+	var half: int = ink.shape(0.5).size()
+	var full: int = ink.shape(1.0).size()
+	_assert(half > 0 and half < full and full % 3 == 0, "Half a line has %d corners, a full line %d" % [half, full])
+	_assert(full < 90000, "One line has %d corners" % full)
+	var box := Rect2(strokes[0]["points"][0], Vector2.ZERO)
+	for s: Dictionary in strokes:
+		for at: Vector2 in s["points"]:
+			box = box.expand(at)
+	for at: Vector2 in ink.points:
+		if not box.grow(6.0).has_point(at):
+			_assert(false, "Ink far away from the letters: %s" % at)
+			break
 	_finished = true
 
 
@@ -483,7 +617,7 @@ func _check_only_one_line_asks_for_a_key() -> void:
 	await _key(KEY_E)
 	await _key(KEY_ESCAPE)
 	await _look_at_clue(&"P-01")
-	_assert(prompt.is_visible_in_tree(), "The normal [E] line is gone after the first clue")
+	await _until(func() -> bool: return prompt.is_visible_in_tree(), "The normal [E] line is gone after the first clue") # the eye needs a moment to find the clue
 	# in the board and the book too
 	await _key(KEY_B)
 	await _until(func() -> bool: return _tip() == &"string" or _tip() == &"", "?")

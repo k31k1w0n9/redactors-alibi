@@ -22,7 +22,7 @@ func _initialize() -> void:
 	_cs.set("progress_path", TEST_PROGRESS)
 	for check: String in [
 		"_check_a_new_game_opens_with_the_page", "_check_ink_follows_the_hand", "_check_a_click_is_not_enough",
-		"_check_ink_beside_the_line_goes_away", "_check_the_whole_minute", "_check_the_moment_is_stored_once",
+		"_check_ink_beside_the_line_goes_away", "_check_the_whole_minute", "_check_the_dark_says_what_the_pen_does", "_check_the_moment_is_stored_once",
 		"_check_nothing_else_is_stored", "_check_case2_stays_closed", "_check_first_time_has_no_skip",
 		"_check_lamps_hit_their_target", "_check_no_light_beside_the_frame", "_check_seen_before_can_skip", "_check_other_keys_do_nothing", "_check_menu_stops_the_scene",
 		"_check_an_old_save_can_be_loaded", "_check_restart_goes_to_the_case", "_check_room_number_is_only_here",
@@ -57,6 +57,8 @@ func _boot() -> void:
 	_cs.call("reset_case")
 	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(_main)
+	await _frames(2)
+	_main.call("start_new_game") # test_title_page.gd plays the title page
 	await _frames(4)
 
 
@@ -261,9 +263,32 @@ func _check_the_whole_minute() -> void:
 	if await _wait_for(&"DARK"):
 		_assert(not _minute().world.is_room_lit(), "The light in the room should go off")
 	await _play_to_the_end_of_the_cut()
-	_assert(_desk() != null and _ss.call("top_screen") == _desk(), "After the page the phone rings at your own desk")
+	_assert(_desk() != null and _ss.call("top_screen") == _desk(), "After the page you sit at your own desk")
 	_assert(_minute() == null, "The first minute should be gone from memory")
 	_assert(root.get_camera_3d() == _desk().world.camera, "The desk should be on screen")
+	_finished = true
+
+
+## The last seconds are dark. Two handwritten lines say what the pen does, one after the other, and each one can be read.
+func _check_the_dark_says_what_the_pen_does() -> void:
+	var said: PackedStringArray = (load("res://scenes/ui/first_minute.gd") as Script).call("written_words")
+	_assert(said == PackedStringArray(["What I black out never happened.", "Only I remember."]), "The dark says %s" % said)
+	_minute()._on_line_blackened(1)
+	await _wait_for(&"THOUGHT")
+	_assert(_minute().thought.text == said[0], "The first line in the dark is '%s'" % _minute().thought.text)
+	var read_for: float = 0.0
+	Engine.time_scale = 4.0
+	while _minute() != null and _minute().thought.text == said[0]:
+		read_for += root.get_process_delta_time() if _minute().thought.written >= 1.0 else 0.0
+		await process_frame
+	_assert(read_for >= 0.9, "The first line can be read for only %.1f seconds" % read_for)
+	_assert(_minute() != null and _minute().thought.text == said[1], "The second line never came")
+	read_for = 0.0
+	while _minute() != null and _desk() == null:
+		read_for += root.get_process_delta_time() if _minute().thought.written >= 1.0 else 0.0
+		await process_frame
+	Engine.time_scale = 1.0
+	_assert(read_for >= 0.9, "The second line can be read for only %.1f seconds" % read_for)
 	_finished = true
 
 

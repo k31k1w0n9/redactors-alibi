@@ -1,59 +1,91 @@
 class_name MorningDesk
 extends Control
 
-## Between the first minute and Case 1: a phone rings in the dark, and you sit at your own desk.
-## You pick up, take your new badge, and Leah brings tea and your case book. [E] or a click does everything.
+## Between the first minute and Case 1: your own desk, on the morning when Victor is found.
+## It tells three things, mostly by what you do:
+## - your job: you check a small police report yourself, and stamp it NOT TRUE
+## - why Victor: his report comes next, closed too fast, and he wanted to tell you something
+## - the pen: it lies here, empty since "that night", and Victor missed something in his papers
+## [E] or a click goes on. [1] and [2] answer the first report.
 ##
-## Nobody says how much time went by, or if the room with the pen was real. Keep it that way.
-## People say "Auditor" or "you", never "he" or "she".
+## Nobody ever says what the page in the first minute was, and nobody names that room or that day again. Keep it that way.
+## People say "Auditor" or "you", never "he" or "she" about the player.
 
 signal finished()
 
 const WORLD_AT := Vector3(120.0, 0.0, 0.0)
 const RING_EVERY: float = 2.7
-const LEAH_LINES: PackedStringArray = ["MORNING_LEAH_1", "MORNING_LEAH_2", "MORNING_LEAH_3", "MORNING_LEAH_4", "MORNING_LEAH_5"]
-const NEAR_AT: int = 3
-const CALL_LINES: PackedStringArray = ["MORNING_CALL_1", "MORNING_CALL_2"]
+## Who says what, in which step.
+const LINES: Dictionary = {
+	&"CALL": ["MORNING_CALL_1", "MORNING_CALL_2"], &"LEAH": ["MORNING_LEAH_1"], &"CASE": ["MORNING_CASE_1", "MORNING_CASE_2"],
+	&"NOTE": ["MORNING_NOTE_1"], &"DOUBT": ["MORNING_DOUBT_1", "MORNING_DOUBT_2", "MORNING_DOUBT_3"],
+}
 
 var world: MorningDesk3D
-var step: StringName = &"RING"              # RING, CALL, BADGE, LEAH, BOOK, GO
+var step: StringName = &"BADGE"             # BADGE, REPORT, RING, CALL, LEAH, CASE, NOTE, DOUBT, BOOK, GO
 var can_skip: bool = false
+var thought: HandLine                       # what you think, in your own handwriting
 
 var _story: Tween                           # everything that happens without the player
 var _on_press: Callable = Callable()        # what [E] does now. Empty: the scene is busy
-var _line: int = 0
+var _can_answer: bool = false               # does the first report wait for "true" or "not true"?
 var _ring_in: float = 0.35
 var _black: ColorRect
 var _shade: TextureRect
 var _name: Label
 var _text: Label
-var _when: TypedSlip
+var _when: TypedSlip                        # day and time
+var _top: TypedSlip                         # what Leah typed for you: your job, a tip
 var _ask: TypedSlip
+var _answers: Array[TypedSlip] = []         # true, not true
 var _skip_label: Label
+
+
+## Every line of the scene, in the order you meet it.
+static func all_words() -> PackedStringArray:
+	var out := PackedStringArray([_t("MORNING_LATER"), _t("MORNING_WHEN").replace("{time}", "07:04")])
+	out.append_array(DeskPaper.words(&"badge"))
+	out.append_array([_t("MORNING_THOUGHT_PEN"), _t("MORNING_JOB")])
+	out.append_array(DeskPaper.words(&"report_1"))
+	for id: StringName in LINES:
+		if id == &"CASE":
+			out.append_array(DeskPaper.words(&"report_2"))
+		elif id == &"NOTE":
+			out.append_array(DeskPaper.words(&"victors_note"))
+		for key: String in LINES[id]:
+			out.append(_t(key))
+		if id == &"NOTE":
+			out.append(_t("MORNING_THOUGHT_VICTOR"))
+	out.append_array(DeskPaper.words(&"notes"))
+	return out
 
 
 ## Everything that is said aloud.
 static func spoken_words() -> PackedStringArray:
 	var out := PackedStringArray()
-	for key: String in CALL_LINES + LEAH_LINES:
-		out.append(TranslationServer.translate(key))
+	for id: StringName in LINES:
+		for key: String in LINES[id]:
+			out.append(_t(key))
 	return out
 
 
-## Everything that is typed on a slip, a note or the badge.
+## Everything that is typed on a slip, a report or the badge.
 static func typed_words() -> PackedStringArray:
-	var out := PackedStringArray()
-	for key: String in ["MORNING_ANSWER", "MORNING_TAKE_BADGE", "MORNING_TAKE_BOOK", "MORNING_LEAVE"]:
-		out.append(TypedSlip.plain(TranslationServer.translate(key)))
-	out.append(String(TranslationServer.translate("MORNING_WHEN")).replace("{time}", "07:12"))
-	out.append(" ".join(DeskPaper.words(&"badge_slip")))
-	out.append_array(DeskPaper.words(&"notes"))
-	out.append_array(DeskPaper.words(&"badge"))
+	var out := PackedStringArray([_t("MORNING_LATER"), _t("MORNING_WHEN").replace("{time}", "07:12"), _t("MORNING_JOB"), _t("MORNING_LOOK_AGAIN")])
+	for key: String in ["MORNING_ANSWER", "MORNING_TAKE_BADGE", "MORNING_TAKE_BOOK", "MORNING_LEAVE", "MORNING_TRUE", "MORNING_NOT_TRUE"]:
+		out.append(TypedSlip.plain(_t(key)))
+	for kind: StringName in [&"notes", &"badge", &"report_1", &"report_2"]:
+		out.append_array(DeskPaper.words(kind))
 	return out
 
 
-static func all_words() -> PackedStringArray:
-	return spoken_words() + typed_words()
+## Everything that is written by hand: your thoughts and Victor's note.
+static func written_words() -> PackedStringArray:
+	return PackedStringArray([_t("MORNING_THOUGHT_PEN"), _t("MORNING_THOUGHT_VICTOR"), _t("REPORT_SIGNED")]) + DeskPaper.words(&"victors_note")
+
+
+static func _t(key: String) -> String:
+	return String(TranslationServer.translate(key))
 
 
 func _ready() -> void:
@@ -75,8 +107,19 @@ func _ready() -> void:
 	add_child(_shade)
 	_name = _words(24, Color(1.0, 0.56, 0.52), -222.0, -184.0)
 	_text = _words(36, Color(0.945, 0.960, 0.975), -178.0, -122.0)
+	thought = HandLine.new()
+	thought.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	thought.offset_top = -246.0
+	thought.offset_bottom = -126.0
+	add_child(thought)
 	_ask = TypedSlip.new()
 	add_child(_ask)
+	for key: String in ["MORNING_TRUE", "MORNING_NOT_TRUE"]:
+		var slip := TypedSlip.new()
+		slip.text = tr(key)
+		slip.visible = false
+		add_child(slip)
+		_answers.append(slip)
 	_when = TypedSlip.new()
 	add_child(_when)
 	_black = ColorRect.new()
@@ -84,6 +127,8 @@ func _ready() -> void:
 	_black.color = Color(0.0, 0.0, 0.0)
 	_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_black)
+	_top = TypedSlip.new() # over the dark, so it can be read there too
+	add_child(_top)
 	_skip_label = PaperLook.label(tr("OPENING_SKIP"), 18, Color(0.62, 0.72, 0.80, 0.75))
 	_skip_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	_skip_label.offset_left = -190.0
@@ -96,6 +141,7 @@ func _ready() -> void:
 	resized.connect(_place_slips)
 	_say("", "")
 	_ask_for("")
+	_tell("")
 	_when.modulate.a = 0.0
 
 
@@ -111,8 +157,8 @@ func _words(font_size: int, color: Color, top: float, bottom: float) -> Label:
 	return l
 
 
-## Builds the desk under "parent" and starts in the dark.
-func begin(parent: Node3D, may_skip: bool) -> void:
+## Builds the desk under "parent" and starts in the dark. "after_pen": the player comes from the first minute.
+func begin(parent: Node3D, may_skip: bool, after_pen: bool = false) -> void:
 	can_skip = may_skip
 	_skip_label.visible = can_skip
 	world = MorningDesk3D.new()
@@ -120,32 +166,53 @@ func begin(parent: Node3D, may_skip: bool) -> void:
 	parent.add_child(world)
 	world.camera.current = true
 	AudioManager.prepare_opening()
-	world.set_ringing(true)
 	var t: Tween = _new_story()
-	t.tween_interval(1.5)
+	if after_pen:
+		_tell("MORNING_LATER")
+		_top.modulate.a = 0.0
+		t.tween_interval(0.35)
+		t.tween_property(_top, "modulate:a", 1.0, 0.35)
+		t.tween_interval(1.7)
+		t.tween_property(_top, "modulate:a", 0.0, 0.35)
+		t.tween_callback(_tell.bind(""))
+	t.tween_interval(0.25)
 	t.tween_property(_black, "color:a", 0.0, 0.9)
-	t.parallel().tween_property(_when, "modulate:a", 1.0, 0.5).set_delay(0.8)
-	_show_time("07:12")
-	t.tween_interval(0.5)
-	t.tween_callback(_wait_for_press.bind("MORNING_ANSWER", _pick_up))
+	_show_time("07:04")
+	t.parallel().tween_property(_when, "modulate:a", 1.0, 0.5).set_delay(0.5)
+	t.tween_interval(0.3)
+	thought.write_on(t, tr("MORNING_THOUGHT_PEN"))
+	t.tween_interval(0.3)
+	t.tween_callback(_wait_for_press.bind("MORNING_TAKE_BADGE", _take_badge))
 
 
 ## Leaves the scene at once.
 func skip() -> void:
 	step = &"GO"
 	_on_press = Callable()
+	_can_answer = false
 	_black.color.a = 1.0
+	thought.clear()
 	finished.emit()
 
 
-## Does the scene wait for [E] or a click?
+## Does the scene wait for the player?
 func is_waiting() -> bool:
-	return _on_press.is_valid()
+	return _on_press.is_valid() or _can_answer
 
 
 ## What is being said now.
 func line_text() -> String:
 	return _text.text
+
+
+## What stands on the slip at the top.
+func slip_text() -> String:
+	return _top.text if _top.visible else ""
+
+
+## Where the answer "true" or "not true" can be clicked.
+func answer_rect(is_true: bool) -> Rect2:
+	return _answers[0 if is_true else 1].get_global_rect().grow(10.0)
 
 
 # --- the story ---------------------------------------------------------------------------------------------
@@ -171,6 +238,76 @@ func _press() -> void:
 	then.call()
 
 
+func _look(t: Tween, id: StringName, seconds: float) -> MethodTweener:
+	return world.move_eye(t, id, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## The badge goes to your jacket. Under your eyes lies the first report of the day.
+func _take_badge() -> void:
+	thought.clear()
+	_say("", "")
+	AudioManager.play_paper_rustle()
+	var t: Tween = _new_story()
+	t.tween_property(_when, "modulate:a", 0.0, 0.3)
+	t.parallel().tween_method(world.set_badge, 0.0, 1.0, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.tween_interval(0.75)
+	t.tween_method(world.set_badge, 1.0, 2.0, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_look(t.parallel(), &"report", 1.1).set_delay(0.1)
+	t.tween_callback(func() -> void:
+		step = &"REPORT"
+		_tell("MORNING_JOB")
+	)
+	t.tween_interval(0.9)
+	t.tween_callback(_wait_for_answer.bind(true))
+
+
+func _wait_for_answer(is_open: bool) -> void:
+	_can_answer = is_open
+	for slip: TypedSlip in _answers:
+		slip.visible = is_open
+
+
+## The first report. The photo shows that it is not true.
+func _answer(is_true: bool) -> void:
+	if not _can_answer:
+		return
+	var t: Tween = _new_story()
+	if is_true:
+		AudioManager.play_paper_rustle()
+		_tell("MORNING_LOOK_AGAIN")
+		t.tween_method(world.lift_photo, 0.0, 1.0, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		t.tween_interval(0.9)
+		t.tween_method(world.lift_photo, 1.0, 0.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		return
+	_wait_for_answer(false)
+	_tell("")
+	world.lift_photo(0.0)
+	t.tween_method(world.set_stamp, 0.0, 1.0, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	t.tween_callback(AudioManager.play_batch_lock)
+	t.tween_callback(world.leave_print)
+	t.tween_interval(0.16)
+	t.tween_method(world.set_stamp, 1.0, 0.0, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	t.tween_interval(0.70)
+	t.tween_callback(AudioManager.play_paper_rustle)
+	t.tween_method(world.push_first_report, 0.0, 1.0, 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	t.tween_interval(0.15)
+	t.tween_callback(_phone_rings)
+
+
+## Eight minutes later, the phone.
+func _phone_rings() -> void:
+	step = &"RING"
+	_ring_in = 0.0
+	world.set_ringing(true)
+	var t: Tween = _new_story()
+	t.tween_interval(0.35)
+	_look(t, &"phone", 1.0)
+	t.parallel().tween_method(_turn_clock, 4.0, 12.0, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	t.tween_callback(_show_time.bind("07:12"))
+	t.tween_property(_when, "modulate:a", 1.0, 0.3)
+	t.tween_callback(_wait_for_press.bind("MORNING_ANSWER", _pick_up))
+
+
 func _pick_up() -> void:
 	step = &"CALL"
 	world.set_ringing(false)
@@ -178,43 +315,46 @@ func _pick_up() -> void:
 	var t: Tween = _new_story()
 	t.tween_property(_when, "modulate:a", 0.0, 0.4)
 	t.parallel().tween_method(world.set_receiver, 0.0, 1.0, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	world.move_eye(t.parallel(), &"call", 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_look(t.parallel(), &"call", 1.1)
 	t.tween_callback(_next_line.bind(0))
 
 
+## Says the next line of this step. After the last one, the story goes on.
 func _next_line(index: int) -> void:
-	_line = index
-	var lines: PackedStringArray = CALL_LINES if step == &"CALL" else LEAH_LINES
+	var lines: Array = LINES[step]
 	_say(tr("MORNING_CARETAKER" if step == &"CALL" else "MORNING_LEAH"), tr(lines[index]))
 	var seconds: float = 0.35 + _text.text.length() * 0.028
-	if step == &"LEAH":
-		world.say(seconds, 1.0 if index == 0 or index == lines.size() - 1 else 0.0)
+	if step != &"CALL":
+		world.say(seconds, 0.45 if step == &"LEAH" or index == 2 else 0.0) # a kind face, but somebody is dead
 	var t: Tween = _new_story()
 	t.tween_property(_text, "visible_ratio", 1.0, seconds).from(0.0)
-	if step == &"LEAH" and index >= NEAR_AT: # closer for the call that nobody answered, then back for the book
-		world.move_eye(t.parallel(), &"leah_near" if index == NEAR_AT else &"leah", 1.5 if index == NEAR_AT else 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	var is_last: bool = index == lines.size() - 1
-	var then: Callable = _next_line.bind(index + 1)
-	if is_last:
-		then = _hang_up if step == &"CALL" else _take_book
-	t.tween_callback(_wait_for_press.bind("MORNING_TAKE_BOOK" if is_last and step == &"LEAH" else "MORNING_NEXT", then))
+	if step == &"DOUBT" and is_last: # one step back, for the book in her arms
+		_look(t.parallel(), &"leah", 1.0)
+	var after: Dictionary = {&"CALL": _hang_up, &"LEAH": _show_case, &"CASE": _show_note, &"NOTE": _think_of_the_pen, &"DOUBT": _take_book}
+	t.tween_callback(_wait_for_press.bind("MORNING_TAKE_BOOK" if step == &"DOUBT" and is_last else "MORNING_NEXT", after[step] if is_last else _next_line.bind(index + 1)))
 
 
-## 23 minutes go by on the clock. That is all the time the police need.
+## 23 minutes go by on the clock. That is all the time the police need. Then Leah stands there with tea.
 func _hang_up() -> void:
 	_say("", "")
 	var t: Tween = _new_story()
 	t.tween_method(world.set_receiver, 1.0, 0.0, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	world.move_eye(t.parallel(), &"clock", 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_look(t.parallel(), &"clock", 1.1)
 	t.parallel().tween_callback(AudioManager.play_receiver.bind(true)).set_delay(0.55)
 	t.tween_interval(0.35)
 	t.tween_method(_turn_clock, 12.0, 35.0, 2.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
-	t.tween_callback(world.put_badge.bind(true))
-	t.tween_interval(0.6)
-	world.move_eye(t, &"badge", 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	t.tween_callback(func() -> void: step = &"BADGE")
-	t.tween_interval(0.4)
-	t.tween_callback(_wait_for_press.bind("MORNING_TAKE_BADGE", _take_badge))
+	for i: int in range(3):
+		t.tween_callback(AudioManager.play_footstep.bind(false))
+		t.tween_interval(0.34)
+	t.tween_callback(world.set_leah_here.bind(true))
+	_look(t, &"leah", 1.3)
+	t.parallel().tween_method(world.walk_leah_in, 0.0, 1.0, 1.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	t.parallel().tween_callback(AudioManager.play_mug).set_delay(0.5)
+	t.parallel().tween_method(world.set_focus, 0.95, 1.9, 1.0).set_delay(0.2)
+	t.tween_callback(world.set_mug_here.bind(true))
+	t.tween_callback(func() -> void: step = &"LEAH")
+	t.tween_callback(_next_line.bind(0))
 
 
 func _turn_clock(value: float) -> void:
@@ -223,23 +363,47 @@ func _turn_clock(value: float) -> void:
 	world.set_minutes(value)
 
 
-## While you look at the badge, somebody comes in.
-func _take_badge() -> void:
-	AudioManager.play_paper_rustle()
+## The same kind of paper as before. Only this time it is about somebody you know.
+func _show_case() -> void:
+	step = &"CASE"
+	_say("", "")
 	var t: Tween = _new_story()
-	t.tween_method(world.set_badge, 0.0, 1.0, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	t.tween_interval(0.5)
-	for i: int in range(4):
-		t.tween_callback(AudioManager.play_footstep.bind(false))
-		t.tween_interval(0.36)
-	t.tween_callback(AudioManager.play_mug)
-	t.tween_callback(world.set_leah_here.bind(true))
-	t.tween_interval(0.35)
-	t.tween_method(world.set_badge, 1.0, 2.0, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	world.move_eye(t.parallel(), &"leah", 1.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).set_delay(0.15)
-	t.parallel().tween_method(world.set_focus, 0.95, 1.9, 1.0).set_delay(0.2)
-	t.tween_callback(world.set_mug_here.bind(true))
-	t.tween_callback(func() -> void: step = &"LEAH")
+	_look(t, &"case", 0.95)
+	t.parallel().tween_method(world.set_focus, 1.9, 0.95, 0.8)
+	t.tween_callback(AudioManager.play_paper_rustle)
+	t.tween_method(world.set_case, 0.0, 1.0, 0.65).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.tween_interval(0.3)
+	t.tween_callback(_next_line.bind(0))
+
+
+func _show_note() -> void:
+	step = &"NOTE"
+	_say("", "")
+	var t: Tween = _new_story()
+	t.tween_callback(AudioManager.play_paper_rustle)
+	_look(t, &"note", 0.95)
+	t.parallel().tween_method(world.set_note, 0.0, 1.0, 0.70).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).set_delay(0.25)
+	t.tween_interval(0.2)
+	t.tween_callback(_next_line.bind(0))
+
+
+## The note lies next to the pen.
+func _think_of_the_pen() -> void:
+	_say("", "")
+	var t: Tween = _new_story()
+	t.tween_interval(0.2)
+	thought.write_on(t, tr("MORNING_THOUGHT_VICTOR"))
+	t.tween_interval(0.4)
+	t.tween_callback(_wait_for_press.bind("MORNING_NEXT", _look_up))
+
+
+func _look_up() -> void:
+	step = &"DOUBT"
+	thought.clear()
+	_say("", "")
+	var t: Tween = _new_story()
+	_look(t, &"leah_near", 1.1)
+	t.parallel().tween_method(world.set_focus, 0.95, 1.5, 0.9)
 	t.tween_callback(_next_line.bind(0))
 
 
@@ -247,7 +411,7 @@ func _take_book() -> void:
 	step = &"BOOK"
 	_say("", "")
 	var t: Tween = _new_story()
-	world.move_eye(t, &"book", 0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_look(t, &"book", 0.85)
 	t.parallel().tween_method(world.set_focus, 1.9, 0.95, 0.7)
 	t.tween_callback(AudioManager.play_paper_rustle)
 	t.tween_method(world.set_book, 0.0, 1.0, 0.65).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -269,12 +433,20 @@ func _leave() -> void:
 func _say(who: String, what: String) -> void:
 	_name.text = who
 	_text.text = what
-	_shade.visible = what != ""
 
 
 func _show_time(time: String) -> void:
 	_when.text = tr("MORNING_WHEN").replace("{time}", time)
 	_place_slips()
+
+
+## Typed by Leah, at the top of the picture. In the dark it stands in the middle.
+func _tell(key: String) -> void:
+	_top.visible = key != ""
+	_top.modulate.a = 1.0
+	if key != "":
+		_top.text = tr(key)
+		_place_slips()
 
 
 func _ask_for(key: String) -> void:
@@ -287,6 +459,9 @@ func _ask_for(key: String) -> void:
 func _place_slips() -> void:
 	_ask.put_at(Vector2(size.x * 0.5, size.y - 78.0))
 	_when.position = Vector2(48.0, 48.0)
+	_top.put_at(Vector2(size.x * 0.5, size.y * 0.5 if _black.color.a > 0.9 else 76.0))
+	_answers[0].put_at(Vector2(size.x * 0.5 - 170.0, size.y - 78.0))
+	_answers[1].put_at(Vector2(size.x * 0.5 + 170.0, size.y - 78.0))
 
 
 # --- the player's hand -------------------------------------------------------------------------------------
@@ -294,13 +469,24 @@ func _place_slips() -> void:
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.is_pressed() and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
-		_press()
+		if _can_answer:
+			for is_true: bool in [true, false]:
+				if answer_rect(is_true).has_point((event as InputEventMouseButton).global_position):
+					_answer(is_true)
+		else:
+			_press()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if ScreenStack.top_screen() == self and event.is_action_pressed("interact"):
+	if ScreenStack.top_screen() != self:
+		return
+	var key := event as InputEventKey
+	if event.is_action_pressed("interact"):
 		get_viewport().set_input_as_handled()
 		_press()
+	elif key != null and key.pressed and not key.echo and key.keycode in [KEY_1, KEY_KP_1, KEY_2, KEY_KP_2]:
+		get_viewport().set_input_as_handled()
+		_answer(key.keycode in [KEY_1, KEY_KP_1])
 
 
 func _process(delta: float) -> void:
@@ -308,6 +494,7 @@ func _process(delta: float) -> void:
 		return
 	var is_open: bool = ScreenStack.top_screen() == self
 	_stop_or_go(is_open)
+	_shade.visible = _text.text != "" or thought.text != ""
 	if is_open and step == &"RING":
 		_ring_in -= delta
 		if _ring_in <= 0.0:
@@ -325,3 +512,4 @@ func _stop_or_go(is_open: bool) -> void:
 			_story.play()
 		else:
 			_story.pause()
+			AudioManager.set_loop(&"pen", 0.0)

@@ -34,6 +34,7 @@ var _stray: Array[Dictionary] = []          # {"points", "age"}
 var _date_bar := PackedVector2Array()
 var _drops := PackedVector2Array()
 var _stroke_on: StringName = &""            # what the pen is drawing on right now: &"line", &"stray" or &""
+var _hand_ink: HandInk
 var _type_layer: Control
 var _hand_layer: Control
 var _ink: CanvasGroup
@@ -221,13 +222,17 @@ func _layer(parent: Node, painter: Callable) -> Control:
 func _ink_group(strength: float) -> CanvasGroup:
 	var g := CanvasGroup.new()
 	g.fit_margin = 24.0
+	g.material = FirstMinutePage.ink(strength)
+	add_child(g)
+	return g
+
+
+static func ink(strength: float) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://fx/first_minute_ink.gdshader") as Shader
 	mat.set_shader_parameter("fibres", FirstMinutePage.fibres())
 	mat.set_shader_parameter("strength", strength)
-	g.material = mat
-	add_child(g)
-	return g
+	return mat
 
 
 static func fibres() -> Texture2D:
@@ -267,33 +272,29 @@ func _draw_hand() -> void:
 		var shown: String = (_texts[&"hand"] as String).left(ceili((_texts[&"hand"] as String).length() * hand_written))
 		_hand_layer.draw_string(PaperLook.pen_font(), Vector2(_left(&"hand"), LINE_Y[&"hand"]), shown, HORIZONTAL_ALIGNMENT_LEFT, -1, 84, INK)
 		return
-	var left: float = _length(_strokes[&"hand"]) * hand_written
-	for s: Dictionary in _strokes[&"hand"]:
-		if left <= 0.0:
-			return
-		var part: Dictionary = _part(s, left)
-		StrokeLetters.draw_stroke(_hand_layer, part, 8.2, INK, true)
-		left -= _stroke_length(s) + 40.0
+	if _hand_ink == null:
+		_hand_ink = HandInk.of(_strokes[&"hand"], 8.2, 40.0)
+	_hand_ink.draw(_hand_layer, hand_written, INK)
 
 
 func _draw_bars() -> void:
 	for bars: Array in _bars:
 		for bar: PackedVector2Array in bars:
-			_marker(_bar_layer, bar, BAR, INK)
+			marker(_bar_layer, bar, BAR, INK)
 	for drop: Vector2 in _drops:
 		_bar_layer.draw_circle(drop, 11.0, INK, true, -1.0, true)
 	if _date_bar.size() == 2:
-		_marker(_bar_layer, _date_bar, 34.0, INK)
+		marker(_bar_layer, _date_bar, 34.0, INK)
 
 
 func _draw_stray() -> void:
 	for s: Dictionary in _stray:
 		var gone: float = clampf((float(s["age"]) - 0.35) / 1.15, 0.0, 1.0)
-		_marker(_stray_layer, s["points"], 34.0 * (1.0 - gone * 0.85), Color(INK, 1.0 - gone))
+		marker(_stray_layer, s["points"], 34.0 * (1.0 - gone * 0.85), Color(INK, 1.0 - gone))
 
 
 ## A flat pen tip: straight ends, and corners that fill themselves.
-func _marker(on: Control, points: PackedVector2Array, height: float, color: Color) -> void:
+static func marker(on: Control, points: PackedVector2Array, height: float, color: Color) -> void:
 	if points.is_empty():
 		return
 	var half := Vector2(5.0, height * 0.5)
@@ -303,10 +304,10 @@ func _marker(on: Control, points: PackedVector2Array, height: float, color: Colo
 		if i > 0:
 			var a: Vector2 = points[i - 1]
 			var b: Vector2 = points[i]
-			on.draw_colored_polygon(_hull(a, b, half), color)
+			on.draw_colored_polygon(hull(a, b, half), color)
 
 
-func _hull(a: Vector2, b: Vector2, half: Vector2) -> PackedVector2Array:
+static func hull(a: Vector2, b: Vector2, half: Vector2) -> PackedVector2Array:
 	var corners := PackedVector2Array()
 	for p: Vector2 in [a, b]:
 		for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
@@ -314,43 +315,13 @@ func _hull(a: Vector2, b: Vector2, half: Vector2) -> PackedVector2Array:
 	return Geometry2D.convex_hull(corners).slice(1)
 
 
-func _stroke_length(s: Dictionary) -> float:
-	var points: PackedVector2Array = s["points"]
-	var sum: float = 12.0 if s["dot"] else 0.0
-	for i: int in range(1, points.size()):
-		sum += points[i].distance_to(points[i - 1])
-	return sum
-
-
-## 40 px between two strokes: the pen needs a moment in the air.
-func _length(strokes: Array) -> float:
-	var sum: float = 0.0
-	for s: Dictionary in strokes:
-		sum += _stroke_length(s) + 40.0
-	return sum
-
-
-func _part(s: Dictionary, length: float) -> Dictionary:
-	var points: PackedVector2Array = s["points"]
-	var out := PackedVector2Array([points[0]])
-	var left: float = length
-	for i: int in range(1, points.size()):
-		var step: float = points[i].distance_to(points[i - 1])
-		if step >= left:
-			out.append(points[i - 1].lerp(points[i], left / maxf(step, 0.001)))
-			break
-		out.append(points[i])
-		left -= step
-	return {"points": out, "dot": s["dot"]}
-
-
 ## Where the pen is after a part of all strokes: {"at": Vector2, "height": 0 on paper .. 1 in the air}
 func _pen_on(strokes: Array, amount: float) -> Dictionary:
-	var left: float = _length(strokes) * amount
+	var left: float = StrokeLetters.length(strokes) * amount
 	for i: int in range(strokes.size()):
-		var long: float = _stroke_length(strokes[i])
+		var long: float = StrokeLetters.stroke_length(strokes[i])
 		if left <= long:
-			return {"at": (_part(strokes[i], left)["points"] as PackedVector2Array)[-1], "height": 0.0}
+			return {"at": (StrokeLetters.part(strokes[i], left)["points"] as PackedVector2Array)[-1], "height": 0.0}
 		left -= long
 		if left <= 40.0 and i + 1 < strokes.size():
 			var from: Vector2 = (strokes[i]["points"] as PackedVector2Array)[-1]

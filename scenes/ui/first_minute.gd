@@ -6,7 +6,7 @@ extends Control
 ##
 ## This screen moves the pen, waits for the player's hand, and tells FirstMinute3D when to open, darken and turn.
 ## There is no help text on purpose: the pen rests where the next line starts, and shows the way after a while.
-## The scene never says what it means, and the game never explains it before Case 5.
+## At the end, in the dark, Hale's handwriting says what the pen does. What this page was, nobody says before Case 5.
 
 signal finished()
 
@@ -16,9 +16,9 @@ const WORLD_AT := Vector3(120.0, 0.0, 0.0)
 
 var world: FirstMinute3D
 var page: FirstMinutePage
-var step: StringName = &"ARRIVE"            # ARRIVE, LINE_1, OPENING, WRITING, LINE_2, DARK, DATE, CUT
+var step: StringName = &"ARRIVE"            # ARRIVE, LINE_1, OPENING, WRITING, LINE_2, DARK, DATE, CUT, THOUGHT
 var can_skip: bool = false
-var phone_rings: int = 0                    # the phone of the next scene is already heard in the dark
+var thought: HandLine                       # what Hale thinks, in the dark at the end
 
 var _story: Tween                           # everything that happens without the player
 var _black: ColorRect
@@ -45,6 +45,9 @@ func _ready() -> void:
 	_black.color = Color(0.0, 0.0, 0.0)
 	_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_black)
+	thought = HandLine.new()
+	thought.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(thought)
 	_skip_label = PaperLook.label(tr("OPENING_SKIP"), 18, Color(0.62, 0.72, 0.80, 0.75))
 	_skip_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	_skip_label.offset_left = -190.0
@@ -54,6 +57,11 @@ func _ready() -> void:
 	_skip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_skip_label.visible = false
 	add_child(_skip_label)
+
+
+## Everything that appears by hand in the dark.
+static func written_words() -> PackedStringArray:
+	return PackedStringArray([TranslationServer.translate("OPENING_THOUGHT_1"), TranslationServer.translate("OPENING_THOUGHT_2")])
 
 
 ## Builds the corridor under "parent" and starts.
@@ -76,6 +84,7 @@ func begin(parent: Node3D, may_skip: bool) -> void:
 ## Leaves the scene at once.
 func skip() -> void:
 	_cut()
+	thought.clear()
 	finished.emit()
 
 
@@ -193,7 +202,6 @@ func _turn_off_the_light() -> void:
 	# now the pen goes on alone
 	t.tween_callback(func() -> void: step = &"DATE")
 	_pen_to(t, page.date_start(), 1.9)
-	t.parallel().tween_callback(_ring).set_delay(0.55)
 	world.move_hand(t.parallel(), &"line_2", &"date", 1.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	world.move_eye(t.parallel(), &"date", 1.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	t.tween_callback(_sound.bind("play_pen_tap"))
@@ -201,14 +209,13 @@ func _turn_off_the_light() -> void:
 	t.tween_callback(_loop.bind(&"pen", 1.0))
 	t.tween_method(func(k: float) -> void: _pen = page.ink_date(k), 0.0, 0.62, 0.20)
 	t.tween_callback(_cut)
-	t.tween_interval(0.45)
+	t.tween_interval(0.7)
+	t.tween_callback(func() -> void: step = &"THOUGHT")
+	for line: String in FirstMinute.written_words():
+		thought.write_on(t, line)
+		t.tween_interval(1.5)
+		t.tween_property(thought, "modulate:a", 0.0, 0.35)
 	t.tween_callback(func() -> void: finished.emit())
-
-
-## Far away, a phone rings. MorningDesk goes on with it.
-func _ring() -> void:
-	phone_rings += 1
-	AudioManager.play_phone_ring(true)
 
 
 func _cut() -> void:

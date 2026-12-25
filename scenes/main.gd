@@ -23,6 +23,7 @@ var _in_interrogation: bool = false
 var _in_redaction: bool = false
 var _breach_active: bool = false
 var _breach_tween: Tween
+var _title: TitleScreen = null # only alive on the title page
 var _first_minute: FirstMinute = null # only alive at the start of a new game
 var _morning: MorningDesk = null # only alive between the first minute and Office 304
 var _key_tips: KeyTips
@@ -53,6 +54,7 @@ func _ready() -> void:
 	_pause_modal.case1_restart_requested.connect(_restart_case1_flow)
 	_pause_modal.case2_start_requested.connect(_start_case2_flow)
 	_pause_modal.state_loaded.connect(_on_state_loaded)
+	_pause_modal.title_requested.connect(_leave_to_title)
 
 	CaseState.glass_state_changed.connect(_on_glass_state_changed)
 	CaseState.optical_clarity_changed.connect(_on_optical_clarity_changed)
@@ -65,19 +67,20 @@ func _ready() -> void:
 	_hud_layer.add_child(_key_tips)
 	_hud_layer.move_child(_key_tips, _pause_modal.get_index()) # over the book and the board, under the menu
 	_key_tips.setup(_player, _hud, _ledger_modal, _board_modal)
-	_capture_mouse_if_windowed(true)
-	_start_first_minute()
+	show_title()
 
 
 ## [Tab] also means "next button" for Godot, so the notes key is handled before the buttons see it.
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("toggle_ledger") and not _story_is_open() and _first_minute == null and _morning == null:
+	if event.is_action_pressed("toggle_ledger") and not _story_is_open() and _title == null and not _is_intro_open():
 		if not ScreenStack.is_modal_open() or ScreenStack.top_screen() in [_ledger_modal, _board_modal]:
 			_toggle_modal(_ledger_modal)
 			get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _title != null and ScreenStack.top_screen() == _title:
+		return # it has its own keys
 	if _first_minute != null and ScreenStack.top_screen() == _first_minute:
 		if event.is_action_pressed("ui_cancel"):
 			if _first_minute.can_skip:
@@ -147,6 +150,67 @@ func _on_hud_action(action_name: StringName) -> void:
 				_try_enter_redaction_desk()
 
 
+## Your desk at night, and the page with Start game.
+func show_title() -> void:
+	ScreenStack.clear_all()
+	_set_breach_active(false)
+	_exit_redaction_desk()
+	_exit_interrogation()
+	_title = TitleScreen.new()
+	_title.name = "TitleScreen"
+	_hud_layer.add_child(_title)
+	_hud_layer.move_child(_title, _hud.get_index() + 1)
+	_hud.visible = false
+	_title.begin($World3D)
+	_title.start_requested.connect(start_new_game)
+	_title.continue_requested.connect(_continue_saved_game)
+	_title.quit_requested.connect(get_tree().quit)
+	ScreenStack.push_screen(_title)
+
+
+## From the menu in the game. What you did is saved first. The intro is not a game yet, so nothing is saved there.
+func _leave_to_title() -> void:
+	if not _is_intro_open():
+		CaseState.save_to_disk()
+	show_title()
+
+
+func _continue_saved_game() -> void:
+	var glass: float = CaseState.optical_clarity
+	var keep_glass: bool = _title.settings.glass_was_set
+	if not CaseState.load_from_disk():
+		_title.say_broken()
+		return
+	if keep_glass:
+		CaseState.set_optical_clarity(glass)
+	_on_state_loaded()
+	_open_eyes()
+
+
+func _close_title() -> void:
+	var title: TitleScreen = _title
+	_title = null
+	title.be_quiet()
+	title.world.queue_free()
+	title.queue_free()
+	_hud.visible = true
+	_player.camera.current = true
+
+
+func _is_intro_open() -> bool:
+	return _first_minute != null or _morning != null
+
+
+## Throws away what you did, and starts from the first page.
+func start_new_game() -> void:
+	ScreenStack.clear_all()
+	_set_breach_active(false)
+	CaseState.reset_case()
+	_exit_redaction_desk()
+	_exit_interrogation()
+	_start_first_minute()
+
+
 ## A new game starts with a page and a pen. It is built now and gone before Case 1 starts.
 func _start_first_minute() -> void:
 	_first_minute = FirstMinute.new()
@@ -162,17 +226,17 @@ func _start_first_minute() -> void:
 func _on_first_minute_finished() -> void:
 	CaseState.remember_first_minute()
 	ScreenStack.clear_all()
-	_start_morning()
+	_start_morning(true)
 
 
-## The phone, your own desk, the badge, Leah with the case book. Then Office 304.
-func _start_morning() -> void:
+## Your own desk: what your job is, and why Victor. Then Office 304. "after_pen": you come from the first minute.
+func _start_morning(after_pen: bool) -> void:
 	_morning = MorningDesk.new()
 	_morning.name = "MorningDesk"
 	_hud_layer.add_child(_morning)
 	_hud_layer.move_child(_morning, _hud.get_index() + 1)
 	_hud.visible = false
-	_morning.begin($World3D, CaseState.has_seen_morning())
+	_morning.begin($World3D, CaseState.has_seen_morning(), after_pen)
 	_morning.finished.connect(_on_morning_finished)
 	ScreenStack.push_screen(_morning)
 
@@ -234,6 +298,8 @@ func _toggle_modal(modal: Control) -> void:
 
 
 func _on_stack_changed(modal_open: bool) -> void:
+	if _title != null and not modal_open:
+		_close_title()
 	if _first_minute != null and not modal_open:
 		_close_first_minute()
 	if _morning != null and not modal_open:
@@ -400,7 +466,7 @@ func _restart_case1_flow() -> void:
 	CaseState.reset_case()
 	_exit_redaction_desk()
 	_exit_interrogation()
-	_start_morning()
+	_start_morning(false)
 
 
 func _on_state_loaded() -> void:

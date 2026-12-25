@@ -32,6 +32,10 @@ func _setup(kind: StringName, width: float, roughness: float) -> void:
 	_view.gui_disable_input = true
 	_view.msaa_2d = Viewport.MSAA_4X
 	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if kind == &"not_true": # only ink, no paper
+		_view.transparent_bg = true
+		_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_view.add_child(DeskPaper.new(kind))
 	add_child(_view)
 

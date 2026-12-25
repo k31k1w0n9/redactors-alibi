@@ -71,6 +71,8 @@ func _boot() -> void:
 	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(_main)
 	await _frames(2)
+	_main.call("start_new_game")
+	await _frames(2)
 	(_main.get("_first_minute") as Node).call("skip") # test_first_minute.gd plays it
 	await _frames(4)
 	(_main.get("_morning") as Node).call("skip") # test_morning_desk.gd plays it

@@ -13,17 +13,28 @@ All shipped `.glb` assets under `res://assets/` and textures under `res://assets
 3. Wait once for Godot to regenerate `.godot/` and import assets (15–45 seconds).
 4. Press **F5** to play.
 
+## The title page
+The game opens on your own desk at night, with a typed page: **Start game**, **Settings**, **Quit**, and **Continue** when there is a saved game. Mouse, or the arrow keys and **`Enter`**. The black pen draws over the line you choose, then it happens.
+- **Settings** has sound, picture quality, full screen and clearer glass. The menu in the game shows the same rows (`settings_rows.gd`).
+- **Title page** in the menu of the game saves first. The intro is not a game yet, so nothing is saved there.
+- A saved game that does not open says so on a paper slip. **New game** still works.
+
 ## The first minute
-A new game starts with one page and a pen. Hold the left mouse button and draw over a line: the ink follows, and what the line said stops being true. It takes about half a minute. Then a phone rings in the dark.
+A new game starts with one page and a pen. Hold the left mouse button and draw over a line: the ink follows, and what the line said stops being true. It takes about half a minute. Then two lines in the dark, in your own handwriting, say what the pen does.
 - There is no help text on purpose. The pen rests on the start of the line, and after 4 quiet seconds it shows the way in the air.
 - **`Esc`** opens the menu the first time. Once you have seen the scene, **`Esc`** skips it.
 - The game keeps the date and time of your very first black line (`first_line_at`, in the save and in `user://progress.cfg`). It keeps nothing else about you or your computer.
 
 ## Your desk
-The phone wakes you at your own desk: Wednesday, 07:12. Pick up, take your new badge ("M. Hale, 2217"), and Leah brings tea and your case book. **`E`** or a click does everything. The clock goes from 07:12 to 07:35 while you watch: that is all the time the police needed.
+Seven months later, at your own desk: Wednesday, 07:04. This scene has to answer three questions.
+1. **What is my job?** Put on your badge ("M. Hale, 2217"), read a small police report and look at its photo. The report says that the window was shut. The photo shows it open. **`1`** = True, **`2`** = Not true. A wrong answer costs nothing.
+2. **Why Victor?** The phone rings at 07:12, and at 07:35 his report is on your desk, already closed. It shows the pill bottle before anybody says "sleeping pills", and Leah gives one plain reason to doubt it.
+3. **What about the pen?** It lies here, empty since that night. Victor's own note says that something is missing from his papers.
+
+**`E`** or a click does the rest. All words are in `data/locale/opening_en.csv`.
 - **`Esc`** opens the menu the first time. Once you have seen the scene, **`Esc`** skips it. **Restart Case 1** in the menu starts here.
-- Nobody says how much time went by since the page and the pen, or if that room was real. Keep it that way.
-- All words are in `data/locale/opening_en.csv`.
+- Three hands, and the player can tell them apart: typed = somebody else, slanted handwriting on the screen = what you think, straight pencil = Victor.
+- After the first minute, nobody names that room or that day again, or says what the page was. Keep it that way.
 
 ## The key lines
 In Case 1, each key is shown once, right when you need it: walk, look closer, case book, blank, board, string (`scenes/ui/key_tips.gd`). A line goes away when you use the key and never comes back (`known_keys` in `user://progress.cfg`). A key that you already used is never shown.
@@ -49,8 +60,8 @@ In Case 1, each key is shown once, right when you need it: walk, look closer, ca
 - `art_source/blend/` — All 15 editable Blender 4.2 `.blend` source files (ignored by Godot via `art_source/.gdignore`), plus `art_source/asset_stats.json` and earlier Blender reference renders in `art_source/renders/`.
 - `docs/` — Real Godot 4.8 `Forward+` Step 1 baseline screenshots (`step1_baseline_*.png`), the reproducible capture script (`capture_step1_baselines.gd`), and the full Case 1 blueprint (`case1_office_304_blueprint.md`).
 - `tools/blender/` — Reproducible headless Blender & texture fetch scripts (`fetch_polyhaven_assets.py`, `fetch_polyhaven_textures.py`, `blender_common.py`, `build_office304_props.py`, `build_characters_1968.py`, `render_asset_showcases.py`).
-- `scenes/world/` — `first_minute_3d.gd` (the corridor, the door and Room 303), `morning_desk_3d.gd` (your desk and Leah), `desk_paper_3d.gd` (badge, notes and list as things in the room), `clue_interactable_3d.gd`, `office_304_builder.gd`, `interrogation_bay_3d.gd`, `player_controller.gd`.
-- `scenes/ui/` — `first_minute.gd` (the opening scene, step by step), `first_minute_page.gd` (the page and the ink), `stroke_letters.gd` (typed letters and handwriting), `morning_desk.gd` (the phone, the badge, Leah), `key_tips.gd` and `typed_slip.gd` (the key lines), `desk_paper.gd` (what stands on the badge, the notes and the list), `hud_controller.gd`, `clue_inspect_modal.gd`, `deduction_board_modal.gd`, `private_ledger_modal.gd`, `audit_terminal_modal.gd`, `interrogation_hud.gd`.
+- `scenes/world/` — `first_minute_3d.gd` (the corridor, the door and Room 303), `morning_desk_3d.gd` (your desk and Leah), `title_desk_3d.gd` (the same desk at night), `desk_paper_3d.gd` (badge, reports, photos, notes and list as things in the room), `clue_interactable_3d.gd`, `office_304_builder.gd`, `interrogation_bay_3d.gd`, `player_controller.gd`.
+- `scenes/ui/` — `title_screen.gd` and `title_page.gd` (the title), `settings_rows.gd` (settings for the title and the menu), `first_minute.gd` (the opening scene, step by step), `first_minute_page.gd` (the page and the ink), `stroke_letters.gd` (typed letters and handwriting), `hand_ink.gd` and `hand_line.gd` (handwriting that writes itself, as one shape), `morning_desk.gd` (the badge, the reports, the phone, Leah), `key_tips.gd` and `typed_slip.gd` (the key lines), `desk_paper.gd` (what stands on the badge, the reports, the notes and the list), `hud_controller.gd`, `clue_inspect_modal.gd`, `deduction_board_modal.gd`, `private_ledger_modal.gd`, `audit_terminal_modal.gd`, `interrogation_hud.gd`.
 - `tests/` — Headless verification suite (`check_scripts_compile.gd`, `compile_shaders.gd`, `test_glb_assets.gd`, `test_case1_logic.gd`, `test_ui_layout.gd`).
 - `HANDOFF_TO_CLAUDE.md` — Full handoff, visual audit, Step 2 plan, and 12 Technical Gotchas.
 - `ASSETS_LICENSES.md` — Complete CC0 1.0 Universal provenance log.
@@ -79,5 +90,6 @@ godot --headless --path . --script res://tests/test_case1_logic.gd
 godot --headless --path . --script res://tests/test_ui_layout.gd
 godot --headless --path . --script res://tests/test_first_minute.gd
 godot --headless --path . --script res://tests/test_morning_desk.gd
+godot --headless --path . --script res://tests/test_title_page.gd
 godot --headless --path . --fixed-fps 60 --quit-after 30
 ```

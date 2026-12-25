@@ -1,7 +1,7 @@
 extends Node
 
 ## Three helper keys for testing speed. They change no story, clue or existing control.
-## F3: show or hide the speed numbers. F5: picture quality High / Low (remembered for next time). F11: full screen on / off.
+## F3: show or hide the speed numbers. F5: picture quality High / Low (remembered for next time). F11: full screen on / off (remembered too).
 
 const SETTINGS_PATH: String = "user://picture_quality.cfg"
 const KEY_SPEED: Key = KEY_F3
@@ -24,6 +24,8 @@ func _ready() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SETTINGS_PATH) == OK:
 		low_quality = bool(cfg.get_value("picture", "low", false))
+		if bool(cfg.get_value("picture", "full_screen", false)):
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	if low_quality:
 		_apply_quality.call_deferred()
 
@@ -39,8 +41,7 @@ func _input(event: InputEvent) -> void:
 	elif key.keycode == KEY_QUALITY:
 		set_low_quality(not low_quality)
 	elif key.keycode == KEY_FULL_SCREEN:
-		var full: bool = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
+		set_full_screen(not is_full_screen())
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -51,8 +52,22 @@ func set_low_quality(on: bool) -> void:
 	_apply_quality()
 	_note_left = 2.5
 	_refresh_left = 0.0
+	_remember("low", on)
+
+
+func is_full_screen() -> bool:
+	return DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+
+
+func set_full_screen(on: bool) -> void:
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
+	_remember("full_screen", on)
+
+
+func _remember(key: String, value: bool) -> void:
 	var cfg := ConfigFile.new()
-	cfg.set_value("picture", "low", on)
+	cfg.load(SETTINGS_PATH) # keep what is already there
+	cfg.set_value("picture", key, value)
 	cfg.save(SETTINGS_PATH)
 
 

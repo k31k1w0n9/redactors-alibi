@@ -1,12 +1,13 @@
 class_name PauseMenuModal
 extends Control
 
-## The [Esc] menu: resume, save, load, start a case again, sound and glass settings.
+## The [Esc] menu: resume, save, load, start a case again, the title page, and the settings.
 ## Buttons that throw progress away ask first: the first click only changes their text.
 
 signal case1_restart_requested()
 signal case2_start_requested()
 signal state_loaded()
+signal title_requested()
 
 var _objective_label: Label
 var _status_label: Label
@@ -15,9 +16,8 @@ var _case1_btn: Button
 var _case2_btn: Button
 var _asking_btn: Button
 var _resume_btn: Button
-var _clarity_slider: HSlider
-var _vol_slider: HSlider
-var _mute_btn: CheckButton
+var _title_btn: Button
+var settings: SettingsRows
 
 
 func _ready() -> void:
@@ -44,14 +44,8 @@ func refresh_status() -> void:
 		_objective_label.text = CaseState.get_phase_objective()
 	if _load_btn != null:
 		_load_btn.disabled = not CaseState.has_save()
-	if _clarity_slider != null:
-		_clarity_slider.value = CaseState.optical_clarity
-	var am := get_node_or_null("/root/AudioManager")
-	if am != null:
-		if _vol_slider != null:
-			_vol_slider.value = float(am.get("master_volume"))
-		if _mute_btn != null:
-			_mute_btn.button_pressed = bool(am.get("muted"))
+	if settings != null:
+		settings.refresh()
 
 
 func _build_ui() -> void:
@@ -127,49 +121,17 @@ func _build_ui() -> void:
 	_case2_btn.pressed.connect(func() -> void: _ask_twice(_case2_btn, _leave_to.bind(case2_start_requested)))
 	row2.add_child(_case2_btn)
 
-	# Accessibility & Audio Settings
-	var clarity_row := HBoxContainer.new()
-	clarity_row.add_theme_constant_override("separation", 12)
-	vbox.add_child(clarity_row)
-	var clarity_lbl := Label.new()
-	clarity_lbl.text = "Clearer glass"
-	clarity_lbl.custom_minimum_size = Vector2(310.0, 0.0)
-	clarity_row.add_child(clarity_lbl)
-	_clarity_slider = HSlider.new()
-	_clarity_slider.min_value = 0.0
-	_clarity_slider.max_value = 1.0
-	_clarity_slider.step = 0.05
-	_clarity_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_clarity_slider.value_changed.connect(func(v: float) -> void: CaseState.set_optical_clarity(v))
-	clarity_row.add_child(_clarity_slider)
-
-	var vol_row := HBoxContainer.new()
-	vol_row.add_theme_constant_override("separation", 12)
-	vbox.add_child(vol_row)
-	var vol_lbl := Label.new()
-	vol_lbl.text = "Sound"
-	vol_lbl.custom_minimum_size = Vector2(310.0, 0.0)
-	vol_row.add_child(vol_lbl)
-	_vol_slider = HSlider.new()
-	_vol_slider.min_value = 0.0
-	_vol_slider.max_value = 1.0
-	_vol_slider.step = 0.05
-	_vol_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_vol_slider.value_changed.connect(func(v: float) -> void:
-		var am := get_node_or_null("/root/AudioManager")
-		if am != null:
-			am.call("set_master_volume", v)
+	_title_btn = Button.new()
+	_title_btn.text = "Title page"
+	_title_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_btn.pressed.connect(func() -> void:
+		_play_click()
+		_leave_to(title_requested)
 	)
-	vol_row.add_child(_vol_slider)
+	row2.add_child(_title_btn)
 
-	_mute_btn = CheckButton.new()
-	_mute_btn.text = "Mute"
-	_mute_btn.toggled.connect(func(on: bool) -> void:
-		var am := get_node_or_null("/root/AudioManager")
-		if am != null:
-			am.call("set_muted", on)
-	)
-	vol_row.add_child(_mute_btn)
+	settings = SettingsRows.new()
+	vbox.add_child(settings)
 
 	_status_label = Label.new()
 	_status_label.text = ""
@@ -180,7 +142,7 @@ func _build_ui() -> void:
 	controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	controls.add_theme_font_size_override("font_size", 15)
 	controls.add_theme_color_override("font_color", Color(0.62, 0.72, 0.80))
-	controls.text = "Walk: WASD   Look: mouse   Pick up a clue: E or click\nSpeed: F3   Quality: F5   Full screen: F11"
+	controls.text = "Walk: WASD   Look: mouse   Pick up a clue: E or click   Speed: F3"
 	vbox.add_child(controls)
 
 

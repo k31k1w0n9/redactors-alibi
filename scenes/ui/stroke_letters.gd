@@ -10,6 +10,8 @@ extends RefCounted
 ## "~x y x y ..." is a soft curve through the points, "-x y x y ..." has straight lines, "." is a dot.
 
 const STEP: float = 600.0
+const HALE: float = 0.16                    # how far the hand leans
+const VICTOR: float = -0.05
 
 const TYPED: Dictionary = {
 	"T": ["-70 420 70 560 530 560 530 420", "-300 560 300 0", "-200 0 400 0"],
@@ -99,12 +101,33 @@ const HAND: Dictionary = {
 	"l": [190, "~45 100 130 380 190 640 130 720 70 600 68 200 110 18 195 70"],
 	"a": [345, "~240 270 140 300 55 190 60 60 130 8 210 80 250 270", "~250 270 235 100 285 8 365 70"],
 	"?": [330, "~60 560 130 690 250 690 290 570 200 440 160 300 150 210", ".145 20"],
+	"b": [335, "~75 700 66 420 58 140 70 60", "~62 150 110 270 190 300 262 220 255 95 175 8 95 25 62 90"],
+	"c": [285, "~238 235 185 302 95 270 48 150 82 32 168 5 250 48 300 105"],
+	"f": [285, "~262 610 215 712 135 650 118 420 116 120 92 -170", "-35 300 245 312"],
+	"g": [335, "~236 262 150 304 60 215 56 80 130 10 212 85 242 272", "~242 272 244 60 222 -150 135 -236 50 -170"],
+	"h": [355, "~72 700 66 420 60 150 50 6", "~58 130 125 268 208 304 256 228 246 80 282 8 345 38 378 88"],
+	"i": [185, "~62 290 60 130 84 14 138 26 195 92", ".84 440"],
+	"k": [325, "~72 700 66 420 60 150 50 6", "~232 292 165 205 78 142", "~118 168 180 92 235 14 290 14 335 70"],
+	"p": [345, "~62 292 62 60 46 -232", "~60 190 118 284 200 302 262 214 244 72 168 6 92 26 60 92"],
+	"s": [250, "~205 262 142 304 72 268 82 202 156 152 198 84 150 10 78 6 34 48"],
+	"t": [265, "~128 545 112 300 110 90 146 10 212 34 272 92", "-32 372 236 386"],
+	"u": [365, "~42 290 50 116 96 10 172 24 238 140 254 288", "~254 288 246 100 284 8 348 38 382 88"],
+	"v": [315, "~34 286 72 150 118 10 176 120 228 292 292 262 335 280"],
+	"w": [470, "~34 288 52 112 104 10 170 90 208 262", "~208 262 222 84 280 8 352 116 384 288 438 262 482 278"],
+	"y": [345, "~40 288 50 128 104 36 178 78 240 286", "~240 286 242 60 214 -150 126 -236 44 -172"],
+	"D": [600, "~128 688 124 350 104 14", "~58 682 250 704 432 616 520 430 494 196 372 48 196 0 60 16"],
+	"I": [270, "~150 690 146 350 126 10", "-62 690 240 700", "-34 8 226 16"],
+	"M": [660, "~52 8 92 340 134 688", "~134 688 214 400 296 170 388 400 486 690", "~486 690 520 340 556 10"],
+	"S": [470, "~404 598 326 702 188 688 116 570 176 432 306 328 360 188 288 40 150 6 46 92"],
+	"V": [540, "~42 690 124 350 214 14 318 340 430 700"],
+	"W": [720, "~42 690 92 340 172 14 270 260 338 520", "~338 520 388 250 462 14 568 330 668 700"],
 }
 
 
 ## All strokes of one line of text. "at" is the left end of the line the letters stand on, "scale" is px per unit.
 ## Every stroke: {"points": PackedVector2Array, "dot": bool}
-static func write(text: String, at: Vector2, scale: float, by_hand: bool, spacing: float = 1.0) -> Array[Dictionary]:
+## "slant" is how far a handwritten letter leans to the right. Hale leans, Victor stands almost straight.
+static func write(text: String, at: Vector2, scale: float, by_hand: bool, spacing: float = 1.0, slant: float = HALE) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var x: float = 0.0
 	var rng := RandomNumberGenerator.new()
@@ -123,7 +146,7 @@ static func write(text: String, at: Vector2, scale: float, by_hand: bool, spacin
 			for k: int in range(points.size()):
 				var p: Vector2 = points[k] + off
 				if by_hand:
-					p.x += p.y * 0.16 # the hand leans to the right
+					p.x += p.y * slant
 				points[k] = at + Vector2(x + p.x, -p.y) * scale
 			out.append({"points": points, "dot": (s as String).begins_with(".")})
 		x += width
@@ -170,6 +193,38 @@ static func draw_stroke(on: CanvasItem, s: Dictionary, thick: float, color: Colo
 			on.draw_circle(points[i], w * 0.5, color, true, -1.0, true)
 	for p: Vector2 in [points[0], points[-1]]:
 		on.draw_circle(p, thick * 0.5, color, true, -1.0, true)
+
+
+## How long a pen needs for one stroke, in px.
+static func stroke_length(s: Dictionary) -> float:
+	var points: PackedVector2Array = s["points"]
+	var sum: float = 12.0 if s["dot"] else 0.0
+	for i: int in range(1, points.size()):
+		sum += points[i].distance_to(points[i - 1])
+	return sum
+
+
+## All strokes together. "lift" px between two strokes: the pen needs a moment in the air.
+static func length(strokes: Array, lift: float = 40.0) -> float:
+	var sum: float = 0.0
+	for s: Dictionary in strokes:
+		sum += stroke_length(s) + lift
+	return sum
+
+
+## The first bit of a stroke.
+static func part(s: Dictionary, long: float) -> Dictionary:
+	var points: PackedVector2Array = s["points"]
+	var out := PackedVector2Array([points[0]])
+	var left: float = long
+	for i: int in range(1, points.size()):
+		var step: float = points[i].distance_to(points[i - 1])
+		if step >= left:
+			out.append(points[i - 1].lerp(points[i], left / maxf(step, 0.001)))
+			break
+		out.append(points[i])
+		left -= step
+	return {"points": out, "dot": s["dot"]}
 
 
 static func _points(stroke: String) -> PackedVector2Array:

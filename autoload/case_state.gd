@@ -16,6 +16,8 @@ signal toast_posted(message: String, is_alert: bool)
 const MAX_INTEGRITY: int = 4
 const STRINGS_PER_CHECK: int = 3 # like the 3 blanks on a page of the case book
 const DEFAULT_SAVE_PATH: String = "user://redactors_alibi_save.json"
+
+var save_path: String = DEFAULT_SAVE_PATH # tests write somewhere else
 const INITIAL_DIGITAL_CLUES: Array[StringName] = [
 	&"D-01",
 	&"D-02",
@@ -187,7 +189,7 @@ func get_phase_objective() -> String:
 	if get_flag_bool(&"case1_report_filed"):
 		return "Marsh wants to see you [I]."
 	if not has_clue(&"T-01"):
-		return "Look for clues. Then question Reyes [I]."
+		return "Is the police report true? Look for clues. Then question Reyes [I]."
 	if not get_flag_bool(&"case1_marsh_cornered"):
 		return "Ask Marsh why she closed the case [I]."
 	if not are_all_batches_locked():
@@ -599,11 +601,11 @@ func complete_case2_trap() -> void:
 	bait_tags_updated.emit()
 
 
-func has_save(path: String = DEFAULT_SAVE_PATH) -> bool:
+func has_save(path: String = save_path) -> bool:
 	return FileAccess.file_exists(path)
 
 
-func save_to_disk(path: String = DEFAULT_SAVE_PATH) -> bool:
+func save_to_disk(path: String = save_path) -> bool:
 	var clues_arr: Array[String] = []
 	for c: StringName in discovered_clues:
 		clues_arr.append(String(c))
@@ -652,7 +654,7 @@ func save_to_disk(path: String = DEFAULT_SAVE_PATH) -> bool:
 	return true
 
 
-func load_from_disk(path: String = DEFAULT_SAVE_PATH) -> bool:
+func load_from_disk(path: String = save_path) -> bool:
 	if not FileAccess.file_exists(path):
 		return false
 	var file := FileAccess.open(path, FileAccess.READ)
@@ -660,10 +662,10 @@ func load_from_disk(path: String = DEFAULT_SAVE_PATH) -> bool:
 		return false
 	var text: String = file.get_as_text()
 	file.close()
-	var parsed: Variant = JSON.parse_string(text)
-	if not (parsed is Dictionary):
+	var json := JSON.new() # not parse_string: a broken file is no error of the game
+	if json.parse(text) != OK or not (json.data is Dictionary):
 		return false
-	var data := parsed as Dictionary
+	var data := json.data as Dictionary
 	active_case = clampi(int(data.get("active_case", 1)), 1, 2)
 	case_phase = StringName(str(data.get("case_phase", "C1_SWEEP")))
 	integrity = clampi(int(data.get("integrity", MAX_INTEGRITY)), 0, MAX_INTEGRITY)

@@ -1,12 +1,17 @@
 class_name DeskPaper
 extends Control
 
-## Small things with letters on them: the badge, two notes that Leah typed, and Victor's list.
+## Small things with letters on them: the badge, police reports and their photos, notes, and Victor's list.
 ## DeskPaper3D takes a picture of one and puts it into the room.
 
 const SIZES: Dictionary = {
-	&"badge": Vector2(1000, 640), &"badge_slip": Vector2(900, 470), &"notes": Vector2(1080, 600), &"list": Vector2(760, 980),
+	&"badge": Vector2(1000, 640), &"notes": Vector2(1080, 600), &"list": Vector2(760, 980),
+	&"report_1": Vector2(980, 1000), &"report_2": Vector2(980, 1180), &"photo_1": Vector2(744, 600), &"photo_2": Vector2(744, 600),
+	&"victors_note": Vector2(1080, 600), &"not_true": Vector2(900, 300),
 }
+const PHOTOS: Dictionary = {&"photo_1": &"report_window", &"photo_2": &"P-01"}
+
+var _picture: Texture2D                     # held here, or it is gone before the paper is drawn
 const PENCIL := Color(0.215, 0.230, 0.250, 0.86)
 
 var kind: StringName = &"badge"
@@ -14,9 +19,10 @@ var kind: StringName = &"badge"
 
 static func words(of_kind: StringName) -> PackedStringArray:
 	var keys: Array = {
-		&"badge": ["BADGE_JOB", "BADGE_NAME", "BADGE_NUMBER", "BADGE_ROOM"], &"badge_slip": ["BADGE_SLIP"],
-		&"notes": ["NOTES_TODAY"], &"list": ["LIST_LINE", "LIST_PENCIL"],
-	}[of_kind]
+		&"badge": ["BADGE_JOB", "BADGE_NAME", "BADGE_NUMBER"], &"notes": ["NOTES_TODAY"], &"list": ["LIST_LINE", "LIST_PENCIL"],
+		&"report_1": ["REPORT_HEAD", "REPORT_1"], &"report_2": ["REPORT_HEAD", "REPORT_2", "REPORT_CLOSED"],
+		&"victors_note": ["VICTORS_NOTE"], &"not_true": ["STAMP_NOT_TRUE"],
+	}.get(of_kind, [])
 	var out := PackedStringArray()
 	for key: String in keys:
 		out.append_array(String(TranslationServer.translate(key)).replace("\\n", "\n").split("\n"))
@@ -32,8 +38,16 @@ func _draw() -> void:
 	match kind:
 		&"badge":
 			_draw_badge()
-		&"badge_slip", &"notes":
+		&"notes":
 			_draw_note()
+		&"report_1", &"report_2":
+			_draw_report()
+		&"photo_1", &"photo_2":
+			_draw_photo()
+		&"victors_note":
+			_draw_victors_note()
+		&"not_true":
+			_draw_stamp(words(kind)[0], Rect2(Vector2(20, 20), size - Vector2(40, 40)), 168)
 		&"list":
 			_draw_list()
 
@@ -61,19 +75,66 @@ func _draw_badge() -> void:
 		body[i] += photo.position
 	draw_colored_polygon(body, dark)
 	draw_polyline(body, dark, 3.0, true)
-	_type(w[1], Vector2(404, 300), 76, PaperLook.INK, 0.90)
-	draw_line(Vector2(404, 340), Vector2(944, 340), Color(0.36, 0.44, 0.52), 4.0)
-	_type(w[2], Vector2(404, 468), 92, Color(0.660, 0.040, 0.066), 1.0)
-	_type(w[3], Vector2(404, 566), 48, PaperLook.INK, 0.95)
+	_type(w[1], Vector2(404, 320), 76, PaperLook.INK, 0.90)
+	draw_line(Vector2(404, 372), Vector2(944, 372), Color(0.36, 0.44, 0.52), 4.0)
+	_type(w[2], Vector2(404, 520), 96, Color(0.660, 0.040, 0.066), 1.0)
 
 
 func _draw_note() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.880, 0.895, 0.900))
-	var cap: float = 46.0 if kind == &"notes" else 50.0
 	var y: float = 132.0
 	for line: String in words(kind):
-		_type(line, Vector2(70, y), cap, PaperLook.INK, 0.92)
-		y += 118.0 if kind == &"badge_slip" else 146.0
+		_type(line, Vector2(70, y), 46.0, PaperLook.INK, 0.92)
+		y += 146.0
+
+
+## A police report: a printed head, then what the police typed.
+func _draw_report() -> void:
+	var w: PackedStringArray = words(kind)
+	var closed: String = w[-1] if kind == &"report_2" else ""
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.760, 0.782, 0.800))
+	draw_string(PaperLook.print_font(), Vector2(70, 128), w[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 62, PaperLook.INK)
+	draw_rect(Rect2(70, 158, size.x - 140, 7), PaperLook.INK)
+	var y: float = 270.0
+	for i: int in range(1, w.size() - (1 if closed != "" else 0)):
+		_type(w[i], Vector2(70, y), 35.0, Color(0.012, 0.022, 0.050), 1.0)
+		_type(w[i], Vector2(71.2, y), 35.0, Color(0.012, 0.022, 0.050), 1.0) # a fresh ribbon
+		draw_line(Vector2(70, y + 30), Vector2(size.x - 70, y + 30), Color(0.42, 0.50, 0.58, 0.55), 2.5)
+		y += 104.0
+	if closed != "":
+		draw_set_transform(Vector2(330, 1062), deg_to_rad(-6.0))
+		_draw_stamp(closed, Rect2(-250, -72, 500, 138), 92)
+		draw_set_transform(Vector2.ZERO)
+		for s: Dictionary in StrokeLetters.write(String(TranslationServer.translate("REPORT_SIGNED")), Vector2(612, 1082), 0.085, true, 1.0, 0.30):
+			StrokeLetters.draw_stroke(self, s, 5.5, Color(0.10, 0.14, 0.30), true)
+
+
+## Red rubber letters in a frame. The ink is not even.
+func _draw_stamp(text: String, frame: Rect2, font_size: int) -> void:
+	var red := Color(0.62, 0.020, 0.045)
+	draw_rect(frame, red, false, font_size * 0.085)
+	var font: Font = PaperLook.print_font()
+	var wide: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	draw_string(font, Vector2(frame.get_center().x - wide * 0.5, frame.get_center().y + font_size * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, red)
+
+
+func _draw_photo() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.780, 0.795, 0.810))
+	_picture = PaperLook.photo(PHOTOS[kind])
+	if _picture != null:
+		draw_texture_rect(_picture, Rect2(Vector2(36, 36), Vector2(672, 504)), false)
+
+
+## In pencil. Victor's letters stand almost straight, Hale's lean.
+func _draw_victors_note() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.862, 0.880, 0.872))
+	for i: int in range(6):
+		draw_line(Vector2(0, 118 + i * 92), Vector2(size.x, 118 + i * 92), Color(0.45, 0.58, 0.68, 0.40), 2.5)
+	var y: float = 118.0
+	for line: String in words(kind):
+		for s: Dictionary in StrokeLetters.write(line, Vector2(64, y), 0.128, true, 1.0, StrokeLetters.VICTOR):
+			StrokeLetters.draw_stroke(self, s, 7.4, PENCIL, true)
+		y += 138.0
 
 
 ## Only the lower part looks out of the folder.
@@ -83,5 +144,5 @@ func _draw_list() -> void:
 	for i: int in range(7): # the lines above are inside the folder
 		draw_line(Vector2(70, 96 + i * 92), Vector2(70 + 400 + (i * 137) % 180, 96 + i * 92), Color(0.40, 0.46, 0.53), 6.0)
 	_type(w[0], Vector2(70, 806), 54, PaperLook.INK, 0.90)
-	for s: Dictionary in StrokeLetters.write(w[1], Vector2(330, 912), 0.105, true):
+	for s: Dictionary in StrokeLetters.write(w[1], Vector2(330, 912), 0.105, true, 1.0, StrokeLetters.VICTOR):
 		StrokeLetters.draw_stroke(self, s, 7.5, PENCIL, true)

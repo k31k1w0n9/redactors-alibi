@@ -98,7 +98,6 @@ func prepare_opening() -> void:
 	_streams[&"door_unlock"] = _make_bolt(0.46)
 	_streams[&"door_creak"] = _make_creak(2.1)
 	_streams[&"light_off"] = _make_relay(0.60)
-	_streams[&"phone_far"] = _make_bell(1.35, 0.13)
 	_streams[&"phone"] = _make_bell(1.35, 1.0)
 	_streams[&"mug"] = _make_clink(0.40)
 
@@ -123,9 +122,8 @@ func play_light_off() -> void:
 	_play(&"light_off", 1.0, 1.0)
 
 
-## The phone. far: heard through a dream, or whatever it was.
-func play_phone_ring(is_far: bool = false) -> void:
-	_play(&"phone_far" if is_far else &"phone", -7.0 if is_far else -8.0, 1.0)
+func play_phone_ring() -> void:
+	_play(&"phone", -8.0, 1.0)
 
 
 func play_receiver(is_down: bool) -> void:
