@@ -85,3 +85,7 @@ Made for this project. Released with the project as CC0 1.0.
 - Clock, badge, reports, stamp, mug, window and blinds are built in code (`scenes/world/morning_desk_3d.gd`, `scenes/ui/desk_paper.gd`). The title page is the same desk at night (`scenes/world/title_desk_3d.gd`). The steam is the shader `fx/tea_steam.gdshader`. The rest of the room uses models and textures that are already in this list.
 - All typed letters and the pencil note are line drawings in `scenes/ui/stroke_letters.gd`. No font file is added.
 - The phone, the mug and the clock are heard through computed sounds in `autoload/audio_manager.gd`. No recordings.
+
+## The quiet Office 304
+
+- `assets/environment/props/`: `prop_globe_lamp`, `prop_dome_lamp_red`, `prop_low_cabinet_p04`, `prop_round_back_chair`, `prop_flat_recorder`, `prop_desk_round_corners`, `prop_paper_bundle` (all `.glb`): original models, built by `tools/blender/v2/quiet304/quiet304.py`. All paint is computed noise, no photo. `fx/opal_glass.gdshader` is an original shader. CC0 1.0.

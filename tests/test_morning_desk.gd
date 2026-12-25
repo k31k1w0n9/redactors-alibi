@@ -813,14 +813,14 @@ func _check_a_slip_can_have_two_rows() -> void:
 
 func _stand_at_the_desk() -> void:
 	var p: Node3D = _player()
-	p.global_position = Vector3(-0.75, 0.05, 1.12)
-	p.rotation.y = 0.0
+	p.global_position = Vector3(-1.0, 0.05, 0.45)
+	p.rotation.y = -PI * 0.5
 	await physics_frame
 	await _frames(3)
 
 
 func _walk_away_from_the_desk() -> void:
-	_player().global_position = Vector3(0.345, 0.05, 1.9)
+	_player().global_position = Vector3(-1.7, 0.05, -0.545)
 	await physics_frame
 	await _frames(3)
 
