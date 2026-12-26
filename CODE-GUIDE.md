@@ -293,7 +293,7 @@ The room behind door 303 is the only warm room, on purpose.
 Books stand behind the chair of the person who works there.
 `tests/plan_view.gd` measures all this from above: `covers(piece)` is the floor under a piece, `between(a, b)` is the free floor between two.
 
-Checks: `test_questioning_rooms` compares her room with Victor's and measures where each piece stands. `test_office_look` does the same for Office 304 and looks at the hall.
+Checks: `test_questioning_rooms` compares her room with Victor's and measures where each piece stands. `test_office_look` does the same for Office 304 and looks at the hall, `test_first_minute` for room 303, `test_morning_desk` for Hale's room.
 
 ### Add something to the saved game
 
