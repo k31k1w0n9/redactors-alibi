@@ -6,7 +6,7 @@ uniform float strong = 0.10;
 
 void fragment() {
 	float soft = pow(clamp(abs(dot(normalize(NORMAL), normalize(VIEW))), 0.0, 1.0), 2.2);
-	float far = pow(clamp(1.0 - UV.y, 0.0, 1.0), 1.5) * smoothstep(0.0, 0.04, UV.y);
+	float far = pow(clamp(1.0 - UV.y, 0.0, 1.0), 2.4) * smoothstep(0.0, 0.04, UV.y);
 	ALBEDO = colour;
 	ALPHA = strong * soft * far;
 }

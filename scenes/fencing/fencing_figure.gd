@@ -1,39 +1,35 @@
 extends Node3D
 
-## One fencer in white with a mask. Everything is made in code. +x is the way to the other fencer, the sword is in the right hand (+z).
+## One fencer: a real body in a jacket, breeches, long socks, shoes, a glove and a mask. +x is the way to the other fencer, the sword is in the right hand (+z).
 ## The body only shows what fencing_bout.gd says: arm first, then the front foot = a real attack. Only the arm = a fake.
+## The clothes are in fencer_clothes.gd. This file only moves the bones.
 
 const Num := preload("res://scenes/fencing/fencing_numbers.gd")
 const Bout := preload("res://scenes/fencing/fencing_bout.gd")
 const Shapes := preload("res://scenes/fencing/fencing_shapes.gd")
+const Rest := preload("res://scenes/fencing/fencer_rest.gd")
+const Clothes := preload("res://scenes/fencing/fencer_clothes.gd")
 
-## The white suit with folds, made by tools/club/make_fencer.py. Without these files you see the first, simple figure.
-const MODELS: String = "res://scenes/club/models/fencer_%s.res"
-const BONES: Array[StringName] = [&"torso", &"arm_r", &"fore_r", &"hand_r", &"arm_l", &"fore_l", &"hand_l", &"thigh_r", &"shin_r", &"thigh_l", &"shin_l", &"neck"]
-
-const THIGH: float = 0.45
-const SHIN: float = 0.45
-const UPPER_ARM: float = 0.30
-const FOREARM: float = 0.27
 const BLADE: float = 0.90
-const SELF_LAYER_BIT: int = 2 # what your own eyes don't see: your head and your chest
-const WHITE := Color(0.90, 0.90, 0.88)
-const SHADE := Color(0.72, 0.73, 0.75)
+const SELF_LAYER_BIT: int = Clothes.SELF_LAYER_BIT
 
 ## Where the point can land, from the floor under the other fencer: [forward, up, right]. Only for the picture.
-const TARGETS: Array[Vector3] = [Vector3(0.16, 1.22, 0.10), Vector3(0.13, 1.08, 0.02), Vector3(0.14, 1.30, 0.04), Vector3(0.20, 0.98, 0.04)]
+const TARGETS: Array[Vector3] = [Vector3(0.10, 1.20, 0.08), Vector3(0.09, 1.06, 0.02), Vector3(0.09, 1.27, 0.04), Vector3(0.12, 0.97, 0.03)]
 
-var rest_only: bool = false # only for tools/club/pose_out.gd: the simple parts, without the suit
-var is_you: bool = false # then your own head and chest are hidden from your own eyes
-var stocking := Color(0.20, 0.27, 0.42)
-var _suits: Array[MeshInstance3D] = [] # to fence: 0 and 1, to stand: 2 and 3
+var is_you: bool = false # then your own head is hidden from your own eyes
+var wears: StringName = &"member": # who it is: see fencer_clothes.gd
+	set(who):
+		if who != wears or _clothes == null:
+			wears = who
+			if _clothes != null:
+				_clothes.dress(who)
 var stand: float = 0.0 # 0..1: stands upright and waits, the sword points to the floor
 var salute: float = 0.0 # 0..1: the sword goes up to the mask
 var flinch: float = 0.0 # 1 = just hit: the body gives way a little
 
+var _bone: Dictionary[StringName, Transform3D] = {} # where every bone is now
 var _parts: Dictionary[StringName, MeshInstance3D] = {}
-var _bones: Skeleton3D = null
-var _cloth: StandardMaterial3D
+var _clothes: Clothes = null
 var _blade: MeshInstance3D
 var _blade_mesh := ArrayMesh.new()
 var _front := Vector3(Bout.FRONT_FOOT, 0.0, 0.03)
@@ -41,23 +37,24 @@ var _rear := Vector3(Bout.REAR_FOOT, 0.0, -0.06)
 var _toe: float = 0.0
 var _block: float = 0.0
 var _caught: float = 0.0
-var _hand := Vector3(0.43, 1.08, 0.15)
+var _hand := Vector3(0.40, 1.08, 0.15)
 var _dir := Vector3(1, 0, 0)
 var _time: float = 0.0
-var _head := Vector3(0.05, 1.5, 0.0)
 
 
 func _ready() -> void:
 	_time = randf() * 9.0
-	_make_materials()
-	_make_body()
-	if not rest_only and ResourceLoader.exists(MODELS % "suit_seen"):
-		_put_on_suit()
+	for id: StringName in Rest.FRAME:
+		_bone[id] = Rest.FRAME[id]
+	_make_sword()
+	_clothes = Clothes.new()
+	_clothes.put_on(self, is_you)
+	_clothes.dress(wears)
 
 
 ## The place of the eyes, in the world.
 func eyes() -> Vector3:
-	return to_global(_head + Vector3(0.10, 0.03, 0.0))
+	return to_global(_bone[&"head"] * Vector3(0.0, 0.075, -0.10))
 
 
 ## Where the point of the other sword should go, in the world.
@@ -67,7 +64,12 @@ func target_place(which: int, disp: float) -> Vector3:
 
 ## A place on the sword arm, in the world: a straight arm is what the point meets first.
 func arm_place() -> Vector3:
-	return _parts[&"fore_r"].to_global(Vector3(0.0, FOREARM * 0.45, 0.0))
+	return to_global(_bone[&"lowerarm_r"] * Vector3(0.0, 0.11, 0.0))
+
+
+## Where the cord comes out under the jacket, at the back, in the world.
+func cord_place() -> Vector3:
+	return to_global(_bone[&"pelvis"] * Vector3(-0.045, 0.055, 0.150))
 
 
 func tip() -> Vector3:
@@ -79,8 +81,15 @@ func show_fencer(f: Bout.Fencer, delta: float, fencing: bool, aim: Vector3, touc
 	_time += delta
 	var p: float = clampf(f.disp / Num.LUNGE_LENGTH, 0.0, 1.05)
 	var quick: float = 1.0 - exp(-delta * 34.0)
+	flinch = move_toward(flinch, 0.0, delta * 2.2)
+	_move_feet(f, p, fencing, quick)
+	_move_body(f, p)
+	_move_sword_arm(f, delta, quick, aim, touching)
+	_move_other_arm(p)
+	_clothes.move(_bone, clampf(p, 0.0, 1.0), stand, clampf(maxf(f.ext, _block * 0.4), 0.0, 1.0))
 
-	# --- feet ---
+
+func _move_feet(f: Bout.Fencer, p: float, fencing: bool, quick: float) -> void:
 	var front := Vector3(Bout.FRONT_FOOT, 0.0, 0.03)
 	var rear := Vector3(Bout.REAR_FOOT, 0.0, -0.06)
 	var toe: float = 0.0
@@ -102,100 +111,131 @@ func show_fencer(f: Bout.Fencer, delta: float, fencing: bool, aim: Vector3, touc
 		Bout.Foot.LUNGE:
 			var l: float = clampf(f.foot_t / f.lunge_time, 0.0, 1.0)
 			var flies: bool = fencing and f.arm != Bout.Arm.CAUGHT
-			front.x += maxf(0.86 * smoothstep(-0.10, 0.92, l) - 0.03, 0.86 * p) if flies else 0.86 * p + 0.05
+			front.x += maxf(0.86 * smoothstep(-0.10, 0.92, l) - 0.03, 0.86 * p) if flies else 0.86 * p
 			front.y = 0.15 * pow(sin(PI * clampf(l / 0.94, 0.0, 1.0)), 0.7) if flies else 0.0
 			toe = 0.72 * (1.0 - smoothstep(0.55, 0.95, l)) * smoothstep(0.0, 0.10, l) if flies else 0.0
 		Bout.Foot.RECOVER:
 			front.x += 0.86 * p
 			front.y = 0.03 * sin(PI * clampf(p, 0.0, 1.0))
-	rear.x += 0.15 * smoothstep(0.4, 1.0, p)
+	rear.x += 0.20 * smoothstep(0.4, 1.0, p) # the back foot slides along
 	front = front.lerp(Vector3(0.10, 0.0, 0.10), stand)
 	rear = rear.lerp(Vector3(-0.03, 0.0, -0.11), stand)
 	_front = _front.lerp(front, quick)
 	_rear = _rear.lerp(rear, quick)
 	_toe = lerpf(_toe, toe, quick)
 
-	# --- body ---
-	var bounce: float = 0.012 * sin(_time * 7.0) * (1.0 - p) * (1.0 - stand) if f.foot == Bout.Foot.STILL and f.arm == Bout.Arm.GUARD else 0.0
-	var hips := Vector3(p * 0.60, 0.80 - 0.25 * p + bounce, -0.03).lerp(Vector3(0.02, 0.945 + 0.003 * sin(_time * 1.7), 0.0), stand)
-	flinch = move_toward(flinch, 0.0, delta * 2.2)
-	var lean: float = 0.05 + 0.30 * p + 0.05 * f.ext - 0.17 * sin(PI * flinch)
-	lean = lerpf(lean, 0.0, stand)
-	var spine := Vector3(sin(lean), cos(lean), 0.0)
-	var turn: float = deg_to_rad(lerpf(lerpf(48.0, 64.0, maxf(f.ext, p)), 14.0, stand))
-	var chest := Vector3(cos(turn), 0.0, -sin(turn))
-	var right: Vector3 = chest.cross(spine).normalized()
-	chest = spine.cross(right).normalized()
-	var body_basis := Basis(right, spine, -chest) # x = right side, y = up, -z = chest
-	_place(&"torso", Transform3D(body_basis, hips))
-	var shoulder_r: Vector3 = hips + spine * 0.455 + right * 0.165
-	var shoulder_l: Vector3 = hips + spine * 0.455 - right * 0.165
-	var neck: Vector3 = hips + spine * 0.52
-	_head = neck + Vector3(0.045 + 0.02 * p, 0.135, 0.0)
-	_place(&"mask", Transform3D(Basis(Vector3.BACK, -0.10 * p), _head))
-	_place(&"bib", Transform3D(Basis(Vector3.BACK, -0.10 * p - 0.10), _head))
 
-	# --- legs ---
-	var hip_r: Vector3 = hips + right * 0.085
-	var hip_l: Vector3 = hips - right * 0.085
-	var ankle_r: Vector3 = _front + Vector3(-0.07, 0.085 + 0.02 * _toe, 0.0)
-	var ankle_l: Vector3 = _rear + Vector3(0.0, 0.085, 0.06)
-	_leg(&"r", hip_r, ankle_r, Vector3(1.0, 0.25, 0.10), Vector3(1, 0, 0.16 * stand).normalized(), _toe)
-	_leg(&"l", hip_l, ankle_l, Vector3(lerpf(0.35, 0.15, p), 0.2, -1.0).lerp(Vector3(1.0, 0.2, -0.25), stand), Vector3(0.18, 0, -0.98).lerp(Vector3(0.94, 0, -0.34), stand).normalized(), 0.0)
+func _move_body(f: Bout.Fencer, p: float) -> void:
+	var still: bool = f.foot == Bout.Foot.STILL and f.arm == Bout.Arm.GUARD
+	var bounce: float = 0.010 * sin(_time * 7.0) * (1.0 - p) * (1.0 - stand) if still else 0.0
+	var hips := Vector3(-0.01, 0.800 + bounce, -0.02).lerp(Vector3(0.60, 0.575, -0.03), p).lerp(Vector3(0.02, 0.893 + 0.003 * sin(_time * 1.7), 0.0), stand)
+	var lean: float = lerpf(0.05 + 0.13 * p + 0.04 * f.ext - 0.17 * sin(PI * flinch), 0.0, stand)
+	var forward: float = maxf(f.ext, p)
+	var hip_turn: float = deg_to_rad(lerpf(lerpf(40.0, 52.0, p), 12.0, stand))
+	var chest_turn: float = deg_to_rad(lerpf(lerpf(44.0, 66.0, forward), 14.0, stand))
+	var low: Basis = _upright(lerpf(0.02 + 0.16 * p, 0.0, stand), hip_turn)
+	var high: Basis = _upright(lean, chest_turn)
+	_bone[&"pelvis"] = Transform3D(low, hips)
+	var last: StringName = &"pelvis"
+	for i: int in 3:
+		var id := StringName("spine_0%d" % (i + 1))
+		_bone[id] = Transform3D(Basis(low.get_rotation_quaternion().slerp(high.get_rotation_quaternion(), [0.35, 0.70, 1.0][i])), _bone[last] * _step(last, id))
+		last = id
+	var head: Basis = _upright(0.02 + 0.10 * p, lerpf(6.0, 0.0, stand) * PI / 180.0)
+	_bone[&"neck_01"] = Transform3D(Basis(high.get_rotation_quaternion().slerp(head.get_rotation_quaternion(), 0.5)), _bone[last] * _step(last, &"neck_01"))
+	_bone[&"head"] = Transform3D(head, _bone[&"neck_01"] * _step(&"neck_01", &"head"))
+	_leg(&"_r", _front + Vector3(-0.05, 0.0, 0.0), Vector3(1.0, 0.25, 0.10), Vector3(1, 0, 0.16 * stand).normalized(), _toe)
+	_leg(&"_l", _rear + Vector3(0.0, 0.0, 0.05), Vector3(lerpf(0.45, 0.30, p), 0.2, -1.0).lerp(Vector3(1.0, 0.2, -0.25), stand), Vector3(0.22, 0, -0.98).lerp(Vector3(0.94, 0, -0.34), stand).normalized(), 0.0)
 
-	# --- sword arm ---
+
+func _leg(side: StringName, foot: Vector3, knee_to: Vector3, toes: Vector3, toe_up: float) -> void:
+	var hip: Vector3 = _bone[&"pelvis"] * _step(&"pelvis", &"thigh" + side)
+	var ankle: Vector3 = foot + Vector3(0.0, Rest.JOINT[&"foot" + side].y + 0.02 * toe_up, 0.0)
+	var thigh: float = Rest.long(&"thigh" + side, &"calf" + side)
+	var shin: float = Rest.long(&"calf" + side, &"foot" + side)
+	var knee: Vector3 = Rest.bend(hip, ankle, thigh, shin, knee_to)
+	_bone[&"thigh" + side] = Rest.frame(hip, knee, knee_to)
+	_bone[&"calf" + side] = Rest.frame(knee, ankle, knee_to)
+	var up: Vector3 = Vector3.UP
+	var way: Vector3 = (toes + up * tan(toe_up)).normalized()
+	up = way.cross(up.cross(way)).normalized()
+	_bone[&"foot" + side] = Transform3D(Basis(way, up, way.cross(up)), ankle)
+
+
+func _move_sword_arm(f: Bout.Fencer, delta: float, quick: float, aim: Vector3, touching: bool) -> void:
 	_block = lerpf(_block, 1.0 if f.arm == Bout.Arm.BLOCK and f.arm_t < Num.BLOCK_START + Num.BLOCK_WORKS + 0.06 else 0.0, 1.0 - exp(-delta * (42.0 if f.arm == Bout.Arm.BLOCK else 12.0)))
 	_caught = lerpf(_caught, 1.0 if f.arm == Bout.Arm.CAUGHT else 0.0, 1.0 - exp(-delta * (40.0 if f.arm == Bout.Arm.CAUGHT else 9.0)))
-	var bent: Vector3 = shoulder_r + (Vector3(0.33, -0.11, 0.07) if is_you else Vector3(0.29, -0.17, 0.05)) # a little higher, so that you see your own hand
-	var straight: Vector3 = shoulder_r + Vector3(0.605, 0.0, -0.02)
-	var hand: Vector3 = bent.lerp(straight, f.ext)
-	hand = hand.lerp(shoulder_r + Vector3(0.36, -0.04, -0.13), _block)
-	hand = hand.lerp(shoulder_r + Vector3(0.40, 0.06, 0.13), _caught)
-	hand = hand.lerp(shoulder_r + Vector3(0.13, -0.49, 0.10), stand)
-	hand = hand.lerp(shoulder_r + Vector3(0.235, 0.0, -0.10) if stand > 0.5 else shoulder_r + Vector3(0.20, 0.06, -0.06), salute)
+	var reach: float = maxf(f.ext, _block * 0.4) * (1.0 - stand)
+	var from: Vector3 = _shoulder(&"_r", Vector3(1.0, 0.25, 0.0), 0.35 * reach)
+	var bent: Vector3 = from + (Vector3(0.33, -0.11, 0.07) if is_you else Vector3(0.30, -0.19, 0.04)) # a little higher, so that you see your own hand
+	var hand: Vector3 = bent.lerp(from + Vector3(0.578, 0.015, 0.0), f.ext)
+	hand = hand.lerp(from + Vector3(0.36, -0.13, -0.06), _block)
+	hand = hand.lerp(from + Vector3(0.37, 0.06, 0.13), _caught)
+	hand = hand.lerp(from + Vector3(0.12, -0.46, 0.11), stand)
+	hand = hand.lerp(from + Vector3(0.235, 0.0, -0.10) if stand > 0.5 else from + Vector3(0.20, 0.06, -0.06), salute)
 	_hand = _hand.lerp(hand, quick if f.ext < 0.99 else 1.0 - exp(-delta * 60.0))
 	var aim_local: Vector3 = to_local(aim)
 	var dir: Vector3 = (aim_local - _hand).normalized()
-	dir = dir.lerp(Vector3(0.90, 0.36, -0.42), _block * 0.85).normalized()
+	dir = dir.lerp(Vector3(0.74, 0.62, -0.16), _block * 0.9).normalized()
 	dir = dir.lerp(Vector3(0.72, 0.30, 0.62), _caught).normalized()
 	dir = dir.lerp(Vector3(0.62, -0.78, 0.06), stand * (1.0 - salute)).normalized()
 	dir = dir.lerp(Vector3(0.10, 1.0, 0.0), salute).normalized()
 	_dir = _dir.lerp(dir, quick).normalized()
 	if touching and _hand.distance_to(aim_local) < 0.86: # the arm gives way, or the blade would break
 		_hand = aim_local - (aim_local - _hand).normalized() * 0.86
-	var elbow: Vector3 = Shapes.bend(shoulder_r, _hand - _dir * 0.05, UPPER_ARM, FOREARM, Vector3(-0.15, -1.0, 0.45))
-	_place(&"arm_r", Shapes.between(shoulder_r, elbow, Vector3.BACK))
-	_place(&"fore_r", Shapes.between(elbow, _hand - _dir * 0.05, Vector3.BACK))
-	_place(&"hand_r", Shapes.between(_hand - _dir * 0.05, _hand + _dir * 0.02, Vector3.UP))
-	_place(&"bell", Shapes.between(_hand + _dir * 0.02, _hand + _dir * 0.10, Vector3.UP))
+	# the hand holds the grip: the thumb is on top, and the wrist is behind it, a little higher than the blade
+	var up: Vector3 = (Vector3.UP - _dir * _dir.y).normalized() if absf(_dir.y) < 0.97 else Vector3(-1, 0, 0)
+	var knuckles: Vector3 = (_dir - up * 0.38).normalized()
+	var wrist: Vector3 = _hand - _dir * 0.030 - knuckles * 0.070
+	_arm(&"_r", from, wrist, Vector3(-0.15, -1.0, 0.45))
+	_bone[&"hand_r"] = Rest.frame(_bone[&"lowerarm_r"] * Vector3(0.0, Rest.long(&"lowerarm_r", &"hand_r"), 0.0), _hand - _dir * 0.030, _dir.cross(up) + up * 0.25)
 	_bend_blade(_hand + _dir * 0.055, aim_local, touching)
-
-	for i: int in _suits.size():
-		_suits[i].visible = (i >= 2) == (stand > 0.5)
-
-	# --- the other arm: bent behind, long in the lunge ---
-	var back_hand: Vector3 = shoulder_l + Vector3(-0.27, -0.16, -0.10).lerp(Vector3(-0.47, -0.16, -0.10), smoothstep(0.1, 0.9, p))
-	back_hand = back_hand.lerp(shoulder_l + Vector3(0.055, -0.385, -0.012), stand) # on the hip
-	var back_elbow: Vector3 = Shapes.bend(shoulder_l, back_hand, UPPER_ARM, FOREARM, Vector3(-0.2, -1.0, -0.5).lerp(Vector3(-0.55, -0.1, -1.0), stand))
-	_place(&"arm_l", Shapes.between(shoulder_l, back_elbow, Vector3.BACK))
-	_place(&"fore_l", Shapes.between(back_elbow, back_hand, Vector3.BACK))
-	_place(&"hand_l", Shapes.between(back_hand, back_hand + (back_hand - back_elbow).normalized() * 0.07, Vector3.UP))
+	_parts[&"bell"].transform = _along(_hand + _dir * 0.02, _dir)
 
 
-func _leg(side: StringName, hip: Vector3, ankle: Vector3, knee_to: Vector3, toes: Vector3, toe_up: float) -> void:
-	var knee: Vector3 = Shapes.bend(hip, ankle, THIGH, SHIN, knee_to)
-	_place(StringName("thigh_" + side), Shapes.between(hip, knee, knee_to))
-	_place(StringName("shin_" + side), Shapes.between(knee, ankle, knee_to))
-	var up: Vector3 = Vector3.UP
-	var way: Vector3 = (toes + up * tan(toe_up)).normalized()
-	up = way.cross(up.cross(way)).normalized()
-	_place(StringName("shoe_" + side), Transform3D(Basis(way, up, way.cross(up)), ankle))
+func _move_other_arm(p: float) -> void:
+	var from: Vector3 = _shoulder(&"_l", Vector3(-1.0, 0.0, -0.3), 0.25 * p)
+	var guard := Vector3(-0.345, -0.265, -0.115)
+	var hand: Vector3 = from + guard.lerp(Vector3(-0.44, -0.17, -0.10), smoothstep(0.1, 0.9, p)).lerp(Vector3(0.055, -0.36, -0.03), stand) # long in the lunge, on the hip to wait
+	_arm(&"_l", from, hand, Vector3(-0.5, -0.7, -0.6).lerp(Vector3(-0.55, -0.1, -1.0), stand))
+	var way: Vector3 = (_bone[&"lowerarm_l"].basis.y).normalized()
+	_bone[&"hand_l"] = Rest.frame(_bone[&"lowerarm_l"] * Vector3(0.0, Rest.long(&"lowerarm_l", &"hand_l"), 0.0), hand + way + Vector3(0.0, 0.25, 0.0), Vector3(0.0, 1.0, 0.0))
 
 
-func _place(id: StringName, t: Transform3D) -> void:
-	_parts[id].transform = t
-	if _bones != null and id in BONES:
-		_bones.set_bone_pose(BONES.find(id), t.orthonormalized())
+## The shoulder goes along when the arm reaches far.
+func _shoulder(side: StringName, to: Vector3, much: float) -> Vector3:
+	var chest: Transform3D = _bone[&"spine_03"]
+	var from: Vector3 = chest * _step(&"spine_03", &"clavicle" + side)
+	var shoulder: Vector3 = chest * _step(&"spine_03", &"upperarm" + side)
+	var long: float = Rest.long(&"clavicle" + side, &"upperarm" + side)
+	shoulder = from + (shoulder - from).normalized().lerp(to.normalized(), much).normalized() * long
+	_bone[&"clavicle" + side] = Rest.frame(from, shoulder, chest.basis.y)
+	return shoulder
+
+
+func _arm(side: StringName, from: Vector3, hand: Vector3, elbow_to: Vector3) -> void:
+	var upper: float = Rest.long(&"upperarm" + side, &"lowerarm" + side)
+	var fore: float = Rest.long(&"lowerarm" + side, &"hand" + side)
+	hand = from + (hand - from).limit_length(upper + fore - 0.003)
+	var elbow: Vector3 = Rest.bend(from, hand, upper, fore, elbow_to)
+	_bone[&"upperarm" + side] = Rest.frame(from, elbow, elbow_to)
+	_bone[&"lowerarm" + side] = Rest.frame(elbow, hand, elbow_to)
+
+
+## How a body part stands that leans forward and turns its chest to the left. -z = where the chest looks.
+static func _upright(lean: float, turn: float) -> Basis:
+	var up := Vector3(sin(lean), cos(lean), 0.0)
+	var chest := Vector3(cos(turn), 0.0, -sin(turn))
+	var right: Vector3 = chest.cross(up).normalized()
+	return Basis(right, up, -up.cross(right).normalized())
+
+
+static func _step(from: StringName, to: StringName) -> Vector3:
+	return Rest.JOINT[to] - Rest.JOINT[from]
+
+
+static func _along(from: Vector3, way: Vector3) -> Transform3D:
+	return Rest.frame(from, from + way, Vector3.UP if absf(way.y) < 0.97 else Vector3.LEFT)
 
 
 # --- the blade ------------------------------------------------------------------------------------------------
@@ -242,66 +282,10 @@ func _bend_blade(from: Vector3, aim: Vector3, touching: bool) -> void:
 	_parts[&"button"].transform = Transform3D(Basis.IDENTITY, end)
 
 
-# --- making the body ------------------------------------------------------------------------------------------
+# --- the clothes and the sword ---------------------------------------------------------------------------------
 
-func _make_materials() -> void:
-	_cloth = StandardMaterial3D.new()
-	_cloth.vertex_color_use_as_albedo = true
-	_cloth.vertex_color_is_srgb = true
-	_cloth.roughness = 0.88
-	var noise := FastNoiseLite.new()
-	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	noise.frequency = 0.012
-	noise.fractal_octaves = 3
-	var folds := NoiseTexture2D.new()
-	folds.width = 256
-	folds.height = 256
-	folds.seamless = true
-	folds.as_normal_map = true
-	folds.bump_strength = 5.0
-	folds.noise = noise
-	_cloth.normal_enabled = true
-	_cloth.normal_texture = folds
-	_cloth.normal_scale = 0.55
-	_cloth.uv1_triplanar = true
-	_cloth.uv1_scale = Vector3(1.7, 0.9, 1.7)
-
-
-func _make_body() -> void:
-	var w: Color = WHITE
-	var g: Color = SHADE
-	_add(&"torso", Shapes.loft(Shapes.smooth([
-		[-0.135, 0.030, 0.045, 0.0, 0.0, w], [-0.10, 0.105, 0.095, 0.0, 0.0, w], [-0.02, 0.158, 0.118, 0.0, 0.0, w], [0.07, 0.150, 0.110, 0.0, 0.0, w],
-		[0.085, 0.153, 0.113, 0.0, 0.0, g], [0.10, 0.148, 0.108, 0.0, 0.0, w], [0.20, 0.142, 0.103, 0.0, -0.004, w], [0.33, 0.163, 0.116, 0.0, -0.010, w],
-		[0.41, 0.166, 0.106, 0.0, -0.004, w], [0.465, 0.135, 0.082, 0.0, 0.0, w], [0.505, 0.075, 0.066, 0.0, 0.0, w], [0.55, 0.062, 0.062, 0.0, 0.0, g], [0.565, 0.02, 0.02, 0.0, 0.0, g]]), 28), _cloth, true)
-	_add(&"arm_r", Shapes.limb(UPPER_ARM, [[0.0, 0.066, 0.066, 0.0, w], [0.35, 0.061, 0.061, 0.0, w], [1.0, 0.049, 0.049, 0.0, w]]), _cloth, false)
-	_add(&"arm_l", Shapes.limb(UPPER_ARM, [[0.0, 0.066, 0.066, 0.0, w], [0.35, 0.061, 0.061, 0.0, w], [1.0, 0.049, 0.049, 0.0, w]]), _cloth, true)
-	var glove := Color(0.80, 0.79, 0.76)
-	_add(&"fore_r", Shapes.limb(FOREARM, [[0.0, 0.050, 0.050, 0.0, w], [0.30, 0.050, 0.050, 0.0, w], [0.40, 0.046, 0.046, 0.0, w], [0.41, 0.056, 0.056, 0.0, g], [0.45, 0.056, 0.056, 0.0, glove], [1.0, 0.036, 0.036, 0.0, glove]]), _cloth, false)
-	_add(&"fore_l", Shapes.limb(FOREARM, [[0.0, 0.050, 0.050, 0.0, w], [0.35, 0.047, 0.047, 0.0, w], [0.93, 0.034, 0.034, 0.0, w], [1.0, 0.034, 0.034, 0.0, g]]), _cloth, true)
-	_add(&"hand_r", Shapes.limb(0.07, [[0.0, 0.040, 0.032, 0.0, glove], [1.0, 0.040, 0.034, 0.0, glove]]), _cloth, false)
-	_add(&"hand_l", Shapes.limb(0.07, [[0.0, 0.034, 0.024, 0.0, SHADE], [1.0, 0.030, 0.022, 0.0, SHADE]]), _cloth, true)
-	for side: String in ["r", "l"]:
-		_add(StringName("thigh_" + side), Shapes.limb(THIGH, [[0.0, 0.094, 0.090, 0.0, w], [0.30, 0.088, 0.084, 0.008, w], [0.75, 0.069, 0.067, 0.004, w], [1.0, 0.060, 0.058, 0.0, w]]), _cloth, side == "l")
-		_add(StringName("shin_" + side), Shapes.limb(SHIN, [[0.0, 0.060, 0.058, 0.0, w], [0.10, 0.060, 0.058, 0.0, g], [0.12, 0.055, 0.053, 0.0, stocking], [0.28, 0.057, 0.054, -0.012, stocking], [0.31, 0.057, 0.054, -0.012, w], [0.55, 0.050, 0.047, -0.008, w], [0.85, 0.037, 0.036, 0.0, w], [1.0, 0.037, 0.036, 0.0, w]]), _cloth, false)
-		_add(StringName("shoe_" + side), _shoe(), _cloth, false)
-	_add(&"bib", Shapes.loft(Shapes.smooth([[-0.185, 0.040, 0.040, 0.0, 0.0, w], [-0.175, 0.105, 0.100, 0.0, 0.0, w], [-0.12, 0.098, 0.095, 0.0, 0.0, w], [-0.06, 0.100, 0.098, 0.0, 0.0, w], [-0.03, 0.06, 0.06, 0.0, 0.0, w]])), _cloth, true)
-	var mask := MeshInstance3D.new()
-	var ball := SphereMesh.new()
-	ball.radius = 1.0
-	ball.height = 2.0
-	ball.radial_segments = 40
-	ball.rings = 24
-	var skin := ShaderMaterial.new()
-	skin.shader = load("res://scenes/fencing/fencing_mask.gdshader")
-	ball.material = skin
-	_keep(&"mask", mask, true)
-	var ball_in := MeshInstance3D.new()
-	ball_in.mesh = ball
-	ball_in.transform = Transform3D(Basis.from_scale(Vector3(0.128, 0.162, 0.108)), Vector3.ZERO)
-	ball_in.layers = SELF_LAYER_BIT if is_you else 1
-	mask.add_child(ball_in)
-	_add(&"bell", Shapes.loft([[0.030, 0.0005, 0.0005, 0.0, 0.0], [0.029, 0.018, 0.018, 0.0, 0.0], [0.022, 0.038, 0.038, 0.0, 0.0], [0.010, 0.054, 0.054, 0.0, 0.0], [-0.008, 0.064, 0.064, 0.0, 0.0], [-0.026, 0.067, 0.067, 0.0, 0.0], [-0.026, 0.064, 0.064, 0.0, 0.0], [-0.006, 0.060, 0.060, 0.0, 0.0], [0.014, 0.040, 0.040, 0.0, 0.0], [0.022, 0.0005, 0.0005, 0.0, 0.0]], 28), _steel(Color(0.80, 0.82, 0.86), 0.30), false)
+func _make_sword() -> void:
+	_add(&"bell", Shapes.loft([[0.030, 0.0005, 0.0005, 0.0, 0.0], [0.029, 0.018, 0.018, 0.0, 0.0], [0.022, 0.038, 0.038, 0.0, 0.0], [0.010, 0.054, 0.054, 0.0, 0.0], [-0.008, 0.064, 0.064, 0.0, 0.0], [-0.026, 0.067, 0.067, 0.0, 0.0], [-0.026, 0.064, 0.064, 0.0, 0.0], [-0.006, 0.060, 0.060, 0.0, 0.0], [0.014, 0.040, 0.040, 0.0, 0.0], [0.022, 0.0005, 0.0005, 0.0, 0.0]], 28), _steel(Color(0.80, 0.82, 0.86), 0.30))
 	_blade = MeshInstance3D.new()
 	_blade.mesh = _blade_mesh
 	_blade.material_override = _steel(Color(0.86, 0.88, 0.92), 0.34)
@@ -309,59 +293,13 @@ func _make_body() -> void:
 	var button := SphereMesh.new()
 	button.radius = 0.0065
 	button.height = 0.013
-	_add(&"button", button, _steel(Color(0.25, 0.26, 0.28), 0.5), false)
+	_add(&"button", button, _steel(Color(0.25, 0.26, 0.28), 0.5))
 
 
-## The simple parts stay as places to hang things on, but you only see the suit, the glove, the shoes and the mask.
-func _put_on_suit() -> void:
-	var cloth: ShaderMaterial = ClubParts.cotton()
-	_bones = Skeleton3D.new()
-	add_child(_bones)
-	for b: StringName in BONES:
-		_bones.add_bone(b)
-	for half: String in ["suit_seen", "suit_rest", "stand_suit_seen", "stand_suit_rest"]: # one suit to fence in, one to stand in: cloth can't bend so far without ugly folds
-		var m := MeshInstance3D.new()
-		m.mesh = load(MODELS % half)
-		m.skin = load(MODELS % ("stand_skin" if half.begins_with("stand") else "skin"))
-		m.material_override = cloth
-		m.custom_aabb = AABB(Vector3(-1.2, -0.1, -0.9), Vector3(3.2, 2.1, 1.8))
-		if is_you and half.ends_with("suit_rest"):
-			m.layers = SELF_LAYER_BIT
-		_bones.add_child(m)
-		m.skeleton = NodePath("..")
-		_suits.append(m)
-	for id: StringName in [&"torso", &"arm_r", &"fore_r", &"hand_r", &"arm_l", &"fore_l", &"thigh_r", &"shin_r", &"thigh_l", &"shin_l"]:
-		_parts[id].visible = false
-	_dress(&"hand_l", "hand_l", cloth)
-	_dress(&"shoe_r", "shoe", cloth)
-	_dress(&"shoe_l", "shoe", cloth)
-	_parts[&"bib"].visible = false
-	for c: Node in _parts[&"mask"].get_children():
-		(c as MeshInstance3D).visible = false
-	var wire: ShaderMaterial = ClubParts.wire()
-	for part: Array in [["hood", cloth], ["wire", wire], ["trim", cloth]]:
-		var m := MeshInstance3D.new()
-		m.mesh = load(MODELS % part[0])
-		m.material_override = part[1]
-		m.layers = SELF_LAYER_BIT if is_you else 1
-		_parts[&"mask"].add_child(m)
-
-
-func _dress(id: StringName, model: String, material: Material) -> void:
-	_parts[id].mesh = load(MODELS % model)
-	_parts[id].material_override = material
-
-
-func _add(id: StringName, mesh: Mesh, material: Material, hide_from_self: bool) -> void:
+func _add(id: StringName, mesh: Mesh, material: Material) -> void:
 	var m := MeshInstance3D.new()
 	m.mesh = mesh
 	m.material_override = material
-	_keep(id, m, hide_from_self)
-
-
-func _keep(id: StringName, m: MeshInstance3D, hide_from_self: bool) -> void:
-	if is_you and hide_from_self:
-		m.layers = SELF_LAYER_BIT
 	add_child(m)
 	_parts[id] = m
 
@@ -374,37 +312,3 @@ func _steel(colour: Color, rough: float) -> StandardMaterial3D:
 	m.roughness = rough
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return m
-
-
-## A flat fencing shoe with a dark sole. The dark sole shows when the front foot goes up.
-func _shoe() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	var sole := Color(0.10, 0.11, 0.13)
-	var upper := Color(0.86, 0.86, 0.85)
-	var rows: Array = [[-0.090, 0.001, 0.012], [-0.087, 0.022, 0.050], [-0.075, 0.034, 0.075], [-0.03, 0.040, 0.085], [0.03, 0.039, 0.070], [0.09, 0.046, 0.045], [0.14, 0.046, 0.032], [0.18, 0.036, 0.024], [0.20, 0.018, 0.014], [0.207, 0.001, 0.004]] # x, half width, height above the sole
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(0)
-	var shape: Array[Vector2] = [Vector2(-1, 0), Vector2(-1.04, 0.35), Vector2(-0.86, 0.75), Vector2(-0.45, 1.0), Vector2(0.0, 1.06), Vector2(0.45, 1.0), Vector2(0.86, 0.75), Vector2(1.04, 0.35), Vector2(1, 0)]
-	var n: int = shape.size()
-	for r: Array in rows:
-		for q: Vector2 in shape:
-			st.set_color(upper)
-			st.add_vertex(Vector3(r[0], -0.068 + q.y * float(r[2]), q.x * float(r[1])))
-	for i: int in range(rows.size() - 1):
-		for s: int in range(n - 1):
-			var p: int = i * n + s
-			for k: int in [p, p + n, p + 1, p + 1, p + n, p + n + 1]:
-				st.add_index(k)
-	var base: int = rows.size() * n
-	st.set_smooth_group(1)
-	for r: Array in rows: # the sole: two edges and the flat under side
-		for q: Vector2 in [Vector2(-1.03, 0.0), Vector2(-1.0, -0.017), Vector2(1.0, -0.017), Vector2(1.03, 0.0)]:
-			st.set_color(sole)
-			st.add_vertex(Vector3(float(r[0]) * 1.02, -0.068 + q.y, q.x * float(r[1]) * 1.03))
-	for i: int in range(rows.size() - 1):
-		for s: int in range(3):
-			var p: int = base + i * 4 + s
-			for k: int in [p, p + 1, p + 4, p + 1, p + 5, p + 4]:
-				st.add_index(k)
-	st.generate_normals()
-	return st.commit()

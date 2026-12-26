@@ -14,16 +14,16 @@ const FLOOR: float = -0.03 # the strip lies on the floor, and its top is 0
 const WOOD_TOP: float = 1.3
 const DOOR: Vector2 = Vector2(3.5, 4.5) # the door to the lockers, in the bench wall
 const DOOR_HIGH: float = 2.25
-const STRIP_WIDE: float = 1.5
+const STRIP_WIDE: float = 1.5 # the rules allow 1.5 to 2 metres
 
 const WINDOWS: Array[float] = [-7.25, -4.35, -1.45, 1.45, 4.35, 7.25]
 const WINDOW_WIDE: float = 1.25
 const WINDOW_FROM: float = 1.15
 const ARCH_FROM: float = 3.0
 
-const BENCH := Rect2(-1.10, 2.85, 2.15, 0.40) # x, z, long, deep
-const TABLE := Rect2(1.30, 2.00, 0.70, 0.50)
-const REFEREE_PLACE := Vector3(-0.15, FLOOR, 2.27)
+const BENCH := Rect2(-1.90, 2.64, 1.95, 0.42) # x, z, long, deep. It stands a little away from the wall, as in picture 01
+const TABLE := Rect2(0.08, 2.00, 0.58, 0.44) # with the two boxes of the hit machine (club_box.gd)
+const REFEREE_PLACE := Vector3(-0.42, FLOOR, 2.36)
 const COME_IN := Vector3(4.0, FLOOR, 2.75) # just inside the door
 
 const OPEN := Vector3(0.30, 0.23, 0.052) # a window: how deep the hole is, where the frame stands, how wide its wood is
@@ -33,14 +33,15 @@ const WAY := Vector3(0.46, -0.52, 1.0) # where the light from outside goes
 
 ## All light of this room in one table.
 const LOOK: Dictionary = {
-	"outside": Color(0.76, 0.87, 1.0), "outside_energy": 3.4,
-	"top": Color(0.88, 0.94, 1.0), "top_energy": 1.5,
-	"air": Color(0.62, 0.74, 0.88), "air_energy": 0.40,
-	"shaft": 0.06,
+	"outside": Color(0.80, 0.89, 1.0), "outside_energy": 2.8,
+	"top": Color(0.92, 0.95, 1.0), "top_energy": 2.1,
+	"air": Color(0.70, 0.78, 0.88), "air_energy": 0.40,
+	"shaft": 0.034,
 }
 
 var own_world: bool = true # false: the game's own camera takes "air", because the game has its own world light
 var air: Environment
+var machine: ClubBox
 
 var _wood_up: StandardMaterial3D
 var _wood_flat: StandardMaterial3D
@@ -351,7 +352,9 @@ func _build_floor() -> void:
 
 func _build_things() -> void:
 	_build_bench()
-	_build_table()
+	machine = ClubBox.new()
+	machine.name = "Machine"
+	add_child(machine)
 
 
 ## A plain wooden bench: three boards on two legs. The book lies on it (the glove comes with the lockers).
@@ -369,11 +372,11 @@ func _build_bench() -> void:
 		for z: float in [-1.0, 1.0]:
 			legs.box(Vector3(x, FLOOR + 0.19, c.y + z * (BENCH.size.y * 0.5 - 0.055)), Vector3(0.055, 0.38, 0.055))
 		legs.box(Vector3(x, FLOOR + 0.12, c.y), Vector3(0.035, 0.045, BENCH.size.y - 0.12))
-	var bench: StandardMaterial3D = ClubParts.wood(false, Color(0.98, 1.0, 1.02))
+	var bench: StandardMaterial3D = ClubParts.wood(false, Color(0.80, 0.84, 0.80))
 	w.add_to(self, "Bench", bench)
 	legs.add_to(self, "BenchLegs", bench)
 	ClubParts.stop(self, Vector3(BENCH.size.x, 0.46, BENCH.size.y), Vector3(c.x, FLOOR + 0.23, c.y))
-	_build_book(Vector3(-0.12, FLOOR + 0.464, c.y - 0.01), deg_to_rad(9.0))
+	_build_book(Vector3(-0.98, FLOOR + 0.464, c.y - 0.03), deg_to_rad(-80.0))
 
 
 func _build_book(at: Vector3, turn: float) -> void:
@@ -383,7 +386,7 @@ func _build_book(at: Vector3, turn: float) -> void:
 	book.rotation.y = turn
 	add_child(book)
 	var cover := ClubShapes.new()
-	cover.box(Vector3(0, 0.004, 0), Vector3(0.436, 0.007, 0.300))
+	cover.box(Vector3(0, 0.004, 0), Vector3(0.366, 0.007, 0.256))
 	cover.add_to(book, "Cover", ClubParts.paint(Color(0.10, 0.13, 0.17), 0.6))
 	var pages := ClubShapes.new()
 	var steps: int = 12
@@ -392,25 +395,63 @@ func _build_book(at: Vector3, turn: float) -> void:
 			var u0: float = float(i) / steps
 			var u1: float = float(i + 1) / steps
 			var h := func(u: float) -> float: return 0.009 + 0.020 * sqrt(sin(PI * clampf(u * 0.92 + 0.02, 0.0, 1.0))) * (1.0 - 0.35 * u)
-			var a := Vector3(side * u0 * 0.208, h.call(u0), 0.139)
-			var b := Vector3(side * u1 * 0.208, h.call(u1), 0.139)
-			var back := Vector3(0, 0, -0.278)
+			var a := Vector3(side * u0 * 0.174, h.call(u0), 0.118)
+			var b := Vector3(side * u1 * 0.174, h.call(u1), 0.118)
+			var back := Vector3(0, 0, -0.236)
 			pages.quad(a, b, b + back, a + back, Vector3.UP)
-			for z: float in [0.139, -0.139]:
+			for z: float in [0.118, -0.118]:
 				pages.quad(Vector3(a.x, a.y, z), Vector3(b.x, b.y, z), Vector3(b.x, 0.007, z), Vector3(a.x, 0.007, z), Vector3(0, 0, z))
-		var end: float = side * 0.208
-		pages.quad(Vector3(end, 0.007, 0.139), Vector3(end, 0.007, -0.139), Vector3(end, 0.0165, -0.139), Vector3(end, 0.0165, 0.139), Vector3(side, 0, 0))
-	pages.add_to(book, "Pages", ClubParts.paint(Color(0.80, 0.80, 0.77), 0.9))
+		var end: float = side * 0.174
+		pages.quad(Vector3(end, 0.007, 0.118), Vector3(end, 0.007, -0.118), Vector3(end, 0.0165, -0.118), Vector3(end, 0.0165, 0.118), Vector3(side, 0, 0))
+	pages.add_to(book, "Pages", ClubParts.paint(Color(0.74, 0.73, 0.69), 0.9))
+	_write_book(book)
 
 
-## The small steel table with the club's old computer (one model). It reads the member cards.
-func _build_table() -> void:
-	var c: Vector2 = TABLE.get_center()
-	var pc := (load(ClubParts.PROPS + "prop_old_computer.glb") as PackedScene).instantiate() as Node3D
-	pc.name = "OldComputer"
-	pc.position = Vector3(c.x, FLOOR, c.y)
-	add_child(pc)
-	ClubParts.stop(self, Vector3(TABLE.size.x, 1.08, TABLE.size.y), Vector3(c.x, FLOOR + 0.54, c.y))
+## Rows of an old, careful hand on both pages. From here you can't read them: the page to read is in club_book.gd.
+func _write_book(book: Node3D) -> void:
+	var img: Image = Image.create(512, 320, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.12, 0.14, 0.22, 0.0))
+	var random := RandomNumberGenerator.new()
+	random.seed = 21
+	for page: int in 2:
+		for row: int in range(13):
+			var y: int = 34 + row * 21
+			var x: int = 28 + page * 256
+			var end: int = x + random.randi_range(120, 196)
+			while x < end: # one word
+				var word: int = random.randi_range(10, 34)
+				for i: int in range(word):
+					var h: int = 2 + int(absf(sin(float(x + i) * 0.9)) * 5.0) + (4 if random.randf() < 0.10 else 0)
+					img.fill_rect(Rect2i(x + i, y - h, 1, 2), Color(0.12, 0.14, 0.22, 0.85))
+				x += word + 7
+	img.generate_mipmaps()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var steps: int = 12
+	for side: int in [-1, 1]:
+		for i: int in range(steps + 1):
+			var u: float = float(i) / steps
+			var y: float = 0.0098 + 0.020 * sqrt(sin(PI * clampf(u * 0.92 + 0.02, 0.0, 1.0))) * (1.0 - 0.35 * u)
+			for z: float in [-1.0, 1.0]:
+				st.set_normal(Vector3.UP)
+				st.set_uv(Vector2(0.5 + 0.5 * u * side, 0.5 + 0.5 * z))
+				st.add_vertex(Vector3(side * u * 0.174, y, z * 0.118))
+	for half: int in 2:
+		for i: int in range(steps):
+			var a: int = half * (steps + 1) * 2 + i * 2
+			for k: int in [0, 1, 2, 1, 3, 2]:
+				st.add_index(a + k)
+	var ink := StandardMaterial3D.new()
+	ink.albedo_texture = ImageTexture.create_from_image(img)
+	ink.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ink.cull_mode = BaseMaterial3D.CULL_DISABLED
+	ink.roughness = 0.9
+	var m := MeshInstance3D.new()
+	m.name = "Writing"
+	m.mesh = st.commit()
+	m.material_override = ink
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	book.add_child(m)
 
 
 # --- light ----------------------------------------------------------------------------------------------------

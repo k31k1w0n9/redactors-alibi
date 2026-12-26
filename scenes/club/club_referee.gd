@@ -1,45 +1,42 @@
 class_name ClubReferee
 extends Node3D
 
-## Mr. Varga, the fencing teacher. He sits on his bench with folded hands, or he stands and gives the calls. He shows each call with his arms,
-## like a real referee (rule t.63), so that players who don't know fencing understand the French words. He looks to -z, at the strip.
-## His body is made by tools/club/teacher/make.py. He takes small steps when his place changes, so he can walk along with the bout.
+## Mr. Varga, the fencing teacher. He sits on his bench, leans forward and watches, as in Keiki's picture 01. For each call he sits up and
+## shows it with his arms, like a real referee (rule t.63), so that players who don't know fencing understand the French words.
+## He looks to -z, at the strip. His body and his clothes are made by tools/club/people/ (make_people.sh).
 ##
 ## Who he is, only in things you can see: an old vest somebody knitted for him, a careful old hand in his book, and one glove too many.
 ## He can not remember the person who wore it, and he does not know why. No line may explain it.
 
-const Shapes := preload("res://scenes/fencing/fencing_shapes.gd")
-const MODELS: String = "res://scenes/club/models/varga_%s.res"
-const PICTURES: String = "res://scenes/club/models/varga_%s.png"
-const LOOK: String = "res://scenes/club/club_teacher.gdshader"
+const Rest := preload("res://scenes/club/teacher_rest.gd")
+const Tools := preload("res://scenes/fencing/fencer_rest.gd") # long(), frame() and bend() work for every body
+const Clothes := preload("res://scenes/fencing/fencer_clothes.gd")
+const AT: String = "res://scenes/club/people/varga_"
 
-const UPPER_ARM: float = 0.29
-const FOREARM: float = 0.27
-const SHOULDER := Vector3(0.184, 1.372, 0.004)
-const HIP := Vector3(0.090, 0.905, 0.006)
-const KNEE := Vector3(0.105, 0.500, -0.012)
-const ANKLE_R := Vector3(0.118, 0.095, 0.012)
-const ANKLE_L := Vector3(-0.112, 0.095, 0.012)
-const NECK := Vector3(0.0, 1.450, -0.012)
-const NECK_SITS := Vector3(0.0, 1.043, -0.165)
+const SEAT_HIGH: float = 0.462 # the top of the bench, from the floor
+const HIPS_SIT := Vector3(0.0, SEAT_HIGH + 0.105, 0.03)
 const STEP_AFTER: float = 0.11 # metres: a foot moves when it is so far from where it should be
 const STEP_TIME: float = 0.30
 const TURN_MOST := Vector2(0.95, 0.42) # how far he turns his head: to the side, up and down
+const LEAN: float = 0.54 # how far he leans forward when he watches
 
-## Where his right hand is in each sign, from the floor between his feet: [to his side, up, in front], and where the back of the hand looks.
+## Where his right hand is in each sign, from the middle between his shoulders: [to his side, up, in front], and where the back of the hand looks.
 ## The left hand does the same on the other side.
 const SIGNS: Dictionary[StringName, Array] = {
-	&"rest": [Vector3(0.262, 0.845, 0.050), Vector3(1.0, 0.0, 0.35)],
-	&"en_garde": [Vector3(0.735, 1.215, 0.150), Vector3(0.0, 1.0, 0.25)], # both arms out, palms down
-	&"prets": [Vector3(0.640, 1.110, 0.300), Vector3(0.1, -1.0, 0.30)], # both arms out, palms up
-	&"allez": [Vector3(0.050, 1.140, 0.440), Vector3(1.0, 0.25, 0.10)], # both hands come together
-	&"halte": [Vector3(0.265, 1.835, 0.210), Vector3(0.1, 0.1, -1.0)], # one hand up
-	&"award": [Vector3(0.430, 1.670, 0.080), Vector3(0.3, 0.2, -1.0)], # one arm up, on the side of the person who hit
+	&"rest": [Vector3(0.262, -0.525, 0.050), Vector3(1.0, 0.0, 0.35)],
+	&"en_garde": [Vector3(0.700, -0.155, 0.150), Vector3(0.0, 1.0, 0.25)], # both arms out, palms down
+	&"prets": [Vector3(0.610, -0.260, 0.300), Vector3(0.1, -1.0, 0.30)], # both arms out, palms up
+	&"allez": [Vector3(0.050, -0.230, 0.420), Vector3(1.0, 0.25, 0.10)], # both hands come together
+	&"halte": [Vector3(0.265, 0.440, 0.210), Vector3(0.1, 0.1, -1.0)], # one hand up
+	&"award": [Vector3(0.420, 0.290, 0.080), Vector3(0.3, 0.2, -1.0)], # one arm up, on the side of the person who hit
 }
+const KNEES: Array = [Vector3(0.075, 0.655, 0.385), Vector3(0.25, 1.0, 0.10)] # he sits and watches: both hands lie on his knees, from the floor
 
 var _sign: StringName = &"rest"
 var _side: int = 1 # for the signs with one arm: 1 = his right, -1 = his left
 var _sits: bool = false
+var _down: float = 0.0 # 1 = sits
+var _lean: float = 0.0
 var _hands: Dictionary[int, Vector3] = {}
 var _backs: Dictionary[int, Vector3] = {}
 var _place: Vector3 = Vector3.INF # what he looks at, in the world
@@ -49,106 +46,67 @@ var _time: float = 0.0
 var _speaks: float = 0.0
 var _drop: float = 0.0
 
-var _sitting: Node3D
-var _standing: Node3D
-var _upper: Node3D # everything over the hips
+var _bone: Dictionary[StringName, Transform3D] = {}
+var _index: Dictionary[StringName, int] = {}
+var _bones: Skeleton3D
 var _head: Node3D
-var _legs: Skeleton3D
-var _arms: Dictionary[int, Skeleton3D] = {}
-var _hand_parts: Dictionary[int, MeshInstance3D] = {}
-var _shoes: Dictionary[int, MeshInstance3D] = {}
+var _parts: Dictionary[StringName, MeshInstance3D] = {}
 var _feet: Dictionary[int, Vector3] = {} # where each foot stands, in the measure of the club
 var _from: Dictionary[int, Vector3] = {}
 var _step: Dictionary[int, float] = {1: -1.0, -1: -1.0}
 
 
 func _ready() -> void:
-	var cloth: ShaderMaterial = _look(0)
-	var knit: ShaderMaterial = _look(1)
-	var leather: ShaderMaterial = _look(4)
-	var skin: ShaderMaterial = _look(5)
-	_sitting = _part(self, "Sitting")
-	for id: String in ["shirt", "collar", "trousers"]:
-		_thing(_sitting, "sit_" + id, cloth)
-	_thing(_sitting, "sit_vest", knit)
-	_thing(_sitting, "sit_shoes", leather)
-	_thing(_sitting, "sit_hand_r", skin)
-	_thing(_sitting, "sit_hand_l", skin)
-	_standing = _part(self, "Standing")
-	_upper = _part(_standing, "Upper")
-	_thing(_upper, "stand_shirt", cloth)
-	_thing(_upper, "stand_collar", cloth)
-	_thing(_upper, "stand_vest", knit)
-	_legs = Skeleton3D.new()
-	_standing.add_child(_legs)
-	var rest: Array[Transform3D] = [Transform3D.IDENTITY, _bone(HIP, KNEE), _bone(_left(HIP), _left(KNEE)), _bone(KNEE, ANKLE_R), _bone(_left(KNEE), ANKLE_L)]
-	_dress(_legs, "stand_trousers", cloth, rest, AABB(Vector3(-0.7, -0.1, -0.7), Vector3(1.4, 1.3, 1.4)))
-	for side: int in [1, -1]:
-		var id: String = "r" if side == 1 else "l"
-		var arm := Skeleton3D.new()
-		_upper.add_child(arm)
-		_arms[side] = arm
-		_dress(arm, "arm_" + id, cloth, [Transform3D.IDENTITY, Transform3D(Basis.IDENTITY, Vector3(0, UPPER_ARM, 0))], AABB(Vector3(-1.0, 0.4, -1.0), Vector3(2.0, 1.7, 2.0)))
-		_hand_parts[side] = _thing(_upper, "hand_" + id, skin)
-		_shoes[side] = _thing(_standing, "shoe_" + id, leather)
-		_hands[side] = _place_of(&"rest", side)
-		_backs[side] = _back_of(&"rest", side)
-	_head = _part(self, "Head")
-	_thing(_head, "head", _look(2, "face"))
-	_thing(_head, "hair", _look(3, "hair"))
-	var frame := StandardMaterial3D.new()
-	frame.albedo_color = Color(0.022, 0.024, 0.028)
-	frame.roughness = 0.32
+	_bones = Skeleton3D.new()
+	add_child(_bones)
+	var skin := Skin.new()
+	for id: StringName in Rest.FRAME:
+		_bone[id] = Rest.FRAME[id]
+		_index[id] = _bones.add_bone(id)
+		_bones.set_bone_rest(_index[id], Rest.FRAME[id])
+		skin.add_bind(_index[id], Rest.FRAME[id].affine_inverse())
+	var shirt: ShaderMaterial = Clothes.cloth(Color(0.70, 0.70, 0.69), 1.0)
+	var vest: ShaderMaterial = Clothes.knit(Color(0.20, 0.20, 0.215))
+	var trousers: ShaderMaterial = Clothes.cloth(Color(0.185, 0.170, 0.155), 1.0, 0.0, 0.92, 0.12)
+	var skin_look: ShaderMaterial = Clothes.face()
+	for row: Array in [["shirt", shirt], ["collar", shirt], ["vest", vest], ["trousers", trousers], ["neck", skin_look], ["hand_r", skin_look], ["hand_l", skin_look], ["shadow", shirt]]:
+		var m: MeshInstance3D = _thing(_bones, row[0], row[1])
+		m.skin = skin
+		m.skeleton = NodePath("..")
+		if row[0] == "shadow":
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		elif not (row[0] as String).begins_with("hand"):
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_head = Node3D.new()
+	_head.name = "Head"
+	add_child(_head)
+	_thing(_head, "head", skin_look)
+	for id: String in ["hair", "hair_base", "brows"]:
+		_thing(_head, id, Clothes.white_hair())
+	var frame: StandardMaterial3D = ClubParts.paint(Color(0.022, 0.024, 0.028), 0.32)
+	frame.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_thing(_head, "glasses", frame)
-	var eye: ShaderMaterial = _look(6, "eye")
-	_thing(_head, "eye_r", eye).position = Vector3(0.0288, 0.1340, -0.1049)
-	_thing(_head, "eye_l", eye).position = Vector3(-0.0288, 0.1340, -0.1049)
+	for id: String in ["eye_r", "eye_l"]:
+		_thing(_head, id, Clothes.eye()).position = Rest.EYES[0 if id == "eye_r" else 1]
+	var leather: ShaderMaterial = Clothes.cloth(Color(0.115, 0.070, 0.045), 0.0, 0.0, 0.42, 0.5)
+	var sole: ShaderMaterial = Clothes.cloth(Color(0.045, 0.035, 0.030), 0.0, 0.0, 0.7, 0.3)
+	for side: String in ["_r", "_l"]:
+		_thing(self, "shoe" + side, leather)
+		_thing(self, "sole" + side, sole)
+	for side: int in [1, -1]:
+		_hands[side] = Vector3.INF
+		_backs[side] = Vector3.UP
 	sit(_sits)
-
-
-func _part(parent: Node3D, id: String) -> Node3D:
-	var n := Node3D.new()
-	n.name = id
-	parent.add_child(n)
-	return n
 
 
 func _thing(parent: Node3D, id: String, material: Material) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.name = id.to_pascal_case()
-	m.mesh = load(MODELS % id) as Mesh
+	m.mesh = load(AT + id + ".res") as Mesh
 	m.material_override = material
 	parent.add_child(m)
+	_parts[StringName(id)] = m
 	return m
-
-
-func _look(kind: int, picture: String = "") -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = load(LOOK) as Shader
-	m.set_shader_parameter("kind", kind)
-	if picture != "":
-		m.set_shader_parameter("picture", load(PICTURES % picture) as Texture2D)
-	return m
-
-
-## Cloth that bends with its bones. rest = where the bones were when it was made.
-func _dress(bones: Skeleton3D, id: String, material: Material, rest: Array[Transform3D], reach: AABB) -> void:
-	var skin := Skin.new()
-	for i: int in range(rest.size()):
-		bones.add_bone("b%d" % i)
-		skin.add_bind(i, rest[i].affine_inverse())
-	var m: MeshInstance3D = _thing(bones, id, material)
-	m.skin = skin
-	m.skeleton = NodePath("..")
-	m.custom_aabb = reach
-
-
-static func _left(at: Vector3) -> Vector3:
-	return Vector3(-at.x, at.y, at.z)
-
-
-static func _bone(from: Vector3, to: Vector3) -> Transform3D:
-	return Shapes.between(from, to, Vector3.FORWARD)
 
 
 # --- what the club asks for -----------------------------------------------------------------------------------
@@ -168,20 +126,26 @@ func side_of(world_place: Vector3) -> int:
 	return 1 if to_local(world_place).x >= 0.0 else -1
 
 
+func is_sitting() -> bool:
+	return _sits
+
+
 ## The middle of his face, in the world.
 func head_place() -> Vector3:
-	return to_global((NECK_SITS if _sits else NECK) + Vector3(0.0, 0.115, -0.09))
+	return to_global(_bone[&"head"] * Vector3(0.0, 0.045, -0.09))
 
 
-func sit(is_sitting: bool) -> void:
-	_sits = is_sitting
+func sit(is_down: bool) -> void:
+	_sits = is_down
 	_sign = &"rest"
 	_feet.clear()
 	_drop = 0.0
-	if _sitting != null:
-		_sitting.visible = _sits
-		_standing.visible = not _sits
-		_show()
+	_down = 1.0 if _sits else 0.0
+	_lean = LEAN if _sits else 0.0
+	if _bones != null:
+		for side: int in [1, -1]:
+			_hands[side] = Vector3.INF
+		_show(0.0)
 
 
 ## He looks at this place until he gets another one. Vector3.INF = straight ahead.
@@ -206,33 +170,18 @@ func speak(seconds: float) -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_speaks = maxf(0.0, _speaks - delta)
-	var speed: float = 16.0 if _sign == &"allez" or _sign == &"halte" else 9.0
-	for side: int in [1, -1]:
-		var one_arm: bool = _sign == &"halte" or _sign == &"award"
-		var now: StringName = _sign if not one_arm or side == _side else &"rest"
-		_hands[side] = _hands[side].lerp(_place_of(now, side), 1.0 - exp(-delta * speed))
-		_backs[side] = _backs[side].lerp(_back_of(now, side), 1.0 - exp(-delta * speed * 0.9))
-	if _head != null:
-		_turn_head(delta)
-		if not _sits:
-			_walk(delta)
-		_show()
-
-
-func _place_of(sign_name: StringName, side: int) -> Vector3:
-	var p: Vector3 = SIGNS[sign_name][0]
-	return Vector3(p.x * float(side), p.y, -p.z)
-
-
-func _back_of(sign_name: StringName, side: int) -> Vector3:
-	var p: Vector3 = SIGNS[sign_name][1]
-	return Vector3(p.x * float(side), p.y, -p.z)
+	if _bones == null:
+		return
+	_turn_head(delta)
+	if not _sits:
+		_walk(delta)
+	_show(delta)
 
 
 func _turn_head(delta: float) -> void:
 	var to := Vector2.ZERO
 	if _place != Vector3.INF:
-		var way: Vector3 = to_local(_place) - ((NECK_SITS if _sits else NECK) + Vector3(0, 0.13, -0.05))
+		var way: Vector3 = to_local(_place) - _bone[&"head"] * Vector3(0, 0.045, -0.02)
 		to = Vector2(atan2(-way.x, -way.z), atan2(way.y, Vector2(way.x, way.z).length()))
 	to = Vector2(clampf(to.x, -TURN_MOST.x, TURN_MOST.x), clampf(to.y, -TURN_MOST.y * (1.5 if _book else 1.0), TURN_MOST.y))
 	_gaze = _gaze.lerp(to, 1.0 - exp(-delta * 5.0))
@@ -241,7 +190,7 @@ func _turn_head(delta: float) -> void:
 ## Small steps: a foot stays where it stands until the body is too far away. Then it follows, one foot after the other.
 func _walk(delta: float) -> void:
 	for side: int in [1, -1]:
-		var home: Vector3 = transform * (ANKLE_R if side == 1 else ANKLE_L)
+		var home: Vector3 = transform * _foot_home(side)
 		if not _feet.has(side) or _feet[side].distance_to(home) > 0.6:
 			_feet[side] = home
 			_step[side] = -1.0
@@ -257,48 +206,103 @@ func _walk(delta: float) -> void:
 			_step[side] = 0.0
 
 
-func _show() -> void:
-	if _head == null:
-		return
+func _foot_home(side: int) -> Vector3:
+	var high: float = Rest.JOINT[&"foot_r"].y
+	if _sits:
+		return Vector3(0.125, high, -0.385) if side == 1 else Vector3(-0.150, high, -0.300)
+	return Vector3(0.115 * side, high, 0.0)
+
+
+func _show(delta: float) -> void:
 	var breath: float = sin(_time * 1.6)
 	var nod: float = 0.035 * sin(_time * 7.3) * sin(_time * 3.1) * minf(_speaks * 3.0, 1.0)
-	_head.position = (NECK_SITS if _sits else NECK + Vector3(0, -_drop, 0)) + Vector3(0, 0.0012 * breath, 0)
-	_head.basis = Basis.from_euler(Vector3(_gaze.y + nod - 0.05 + 0.006 * breath, _gaze.x, _gaze.x * -0.08))
-	if _sits:
-		return
+	var watches: bool = _sits and _sign == &"rest"
+	var fast: float = 1.0 if delta <= 0.0 else 1.0 - exp(-delta * 7.0)
+	_lean = lerpf(_lean, LEAN if watches else (0.10 if _sits else 0.02), fast)
+	# the back: the hips lean only a little, the chest more
+	var hips: Vector3 = HIPS_SIT if _sits else Vector3(0.0, Rest.JOINT[&"pelvis"].y - _drop, 0.0)
+	_bone[&"pelvis"] = Transform3D(Basis(Vector3.RIGHT, -_lean * 0.45), hips)
+	var last: StringName = &"pelvis"
+	for i: int in 3:
+		var id := StringName("spine_0%d" % (i + 1))
+		_bone[id] = Transform3D(Basis(Vector3.RIGHT, -_lean * [0.70, 0.90, 1.05][i] - 0.004 * breath), _bone[last] * _way(last, id))
+		last = id
+	_bone[&"neck_01"] = Transform3D(Basis.from_euler(Vector3(-_lean * 0.75 + _gaze.y * 0.3, _gaze.x * 0.4, 0.0)), _bone[last] * _way(last, &"neck_01"))
+	_bone[&"head"] = Transform3D(Basis.from_euler(Vector3(_gaze.y + nod - 0.04 + 0.006 * breath, _gaze.x, _gaze.x * -0.08)), _bone[&"neck_01"] * _way(&"neck_01", &"head"))
 	_show_legs()
-	_upper.position.y = -_drop
 	for side: int in [1, -1]:
-		var shoulder := Vector3(SHOULDER.x * float(side), SHOULDER.y, SHOULDER.z)
-		var hand: Vector3 = _hands[side]
-		var elbow: Vector3 = Shapes.bend(shoulder, hand, UPPER_ARM, FOREARM, Vector3(0.35 * float(side), -1.0, 0.35))
-		_arms[side].set_bone_pose(0, _arm_bone(shoulder, elbow))
-		_arms[side].set_bone_pose(1, _arm_bone(elbow, elbow + (hand - elbow).normalized() * FOREARM))
-		var way: Vector3 = (hand - elbow).normalized()
-		var back: Vector3 = _backs[side]
-		back = (back - way * back.dot(way)).normalized()
-		_hand_parts[side].transform = Transform3D(Basis(way.cross(back), way, back), elbow + way * (FOREARM + 0.004))
-
-
-static func _arm_bone(from: Vector3, to: Vector3) -> Transform3D:
-	return Shapes.between(from, to, Vector3.BACK)
+		_show_arm(side, delta, watches)
+	for id: StringName in _bone:
+		_bones.set_bone_pose(_index[id], _bone[id])
+	_head.transform = _bone[&"head"]
+	for side: String in ["_r", "_l"]:
+		_parts[StringName("shoe" + side)].transform = _bone[StringName("foot" + side)]
+		_parts[StringName("sole" + side)].transform = _bone[StringName("foot" + side)]
+	for id: StringName in [&"shirt", &"vest", &"trousers"]:
+		for i: int in _parts[id].get_blend_shape_count(): # sit, stand
+			_parts[id].set_blend_shape_value(i, _down if i == 0 else 1.0 - _down)
 
 
 func _show_legs() -> void:
-	var thigh: float = HIP.distance_to(KNEE)
-	var shin: float = KNEE.distance_to(ANKLE_R)
-	var ankles: Dictionary[int, Vector3] = {}
 	var need: float = 0.0
+	var long: float = _long(&"thigh_r", &"calf_r") + _long(&"calf_r", &"foot_r")
 	for side: int in [1, -1]:
-		var home: Vector3 = ANKLE_R if side == 1 else ANKLE_L
-		ankles[side] = transform.affine_inverse() * _feet[side] if _feet.has(side) else home
-		var flat := Vector2(ankles[side].x - HIP.x * float(side), ankles[side].z - HIP.z).length()
-		need = maxf(need, HIP.y - ankles[side].y - sqrt(maxf(0.0, pow(thigh + shin - 0.004, 2.0) - flat * flat)))
+		var s: StringName = &"_r" if side == 1 else &"_l"
+		var hip: Vector3 = _bone[&"pelvis"] * _way(&"pelvis", &"thigh" + s)
+		var ankle: Vector3 = _foot_home(side)
+		if not _sits and _feet.has(side):
+			ankle = transform.affine_inverse() * _feet[side]
+			var flat := Vector2(ankle.x - hip.x, ankle.z - hip.z).length()
+			need = maxf(need, hip.y + _drop - ankle.y - sqrt(maxf(0.0, pow(long - 0.004, 2.0) - flat * flat)))
+		var knee_to := Vector3(0.16 * side, 0.55, -1.0) if _sits else Vector3(0.10 * side, 0.0, -1.0)
+		var knee: Vector3 = Tools.bend(hip, ankle, _long(&"thigh_r", &"calf_r"), _long(&"calf_r", &"foot_r"), knee_to)
+		_bone[&"thigh" + s] = Tools.frame(hip, knee, knee_to)
+		_bone[&"calf" + s] = Tools.frame(knee, ankle, knee_to)
+		var toes: Vector3 = Vector3(0.22 * side, 0.0, -1.0).normalized()
+		_bone[&"foot" + s] = Transform3D(Basis(toes, Vector3.UP, toes.cross(Vector3.UP)), ankle)
 	_drop = lerpf(_drop, maxf(need, 0.0), 0.5) if need < _drop else need
-	_legs.set_bone_pose(0, Transform3D(Basis.IDENTITY, Vector3(0, -_drop, 0)))
-	for side: int in [1, -1]:
-		var hip := Vector3(HIP.x * float(side), HIP.y - _drop, HIP.z)
-		var knee: Vector3 = Shapes.bend(hip, ankles[side], thigh, shin, Vector3(0.10 * float(side), 0.0, -1.0))
-		_legs.set_bone_pose(1 if side == 1 else 2, _bone(hip, knee))
-		_legs.set_bone_pose(3 if side == 1 else 4, _bone(knee, ankles[side]))
-		_shoes[side].position = ankles[side] - (ANKLE_R if side == 1 else ANKLE_L)
+
+
+func _show_arm(side: int, delta: float, watches: bool) -> void:
+	var s: StringName = &"_r" if side == 1 else &"_l"
+	var chest: Transform3D = _bone[&"spine_03"]
+	var clavicle: Vector3 = chest * _way(&"spine_03", &"clavicle" + s)
+	var shoulder: Vector3 = chest * _way(&"spine_03", &"upperarm" + s)
+	var middle: Vector3 = chest * ((_way(&"spine_03", &"upperarm_r") + _way(&"spine_03", &"upperarm_l")) * 0.5)
+	var one_arm: bool = _sign == &"halte" or _sign == &"award"
+	var now: StringName = _sign if not one_arm or side == _side else &"rest"
+	var to: Vector3
+	var back: Vector3
+	if _sits and now == &"rest": # the hands lie on the knees
+		to = Vector3(KNEES[0].x * side, KNEES[0].y - (0.012 if side == -1 else 0.0), -KNEES[0].z - 0.02 * side) if watches else Vector3(0.15 * side, 0.640, -0.33)
+		back = Vector3(KNEES[1].x * side, KNEES[1].y, KNEES[1].z)
+	else:
+		var p: Vector3 = SIGNS[now][0]
+		to = middle + Vector3(p.x * side, p.y, -p.z)
+		back = Vector3(SIGNS[now][1].x * side, SIGNS[now][1].y, -SIGNS[now][1].z)
+	var speed: float = 16.0 if _sign == &"allez" or _sign == &"halte" else 9.0
+	if _hands[side] == Vector3.INF or delta <= 0.0:
+		_hands[side] = to
+		_backs[side] = back
+	_hands[side] = _hands[side].lerp(to, 1.0 - exp(-delta * speed))
+	_backs[side] = _backs[side].lerp(back, 1.0 - exp(-delta * speed * 0.9))
+	var upper: float = _long(&"upperarm_r", &"lowerarm_r")
+	var fore: float = _long(&"lowerarm_r", &"hand_r")
+	var hand: Vector3 = shoulder + (_hands[side] - shoulder).limit_length(upper + fore - 0.004)
+	var elbow_to := Vector3(0.75 * side, -0.55, 0.65) if watches else Vector3(0.35 * side, -1.0, 0.35)
+	var elbow: Vector3 = Tools.bend(shoulder, hand, upper, fore, elbow_to)
+	_bone[&"clavicle" + s] = Tools.frame(clavicle, shoulder, chest.basis.y)
+	_bone[&"upperarm" + s] = Tools.frame(shoulder, elbow, elbow_to)
+	_bone[&"lowerarm" + s] = Tools.frame(elbow, hand, elbow_to)
+	var way: Vector3 = (hand - elbow).normalized()
+	if watches:
+		way = (way * 0.55 + Vector3(-0.55 * side, -0.38, -0.55)).normalized()
+	_bone[&"hand" + s] = Tools.frame(hand, hand + way, _backs[side])
+
+
+static func _way(from: StringName, to: StringName) -> Vector3:
+	return Rest.JOINT[to] - Rest.JOINT[from]
+
+
+static func _long(from: StringName, to: StringName) -> float:
+	return _way(from, to).length()

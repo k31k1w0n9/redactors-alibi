@@ -19,14 +19,14 @@ signal goal_changed()
 signal left() # you go back to City Hall
 
 const WORLD_AT := Vector3(240.0, 0.0, 0.0)
-const SEAT := Vector3(-0.66, ClubHall.FLOOR, 2.98) # Mr. Varga on his bench
+const SEAT := Vector3(-0.42, ClubHall.FLOOR, 2.82) # Mr. Varga on his bench
 const MEMBER_AT := Vector3(4.90, ClubHall.FLOOR, -1.80) # the other member, at the windows
 const MEET_FROM: float = 2.5 # metres: so close to the teacher, he speaks to you
-const BOOK := Vector3(-0.12, ClubHall.FLOOR + 0.47, 3.04)
-const BENCH_GLOVE := Vector3(0.52, ClubHall.FLOOR + 0.465, 3.04)
+const BOOK := Vector3(-0.98, ClubHall.FLOOR + 0.47, 2.82)
+const BENCH_GLOVE := Vector3(-1.34, ClubHall.FLOOR + 0.463, 2.80)
 ## The back of the glove looks at you, the fingers up.
 const GLOVE_IN_HAND := Basis(Vector3(0, 1, 0), Vector3(0, 0, 1), Vector3(1, 0, 0))
-const TABLE_GLOVE := Vector3(1.36, ClubHall.FLOOR + 0.70, 2.13)
+const TABLE_GLOVE := Vector3(0.50, ClubHall.FLOOR + 0.747, 2.32)
 
 const Figure := preload("res://scenes/fencing/fencing_figure.gd")
 
@@ -86,6 +86,7 @@ func build(parent: Node3D) -> void:
 	world.add_child(_eye)
 	_build_things()
 	parent.add_child(world)
+	bout.machine = hall.machine # the hall makes it when it comes into the tree
 	bout.finished.connect(_on_bout_finished)
 	_eye.environment = hall.air
 	bout.camera().environment = hall.air
@@ -149,7 +150,7 @@ func _build_things() -> void:
 	_thing(&"club_varga", "PERSON_VARGA_NAME", SEAT + Vector3(0, 0.70, -0.12), Vector3(0.56, 1.40, 0.80))
 	_thing(&"club_marsh", "CLUB_GOAL_FENCE", Vector3(2.0, 0.9, 0.0), Vector3(0.55, 1.8, 0.60))
 	_thing(&"club_member", "CLUB_GOAL_FENCE", MEMBER_AT + Vector3(0, 0.9, 0), Vector3(0.55, 1.8, 0.60))
-	_bench_glove = ClubParts.glove(world, true, Transform3D(Basis(Vector3.UP, deg_to_rad(-64.0)), BENCH_GLOVE))
+	_bench_glove = ClubParts.glove(world, true, Transform3D(Basis(Vector3.UP, deg_to_rad(108.0)), BENCH_GLOVE))
 	_table_glove = ClubParts.glove(world, false, Transform3D(Basis(Vector3.UP, deg_to_rad(24.0)), TABLE_GLOVE))
 	var body := StaticBody3D.new()
 	body.collision_layer = PlayerController.LAYER_FEET
@@ -325,13 +326,6 @@ func _teacher_sits() -> void:
 	referee.look_at_book(world.to_global(BOOK) if world.is_inside_tree() else WORLD_AT + BOOK)
 
 
-func _teacher_stands() -> void:
-	referee.position = ClubHall.REFEREE_PLACE
-	referee.rotation.y = deg_to_rad(28.0) # a little turned to you
-	referee.sit(false)
-	referee.look_at_place(world.to_global(Vector3(-1.62, 1.50, 0.45)))
-
-
 ## You come near the old man on the bench.
 func _meet_teacher() -> void:
 	step = &"MEET"
@@ -445,8 +439,8 @@ func _ask_marsh() -> void:
 	_open_screen()
 	_look(Vector3(0.30, 1.50, 0.62), Vector3(2.0, 1.36, 0.0), 40.0, 0.7)
 	_line("CLUB_BOOK_MARSH", "CLUB_MARSH_FENCE", func() -> void:
-		_teacher_stands()
-		_look(Vector3(-1.62, 1.50, 0.45), ClubHall.REFEREE_PLACE + Vector3(0.0, 1.45, 0.0), 40.0, 0.0)
+		referee.look_at_place(world.to_global(Vector3(-0.95, 1.30, 0.62)))
+		_look(Vector3(-1.05, 1.30, 0.62), Vector3(-0.22, 0.98, 2.42), 40.0, 0.0) # he sits beside the machine: you see its lamps
 		_line("PERSON_VARGA_NAME", "CLUB_VARGA_FOOT", _line.bind("PERSON_VARGA_NAME", "CLUB_VARGA_TOUCHE", _go_to_line))
 	)
 

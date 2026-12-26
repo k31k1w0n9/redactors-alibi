@@ -3,7 +3,7 @@ extends Node3D
 
 ## One bout in the club: the fencers, the view, the referee's calls and the few words on the screen.
 ## Put it in the middle of the strip (the top of the strip is y = 0). The rules are in scenes/fencing/fencing_bout.gd,
-## all numbers are in scenes/fencing/fencing_numbers.gd. There are no lamps: the club has no machine.
+## all numbers are in scenes/fencing/fencing_numbers.gd. The hit machine (club_box.gd) shows who hit: its lamp stays on until "En garde!".
 
 signal finished(result: Dictionary) ## see result()
 
@@ -16,6 +16,13 @@ const Sounds := preload("res://scenes/fencing/fencing_sounds.gd")
 const FAR_AWAY: float = 7.0 # metres: this far away you hear the two people only a little
 const END_WAIT: float = 1.6 # both stand still after the last hit, before the result
 
+## The view of Keiki's picture 01, measured in the picture: how far behind you, how high, how far beside the strip, and how it looks.
+const VIEW_AT := Vector3(-2.35, 1.25, 2.44)
+const VIEW_TURN: float = 24.0 # degrees to the wall with the windows
+const VIEW_DOWN: float = 2.0
+const VIEW_WIDE: float = 44.3
+const VIEW_CLOSE: float = 1.62 # beside the strip: here it goes past the table and the bench
+
 const DARK := Color(0.055, 0.075, 0.10, 0.92)
 const PAPER := Color(0.93, 0.95, 0.97)
 const RED := Color(0.78, 0.16, 0.20)
@@ -24,6 +31,7 @@ var bout: Bout
 var person: Person
 var helper: RefCounted = null # only for tests and films: somebody who plays for you
 var referee: ClubReferee = null
+var machine: ClubBox = null
 var running: bool = false
 var own_eyes: bool = false # V changes it. false = the view of Keiki's picture 01
 var other_attacks: int = 0
@@ -69,8 +77,10 @@ var _back_key_3: bool = false
 func _ready() -> void:
 	_you = Figure.new()
 	_you.is_you = true
+	_you.wears = &"hale"
 	add_child(_you)
 	_other = Figure.new()
+	_other.wears = &"sterling"
 	_other.rotation.y = PI
 	add_child(_other)
 	_member = Figure.new()
@@ -111,6 +121,7 @@ func start(style: StringName, random_seed: int = 0) -> void:
 	other_attacks = 0
 	other_hits_taken = 0
 	running = true
+	_you.wears = &"hale"
 	_you.visible = true
 	_screen.visible = true
 	_camera.make_current()
@@ -120,6 +131,7 @@ func start(style: StringName, random_seed: int = 0) -> void:
 func start_practice(ears: Node3D, random_seed: int = 0) -> void:
 	start(&"A", random_seed)
 	practice = true
+	_you.wears = &"member" # somebody else fences in your place
 	_ears = ears
 	_second = Person.new(bout, 0, &"B")
 	_screen.visible = false
@@ -132,6 +144,7 @@ func stand_still() -> void:
 	is_waiting = true
 	bout = Bout.new(1)
 	person = null
+	_you.wears = &"hale"
 	_you.visible = true
 
 
@@ -173,6 +186,7 @@ func _process(delta: float) -> void:
 	if running:
 		_run(delta)
 	_draw_fencers(delta)
+	_hold_cords()
 	if running and not practice:
 		_move_camera(delta)
 		_move_referee(delta)
@@ -256,6 +270,7 @@ func _read_events() -> void:
 				_said.text = "“%s.”" % tr("CLUB_TOUCHE")
 				_said_left = 1.3
 			&"en_garde":
+				_light(false)
 				_sign(&"en_garde")
 				_say_call(&"CLUB_EN_GARDE", Num.EN_GARDE_EARLY + 0.35)
 			&"ready":
@@ -270,6 +285,7 @@ func _read_events() -> void:
 				_you.flinch = 1.0 if bout.last_hit[1] else 0.0
 				_other.flinch = 1.0 if bout.last_hit[0] else 0.0
 				other_hits_taken += int(bout.last_hit[0] and not _was_off_strip())
+				_light(not _was_off_strip())
 				_sign(&"halte")
 				_sounds.play(&"clap", -9.0, 0.8)
 				_say_call(&"CLUB_HALTE", 1.0, &"CLUB_HALTE_SMALL")
@@ -406,6 +422,8 @@ func _draw_one(who: int, me: Figure, foe: Figure, delta: float, fencing: bool) -
 		if g.ext > 0.5 and g.arm != Bout.Arm.CAUGHT:
 			place = foe.arm_place()
 		aim = aim.lerp(place, smoothstep(0.3, 0.9, f.ext))
+		if g.arm == Bout.Arm.BLOCK and g.arm_t > Num.BLOCK_START and not touching: # the block pushes the blade up and to the side, so that the two blades cross
+			aim += Vector3(0.0, 0.42, 0.40)
 	me.stand = move_toward(me.stand, 1.0 if is_waiting else 0.0, delta * 2.4)
 	if is_waiting:
 		me.show_fencer(f, delta, false, aim, false)
@@ -423,10 +441,11 @@ func _move_camera(delta: float) -> void:
 		look = Vector3(_other.position.x - bout.b.disp * 0.7, 0.86, 0.0)
 		fov = 52.0
 	else: # behind you and beside the strip, like picture 01
-		var gap: float = _other.position.x - _you.position.x
-		eye = Vector3(maxf(_you.position.x - 1.70, -ClubHall.HALF_LONG + 0.25), 1.50, 1.85)
-		look = Vector3(_you.position.x + clampf(gap * 0.62, 1.4, 2.6), 0.98, 0.10)
-		fov = 50.0
+		eye = Vector3(maxf(_you.position.x + VIEW_AT.x, -ClubHall.HALF_LONG + 0.25), VIEW_AT.y, VIEW_AT.z)
+		eye.z = lerpf(eye.z, VIEW_CLOSE, smoothstep(ClubHall.BENCH.position.x - 1.7, ClubHall.BENCH.position.x - 0.5, eye.x) * (1.0 - smoothstep(ClubHall.TABLE.end.x + 0.3, ClubHall.TABLE.end.x + 1.3, eye.x)))
+		var turn: float = deg_to_rad(VIEW_TURN)
+		look = eye + Vector3(cos(turn), -tan(deg_to_rad(VIEW_DOWN)), -sin(turn)) * 4.0
+		fov = VIEW_WIDE
 	if _eye == Vector3.ZERO or own_eyes != _was_own: # a new view comes at once
 		_was_own = own_eyes
 		_eye = eye
@@ -439,18 +458,30 @@ func _move_camera(delta: float) -> void:
 	_camera.look_at(to_global(_look))
 
 
-## The referee must be able to follow the bout (rule t.47), so he walks along slowly.
-func _move_referee(delta: float) -> void:
+## The referee sits beside the machine, watches both, and shows the calls with his arms.
+func _move_referee(_delta: float) -> void:
 	if referee == null:
 		return
-	var eye_x: float = maxf(_you.position.x - 1.70, -ClubHall.HALF_LONG + 0.25)
-	var to := Vector2(clampf(eye_x + 4.05, -4.5, 1.0), ClubHall.REFEREE_PLACE.z) # well in front of you, but not into the table
-	to.y += clampf((eye_x + 2.0) * 0.5, 0.0, 0.32) # you come very close: he goes back to the bench
-	var at := Vector2(referee.position.x, referee.position.z).move_toward(to, delta * 0.6)
-	referee.position = Vector3(at.x, referee.position.y, at.y)
 	referee.look_at_place(to_global(Vector3((_you.position.x + _other.position.x) * 0.5, 1.05, 0.0)))
 	if bout.phase == Bout.Phase.FENCE and bout.phase_t > 0.9 and referee.get_sign() == &"allez":
 		referee.show_sign(&"rest") # after "Allez!" he puts his arms down and watches
+
+
+## The lamp of everybody who hit goes on, or all lamps go off.
+func _light(on: bool) -> void:
+	if machine == null:
+		return
+	machine.clear()
+	for who: int in 2:
+		if on and bout.last_hit[who]:
+			machine.light(who)
+
+
+## The cord goes from the reel at the end of the strip to each fencer's back.
+func _hold_cords() -> void:
+	if machine != null:
+		machine.hold(0, _you.cord_place(), _you.visible)
+		machine.hold(1, _other.cord_place(), _other.visible)
 
 
 # --- the few words on the screen ------------------------------------------------------------------------------

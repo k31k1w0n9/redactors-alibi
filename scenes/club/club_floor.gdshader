@@ -24,7 +24,7 @@ void fragment() {
 	vec2 in_board = vec2(fract(along) * board_long, fract(place.z / board_wide) * board_wide);
 	float own = rnd(vec2(row, board));
 	vec2 uv = vec2(place.x * 0.55 + own * 7.3, place.z * 1.7 + own * 3.1);
-	vec3 c = texture(wood, uv).rgb * tint * mix(0.72, 1.18, own);
+	vec3 c = texture(wood, uv).rgb * tint * mix(0.80, 1.05, own);
 	float px = max(fwidth(place.z), 0.0004);
 	float side = min(in_board.y, board_wide - in_board.y);
 	float end = min(in_board.x, board_long - in_board.x);

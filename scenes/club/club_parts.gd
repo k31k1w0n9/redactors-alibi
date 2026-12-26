@@ -12,18 +12,19 @@ const CASING: float = 0.11 # the wood around a door
 const WOOD_THICK: float = 0.034
 
 static var _kept: Dictionary[String, Material] = {}
+static var _left: ArrayMesh
 
 
 static func plaster() -> StandardMaterial3D:
-	return _once("plaster", func() -> Material: return picture(PLASTER + "albedo.png", PLASTER + "normal.png", PLASTER + "orm.png", Color(0.98, 0.90, 0.84), 0.42, 0.35))
+	return _once("plaster", func() -> Material: return picture(PLASTER + "albedo.png", PLASTER + "normal.png", PLASTER + "orm.png", Color(0.56, 0.57, 0.58), 0.42, 0.35))
 
 
 static func pale_plaster() -> StandardMaterial3D:
-	return _once("pale", func() -> Material: return picture(PLASTER + "albedo.png", PLASTER + "normal.png", PLASTER + "orm.png", Color(1.22, 1.12, 1.04), 0.42, 0.25))
+	return _once("pale", func() -> Material: return picture(PLASTER + "albedo.png", PLASTER + "normal.png", PLASTER + "orm.png", Color(0.66, 0.67, 0.68), 0.42, 0.25))
 
 
 ## Dark wood. up = the grain goes up, as in the fields and the doors. If not, it lies flat, as in the rails.
-static func wood(up: bool, tint: Color = Color(0.66, 0.74, 0.82)) -> StandardMaterial3D:
+static func wood(up: bool, tint: Color = Color(0.80, 0.90, 0.93)) -> StandardMaterial3D:
 	return _once("wood%s%s" % [up, tint], func() -> Material:
 		var files: Array = WOOD_UP if up else WOOD_FLAT
 		var m: StandardMaterial3D = picture(PROPS + files[0], PROPS + files[1], PROPS + files[2], tint, 0.9, 0.35)
@@ -37,7 +38,7 @@ static func boards() -> ShaderMaterial:
 		mat.shader = load("res://scenes/club/club_floor.gdshader")
 		mat.set_shader_parameter("wood", load(PROPS + "prop_wall_panel_mo_wood2_albedo.png"))
 		mat.set_shader_parameter("wood_normal", load(PROPS + "prop_wall_panel_mo_wood2_normal.png"))
-		mat.set_shader_parameter("tint", Color(0.86, 0.94, 1.0))
+		mat.set_shader_parameter("tint", Color(1.12, 1.26, 1.25))
 		return mat)
 
 
@@ -172,17 +173,44 @@ static func thing(parent: Node3D, model: String, material: Material, at: Transfo
 	return m
 
 
-## A fencing mask with nobody in it.
-## An empty glove that lies on its palm, the fingers to +x. Left hand: seen from above, the thumb is on the right side of the fingers.
+## An empty glove that lies on its palm, the fingers to +x: slim leather with a long cuff.
+## Left hand: seen from above, the thumb is on the right side of the fingers.
 static func glove(parent: Node3D, is_left: bool, at: Transform3D) -> Node3D:
 	var g := Node3D.new()
 	g.name = "LeftGlove" if is_left else "RightGlove"
 	g.transform = at
 	parent.add_child(g)
-	thing(g, "glove_flat", cotton(), Transform3D(Basis.from_scale(Vector3(1.0, 1.0, -1.0 if is_left else 1.0))))
+	var m := MeshInstance3D.new()
+	m.name = "GloveFlat"
+	m.mesh = _left_glove() if is_left else load("res://scenes/club/people/glove_flat.res")
+	m.material_override = (load("res://scenes/fencing/fencer_clothes.gd") as GDScript).leather()
+	g.add_child(m)
 	return g
 
 
+## The same glove for the other hand. A mirror with scale -1 would turn the light on it around.
+static func _left_glove() -> ArrayMesh:
+	if _left != null:
+		return _left
+	var from: ArrayMesh = load("res://scenes/club/people/glove_flat.res")
+	var a: Array = from.surface_get_arrays(0)
+	for what: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL]:
+		var list: PackedVector3Array = a[what]
+		for i: int in range(list.size()):
+			list[i].z = -list[i].z
+		a[what] = list
+	var index: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	for i: int in range(0, index.size(), 3):
+		var k: int = index[i + 1]
+		index[i + 1] = index[i + 2]
+		index[i + 2] = k
+	a[Mesh.ARRAY_INDEX] = index
+	_left = ArrayMesh.new()
+	_left.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, from.surface_get_format(0) & ~Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+	return _left
+
+
+## A fencing mask with nobody in it.
 static func empty_mask(parent: Node3D, at: Transform3D) -> Node3D:
 	var mask := Node3D.new()
 	mask.name = "Mask"

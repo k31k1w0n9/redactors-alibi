@@ -1,8 +1,9 @@
 shader_type spatial;
 // The metal strip: dull steel plates with old scratches from many shoes. The lines are painted.
 uniform sampler2D dirt : filter_linear_mipmap, repeat_enable;
-uniform vec3 steel : source_color = vec3(0.40, 0.45, 0.50);
+uniform vec3 steel : source_color = vec3(0.50, 0.545, 0.585);
 uniform vec3 paint : source_color = vec3(0.80, 0.83, 0.86);
+uniform float wide = 1.5;
 varying vec3 place;
 
 float line(float at, float from, float to) {
@@ -22,18 +23,18 @@ void fragment() {
 	float worn = smoothstep(4.5, 1.0, x) * smoothstep(0.55, 0.1, z);
 	vec3 c = steel * (0.80 + 0.36 * big) * (0.93 + 0.14 * fine);
 	c *= mix(1.0, 1.10, worn);
-	c = mix(c, steel * 1.18, line(x, 5.0, 7.0) * 0.55); // the last two metres
+	c = mix(c, steel * 1.10, line(x, 5.0, 7.0) * 0.5); // the last two metres
 	float seam = 0.0;
 	float px = max(fwidth(place.x), 0.0004);
 	float to_seam = abs(fract(place.x / 2.0 + 0.25) - 0.5) * 2.0;
 	seam = (1.0 - smoothstep(0.0015, 0.0015 + px * 1.5, abs(to_seam - 1.0))) * clamp(0.004 / px, 0.1, 1.0);
 	c *= 1.0 - 0.55 * seam;
-	float l = max(line(x, 1.98, 2.02), line(x, 6.975, 7.025));
-	l = max(l, line(x, -0.02, 0.02) * step(0.5, fract(place.z / 0.30 + 0.25)));
-	l = max(l, line(z, 0.722, 0.742));
-	l *= 0.80 + 0.20 * fine - 0.22 * worn * fine;
-	ALBEDO = mix(c, paint, l * 0.86);
-	METALLIC = 0.55 * (1.0 - l);
+	float l = max(line(x, 1.992, 2.008), line(x, 6.99, 7.01)); // thin painted lines, worn by many shoes
+	l = max(l, line(x, -0.008, 0.008) * step(0.5, fract(place.z / 0.30 + 0.25)));
+	l *= 0.72 + 0.28 * fine - 0.35 * worn * fine;
+	c *= 1.0 - 0.72 * smoothstep(wide * 0.5 - 0.030, wide * 0.5 - 0.022, z); // the dark edge
+	ALBEDO = mix(c, paint, l * 0.38);
+	METALLIC = 0.35 * (1.0 - l);
 	ROUGHNESS = mix(0.36 + 0.26 * big + 0.10 * worn, 0.60, l);
 	SPECULAR = 0.5;
 }
