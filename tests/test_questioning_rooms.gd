@@ -1,9 +1,13 @@
 extends SceneTree
 
-## The two rooms of the questioning, after Keiki's pictures of 26 December 2026: Marsh sits in her own rich office, Reyes in the plain grey room.
+## The two rooms of the questioning: Marsh sits in her own office, Reyes in the plain grey room.
+## Her office is a room of City Hall like Victor's (Keiki, 26 December 2026: "aren't her room looks quite different from victor and hales
+## room won't that be odd?"): the same walls, floor, skirting and lamp. Only the pieces below say that she is better paid.
 ## In her room there is no pane of ribbed glass, so the glass of her framed honour breaks instead. It has to be seen beside the text box.
 
-const PIECES: Array[String] = ["boss_desk", "boss_desk_set", "boss_chair", "tall_bookcase", "tall_bookcase_b", "table_lamp_off", "club_sofa_red", "tea_table", "framed_honour", "woven_rug"]
+## All that may stand in her office. A new piece needs a yes from Keiki
+const PIECES: Array[String] = ["boss_desk", "arm_chair_leather", "bookcase_glass_tall", "club_sofa_red", "tea_table", "framed_honour"]
+const OF_THE_BUILDING: Array[String] = ["window_grey_blinds", "pendant_cone_v2"]
 
 var _errors: Array[String] = []
 var _finished: bool = false
@@ -20,7 +24,7 @@ func _initialize() -> void:
 	_ss = root.get_node("ScreenStack")
 	_cs.set("progress_path", "user://test_questioning_rooms.cfg")
 	for check: String in [
-		"_check_marsh_has_her_own_office", "_check_everything_from_the_picture_is_there", "_check_you_see_her_and_the_frame_beside_the_text", "_check_a_mistake_breaks_the_frame",
+		"_check_marsh_has_her_own_office", "_check_only_these_pieces_are_hers", "_check_it_is_the_same_building_as_victors_room", "_check_you_see_her_and_the_frame_beside_the_text", "_check_a_mistake_breaks_the_frame",
 		"_check_the_trap_breaks_it_all_the_way", "_check_the_light_leaves_her_face_when_she_lies", "_check_her_sleeve_glows_when_she_says_so", "_check_the_keys_lie_on_a_dark_strip", "_check_the_licences_are_written_down",
 	]:
 		var before: int = _errors.size()
@@ -92,18 +96,56 @@ func _check_marsh_has_her_own_office() -> void:
 		await _talk(encounter)
 		var plain: bool = encounter == &"reyes"
 		_assert(_plain().visible == plain, "%s: the plain grey room is for Reyes only" % encounter)
-		_assert(_office().visible != plain, "%s: the rich office is for Marsh only" % encounter)
+		_assert(_office().visible != plain, "%s: the office with the sofa is for Marsh only" % encounter)
 		_assert((_bay.get_node("MarshRig") as Node3D).visible != plain, "%s: the wrong person sits there" % encounter)
 	_finished = true
 
 
-func _check_everything_from_the_picture_is_there() -> void:
+func _check_only_these_pieces_are_hers() -> void:
 	await _talk(&"marsh")
 	for piece: String in PIECES:
 		_assert(_piece(piece) != null, "Marsh's office has no %s" % piece)
-	_assert(_office().find_children("WindowOutside*", "MeshInstance3D", true, false).size() == 3, "Three windows with blinds should be there")
-	_assert(_office().find_child("BayPendant", true, false) == null, "The working lamp belongs to the plain room")
+	for n: Node in _office().get_children():
+		if n.scene_file_path != "":
+			var piece: String = n.scene_file_path.get_file().get_basename().trim_prefix("prop_")
+			_assert(piece in PIECES or piece in OF_THE_BUILDING, "'%s' makes her office look like another building" % piece)
+	_assert(_office().find_children("WindowOutside*", "MeshInstance3D", true, false).size() == 1, "One window with blinds is enough")
 	_finished = true
+
+
+func _check_it_is_the_same_building_as_victors_room() -> void:
+	await _talk(&"marsh")
+	var office_304: Node = _main.get_node("World3D").find_child("SouthWall304", true, false).get_parent()
+	for pair: Array in [["BackWall", "SouthWall304"], ["Ceiling", "Office304Ceiling"], ["SkirtingBack", "BaseboardSouth304"]]:
+		var hers: StandardMaterial3D = _paint_of(_office().find_child(pair[0], true, false))
+		var his: StandardMaterial3D = _paint_of(office_304.find_child(pair[1], true, false))
+		_assert(hers != null and his != null, "No paint found on %s" % [pair])
+		if hers != null and his != null:
+			_assert(hers.albedo_color.is_equal_approx(his.albedo_color) and hers.albedo_texture == his.albedo_texture, "%s: not the paint of Victor's room" % pair[0])
+	var tiles: StandardMaterial3D = _paint_of(_office().find_child("Floor", true, false))
+	_assert(tiles.albedo_texture == _victors_tiles().albedo_texture and tiles.albedo_color.is_equal_approx(_victors_tiles().albedo_color), "Her floor should have the tiles of Victor's room")
+	var under: float = (_office().find_child("Ceiling", true, false) as Node3D).position.y
+	_assert(absf(under - (office_304.find_child("Office304Ceiling", true, false) as Node3D).position.y) < 0.01, "The ceilings should be at the same height")
+	var lamp := _office().get_node("HangingLamp") as Node3D
+	var victors := office_304.find_child("PendantFixture1968", true, false) as Node3D
+	_assert(lamp.scene_file_path == victors.scene_file_path, "The same metal lamp should hang in both rooms")
+	_assert((_office().get_node("HangingLampLight") as Light3D).light_color.is_equal_approx((office_304.find_child("PendantSpot304", true, false) as Light3D).light_color), "The lamps should have the same cold light")
+	var at: Vector2 = _on_screen(lamp.global_position)
+	_assert(at.x > 0.45 and at.x < 0.60 and at.y > 0.08 and at.y < 0.24, "You should see the lamp above the text box, it is at %s" % at)
+	_finished = true
+
+
+func _victors_tiles() -> StandardMaterial3D:
+	return (load("res://scenes/world/city_hall_set.gd") as Script).call("floor_tiles") as StandardMaterial3D
+
+
+func _paint_of(n: Node) -> StandardMaterial3D:
+	if n == null:
+		return null
+	for mi: Node in [n] + n.find_children("*", "MeshInstance3D", true, false):
+		if mi is MeshInstance3D:
+			return (mi as MeshInstance3D).get_active_material(0) as StandardMaterial3D
+	return null
 
 
 func _check_you_see_her_and_the_frame_beside_the_text() -> void:
@@ -179,6 +221,6 @@ func _check_the_keys_lie_on_a_dark_strip() -> void:
 
 func _check_the_licences_are_written_down() -> void:
 	var text: String = FileAccess.get_file_as_string("res://ASSETS_LICENSES.md")
-	for file: String in ["marsh_office.py", "char_marsh_office.glb", "marsh_frame", "marsh_parquet", "marsh_powder"]:
+	for file: String in ["marsh_office.py", "city_hall.py", "char_marsh_office.glb", "marsh_frame", "marsh_powder"]:
 		_assert(text.contains(file), "ASSETS_LICENSES.md says nothing about %s" % file)
 	_finished = true

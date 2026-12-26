@@ -56,7 +56,7 @@ const GLB_BUNDLE_THIN: String = "res://assets/environment/props/prop_taped_bundl
 const GLB_MARSH_SIL: String = "res://assets/characters/char_marsh_1968.glb"
 
 const ROOM_SCALE: float = 1.064           # room is this much larger than the one measured in the picture
-const OFFICE_CEILING_Y: float = 2.655
+const OFFICE_CEILING_Y: float = CityHallSet.CEILING
 const LAYER_PENDANT: int = 2              # the pendant shade is not lit by its own bulb
 const LAYER_RED_LAMP: int = 4             # the red lamp body is not lit by its own down light
 
@@ -212,12 +212,12 @@ func set_optical_clarity(clarity: float) -> void:
 func _init_materials() -> void:
 	_mat_wall = pbr_mat("plaster_grey_04", Color(0.26, 0.40, 0.54), Vector3(0.45, 0.45, 0.45), 0.92, 0.0, 0.42)
 	_mat_wall_alt = pbr_mat("plaster_grey_04", Color(0.22, 0.35, 0.48), Vector3(0.45, 0.45, 0.45), 0.92, 0.0, 0.42)
-	_mat_floor = pbr_mat("large_floor_tiles_02", Color(0.20, 0.30, 0.40), Vector3(0.50, 0.50, 0.50), 0.56, 0.05, 0.50)
+	_mat_floor = CityHallSet.floor_tiles()
 	_mat_ceiling = pbr_mat("brushed_concrete_04", Color(0.24, 0.34, 0.44), Vector3(0.45, 0.45, 0.45), 0.95, 0.0, 0.45)
 	_mat_mullion = pbr_mat("blue_metal_plate", Color(0.18, 0.28, 0.38), Vector3(0.75, 0.75, 0.75), 0.58, 0.35, 0.50)
 	_mat_void = matte_mat(COL_VOID, 0.98)
-	_mat_plaster = painted_mat("res://assets/environment/textures/plaster_office304/", Color(1.0, 0.957, 0.925), 0.52, 0.32)
-	_mat_trim = matte_mat(Color(0.165, 0.227, 0.286), 0.5)
+	_mat_plaster = CityHallSet.wall()
+	_mat_trim = CityHallSet.skirting()
 
 
 static func pbr_mat(tex_id: String, tint: Color, uv_scale: Vector3, rough_val: float = 1.0, metal_val: float = 1.0, normal_str: float = 0.65) -> StandardMaterial3D:

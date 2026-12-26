@@ -153,7 +153,9 @@ Hale's thoughts in Office 304 are not in a file of their own: `_think()` in `sce
 | `main.gd`, `main.tscn` | **The conductor:** keys, which screen opens when, what follows what |
 | `world/office_304_builder.gd` | Office 304, the corridor, the closet, and the boxes around the clues |
 | `world/office_304_look.gd` | **All light numbers** of Office 304 |
-| `world/interrogation_bay_3d.gd`, `interrogation_bay_look.gd` | The room with Marsh or Reyes, and its light numbers |
+| `world/city_hall_set.gd` | **What every room of the building shares:** wall, floor, skirting, ceiling height, hanging lamp, window, door |
+| `world/interrogation_bay_3d.gd`, `interrogation_bay_look.gd` | The room with Reyes, both people who sit there, and the light on their faces |
+| `world/marsh_office_3d.gd` | Marsh's office around her. It stands in the same place as the room with Reyes, and only one of them shows |
 | `world/first_minute_3d.gd`, `morning_desk_3d.gd`, `title_desk_3d.gd` | The rooms of the start. Leah blinks and talks in `morning_desk_3d.gd` (`_live`) |
 | `world/player_controller.gd` | Walking, looking, what you aim at |
 | `world/clue_interactable_3d.gd`, `desk_paper_3d.gd` | A clue in the room, a paper in the room |
@@ -258,6 +260,26 @@ The job stands in texts, on the badge, on the wall map and on the report in Case
 
 Check: `test_core_loop_fixes`, `test_texts`, and a new test file for a new scene.
 
+### Build a room in City Hall (the City Hall set)
+
+Keiki, 26 December, about Marsh's first office with dark wooden walls: "But aren't her room looks quite different from victor and hales room won't that be odd?" So this is the rule:
+**The building is the same everywhere. Only a few pieces of furniture tell who is better paid.**
+
+Take these from `scenes/world/city_hall_set.gd`, and don't make your own:
+
+- **Walls and ceiling:** `wall()`, the blue plaster of Office 304. The ceiling is at `CEILING`, 2.655 m
+- **Floor:** `floor_tiles()`
+- **Skirting:** `skirting()`, dark blue, as high as `SKIRTING` says
+- **Lamp:** `hang_lamp()`, the old metal lamp with its cold light. It lights nothing above its edge, so the ceiling stays dark
+- **Window:** `prop_window_grey_blinds`, one in a room is enough
+- **Door:** `prop_door_304`, with ribbed glass in its top half
+
+Then add at most 5 or 6 pieces that belong to the person. Marsh has a wooden desk, a red sofa, a taller bookcase of Victor's kind, a tea set and her framed honour. That is the whole list.
+Then put a picture of the room beside a picture of Office 304. Would a new player believe that it is one building? If not, take one thing out.
+The room behind door 303 is the only warm room, on purpose.
+
+Check: `test_questioning_rooms` compares her room with Victor's.
+
 ### Add something to the saved game
 
 1. A new variable in `case_state.gd`. Clear it in `reset_case()`.
@@ -316,9 +338,9 @@ Every model is CC0 or made for this game. `ASSETS_LICENSES.md` has the list. Add
 
 ### Marsh, Reyes and Leah
 
-- Files: `assets/characters/char_marsh_1968_v2.glb`, `char_reyes_1968_v2.glb`, `char_leah_1968.glb`.
+- Files: `assets/characters/char_marsh_office.glb` (hair up, grey jacket), `char_marsh_1968_v2.glb` (before 26 December), `char_reyes_1968_v2.glb`, `char_leah_1968.glb`.
 - The head starts from the CC0 MakeHuman head. Then the shape is changed, and the skin is painted by code: every light and dark plane is a shape with corner points in a Python file.
-- The scripts: `tools/blender/v2/marsh_second/`, `reyes/`, `leah/`. They run with Blender's Python module (`bpy`) and numpy.
+- The scripts: `tools/blender/v2/marsh_second/`, `marsh_third/` (her new hair and jacket), `reyes/`, `leah/`. They run with Blender's Python module (`bpy`) and numpy.
 - **Weak point:** the scripts have fixed paths to my work folder (`/home/user/work`, `/tmp/mm`). You must change these paths before you can run them. There is no `.blend` file for the new models.
 - For a small change of colour, it is easier to change the texture inside the `.glb` in Blender.
 - `relight` in the script names means: the paint is corrected for the lamp in the room, so that it looks as painted. If you change the light in the room, the faces change too.

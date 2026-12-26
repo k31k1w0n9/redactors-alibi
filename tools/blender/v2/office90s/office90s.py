@@ -286,22 +286,23 @@ def certificate(d,W=.375,H=.285):
     for sx,sz,w,h in((0,1,W,b),(0,-1,W,b),(1,0,b,H-2*b),(-1,0,b,H-2*b)): P.append(box('rail',(w,.020,h),(sx*(W-b)/2,-.011,sz*(H-b)/2),fr,.0035,3,uv=4)); P.append(box('gold',((w-2*b+.004) if sx==0 else .003,.004,.003 if sx==0 else h),(sx*(W/2-b-.001),-.0135,sz*(H/2-b-.001)),gold,.0008,1))
     return join('prop_certificate',P)
 
-def bookcase(d,W=.80,B=.34,H=1.04):
-    """a small old bookcase, two doors with glass. Old office books inside. Front at -Y, origin: on the floor, middle of the back"""
+def bookcase(d,W=.80,B=.34,H=1.04,tall=False):
+    """a small old bookcase, two doors with glass. Old office books inside. Front at -Y, origin: on the floor, middle of the back. tall: the same one with five shelves, for a bigger office"""
     w=mat('CaseWood',tex=texset('casewood','#3B271C',.09,.46,.06,grain=(18,1),bump=.10,seed=221,mottle=1.4),nstr=.6); wi=mat('CaseInside',color='#3A2C22',rough=.8); gl=mat('CaseGlass',color='#9DB3BD',rough=.10,alpha=.05,spec=.5); glass=[]; br=mat('CaseBrass',color='#8A6F42',rough=.40,metal=.8); P=[]
     f=-B; T=.022; P.append(box('back',(W-.02,.010,H-.05),(0,-.006,H/2),wi,0))
     for s in(-1,1): P.append(box('side',(T,B-.024,H-.030),(s*(W/2-T/2),-(B-.024)/2,(H-.030)/2),w,.002,2,uv=2,rot=None))
     P.append(box('top',(W+.030,B+.012,.030),(0,-B/2-.004,H-.015),w,.006,3,uv=2)); P.append(box('plinth',(W-.004,.018,.070),(0,f+.036,.035),w,.002,2,uv=2)); P.append(box('floor',(W-2*T,B-.04,.020),(0,-(B-.04)/2,.080),w,.001,1,uv=2))
-    sh=[.092,.392,.692]                                                                                             # the height that the books stand on
+    sh=[.092+k*(H-.140)/5 for k in range(5)] if tall else [.092,.392,.692]                                                                                             # the height that the books stand on
     for z in sh[1:]: P.append(box('shelf',(W-2*T,B-.065,.016),(0,-(B-.065)/2,z-.008),w,.0015,2,uv=2))
     st=.052; z0,z1=.076,H-.036; fy=f+.012                                                                            # the doors
     for s in(-1,1):
         cx=s*W/4; dw=W/2-.003
         for q in(-1,1): P.append(box('stile',(st,.022,z1-z0),(cx+q*(dw/2-st/2),fy,(z0+z1)/2),w,.003,3,uv=2))
         for z,h in((z0+st/2+.006,st+.012),(z1-st/2,st)): P.append(box('rail',(dw-2*st,.021,h),(cx,fy,z),w,.003,3,uv=2))
-        P.append(box('bar',(dw-2*st,.014,.016),(cx,fy,.532),w,.0025,2,uv=2)); glass.append(box('glass',(dw-2*st+.006,.0025,z1-z0-2*st),(cx,fy+.002,(z0+z1)/2),gl,0))
-        P.append(off(lathe('knob',[(0,0),(.009,0),(.009,.002),(.004,.004),(.004,.012),(.0095,.017),(.0100,.021),(.007,.025),(0,.026)],br,24),s*.030,fy-.011,.560,rx=90))
-    P.append(box('meet',(.010,.012,z1-z0),(0,fy-.010,(z0+z1)/2),w,.002,2,uv=2)); P.append(box('lock',(.013,.002,.026),(.030,fy-.0118,.515),br,.0015,1))
+        for zb in((sh[2]-.008,sh[3]+.10) if tall else (.532,)): P.append(box('bar',(dw-2*st,.014,.016),(cx,fy,zb),w,.0025,2,uv=2))
+        glass.append(box('glass',(dw-2*st+.006,.0025,z1-z0-2*st),(cx,fy+.002,(z0+z1)/2),gl,0))
+        P.append(off(lathe('knob',[(0,0),(.009,0),(.009,.002),(.004,.004),(.004,.012),(.0095,.017),(.0100,.021),(.007,.025),(0,.026)],br,24),s*.030,fy-.011,.960 if tall else .560,rx=90))
+    P.append(box('meet',(.010,.012,z1-z0),(0,fy-.010,(z0+z1)/2),w,.002,2,uv=2)); P.append(box('lock',(.013,.002,.026),(.030,fy-.0118,.915 if tall else .515),br,.0015,1))
     cols=['#5A3733','#4B3D33','#3F4B55','#5D5143','#45474A','#614539','#424E47','#625849']; lea=[mat('Book%d'%k,tex=texset('book90d_%d'%k,c,.10,.62,.08,bump=.22,seed=230+k,mottle=2.1),nstr=.6) for k,c in enumerate(cols)]; pg=mat('BookPages',color='#8E8671',rough=.95); band=mat('BookGold',color='#857650',rough=.5,metal=.4); rg=np.random.default_rng(12)
     def book(t,h,dp,k,plain=False):
         Q=[]; m=lea[k]
@@ -320,6 +321,13 @@ def bookcase(d,W=.80,B=.34,H=1.04):
     def lie(xc,z,ks):
         for k in ks: t=.028+.016*rg.random(); o=book(t,.215+.02*rg.random(),.160,k); off(o,0,0,0,ry=90); off(o,xc-.11,front+.085,z+t/2,rz=float(rg.normal(0,3))); P.append(o); z+=t+.0006
     L_,R_=-W/2+T+.030,W/2-T-.030
+    if tall:                                                                                                          # full rows, now and then a gap or a few that lie
+        for i,z in enumerate(sh):
+            hh=(H-.140)/5-.055
+            for a,b in((L_,-.040),(.040,R_)):
+                x=row(a,b-(.215 if rg.random()<.30 else 0),z,hh,rg.integers(0,8,14))
+                if b-x>.20: lie((x+b)/2+.110-.107,z,list(rg.integers(0,8,3)))
+        return [join('prop_bookcase_glass_tall',P),join('BookcaseGlass',glass)]
     x=row(L_,-.045,sh[2],.225,[0,0,2,1,5,0,3,2]); lie(.215,sh[2],[5,1,0]); x=row(L_,-.030,sh[1],.235,[2,2,6,1,4,2,7,6]); o=book(.036,.225,.17,3); off(o,x+.052,front+.085,sh[1]+.002,ry=-14); P.append(o)
     row(.040,R_-.05,sh[1],.232,[1,4,4,0,5,1,2]); lie(-.185,sh[0],[4,3,1,6]); row(.050,R_,sh[0],.240,[3,3,7,1,3,4,0,1]); return [join('prop_bookcase_glass',P),join('BookcaseGlass',glass)]
 

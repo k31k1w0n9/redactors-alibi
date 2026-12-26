@@ -10,8 +10,8 @@ OUT=os.environ.get('OUT','/home/user/work/glb'); only=sys.argv[1:]; pi=math.pi
 
 def M():
     d={}
-    d['wood']=mat('OfficeWood',tex=texset('mo_wood2','#5E3F32',.10,.42,.07,grain=(16,1),bump=.10,seed=301,mottle=1.3),nstr=.5)
-    d['woodv']=mat('OfficeWoodUp',tex=texset('mo_woodv2','#573A2F',.10,.46,.07,grain=(1,16),bump=.10,seed=303,mottle=1.3),nstr=.5)
+    d['wood']=mat('OfficeWood',tex=texset('mo_wood3','#48302A',.10,.42,.07,grain=(16,1),bump=.10,seed=301,mottle=1.3),nstr=.5)
+    d['woodv']=mat('OfficeWoodUp',tex=texset('mo_woodv3','#432C25',.10,.46,.07,grain=(1,16),bump=.10,seed=303,mottle=1.3),nstr=.5)
     d['in']=mat('OfficeWoodInside',color='#1E1512',rough=.85); d['gap']=mat('OfficeGap',color='#070607',rough=.9)
     d['red']=mat('SofaLeather',tex=texset('mo_red4','#6B2226',.10,.42,.07,bump=.16,seed=311,mottle=1.5),nstr=.5); d['redb']=mat('SofaButton',color='#541417',rough=.42)
     d['brown']=mat('ChairLeatherBrown',tex=texset('mo_brown4','#5A4233',.10,.36,.07,bump=.16,seed=315,mottle=1.5),nstr=.5); d['brownb']=mat('ChairButton',color='#382519',rough=.42)
@@ -33,7 +33,7 @@ def buttons(P,name,at,rows,cols,sx,sz,m,r=.0085):
             q=at(i*sx/2,j*sz/2)
             if q is None: continue
             p,n=q; o=sphere('b',r,(0,0,0),m,10,6,(1,1,.55)); o.data.transform(Matrix.Translation(p)@Vector(n).to_track_quat('Z','Y').to_matrix().to_4x4()); P.append(o)
-def sofa(d,W=2.02,D=.90):
+def sofa(d,W=2.02,D=.90,cu=3,name='prop_club_sofa_red'):
     """an old club sofa, deep red leather with buttons. Arms and back have the same height and roll outward. Front at -Y, origin: on the floor, middle"""
     L,B=d['red'],d['redb']; P=[]; R=.098; zc=.655; zs=.40; sx,sz=.150,.130; aw=.215                          # R = the roll on top, zc = its middle, zs = where the seat starts, aw = how wide an arm is
     # the profile of back and arms: from the seat up, over the roll, down on the outside. s = way along it
@@ -64,16 +64,16 @@ def sofa(d,W=2.02,D=.90):
     # seat: a sprung base, three cushions, a front with one row of nails
     iw=W-2*aw+.02; P.append(box('base',(iw,D-.16,.20),(0,-.045,.225),L,.010,3,uv=2)); P.append(box('rail',(iw-.004,.030,.115),(0,-D/2+.052,.190),L,.010,3,uv=2))
     for x in np.arange(-iw/2+.02,iw/2-.01,.027): P.append(sphere('n',.0048,(x,-D/2+.036,.150),d['nail'],8,5,(1,.6,1)))
-    cw=iw/3
-    for k in(-1,0,1):
-        def cu(u,v,k=k):
+    cw=iw/cu
+    for k in np.arange(cu)-(cu-1)/2:
+        def pad(u,v,k=k):
             a=2*pi*u; ca,sa=math.cos(a),math.sin(a); b=(v-.5)*pi; cb,sb=math.cos(b),math.sin(b); e=.22; sg=lambda t,e:math.copysign(abs(t)**e,t); x=(cw/2-.003)*sg(ca,e)*cb**.30; y=.305*sg(sa,e)*cb**.30; z=.066*sg(sb,.75); puff=.018*max(0,1-(x/(cw/2))**2)*max(0,1-(y/.305)**2)*(1 if sb>0 else 0); return (k*cw+x,-.125+y,.385+z+puff)
-        P.append(grid('cushion',cu,72,20,L,closedu=True,uv=2,keepuv=False))
+        P.append(grid('cushion',pad,72,20,L,closedu=True,uv=2,keepuv=False))
     for x in(-1,1):
         for y in(-1,1): P.append(off(lathe('foot',[(0,0),(.020,0),(.032,.018),(.034,.040),(.026,.058),(.030,.066),(.030,.135),(0,.135)],d['wood'],20),x*(W/2-.10),y*(D/2-.11)))
-    return join('prop_club_sofa_red',P)
+    return join(name,P)
 
-def chair(d,W=.66,H=1.27):
+def chair(d,W=.66,H=1.27,name='prop_boss_chair'):
     """a high leather chair with buttons, for the boss. The sitter faces -Y. Origin: on the floor, under the seat"""
     L,B=d['brown'],d['brownb']; P=[]; sx,sz=.150,.150; z0=.46; yb=.27
     t_=lambda v:max(0.,(v-.66)/.34); hw=lambda v:(W/2)*(.93+.07*math.sin(pi*min(1,v/.66)))*max(0.,1-t_(v)**2.5)**(1/2.1); lean=lambda z: yb+(z-z0)*.16      # half as wide as the back at height v: a soft arch at the top
@@ -86,7 +86,7 @@ def chair(d,W=.66,H=1.27):
         P.append(tube('arm',bez([(s*(W/2+.005),yb-.02,.66),(s*(W/2+.015),.08,.685),(s*(W/2+.015),-.14,.680),(s*(W/2+.010),-.24,.655),(s*(W/2+.005),-.26,.60)]),.036,L,16,uv=2)); P.append(box('armpost',(.045,.40,.24),(s*(W/2-.002),-.03,.54),L,.012,3,uv=2))
     P.append(lathe('stem',[(.03,.05),(.03,.36),(.10,.37),(0,.37)],d['gap'],20))
     for k in range(5): a=2*pi*k/5+.3; P.append(tube('leg',[(0,0,.115),(.16*math.cos(a),.16*math.sin(a),.09),(.31*math.cos(a),.31*math.sin(a),.055)],[.030,.026,.018],d['wood'],10)); P.append(sphere('wheel',.027,(.31*math.cos(a),.31*math.sin(a),.027),d['gap'],14,8))
-    return join('prop_boss_chair',P)
+    return join(name,P)
 
 # ---------- shelves, windows, walls ----------
 def panel(P,x0,x1,z0,z1,y,m,st=.050,t=.020):
@@ -166,15 +166,15 @@ def crown(d,W=1.0):
     w=d['wood']; prof=[(0,-.170),(-.020,-.170),(-.022,-.140),(-.030,-.128),(-.040,-.095),(-.070,-.055),(-.098,-.040),(-.104,-.022),(-.116,-.018),(-.116,0),(0,0)]; return prism('prop_ceiling_moulding',prof,W,w,'x',0,1,uv=2,center=(W/2,0,0))
 
 # ---------- the desk and small things ----------
-def desk(d,W=3.00,D=1.40,HT=.86):
+def desk(d,W=3.00,D=1.40,HT=.86,name='prop_boss_desk'):
     """a wide old desk, dark polished wood, with panels. The visitor is at -Y. Origin: on the floor, middle"""
-    t=mat('DeskTopWood',tex=texset('mo_desk2','#6B4231',.11,.34,.06,grain=(20,1),bump=.07,seed=341,mottle=1.4,n=1024),nstr=.35); w,wv=d['wood'],d['woodv']; P=[]
+    t=mat('DeskTopWood',tex=texset('mo_desk3','#54362A',.11,.34,.06,grain=(20,1),bump=.07,seed=341,mottle=1.4,n=1024),nstr=.35); w,wv=d['wood'],d['woodv']; P=[]
     P.append(box('top',(W,D,.034),(0,0,HT-.017),t,.0085,4,uv=.8)); P.append(box('top2',(W-.030,D-.030,.022),(0,0,HT-.045),w,.007,3,uv=2)); P.append(box('body',(W-.12,D-.12,HT-.15),(0,0,.095+(HT-.15)/2),wv,.002,1,uv=2)); P.append(box('plinth',(W-.08,D-.08,.095),(0,0,.0475),w,.008,3,uv=2))
     n=4; pw=(W-.16)/n
     for k in range(n): x=-(W-.16)/2+pw*k; panel(P,x+.01,x+pw-.01,.115,HT-.075,-(D-.12)/2-.001,wv,.060)
     for s in(-1,1):
         Q=[]; panel(Q,-(D-.18)/2,(D-.18)/2,.115,HT-.075,0,wv,.060); [off(o,s*((W-.12)/2+.001),0,0,rz=90*s) for o in Q]; P+=Q
-    return join('prop_boss_desk',P)
+    return join(name,P)
 def deskset(d):
     """what lies before the visitor: a leather pad with a few pages, and a wooden paper tray on the left. Origin: on the desk, middle of the pad"""
     lea_=mat('PadLeather',tex=texset('mo_pad2','#4A3226',.08,.46,.06,bump=.18,seed=351,mottle=1.2),nstr=.5); seam=mat('PadSeam',color='#6A5238',rough=.7); P=[]; rg=np.random.default_rng(3); w=d['wood']

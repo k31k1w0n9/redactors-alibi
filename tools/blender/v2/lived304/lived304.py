@@ -34,7 +34,7 @@ def deepshade(d,drop=.86):
     P.append(lathe('cap',[(.043,.160),(.045,.172),(.040,.186),(.024,.196),(.016,.212),(.016,.232),(.008,.240),(0,.240)],d['fit'],40)); P.append(tube('rod',[(0,0,.236),(0,0,drop)],.0052,d['fit'],12))
     P.append(lathe('rose',[(0,drop-.026),(.012,drop-.026),(.034,drop-.016),(.052,drop-.003),(.053,drop+.004),(0,drop+.004)],d['fit'],36)); P.append(sphere('bulb',.034,(0,0,-.085),d['bulb'],24,14,(1,1,1.2))); P.append(tube('sock',[(0,0,-.055),(0,0,.165)],.017,d['fit'],16)); return join('prop_deep_shade_lamp',P)
 
-def armchair(d):
+def armchair(d,leather=None):
     """Victor's chair: wood, with arms and one wide curved board for the back, no slats. His brown jacket hangs over it. The sitter faces -Y."""
     w=d['wood']; P=[prism('seat',rrect(.480,.460,.060,8),.034,w,'z',.010,3,uv=2.0,center=(0,.0,.440)),prism('pad',rrect(.420,.400,.060,8),.026,d['pad'],'z',.012,3,center=(0,-.005,.466))]
     for s in(-1,1):
@@ -47,7 +47,9 @@ def armchair(d):
             a=v*4; x=(u-.5)*2; bend=.036*(1-x*x); y=lambda z:.232+(z-.66)*.125+bend; k=.012*(1-abs(x)**6); lo,hi=z0-k*.5,z1+k*1.6
             seq=[(lo,-t),(hi,-t),(hi,t),(lo,t),(lo,-t)]; i=min(int(a),3); q=a-i; z=seq[i][0]*(1-q)+seq[i+1][0]*q; o=seq[i][1]*(1-q)+seq[i+1][1]*q; return (x*.205,y(z)+o,z)
         g=grid(name,f,28,8,w,uv=2,keepuv=False); return g
-    P.append(board(.785,.900,.011,'top')); P.append(board(.560,.615,.009,'low')); P+=jacket(d); return join('prop_arm_chair_jacket',P)
+    P.append(board(.785,.900,.011,'top')); P.append(board(.560,.615,.009,'low'))
+    if leather is None: P+=jacket(d); return join('prop_arm_chair_jacket',P)
+    pad=board(.640,.880,.026,'backpad'); pad.data.materials[0]=leather; P.append(pad); P[1].data.materials[0]=leather; return join('prop_arm_chair_leather',P)   # the same chair for a better paid room: leather on seat and back, no jacket
 
 def jacket(d):
     """an old wool jacket that hangs open on the back of the chair: collar on the board, lapels, flat empty front, one sleeve over the armrest"""
