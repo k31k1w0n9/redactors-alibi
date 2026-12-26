@@ -3,7 +3,7 @@ extends SceneTree
 ## Checks the fencing test (scenes/fencing). Run one check alone with its name after "--".
 ## godot --headless --path . --script res://tests/test_fencing.gd
 
-const CHECKS: Array[StringName] = [&"_check_double_hits", &"_check_the_last_line", &"_check_fake_and_real_attack", &"_check_block_and_hit_back", &"_check_touche", &"_check_numbers_file", &"_check_good_and_bad_players", &"_check_no_trick_beats_both", &"_check_keys_and_pages"]
+const CHECKS: Array[StringName] = [&"_check_double_hits", &"_check_the_last_line", &"_check_fake_and_real_attack", &"_check_block_and_hit_back", &"_check_touche", &"_check_numbers_file", &"_check_good_and_bad_players", &"_check_no_trick_beats_both", "_check_pressing_without_looking", &"_check_keys_and_pages"]
 
 var _bad: int = 0
 var _num: GDScript
@@ -159,12 +159,14 @@ func _check_numbers_file() -> void:
 
 # --- many bouts -----------------------------------------------------------------------------------------------
 
-func _wins(kind: StringName, style: StringName, bouts: int) -> float:
+func _wins(kind: StringName, style: StringName, bouts: int, sees: float = 0.0) -> float:
 	var won: int = 0
 	for i: int in range(bouts):
 		var b: RefCounted = _bout_script.new(100 + i * 13)
 		var p: RefCounted = _person_script.new(b, 1, style)
 		var me: RefCounted = _players.new(b, kind)
+		if sees > 0.0:
+			me.sees = sees
 		var steps: int = 0
 		while b.phase != _bout_script.Phase.OVER and steps < 160000:
 			b.tick()
@@ -191,6 +193,14 @@ func _check_no_trick_beats_both() -> void:
 		var b: float = _wins(kind, &"B", 5)
 		print("     %s: %d %% against A, %d %% against B" % [kind, roundi(a * 100.0), roundi(b * 100.0)])
 		_want(a <= 0.6 or b <= 0.6, "%s beats both people" % kind)
+
+
+## Block, attack, block, attack, in every rhythm a hand can have, and never a look at the other person.
+func _check_pressing_without_looking() -> void:
+	for every: float in [0.10, 0.17, 0.25, 0.35]:
+		var won: float = _wins(&"mash", &"A", 12, every)
+		print("     block and attack every %.2f s: %d %% against A" % [every, roundi(won * 100.0)])
+		_want(won <= 0.6, "pressing block and attack every %.2f s beats A" % every)
 
 
 # --- the scene, with real keys --------------------------------------------------------------------------------

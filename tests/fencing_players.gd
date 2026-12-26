@@ -224,3 +224,21 @@ func _chance(part: float) -> bool:
 
 func _between(low: float, high: float) -> float:
 	return _bout.rng.randf_range(low, high)
+
+
+## Someone who hits the block key and the attack key one after the other, as fast as "sees" says, and never looks.
+func _play_mash() -> void:
+	if _bout.now < _next:
+		return
+	_next = _bout.now + sees
+	_press += 1.0
+	if fmod(_press, 2.0) < 1.0:
+		_bout.block(0)
+	else:
+		_bout.attack(0)
+
+
+## The same with a step forward all the time.
+func _play_mash_and_walk() -> void:
+	_bout.walk(0, 1)
+	_play_mash()

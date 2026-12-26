@@ -44,11 +44,19 @@ static var CAUGHT_TIME := 0.46 # an attack was blocked: this long the attacker c
 static var HIT_BACK_TIME := 0.70 # after your block: in this time your attack is very fast
 static var HIT_BACK_ARM_TIME := 0.08 # how fast the arm goes out then
 
+# --- pressing keys without looking ---
+static var TIRED := 0.25 # the second move in a row that meets nothing (a block or an attack) costs so much more time, the third one twice as much
+static var TIRED_FOR := 3.0 # "in a row" = inside so many seconds
+
 # --- keys ---
 static var KEY_MEMORY := 0.14 # a key that is pressed a little too early still counts. "Block, then attack" waits for the block
 
 # --- both people ---
 static var FEEL_DISTANCE := 0.12 # they feel a new distance this much later
+static var EMPTY_BLOCKS := 3.0 # so many blocks that met nothing ...
+static var EMPTY_BLOCKS_IN := 14.0 # ... in so many seconds: they see that you press block without looking. Then the arm goes out and waits for your block
+static var WAIT_FOR_BLOCK := 0.9 # how long the arm waits
+static var WAIT_NEARER := 0.32 # they stand so much nearer then
 
 # --- person A ---
 static var A_LUNGE_TIME := 0.62 # from the front foot to the end of the lunge. Bigger = you have more time to see it

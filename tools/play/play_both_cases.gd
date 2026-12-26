@@ -68,6 +68,7 @@ func clue(id: String) -> bool:
 			await physics_frame; pl._update_aim_target()
 			if str(pl._last_clue_id) == id:
 				await key(KEY_E)
+				if id == "club_map": return true # you are on your way
 				var ok: bool = ss.top_screen() == main._inspect_modal and cs.has_clue(StringName(id)); await fr(1)
 				if not ok: bad("E on %s did not open it" % id)
 				audit("clue " + id); if id == "P-02": await snap("clue_card")
@@ -207,6 +208,38 @@ func run_talks() -> void:
 func run_clues() -> void:
 	for c in CL: await clue(c)
 	say("all clues: " + st()); await key(KEY_T); var dl = main._ledger_modal.clue_cards()[&"D-02"]; await mouse(dl.get_global_transform() * (dl.size * .5)); say("clue page: %s" % " / ".join(main._ledger_modal.clue_note()).replace("\n", " | ")); await snap("clue_list", 2); await key(KEY_ESCAPE); await key(KEY_B); wants("Join 3 pairs"); await links([["P-01", "D-01"], ["P-06", "P-07"]]); wants("1 more"); await links([["P-03", "D-05"]]); wants("1 of 3 is wrong"); await cut("P-03", "D-05"); wants("1 more"); await links([["P-05", "P-08"]]); wants("All 3 are right"); await links([["D-02", "D-04"], ["D-05", "P-07"], ["D-06", "P-05"]]); wants("All 3 are right"); await links([["T-01", "P-08"]]); wants("2 more"); await snap("board", 2); await key(KEY_ESCAPE)
+func club_walk(at: Vector3, to: Vector3) -> void: ## stand there and look at it, in the measure of the club
+	var pl: Variant = main._player; pl.global_position = main._club.world.to_global(at); pl.velocity = Vector3.ZERO
+	var w: Vector3 = main._club.world.to_global(to) - (pl.global_position + Vector3(0, 1.58, 0)); pl.look(atan2(-w.x, -w.z), atan2(w.y, Vector2(w.x, w.z).length())); for i in 4: await physics_frame
+func club_listen() -> void: ## read every line and press E, until you can walk or fence
+	var last := ""; var end := Time.get_ticks_msec() + 60000
+	while Time.get_ticks_msec() < end:
+		await process_frame
+		if main._club == null or not ss.is_modal_open() or main._club.step == &"BOUT": return
+		if ss.top_screen() == main._people:
+			if main._people.is_waiting(): say("   [board] " + " / ".join(main._people.note_words()).replace("\n", " ")); await key(KEY_E)
+		elif main._club.is_waiting():
+			var now: String = "%s %s" % [main._club.talk.speaker(), main._club.talk.line_text()]; if now != last: say("   " + now); last = now
+			await key(KEY_E)
+	bad("the talk in the club never ends, step %s" % main._club.step)
+func run_club() -> void: ## Marsh is not in her office: the map, the club, your locker, the bout, the book, and back
+	await key(KEY_I); await fr(3); say("[I] before the club: " + toast() + " | goal: " + hud._goal_label.text); if main._in_interrogation: bad("Marsh is in her office before the club")
+	if not await clue("club_map"): return
+	await fr(3); var c: Variant = main._club; if c == null: bad("the map does not take you to the club"); return
+	await story(); Engine.time_scale = 4.0; var end := Time.get_ticks_msec() + 30000
+	while not (c.is_inside() and c.talk.darkness() <= 0.0) and Time.get_ticks_msec() < end: await process_frame
+	say("inside: %s | goal: %s" % [c.place_name(), hud._goal_label.text]); await key(KEY_I); if ss.is_modal_open() or main._in_interrogation: bad("[I] opens something in the club")
+	await club_walk(Vector3(0.9, 0, 1.9), Vector3(-0.6, 1.2, 3.0)); await club_listen(); say("goal: " + hud._goal_label.text)
+	await club_walk(Vector3(4.95, 0, 4.95), c.lockers.locker_place()); await key(KEY_E); await club_listen(); say("goal: " + hud._goal_label.text)
+	await club_walk(Vector3(2.0, 0, 1.45), Vector3(2.0, 1.2, 0)); await key(KEY_E); await club_listen()
+	if c.step != &"BOUT": bad("the bout does not start, step %s" % c.step)
+	end = Time.get_ticks_msec() + 120000; var k := 0
+	while c.step == &"BOUT" and Time.get_ticks_msec() < end: k += 1; await key([KEY_2, KEY_1, KEY_4][k % 3]); await fr(6)
+	say("the bout: %s" % [c.bout.result()]); await club_listen(); while c.talk.darkness() > 0.0: await process_frame
+	say("goal: %s | toast: %s" % [hud._goal_label.text, toast()]); await club_walk(Vector3(7.6, 0, 5.02), Vector3(8.7, 1.2, 5.02)); await key(KEY_E)
+	end = Time.get_ticks_msec() + 30000
+	while main._club != null and Time.get_ticks_msec() < end: await process_frame
+	Engine.time_scale = 1.0; await fr(6); say("back: %s | evening %s | goal: %s" % [st(), cs.is_evening(), hud._goal_label.text]); if main._club != null or not main._player.is_active: bad("you can't walk in City Hall after the club")
 func run_marsh() -> void:
 	await key(KEY_I); say("[I] " + line() + " | " + buttons()); await talk(2); await click("Ask more"); await snap("marsh_pick")
 	await pair("D-01", "D-04"); await talk(1); await pair("P-02", "P-07"); await talk(2); await pair("D-02", "P-05"); await talk(2); await pair("D-05", "T-01"); await talk(); say("end: " + line() + " | " + buttons()); await snap("marsh_end"); await click("Open your case book")
@@ -236,10 +269,10 @@ func run_trap() -> void:
 	await story(); say("-> " + st() + " " + buttons()); await talk(); await snap("trap"); for o in ih.trap_papers(): say("  papers: " + ", ".join(o.values().map(func(b): return b.text)))
 	await paper(0, "SLIP_IMMUNITY"); await paper(1, "BAIT_KEY"); await paper(2, "TRUTH_UV_KEY"); await click("Catch her"); say("wrong: " + line() + " / " + toast()); await talk(1); await paper(0, "SLIP_KEY_UNRECOVERED"); await click("Catch her"); say("right: " + line()); await talk(2); await create_timer(1.2).timeout; await snap("observer"); await talk(); say("end: " + line() + " | " + buttons()); await snap("case2_end"); await click("Continue"); await story(); say("-> " + st() + " goal: " + hud._goal_label.text); await key(KEY_ESCAPE); await click("Restart Case 1"); await snap("menu", 2)
 func run_all() -> void:
-	for r in ["open", "talks", "clues", "marsh", "night", "case2", "desk", "trap"]: print("\n=== ", r); await call("run_" + r)
+	for r in ["open", "talks", "clues", "club", "marsh", "night", "case2", "desk", "trap"]: print("\n=== ", r); await call("run_" + r)
 func jump2() -> void: await key(KEY_ESCAPE); main._start_case2_flow(); await fr(3)
 func run_p1() -> void: await run_open(); await run_talks()
-func run_p2() -> void: cs.discover_clue(&"T-01"); await clue("P-02"); await run_clues(); await run_marsh()
+func run_p2() -> void: cs.discover_clue(&"T-01"); await clue("P-02"); await run_clues(); await run_club(); await run_marsh()
 func run_p3() -> void: await jump2(); await run_case2(); await run_desk()
 func run_p4() -> void:
 	await jump2(); await key(KEY_ESCAPE); for b in ["C2_BATCH_1", "C2_BATCH_2"]: cs.lock_batch(StringName(b))

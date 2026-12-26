@@ -38,6 +38,8 @@ class Fencer extends RefCounted:
 	var attack_asked: float = -9.0
 	var block_asked: float = -9.0
 	var now_blocking: float = 0.0 # when the last block began
+	var wasted: int = 0 # blocks that met nothing and attacks that were too short, one after the other
+	var wasted_at: float = -9.0
 	var fast_until: float = -9.0
 	var arm_out_at: float = -9.0
 	var walk_from: float = 0.0
@@ -198,6 +200,7 @@ func _move(who: int) -> void:
 		Foot.LUNGE:
 			f.disp = maxf(f.disp, Num.LUNGE_LENGTH * lunge_curve(f.foot_t / f.lunge_time)) if f.arm != Arm.CAUGHT else f.disp
 			if f.arm != Arm.CAUGHT and f.foot_t >= f.lunge_time + Num.LUNGE_HOLD:
+				_wasted(f)
 				_note(who, &"short")
 				_start_recover(f)
 		Foot.RECOVER:
@@ -232,8 +235,9 @@ func _move_arm(who: int, f: Fencer) -> void:
 			f.ext = move_toward(f.ext, 0.0, TICK / 0.10)
 			var over: float = Num.BLOCK_START + Num.BLOCK_WORKS
 			if f.arm_t >= over and f.arm_t - TICK < over:
+				_wasted(f)
 				_note(who, &"block_air")
-			if f.arm_t >= over + Num.BLOCK_AFTER:
+			if f.arm_t >= over + Num.BLOCK_AFTER + _tired(f):
 				_arm(f, Arm.GUARD)
 		Arm.CAUGHT:
 			f.ext = move_toward(f.ext, 0.55, TICK / 0.12)
@@ -309,7 +313,17 @@ func _start_recover(f: Fencer) -> void:
 
 ## A short lunge needs less time to come back.
 func _recover_time(f: Fencer) -> float:
-	return Num.RECOVER_TIME * clampf(f.disp_from / Num.LUNGE_LENGTH, 0.35, 1.0)
+	return Num.RECOVER_TIME * clampf(f.disp_from / Num.LUNGE_LENGTH, 0.35, 1.0) + _tired(f)
+
+
+## Attack, block, attack, block, and never a look at the other person: every move that meets nothing makes the next one slower.
+func _wasted(f: Fencer) -> void:
+	f.wasted = f.wasted + 1 if now - f.wasted_at < Num.TIRED_FOR else 1
+	f.wasted_at = now
+
+
+func _tired(f: Fencer) -> float:
+	return Num.TIRED * clampf(f.wasted - 1, 0.0, 2.0) if now - f.wasted_at < Num.TIRED_FOR else 0.0
 
 
 func _hold_apart() -> void:
@@ -337,6 +351,7 @@ func _check_blocks() -> void:
 		# a fake goes around the block, so the block meets nothing. Only a point that nearly touches is pushed away
 		if missing(1 - who) <= (0.10 if other.is_fake else Num.BLOCK_ZONE - Num.BODY):
 			_arm(other, Arm.CAUGHT)
+			f.wasted = 0
 			_arm(f, Arm.GUARD)
 			f.fast_until = now + Num.HIT_BACK_TIME
 			_note(who, &"blocked")

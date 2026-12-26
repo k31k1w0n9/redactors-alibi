@@ -23,6 +23,8 @@ var _rush: bool = false # A runs in and attacks at once
 var _gaps: PackedFloat32Array = [] # the last distances: this person feels the distance a little late too
 var _times_blocked: int = 0 # how many attacks of this person were blocked, fakes that worked count back
 var _short_attacks: int = 0 # how often the other one attacked from too far
+var _empty_blocks: PackedFloat32Array = [] # when the other one blocked and nothing came
+var _waits_for_block: bool = false # the arm is out, and the foot goes right after the next empty block
 
 
 func _init(bout: Bout, side: int, new_style: StringName) -> void:
@@ -51,6 +53,7 @@ func think() -> void:
 		_was_ready = true
 		_think_of_next()
 		_doubles = _doubles + 1 if _bout.last_hit[0] and _bout.last_hit[1] else 0
+		_waits_for_block = false
 		_rush = style == &"A" and _chance(Num.A_RUNS_IN * _calmer())
 	while _read < _bout.events.size():
 		var e: Dictionary = _bout.events[_read]
@@ -105,6 +108,13 @@ func _start_attack() -> void:
 	_rush = false
 	_was_fake = false
 	_bout.walk(who, 0)
+	if _blocks_without_looking():
+		_was_fake = true
+		_waits_for_block = true
+		_bout.fake(who, Num.WAIT_FOR_BLOCK + 0.2)
+		_soon(Num.ARM_TIME + Num.WAIT_FOR_BLOCK, &"attack")
+		_think_of_next()
+		return
 	if _chance(minf(0.75, Num.A_FAKE_THEN_ATTACK + Num.A_LEARNS * _times_blocked)):
 		var hold: float = _between(Num.A_FAKE_HOLD_MIN, Num.A_FAKE_HOLD_MAX)
 		_was_fake = true
@@ -140,6 +150,13 @@ func _move_b() -> void:
 func _saw(what: StringName) -> void:
 	var see: float = Num.A_SEES if style == &"A" else Num.B_SEES
 	see *= _between(0.86, 1.18)
+	if what == &"block_air":
+		_empty_blocks.append(_bout.now)
+	if what == &"block" and _waits_for_block and _me.is_fake and (_me.arm == Bout.Arm.OUT or _me.arm == Bout.Arm.STRAIGHT):
+		_waits_for_block = false
+		_todo.clear()
+		_soon(maxf(maxf(see, Num.BLOCK_START + Num.BLOCK_WORKS - 0.02), Num.ARM_TIME - _me.arm_t), &"attack") # right after this block, before the next one can work
+		return
 	if what == &"short" and _bout.gap() > 2.0:
 		_short_attacks += 1 # attacks from too far, again and again: B comes nearer and blocks the next one
 		_like = minf(_like, Num.LUNGE_LENGTH + Num.REACH_STRAIGHT + Num.BODY + (-0.06 if style == &"B" and _short_attacks > 2 else 0.3))
@@ -209,9 +226,17 @@ func _do(act: StringName) -> void:
 func _think_of_next() -> void:
 	if style == &"A":
 		_next_try = _bout.now + _between(Num.A_WAIT_MIN, Num.A_WAIT_MAX)
-		_like = Num.LUNGE_LENGTH + Num.REACH_STRAIGHT + Num.BODY + 0.10 + _between(-Num.A_ERROR, Num.A_ERROR)
+		_like = Num.LUNGE_LENGTH + Num.REACH_STRAIGHT + Num.BODY + 0.10 + _between(-Num.A_ERROR, Num.A_ERROR) - (Num.WAIT_NEARER if _blocks_without_looking() else 0.0)
 	else:
 		_like = Num.B_LIKES_GAP + _between(-0.10, 0.10)
+
+
+## Someone who presses block again and again and never looks at the foot. Both people see that quickly and use it.
+func _blocks_without_looking() -> bool:
+	var many: int = 0
+	for at: float in _empty_blocks:
+		many += int(at > _bout.now - Num.EMPTY_BLOCKS_IN)
+	return many >= int(Num.EMPTY_BLOCKS)
 
 
 ## After two double hits in a row A runs in less and blocks more. If not, both could hit each other for ever at 4:4.
