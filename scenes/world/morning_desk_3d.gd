@@ -39,6 +39,8 @@ const EYE: Dictionary = {
 	&"book": [Vector3(0.00, 1.20, 0.455), Vector3(-55.0, 0.0, 0.0)],
 }
 
+const BEHIND_YOU: float = 2.15              # the wall behind your chair
+
 var look: Dictionary = LOOK                 # TitleDesk3D brings its own light
 var camera: Camera3D
 
@@ -294,11 +296,12 @@ func _shape(shape: String, value: float) -> void:
 func _build_room() -> void:
 	var paint: StandardMaterial3D = CityHallSet.wall()
 	var top: float = CityHallSet.CEILING
-	_box("Floor", Vector3(0.0, -0.05, -0.8), Vector3(6.4, 0.10, 5.4), CityHallSet.floor_tiles())
-	_box("Ceiling", Vector3(0.0, top + 0.05, -0.8), Vector3(6.4, 0.10, 5.4), paint)
-	_box("WallLeft", Vector3(-3.07, top * 0.5, -0.8), Vector3(0.14, top, 5.4), paint)
-	_box("WallRight", Vector3(3.07, top * 0.5, -0.8), Vector3(0.14, top, 5.4), paint)
-	_box("WallBehindYou", Vector3(0.0, top * 0.5, 1.87), Vector3(6.4, top, 0.14), paint)
+	var deep: float = BEHIND_YOU + 3.60
+	_box("Floor", Vector3(0.0, -0.05, BEHIND_YOU + 0.1 - deep * 0.5), Vector3(6.4, 0.10, deep), CityHallSet.floor_tiles())
+	_box("Ceiling", Vector3(0.0, top + 0.05, BEHIND_YOU + 0.1 - deep * 0.5), Vector3(6.4, 0.10, deep), paint)
+	_box("WallLeft", Vector3(-3.07, top * 0.5, BEHIND_YOU + 0.1 - deep * 0.5), Vector3(0.14, top, deep), paint)
+	_box("WallRight", Vector3(3.07, top * 0.5, BEHIND_YOU + 0.1 - deep * 0.5), Vector3(0.14, top, deep), paint)
+	_box("WallBehindYou", Vector3(0.0, top * 0.5, BEHIND_YOU + 0.07), Vector3(6.4, top, 0.14), paint)
 	# the rear wall goes round the window
 	var w := Rect2(0.80, 0.98, 1.06, 1.36) # left, sill, width, height
 	_box("RearLeft", Vector3((-3.1 + w.position.x) * 0.5, top * 0.5, -2.87), Vector3(w.position.x + 3.1, top, 0.14), paint)
@@ -323,8 +326,19 @@ func _build_room() -> void:
 	CityHallSet.shut_door(self, Vector3(-1.28, 0.0, -2.80), 0.0, look["door_glass"], Color(0.725, 0.816, 0.871))
 	_model("prop_light_switch_v2.glb", Vector3(-0.60, 1.22, -2.80), Vector3.ZERO, Vector3.ONE * 1.4)
 	_model("prop_filing_cabinet_closed_v2.glb", Vector3(2.45, 0.0, -2.45), Vector3.ZERO, Vector3(1.06, 1.02, 1.06))
-	if float(look["hanging_lamp"]) > 0.0:
+	if float(look["hanging_lamp"]) > 0.0: # not at night on the title page, where you see only the desk
+		_build_furniture()
 		CityHallSet.hang_lamp(self, Vector3(-0.72, 1.95, -1.55), look["hanging_lamp"])
+
+
+## The same pieces as in Victor's room. Keiki saw where they stand on a drawing from above, and said: "Build both". You sit in the chair, so you
+## never see it, and the bookcase stands behind you. In the picture are the visitor's chair and the coat stand.
+func _build_furniture() -> void:
+	_model("prop_arm_chair_leather.glb", Vector3(0.20, 0.0, 0.86), Vector3(0.0, 180.0, 0.0), Vector3.ONE * 1.10).name = "HalesChair"
+	_model("prop_bookcase_glass.glb", Vector3(-0.44, 0.0, BEHIND_YOU - 0.01), Vector3(0.0, 180.0, 0.0))
+	_model("prop_round_back_chair.glb", Vector3(0.86, 0.0, -1.30), Vector3(0.0, 8.0, 0.0))
+	_model("prop_coat_stand.glb", Vector3(-2.62, 0.0, -2.42), Vector3(0.0, 20.0, 0.0))
+	_model("prop_wire_bin.glb", Vector3(1.38, 0.0, 0.18))
 
 
 ## Early light behind the houses.

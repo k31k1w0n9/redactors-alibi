@@ -5,6 +5,7 @@ extends SceneTree
 ## Then the key lines in Office 304: each key is shown once, right when it is needed.
 ## Also: Victor's list, the skip, the menu, saved games and "Restart Case 1".
 
+const Plan := preload("res://tests/plan_view.gd")
 const TEST_PROGRESS: String = "user://test_morning_desk.cfg"
 const TEST_SAVE: String = "user://test_morning_desk_save.json"
 
@@ -25,7 +26,7 @@ func _initialize() -> void:
 		"_check_the_whole_morning", "_check_the_mouse_can_do_it_too", "_check_your_first_report", "_check_seven_months_later",
 		"_check_the_morning_tells_the_facts", "_check_the_pills_do_not_come_from_nowhere", "_check_no_word_leaves_its_paper", "_check_papers_can_be_read",
 		"_check_words_are_short", "_check_words_can_be_read_over_leah", "_check_nothing_pops_into_view", "_check_first_time_has_no_skip", "_check_seen_before_can_skip", "_check_menu_stops_the_scene",
-		"_check_restart_goes_to_your_desk", "_check_a_save_can_be_loaded_at_the_desk", "_check_leah_can_blink", "_check_the_desk_is_from_the_late_1990s", "_check_the_red_digits_show_the_time",
+		"_check_restart_goes_to_your_desk", "_check_a_save_can_be_loaded_at_the_desk", "_check_leah_can_blink", "_check_the_desk_is_from_the_late_1990s", "_check_hales_room_is_an_office", "_check_the_red_digits_show_the_time",
 		"_check_typed_letters_are_all_there", "_check_handwriting_is_one_shape", "_check_each_key_is_shown_once", "_check_only_one_line_asks_for_a_key", "_check_a_key_you_know_is_not_shown",
 		"_check_key_lines_stay_out_of_case_2", "_check_key_lines_do_not_repeat_the_goal", "_check_victors_list_is_only_a_thing",
 		"_check_long_thoughts_have_two_rows", "_check_a_slip_can_have_two_rows", "_check_hale_thinks_at_victors_desk", "_check_the_thought_at_the_desk_waits_for_its_turn",
@@ -579,6 +580,37 @@ func _check_the_desk_is_from_the_late_1990s() -> void:
 
 
 ## Read the time from the bars that shine, not from the text that the clock was given.
+## Keiki, 26 December, on the drawing from above: "Build both". Hale's room gets the same pieces as Victor's: a chair, a low bookcase behind it, a chair for
+## a visitor, a coat stand and a bin. Nothing stands in Leah, in the way of the door or before a drawer.
+func _check_hales_room_is_an_office() -> void:
+	await _go_to_desk()
+	var desk_scene: Node3D = _desk().world
+	desk_scene.call("set_leah_here", true)
+	desk_scene.call("walk_leah_in", 1.0)
+	await process_frame
+	var at: Dictionary = {}
+	for piece: String in ["prop_desk_slate_v2", "HalesChair", "prop_bookcase_glass", "prop_round_back_chair", "prop_coat_stand", "prop_wire_bin", "prop_filing_cabinet_closed_v2", "OfficeDoor", "Leah", "WallBehindYou"]:
+		var it := desk_scene.find_child(piece, true, false) as Node3D
+		_assert(it != null, "Hale's room has no %s" % piece)
+		if it == null:
+			return
+		at[piece] = Plan.covers(it)
+	var desk: Rect2 = at["prop_desk_slate_v2"]
+	var books: Rect2 = at["prop_bookcase_glass"]
+	_assert(books.position.y - desk.end.y > Plan.BEHIND_A_DESK, "Only %.2f m from the desk to the books" % (books.position.y - desk.end.y))
+	_assert(absf(books.end.y - at["WallBehindYou"].position.y) < 0.03, "The bookcase does not stand at the wall")
+	_assert(at["HalesChair"].get_center().y > desk.end.y and books.position.y - at["HalesChair"].end.y > 0.30, "Hale's chair does not stand between the desk and the books")
+	var door: Rect2 = at["OfficeDoor"]
+	var swing := Rect2(door.get_center().x - 0.50, door.end.y, 1.0, 1.0)
+	var drawers := Rect2(at["prop_filing_cabinet_closed_v2"].position.x, at["prop_filing_cabinet_closed_v2"].end.y, at["prop_filing_cabinet_closed_v2"].size.x, Plan.A_DRAWER)
+	for piece: String in ["prop_round_back_chair", "prop_coat_stand", "prop_wire_bin", "HalesChair"]:
+		_assert(not swing.intersects(at[piece]), "%s stands where the door swings" % piece)
+		_assert(not drawers.intersects(at[piece]), "%s stands before the drawers" % piece)
+	_assert(Plan.between(at["prop_round_back_chair"], at["Leah"]) > 0.10, "The visitor's chair stands in Leah")
+	_assert(Plan.between(at["prop_round_back_chair"], desk) > 0.30, "The visitor has no room for the knees")
+	_finished = true
+
+
 func _check_the_red_digits_show_the_time() -> void:
 	await _go_to_desk()
 	var clock := _desk().world.find_child("LedClock", true, false) as Node3D

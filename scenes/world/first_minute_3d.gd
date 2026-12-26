@@ -11,7 +11,7 @@ const PAPER := Vector2(0.210, 0.254)        # metres, the same shape as FirstMin
 
 ## One table for the light. Change a number here, nothing else.
 const LOOK: Dictionary = {
-	"room_energy": 6.6, "room_color": Color(1.0, 0.800, 0.560), "room_fill": 2.1, "spill": 14.0, "desk_lamp": 0.9,
+	"room_energy": 8.2, "room_color": Color(1.0, 0.800, 0.560), "room_fill": 2.7, "spill": 14.0, "desk_lamp": 0.9,
 	"glass": 1.15, "glass_color": Color(1.0, 0.800, 0.560), "glass_light": 0.42,
 	"corridor_energy": 1.9, "corridor_color": Color(0.60, 0.75, 0.88), "corridor_back": 0.55,
 	"page_energy": 0.62, "page_color": Color(0.80, 0.89, 0.98),
@@ -19,8 +19,10 @@ const LOOK: Dictionary = {
 	"ambient": 0.13, "ambient_color": Color(0.40, 0.52, 0.64), "exposure": 1.0, "contrast": 1.12, "saturation": 0.95, "fog": 0.020,
 }
 
-const HANGING_LAMP := Vector3(0.36, 1.90, -2.80)
-const GREEN_LAMP := Vector3(0.70, 0.78, -2.70)
+const REAR: float = -5.20                                # the wall behind the books of room 303
+const DESK := Vector3(0.46, 0.0, -3.28)                  # its old desk: 1.1 m free behind it, for the chair and the doors of the books
+const HANGING_LAMP := Vector3(0.36, 1.90, -3.28)
+const GREEN_LAMP := Vector3(0.70, 0.78, -3.18)
 ## What shines when the light is on, and how much
 const SHINING: Dictionary = {"PendantBulb": 5.0, "WhiteEnamel": 0.9, "GreenGlassLit": 0.22, "LampTubeLit": 3.0}
 
@@ -207,12 +209,13 @@ func _build_walls() -> void:
 	_model("prop_light_switch_v2.glb", Vector3(-0.74, 1.18, 0.0), Vector3.ZERO, Vector3.ONE * 1.35)
 	# the room
 	var warm: StandardMaterial3D = Office304Builder.painted_mat("res://assets/environment/textures/plaster_office304/", Color(1.42, 1.06, 0.80), 0.52, 0.32)
-	_box("RoomFloor", Vector3(0.2, -0.05, -2.24), Vector3(4.6, 0.10, 4.30), room_floor)
-	_box("RoomCeiling", Vector3(0.2, 2.70, -2.24), Vector3(4.6, 0.10, 4.20), warm)
-	_box("RoomRear", Vector3(0.2, 1.33, -4.24), Vector3(4.6, 2.66, 0.14), warm)
-	_box("RoomLeft", Vector3(-1.95, 1.33, -2.2), Vector3(0.14, 2.66, 4.1), warm)
-	_box("RoomRight", Vector3(2.45, 1.33, -2.2), Vector3(0.14, 2.66, 4.1), warm)
-	_box("RoomSkirting", Vector3(0.2, 0.056, -4.162), Vector3(4.6, 0.112, 0.017), trim)
+	var deep: float = -0.09 - REAR + 0.14
+	_box("RoomFloor", Vector3(0.2, -0.05, -0.09 - deep * 0.5), Vector3(4.6, 0.10, deep), room_floor)
+	_box("RoomCeiling", Vector3(0.2, 2.70, -0.14 - deep * 0.5), Vector3(4.6, 0.10, deep), warm)
+	_box("RoomRear", Vector3(0.2, 1.33, REAR - 0.07), Vector3(4.6, 2.66, 0.14), warm)
+	_box("RoomLeft", Vector3(-1.95, 1.33, -0.15 - deep * 0.5), Vector3(0.14, 2.66, deep), warm)
+	_box("RoomRight", Vector3(2.45, 1.33, -0.15 - deep * 0.5), Vector3(0.14, 2.66, deep), warm)
+	_box("RoomSkirting", Vector3(0.2, 0.056, REAR + 0.0085), Vector3(4.6, 0.112, 0.017), trim)
 
 
 func _build_door() -> void:
@@ -258,15 +261,16 @@ func _build_door() -> void:
 
 ## Keiki's picture 5 of 26 December, at night and with nobody in it: books, old wood, leather, a green desk lamp, warm light.
 ## The bookcases, the chair and the hanging lamp are the ones of the other offices, so it is a room of the same building.
+## Keiki saw where each piece stands on a drawing from above, and said: "Build both". The soft chair is for a visitor, it looks at the desk.
 func _build_room() -> void:
 	for x: float in [0.10, 1.10]:
-		var books: Node3D = _model("prop_bookcase_glass_tall.glb", Vector3(x, 0.0, -4.16))
+		var books: Node3D = _model("prop_bookcase_glass_tall.glb", Vector3(x, 0.0, REAR + 0.01))
 		(books.find_child("BookcaseGlass", true, false) as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_model("prop_curtain_shut.glb", Vector3(-1.13, 0.0, -4.16), Vector3.ZERO, Vector3(0.92, 1.02, 1.0))
-	_model("prop_old_wood_desk.glb", Vector3(0.46, 0.0, -2.80))
-	_model("prop_old_desk_things.glb", Vector3(0.32, 0.78, -2.80), Vector3(0.0, 0.0, 0.0))
-	_model("prop_arm_chair_leather.glb", Vector3(0.28, 0.0, -3.44), Vector3(0.0, 16.0, 0.0), Vector3.ONE * 1.10)
-	_model("prop_club_chair_tan.glb", Vector3(-0.52, 0.0, -1.95), Vector3(0.0, 42.0, 0.0))
+	_model("prop_curtain_shut.glb", Vector3(-1.13, 0.0, REAR + 0.01), Vector3.ZERO, Vector3(0.92, 1.02, 1.0))
+	_model("prop_old_wood_desk.glb", DESK)
+	_model("prop_old_desk_things.glb", DESK + Vector3(-0.14, 0.78, 0.0))
+	_model("prop_arm_chair_leather.glb", DESK + Vector3(-0.16, 0.0, -0.64), Vector3(0.0, 10.0, 0.0), Vector3.ONE * 1.10)
+	_model("prop_club_chair_tan.glb", Vector3(-0.57, 0.0, -1.84), Vector3(0.0, 106.0, 0.0))
 	var lamps: Array[Node3D] = [
 		_model("prop_banker_lamp_green.glb", GREEN_LAMP, Vector3(0.0, -12.0, 0.0), Vector3.ONE * 1.08),
 		_model("prop_pendant_cone_v2.glb", HANGING_LAMP - Vector3(0.0, 0.02, 0.0), Vector3.ZERO, Vector3.ONE * CityHallSet.LAMP_SIZE),
@@ -297,7 +301,7 @@ func _build_light() -> void:
 	lamp.shadow_blur = 1.2
 	lamp.light_volumetric_fog_energy = 0.6
 	lamp.light_specular = 0.008 # or the floor shows one white spot
-	var fill := _omni(Vector3(0.10, 1.75, -1.10), LOOK["room_color"], LOOK["room_fill"], 4.4, 0.9)
+	var fill := _omni(Vector3(0.16, 1.75, -0.95), LOOK["room_color"], LOOK["room_fill"], 5.4, 0.9)
 	fill.light_specular = 0.0
 	fill.shadow_enabled = true
 	var spill := SpotLight3D.new() # the light that falls out of the door, onto the floor and the frame

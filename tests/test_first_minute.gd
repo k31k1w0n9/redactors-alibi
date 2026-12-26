@@ -6,6 +6,7 @@ extends SceneTree
 const TEST_PROGRESS: String = "user://test_first_minute.cfg"
 const TEST_SAVE: String = "user://test_first_minute_save.json"
 const ROOM: String = "303"
+const Plan := preload("res://tests/plan_view.gd")
 
 var _errors: Array[String] = []
 var _finished: bool = false
@@ -24,7 +25,7 @@ func _initialize() -> void:
 		"_check_a_new_game_opens_with_the_page", "_check_ink_follows_the_hand", "_check_a_click_is_not_enough",
 		"_check_ink_beside_the_line_goes_away", "_check_the_whole_minute", "_check_the_dark_says_what_the_pen_does", "_check_the_moment_is_stored_once",
 		"_check_nothing_else_is_stored", "_check_case2_stays_closed", "_check_first_time_has_no_skip",
-		"_check_lamps_hit_their_target", "_check_no_light_beside_the_frame", "_check_the_room_is_warm_and_nobody_is_in_it", "_check_seen_before_can_skip", "_check_other_keys_do_nothing", "_check_menu_stops_the_scene",
+		"_check_lamps_hit_their_target", "_check_no_light_beside_the_frame", "_check_the_room_is_warm_and_nobody_is_in_it", "_check_somebody_could_work_in_the_room", "_check_seen_before_can_skip", "_check_other_keys_do_nothing", "_check_menu_stops_the_scene",
 		"_check_an_old_save_can_be_loaded", "_check_restart_goes_to_the_case", "_check_room_number_is_only_here",
 	]:
 		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
@@ -269,6 +270,48 @@ func _check_the_room_is_warm_and_nobody_is_in_it() -> void:
 		await _frames(2)
 		var at: Vector2 = world.camera.unproject_position(number.global_position) / Vector2(root.get_visible_rect().size)
 		_assert(at.x > 0.05 and at.x < 0.45 and at.y > 0.05 and at.y < 0.60, "%s: the number 303 should be seen beside the door, it is at %s" % [eye, at])
+	_finished = true
+
+
+## Keiki, 26 December, on the drawing from above: "Build both". Somebody can sit at the old desk and open the books, and a visitor in the soft chair looks at the desk.
+func _check_somebody_could_work_in_the_room() -> void:
+	if not await _wait_for(&"LINE_1"):
+		return
+	var world: Node3D = _minute().world
+	var zero := Vector2(world.global_position.x, world.global_position.z)
+	var at: Dictionary = {}
+	for piece: String in ["prop_bookcase_glass_tall", "prop_old_wood_desk", "prop_club_chair_tan", "prop_arm_chair_leather", "prop_curtain_shut", "RoomRear", "RoomLeft", "RoomRight"]:
+		at[piece] = Plan.covers(world.find_child(piece, true, false) as Node3D)
+	var desk: Rect2 = at["prop_old_wood_desk"]
+	var books: Rect2 = at["prop_bookcase_glass_tall"]
+	var soft: Rect2 = at["prop_club_chair_tan"]
+	_assert(desk.position.y - books.end.y > Plan.BEHIND_A_DESK, "Only %.2f m from the desk to the books" % (desk.position.y - books.end.y))
+	_assert(at["prop_arm_chair_leather"].position.y - books.end.y > 0.30 and at["prop_arm_chair_leather"].position.y < desk.position.y, "The chair does not stand between the books and the desk")
+	_assert(absf(books.position.y - at["RoomRear"].end.y) < 0.03 and absf(at["prop_curtain_shut"].position.y - at["RoomRear"].end.y) < 0.03, "The books or the curtain do not stand at the wall")
+	# the soft chair is turned, so its corners count and not the box around it
+	var chair := world.find_child("prop_club_chair_tan", true, false) as MeshInstance3D
+	var box: AABB = chair.get_aabb()
+	var nearest: float = INF
+	for corner: Vector3 in [Vector3(box.position.x, 0, box.position.z), Vector3(box.end.x, 0, box.position.z), Vector3(box.position.x, 0, box.end.z), Vector3(box.end.x, 0, box.end.z)]:
+		var p: Vector3 = chair.global_transform * corner
+		nearest = minf(nearest, Plan.between(Rect2(p.x, p.z, 0.0, 0.0), desk))
+	_assert(nearest > Plan.TO_THE_SOFA.x, "Only %.2f m from the soft chair to the desk" % nearest)
+	var to_the_desk: Vector2 = (desk.get_center() - soft.get_center()).normalized()
+	_assert(Vector2(chair.global_basis.z.x, chair.global_basis.z.z).normalized().dot(to_the_desk) > 0.70, "The soft chair does not look at the desk")
+	var swing := Rect2(zero + Vector2(-0.50, -1.04), Vector2(1.0, 1.0))
+	for piece: String in ["prop_old_wood_desk", "prop_club_chair_tan"]:
+		_assert(not swing.intersects(at[piece]), "%s stands where the door swings" % piece)
+	_assert(maxf(soft.position.x - at["RoomLeft"].end.x, at["RoomRight"].position.x - desk.end.x) > Plan.WALK, "No way to the chair behind the desk")
+	# and you see all of it from the hall: the lamp, the books and the soft chair
+	world.call("set_eye", &"open")
+	await _frames(2)
+	for piece: String in ["prop_banker_lamp_green", "prop_club_chair_tan", "prop_bookcase_glass_tall", "prop_old_wood_desk"]:
+		var it := world.find_child(piece, true, false) as Node3D
+		var seen: Vector2 = world.camera.unproject_position(it.global_position + Vector3(0.0, 0.40, 0.0))
+		var way := PackedVector2Array()
+		for x: float in [-0.46, 0.46]:
+			way.append(world.camera.unproject_position(world.global_position + Vector3(x, 1.0, 0.0)))
+		_assert(seen.x > way[0].x and seen.x < way[1].x, "%s hides behind the door frame: %.0f, the door goes from %.0f to %.0f" % [piece, seen.x, way[0].x, way[1].x])
 	_finished = true
 
 
