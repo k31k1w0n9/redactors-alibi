@@ -151,7 +151,7 @@ Hale's thoughts in Office 304 are not in a file of their own: `_think()` in `sce
 
 | File | Builds |
 |---|---|
-| `main.gd`, `main.tscn` | **The conductor:** keys, which screen opens when, what follows what |
+| `main.gd`, `main.tscn` | **The conductor:** keys, which screen opens when, what follows what. The bar at the top says where you stand (`place_name` in the builder) |
 | `world/office_304_builder.gd` | Office 304, the hall (`_build_hall_things`), the door of 305, Novak's closet (`_build_closet`), and the boxes around the clues |
 | `world/office_304_look.gd` | **All light numbers** of Office 304 |
 | `world/city_hall_set.gd` | **What every room of the building shares:** wall, floor, skirting, ceiling height, hanging lamp, window, door |
@@ -207,6 +207,7 @@ Limits, all checked:
 - Case 1 has at most 680 words, Case 2 at most 460, a story card 20, a goal 14. The whole morning at the desk has at most 206
 - No hard words. The list is `HARD_WORDS` in `test_core_loop_fixes.gd`
 - A line in a talk has at most 120 letters
+- The door log has 7 lines. That is the most that fits on the paper in the case book, on the board and in a talk
 - If a text holds a fact that solves the case, the word is in `NEEDED` in `test_texts.gd`
 - A new clock time goes into `TIMES` in `test_texts.gd` first, with what happens then
 
@@ -316,7 +317,7 @@ Check: `test_gameplay_systems`. Then open a save from an older version by hand.
 ### Looks wrong, but is on purpose
 
 - **Office 304 has only one door**, with ribbed glass in its top half. File cabinets stand where the target picture has a second door, because it must be a locked room.
-- **The shadow** behind the glass has no hat. Marsh has no belt. The phone is grey, the mug is white. Keiki chose these.
+- **The shadow** behind the glass has no hat, and its hair is up like Marsh's. Marsh has no belt. The phone is grey, the mug is white. Keiki chose these.
 - **Two kinds of letters.** Typed = somebody else, often Leah. Slanted handwriting on the screen = Hale's thoughts. Straight pencil = Victor. Never mix them.
 - **"Not now."** on Victor's list, and that the list is no clue.
 - **Wrong strings cost nothing**, and the slip never says which one is wrong.
@@ -349,7 +350,7 @@ Saves since test-1 must open. `load_from_disk()` fills in what an old save doesn
 - `assets/` is 359 MB, the `.pck` about 250 MB. The biggest file is `char_marsh_1968.glb` (47 MB).
 - GitHub takes no file over 100 MB.
 - 82 old files (78 MB) are not used by the game any more. The list is in `docs/unused-files-list.txt`. **Don't delete them until Keiki asks.** One check (`test_glb_assets`) still opens some of them.
-- `char_marsh_1968.glb` looks unused, but it isn't: it is the shadow behind the glass in Office 304.
+- `char_marsh_1968.glb` looks unused, but it isn't: it is the shadow behind the glass in Office 304. The code hides its long hair and puts a round head with a knot there, because Marsh wears her hair up now.
 
 ---
 
@@ -384,7 +385,7 @@ They are pictures from inside the game, taken with a second camera and a small l
 
 To take only some of them again, write their names: `ONLY=P-07,P-08` for both scripts. Without it, the Python file makes every photo, the paper and the board again.
 
-The wall map and the head of the Case 2 report are drawn by `tools/pictures/city_hall.py`.
+The wall map and the head of the Case 2 report are drawn by `tools/pictures/city_hall.py`, the damp shoe marks on the red rug by `tools/pictures/shoe_marks.py`.
 
 ### Pictures for Keiki
 

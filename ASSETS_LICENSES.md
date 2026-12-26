@@ -93,6 +93,7 @@ Made for this project. Released with the project as CC0 1.0.
 - `assets/environment/props/`: `prop_office_pc_90s`, `prop_desk_l_shape`, `prop_reel_recorder_black`, `prop_pad_tea_mug_p02_v3`, `prop_certificate`, `prop_bookcase_glass`, `prop_wire_bin` (all `.glb`): original, built by `tools/blender/v2/office90s/office90s.py`. All paint is computed noise. The writing on the certificate and the sticker is scribble, so no real text, no brand and no font is in them. CC0 1.0.
 - `assets/environment/props/`: `prop_hall_camera`, `prop_post_boxes`, `prop_work_table`, `prop_day_tapes`, `prop_closet_recorder`, `prop_key_board`, `prop_breaker_box`, `prop_broom`, `prop_novak_table_p07` (all `.glb`): original, built by `tools/blender/v2/novak_closet/novak_closet.py`. All paint is computed noise, and no brand, word or number is on a model. One part of `prop_novak_table_p07` is not ours: the shape of the gloves is Poly Haven `garden_gloves_01` (CC0), taken from `prop_closet302_bench_p07`. CC0 1.0.
 - `assets/environment/props/prop_door_hall.glb`: original, the door of Office 304 without the clue marks, built by `tools/blender/v2/lived304/lived304.py` (`doorhall`). CC0 1.0.
+- `assets/environment/textures/shoe_mark.png`: original, drawn by `tools/pictures/shoe_marks.py`. CC0 1.0.
 - The names on the post boxes, the labels on the key board, the numbers on the tapes and Novak's note: drawn by the game with the strokes in `scenes/ui/stroke_letters.gd`. No font and no picture file.
 
 ## Hale's desk, late 1990s

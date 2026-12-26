@@ -84,6 +84,12 @@ func set_mode(in_interrogation: bool, title_text: String, in_redaction: bool = f
 	_refresh_goal()
 
 
+## The player walks into another room.
+func show_place(place: String) -> void:
+	if _room_label != null and _room_label.text != place:
+		_room_label.text = place
+
+
 ## Interview: taller bar with the title on the left and the cracked warrant bar on the right (target picture 3).
 ## The shortcut buttons and the two counters move to the bottom left corner, they keep working.
 func _set_bay_layout(in_bay: bool, title_text: String) -> void:

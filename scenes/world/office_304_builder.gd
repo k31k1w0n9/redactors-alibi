@@ -23,6 +23,7 @@ const GLB_P02: String = "res://assets/environment/props/prop_pad_tea_mug_p02_v3.
 const GLB_P03: String = "res://assets/environment/props/prop_bakelite_phone_p03_v2.glb"
 const GLB_P02_FIRST: String = "res://assets/environment/props/prop_blotter_tea_mug_p02.glb"
 const GLB_P03_FIRST: String = "res://assets/environment/props/prop_bakelite_phone_p03.glb"
+const SHOE_MARK: String = "res://assets/environment/textures/shoe_mark.png" # drawn by tools/pictures/shoe_marks.py
 const GLB_P05: String = "res://assets/environment/props/prop_visitor_chair_runner_p05.glb"
 const GLB_P06: String = "res://assets/environment/props/prop_door_304.glb"   # the same kind of door as 303
 const GLB_P07: String = "res://assets/environment/props/prop_novak_table_p07.glb" # the burst part of the lamp, the oil, key MK-3 and the gloves
@@ -168,6 +169,13 @@ func _process(delta: float) -> void:
 ## How far the door is open: 0 = shut, 1 = wide open.
 func door_open() -> float:
 	return _door_open
+
+
+func place_name(at: Vector3) -> String:
+	var here: Vector3 = to_local(at)
+	if here.x > DOOR_AT.x:
+		return "CITY HALL, OFFICE 304"
+	return "CITY HALL, NOVAK'S CLOSET" if here.z > CLOSET_DOOR_AT.z else "CITY HALL, 3RD FLOOR HALL"
 
 
 func hold_door_open(on: bool) -> void:
@@ -519,8 +527,34 @@ func _build_office_304_props() -> void:
 
 	# P-05: Mid-century tubular visitor chair + floor runner with pale limestone heel marks
 	var p05 := _add_clue_box(&"P-05", &"PROMPT_INSPECT_P05", Vector3(0.25, 0.43, 1.05), Vector3(1.22, 0.86, 0.98))
-	_spawn_glb(p05, GLB_P05, "Model_P05", Vector3(0.0, -0.43, 0.0), Vector3(0.0, 180.0, 0.0))
+	var chair: Node3D = _spawn_glb(p05, GLB_P05, "Model_P05", Vector3(0.0, -0.43, 0.0), Vector3(0.0, 180.0, 0.0))
+	for disc: String in ["HeelPrintA", "HeelPrintB"]: # the first marks were two white discs
+		(chair.find_child(disc, true, false) as Node3D).visible = false
+	_add_shoe_mark(p05, "ShoeMarkLeft", Vector3(0.665, 0.0172, 1.13), 4.0, false)
+	_add_shoe_mark(p05, "ShoeMarkRight", Vector3(0.722, 0.0174, 0.80), -5.0, true)
 	_add_collider_box(self, "VisitorChairCollider", Vector3(0.25, 0.42, 1.25), Vector3(0.56, 0.84, 0.56))
+
+
+## The damp mark of a shoe with a narrow heel, with white stone dust in it. It lies flat on the rug and points to the desk.
+func _add_shoe_mark(clue: Node3D, mark_name: String, at: Vector3, turn: float, right_foot: bool) -> void:
+	var sheet := PlaneMesh.new()
+	sheet.size = Vector2(0.104, 0.26)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = load(SHOE_MARK) as Texture2D
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.roughness = 0.75
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	if right_foot:
+		mat.uv1_scale.x = -1.0
+	var mark := MeshInstance3D.new()
+	mark.name = mark_name
+	mark.mesh = sheet
+	mark.material_override = mat
+	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mark.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	mark.rotation_degrees.y = turn
+	clue.add_child(mark)
+	mark.position = at - clue.position
 
 
 func _set_layers(node: Node, layer: int, no_shadow: bool = false) -> void:
@@ -768,6 +802,17 @@ func _bake_global_light() -> void:
 func _build_corridor_walker() -> void:
 	var walker: Node3D = _spawn_glb(self, GLB_MARSH_SIL, "CorridorSilhouette", WALKER_AT, Vector3(0.0, 52.0, 0.0))
 	if walker != null:
+		# Marsh wears her hair up: the long hair of this first model goes, a round head with a knot at the back stays
+		(walker.find_child("Marsh_Body_toigo_curled_under_bob", true, false) as Node3D).visible = false
+		var hair := Node3D.new()
+		hair.name = "HairUp"
+		walker.add_child(hair)
+		for part: Array in [[Vector3(0.0, 1.577, 0.026), Vector3(0.164, 0.190, 0.198)], [Vector3(0.0, 1.560, -0.082), Vector3(0.078, 0.078, 0.062)]]:
+			var ball := MeshInstance3D.new()
+			ball.mesh = SphereMesh.new()
+			ball.position = part[0]
+			ball.scale = part[1]
+			hair.add_child(ball)
 		_apply_material_recursive(walker, _mat_void)
 		for n: Node in walker.find_children("*", "MeshInstance3D", true, false):
 			(n as MeshInstance3D).gi_mode = GeometryInstance3D.GI_MODE_DISABLED

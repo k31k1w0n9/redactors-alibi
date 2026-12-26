@@ -242,7 +242,7 @@ def door304(d,marks=True):
     marks=False: the same door without the scratch and the oil, for the other rooms of the house (prop_door_hall)."""
     paint=mat('Door304Paint',tex=texset('door304_paint','#3E4F5D',.07,.46,.07,bump=.12,seed=15,mottle=1.5),nstr=.5); frame=mat('Door304Frame',tex=texset('door304_frame','#2F3D49',.05,.48,.05,bump=.10,seed=19),nstr=.5)
     brass=mat('Door304Brass',tex=texset('door304_brass','#7F7050',.07,.42,.08,metal=1,grain=(1,12),bump=.10,seed=22,mottle=1.6),nstr=.35); steel=mat('Door304Kick',tex=texset('door304_kick','#59636A',.07,.44,.08,metal=1,grain=(1,14),bump=.12,seed=23,mottle=1.8),nstr=.35)
-    dark=mat('Door304Dark',color='#0A0E12',rough=.6); fresh=mat('FreshScratch',color='#E9DDB4',rough=.25,metal=1); oil=mat('YellowOil',color='#B8860F',rough=.10,spec=.7)
+    dark=mat('Door304Dark',color='#0A0E12',rough=.6); fresh=mat('FreshScratch',color='#F2E6BE',rough=.55,metal=.15); oil=mat('YellowOil',color='#B8860F',rough=.10,spec=.7)
     W,H,T=.92,2.09,.046; G=(.13,.79,.98,1.92); Q=(.13,.79,.33,.84); P=[]
     for s_ in(-1,1): P.append(box('p',(.075,.17,H+.09),(s_*(W/2+.0405),.03,(H+.09)/2),frame,.004,2)); P.append(box('s',(.016,.028,H),(s_*(W/2-.004),.034,H/2),frame,.002,1))
     P+=[box('p',(W+.004,.17,.085),(0,.03,H+.046),frame,.004,2),box('s',(W,.028,.016),(0,.034,H-.005),frame,.002,1),box('t',(W,.16,.012),(0,.03,.006),steel,.003,1)]
@@ -256,7 +256,7 @@ def door304(d,marks=True):
     for sd,ff in((-1,f),(1,-f)):
         P.append(box('kh',(.007,.001,.020),(lx,ff,.973),dark,0,1)); q=lathe('kc',[(0,0),(.0058,0),(.0058,.0010),(0,.0010)],dark,20); q.data.transform(Matrix.Translation((lx,ff+(.0005 if sd<0 else -.0005),.987))@Matrix.Rotation(math.pi/2,4,'X')); P.append(q)
     if marks:
-      for pts,r in(([(.004,.984),(.013,.991),(.021,1.004)],.00075),([(.005,.979),(.012,.983),(.017,.990)],.0005)): P.append(tube('scr',[(lx+a,f-.0002,b) for a,b in pts],r,fresh,6))                 # the fresh scratch
+      for pts,r in(([(.004,.984),(.013,.991),(.021,1.004)],.0012),([(.005,.979),(.012,.983),(.017,.990)],.0008)): P.append(tube('scr',[(lx+a,f-.0002,b) for a,b in pts],r,fresh,6))                 # the fresh scratch
       P.append(sphere('oil',.0062,(lx-.002,f+.0004,.955),oil,18,12,(1.15,.34,1.0))); P.append(tube('run',[(lx-.002,f,.955),(lx-.0024,f,.944),(lx-.0020,f,.935)],[.0034,.0019,.0026],oil,10)); P.append(sphere('oil2',.0030,(lx-.002,f+.0002,.9335),oil,14,10,(1,.5,1.2)))
     for z in(.25,1.05,1.85): q=lathe('h',[(0,-.05),(.008,-.05),(.008,.05),(0,.05)],brass,20); place(q,(-.004,T/2+.004,z)); P.append(q)
     leaf=join('DoorLeaf304',P); leaf.data.transform(Matrix.Translation((.004,-T/2,.010))); leaf.location=(-W/2,.098,0); hs=[]

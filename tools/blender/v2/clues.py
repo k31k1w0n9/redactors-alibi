@@ -46,7 +46,7 @@ def p04(d,m):
     cx,cy,zt=-1.03,-.31,.9802
     P.append(prism('wipe',[(cx+.004,cy+.006),(cx+.20,cy+.010),(cx+.26,cy+.050),(cx+.20,cy+.105),(cx+.05,cy+.085),(cx+.004,cy+.045)],.0004,d['wiped'],'z',center=(0,0,zt+.0002)))
     P.append(tube('hair',[(cx+.030+.055*t,cy+.012+.018*math.sin(3.2*t),zt+.0012+.002*math.sin(6*t)) for t in np.linspace(0,1,14)],.00045,d['hair'],5))
-    P+= [sphere('b1',.0032,(cx+.011,cy+.009,zt),d['blood'],12,6,(1,1,.25)),sphere('b2',.0016,(cx+.020,cy+.006,zt),d['blood'],8,5,(1,1,.25)),box('b3',(.0045,.0006,.009),(cx+.012,cy-.0002,.9720),d['blood'],0)]
+    P+= [sphere('b1',.0032,(cx+.011,cy+.009,zt),d['blood'],12,6,(1,1,.25)),sphere('b2',.0016,(cx+.020,cy+.006,zt),d['blood'],8,5,(1,1,.25)),prism('b3',[(cx+.012+x,.9722+z) for x,z in((-.0026,.0072),(.0024,.0072),(.0016,.0042),(.0010,.0010),(.0011,-.0040),(.0019,-.0068),(.0019,-.0090),(.0010,-.0104),(-.0003,-.0104),(-.0011,-.0090),(-.0010,-.0066),(-.0004,-.0040),(-.0006,.0012),(-.0016,.0044))],.0005,d['blood'],'y',0,center=(0,cy-.0002,0))]
     return join('prop_steel_credenza_p04_v2',P)
 def cupboard(d,W=.958,H=1.235,D=.16):
     """wall cupboard with one dark glass door, binders inside. A cupboard on purpose: a second door would change the locked room. Origin: bottom centre on the wall, faces -Y."""

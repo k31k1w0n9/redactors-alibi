@@ -31,6 +31,7 @@ func _initialize() -> void:
 		"_check_one_camera_and_what_it_sees", "_check_seven_post_boxes", "_check_the_full_box", "_check_one_tape_is_missing", "_check_the_recorder_is_broken",
 		"_check_the_key_board", "_check_nothing_new_is_a_clue", "_check_the_closet_is_a_room_of_city_hall", "_check_a_person_can_use_everything",
 		"_check_you_can_walk_to_everything", "_check_office_305_has_the_same_door", "_check_every_letter_can_be_written", "_check_the_door_log_and_the_tape",
+		"_check_the_bar_says_where_you_are", "_check_the_empty_hook_says_nothing_new",
 	]:
 		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
 			continue
@@ -381,4 +382,44 @@ func _check_the_door_log_and_the_tape() -> void:
 	var log_: PackedStringArray = String(TranslationServer.translate("CLUE_D02_SUMMARY")).split("\n")
 	_assert(log_.size() == 7 and log_[6] == "Hall tape: 20:48 to 21:08 is cut out.", "The last line of the door log is '%s'" % log_[-1])
 	_assert(log_[3].begins_with("20:48") and log_[5].begins_with("21:08"), "The tape is not cut at the times of the dark hall")
+	_finished = true
+
+
+## The bar at the top names the place where you stand, also after a talk with somebody.
+func _check_the_bar_says_where_you_are() -> void:
+	var player: Node3D = _main.get("_player")
+	var label: Label = (_main.get("_hud") as Object).get("_room_label")
+	var places: Array[Array] = [
+		[Vector3(0.6, 0.1, 1.5), "CITY HALL, OFFICE 304"], [Vector3(-4.0, 0.1, 1.5), "CITY HALL, 3RD FLOOR HALL"],
+		[Vector3(-3.9, 0.1, 6.3), "CITY HALL, NOVAK'S CLOSET"], [Vector3(-4.0, 0.1, -1.9), "CITY HALL, 3RD FLOOR HALL"], [Vector3(-1.6, 0.1, -0.9), "CITY HALL, OFFICE 304"],
+	]
+	for place: Array in places:
+		player.global_position = place[0]
+		for i: int in range(3):
+			await process_frame
+		_assert(label.text == place[1], "At %s the bar says: %s" % [place[0], label.text])
+	player.global_position = places[2][0]
+	_main.call("_enter_interrogation", &"reyes")
+	for i: int in range(3):
+		await process_frame
+	_assert(not label.text.contains("CLOSET"), "In a talk the bar says: %s" % label.text)
+	_main.call("_exit_interrogation")
+	for i: int in range(3):
+		await process_frame
+	_assert(label.text == places[2][1], "After the talk the bar says: %s" % label.text)
+	_finished = true
+
+
+## Hook MK-3 is empty because this key lies on the table in the same room, with its name on it. That is the clue P-07, so the board gives nothing away.
+func _check_the_empty_hook_says_nothing_new() -> void:
+	var board: Node3D = _office().find_child("KeyBoard", true, false)
+	var things: Node3D = _office().find_child("Model_P07", true, false)
+	_assert(board != null and things != null, "The key board or the things on the table are missing")
+	if board != null and things != null:
+		_assert(_constant("CLOSET").has_point(Vector2(things.global_position.x, things.global_position.z)), "Key MK-3 doesn't lie in the closet")
+		var names: Array[String] = []
+		for card: Node in things.find_children("Card*", "", true, false):
+			names.append(str(card.get_meta("words", "")))
+		_assert(names.size() == 1 and names[0] == "MK-3", "The key on the table is called %s" % [names])
+	_assert(tr("CLUE_P07_SUMMARY").contains("key MK-3"), "The clue doesn't name the key any more")
 	_finished = true

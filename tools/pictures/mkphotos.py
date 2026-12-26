@@ -11,7 +11,7 @@ def crop(im,r):
     w,h=im.size
     if w/h>r: nw=int(h*r); return im.crop(((w-nw)//2,0,(w-nw)//2+nw,h))
     nh=int(w/r); return im.crop((0,(h-nh)//2,w,(h-nh)//2+nh))
-G={'P-04':1.15,'P-05':1.0,'P-06':1.0,'P-07':1.1,'P-08':1.5,'S-glass':1.25,'S-door':1.8}
+G={'P-04':1.15,'P-05':1.15,'P-06':1.0,'P-07':1.1,'P-08':1.5,'S-glass':1.25,'S-door':1.8}
 for f in glob.glob(S+'ph_*.png')+glob.glob(S+'pb_*.png'): # the later one wins: the shoe marks are a little model
     n=os.path.basename(f)[3:-4]
     if ONLY and n not in ONLY: continue

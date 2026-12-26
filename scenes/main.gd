@@ -93,6 +93,8 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	_think_at_victors_desk()
+	if not _in_interrogation and not _in_redaction:
+		_hud.show_place(_office.place_name(_player.global_position))
 
 
 ## [Tab] also means "next button" for Godot, so the notes key is handled before the buttons see it.
@@ -505,7 +507,7 @@ func _exit_interrogation() -> void:
 	_set_breach_active(false)
 	_player.camera.current = true
 	_player.is_active = not ScreenStack.is_modal_open()
-	_hud.set_mode(false, "CITY HALL, OFFICE 304", false)
+	_hud.set_mode(false, _office.place_name(_player.global_position), false)
 	if not ScreenStack.is_modal_open():
 		_capture_mouse_if_windowed(true)
 
@@ -541,7 +543,7 @@ func _exit_redaction_desk() -> void:
 	_redaction_hud.visible = false
 	_player.camera.current = true
 	_player.is_active = not ScreenStack.is_modal_open()
-	_hud.set_mode(false, "CITY HALL, OFFICE 304", false)
+	_hud.set_mode(false, _office.place_name(_player.global_position), false)
 	if not ScreenStack.is_modal_open():
 		_capture_mouse_if_windowed(true)
 

@@ -32,7 +32,7 @@ func _initialize() -> void:
 		"_check_no_private_detective_things", "_check_nothing_is_written_on_the_glass", "_check_the_room_is_quiet",
 		"_check_you_see_victors_things_first", "_check_the_shadow_stands_behind_the_door", "_check_the_door_opens_and_nobody_is_there", "_check_the_old_lamps_and_their_light_are_back",
 		"_check_it_is_an_office", "_check_the_basic_office_things", "_check_victor_can_use_his_things", "_check_there_is_room_to_open_and_walk", "_check_the_hall_is_painted_like_the_building", "_check_red_tape_and_old_books", "_check_it_is_the_late_1990s", "_check_the_clock_fits_the_story",
-		"_check_every_clue_can_be_reached_on_foot", "_check_there_is_only_one_way_out",
+		"_check_every_clue_can_be_reached_on_foot", "_check_there_is_only_one_way_out", "_check_the_shoe_marks_look_like_shoes",
 	]:
 		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
 			continue
@@ -225,6 +225,10 @@ func _check_the_shadow_stands_behind_the_door() -> void:
 	var picture: Rect2 = _screen_rect(glass)
 	_assert(picture.position.x > 0.05 and picture.end.x < 0.30, "The door is not on the left of the first view: %s" % picture)
 	_assert(_shadow().is_visible_in_tree(), "Nobody stands there")
+	# Marsh wears her hair up since Keiki's pictures 9 and 10. The shadow must not show somebody with other hair
+	var bob: Node3D = _shadow().find_child("Marsh_Body_toigo_curled_under_bob", true, false)
+	_assert(bob == null or not bob.is_visible_in_tree(), "The shadow has the old hair")
+	_assert(_shadow().find_child("HairUp", true, false) != null, "The shadow has no hair")
 	for y: float in [1.35, 1.70]:
 		var at: Vector2 = _on_screen(Vector3(_shadow().global_position.x, y, _shadow().global_position.z))
 		_assert(picture.grow_individual(-0.012, 0.0, -0.012, 0.0).has_point(at), "The shadow at %.2f m is at %s, the glass is at %s" % [y, at, picture])
@@ -492,6 +496,33 @@ func _check_every_clue_can_be_reached_on_foot() -> void:
 				found = true
 				break
 		_assert(found, "%s can't be reached on foot" % id)
+	_finished = true
+
+
+## P-05: two marks of shoes with a narrow heel. They lie on the free rug beside the visitor's chair, so you can see them when you stand there.
+func _check_the_shoe_marks_look_like_shoes() -> void:
+	var box: AABB = AABB(Vector3(0.25 - 0.61, 0.0, 1.05 - 0.49), Vector3(1.22, 0.9, 0.98)) # the box around the clue
+	var rug: MeshInstance3D = null
+	for n: Node in _office().find_child("Model_P05", true, false).find_children("*", "MeshInstance3D", true, false):
+		if n.name == "RunnerWeave":
+			rug = n
+		if String(n.name).begins_with("HeelPrint"):
+			_assert(not (n as MeshInstance3D).is_visible_in_tree(), "The old white disc %s still lies there" % n.name)
+	_assert(rug != null, "The rug is gone")
+	var chair := Rect2(-0.087, 0.785, 0.674, 0.81) # with its arms
+	for foot: String in ["ShoeMarkLeft", "ShoeMarkRight"]:
+		var mark: MeshInstance3D = _office().find_child(foot, true, false)
+		_assert(mark != null, "%s is missing" % foot)
+		if mark == null or rug == null:
+			continue
+		var at: AABB = mark.global_transform * mark.get_aabb()
+		var weave: AABB = rug.global_transform * rug.get_aabb()
+		var middle := Vector2(at.get_center().x, at.get_center().z)
+		_assert(at.size.z > 0.22 and at.size.z < 0.32, "%s is %.2f m long" % [foot, at.size.z])
+		_assert(not chair.grow(0.02).has_point(middle), "%s is under the chair" % foot)
+		_assert(weave.grow(0.02).encloses(at), "%s isn't on the rug: %s in %s" % [foot, at, weave])
+		_assert(box.grow(0.01).encloses(at), "%s is outside of the clue" % foot)
+		_assert(at.position.y > weave.end.y and at.end.y < weave.end.y + 0.003, "%s is at %.4f, the rug is at %.4f" % [foot, at.position.y, weave.end.y])
 	_finished = true
 
 
