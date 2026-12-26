@@ -166,11 +166,11 @@ def crown(d,W=1.0):
     w=d['wood']; prof=[(0,-.170),(-.020,-.170),(-.022,-.140),(-.030,-.128),(-.040,-.095),(-.070,-.055),(-.098,-.040),(-.104,-.022),(-.116,-.018),(-.116,0),(0,0)]; return prism('prop_ceiling_moulding',prof,W,w,'x',0,1,uv=2,center=(W/2,0,0))
 
 # ---------- the desk and small things ----------
-def desk(d,W=3.00,D=1.40,HT=.86,name='prop_boss_desk'):
+def desk(d,W=2.10,D=1.05,HT=.86,name='prop_boss_desk'):
     """a wide old desk, dark polished wood, with panels. The visitor is at -Y. Origin: on the floor, middle"""
     t=mat('DeskTopWood',tex=texset('mo_desk3','#54362A',.11,.34,.06,grain=(20,1),bump=.07,seed=341,mottle=1.4,n=1024),nstr=.35); w,wv=d['wood'],d['woodv']; P=[]
     P.append(box('top',(W,D,.034),(0,0,HT-.017),t,.0085,4,uv=.8)); P.append(box('top2',(W-.030,D-.030,.022),(0,0,HT-.045),w,.007,3,uv=2)); P.append(box('body',(W-.12,D-.12,HT-.15),(0,0,.095+(HT-.15)/2),wv,.002,1,uv=2)); P.append(box('plinth',(W-.08,D-.08,.095),(0,0,.0475),w,.008,3,uv=2))
-    n=4; pw=(W-.16)/n
+    n=max(3,round(W/.75)); pw=(W-.16)/n
     for k in range(n): x=-(W-.16)/2+pw*k; panel(P,x+.01,x+pw-.01,.115,HT-.075,-(D-.12)/2-.001,wv,.060)
     for s in(-1,1):
         Q=[]; panel(Q,-(D-.18)/2,(D-.18)/2,.115,HT-.075,0,wv,.060); [off(o,s*((W-.12)/2+.001),0,0,rz=90*s) for o in Q]; P+=Q
@@ -198,19 +198,19 @@ def deskset(d):
     for k in range(9): P+= [off(box('sh',(.214,.296,.0022),(0,0,0),d['paper'],0),tx+float(rg.normal(0,.004)),ty-.008+float(rg.normal(0,.004)),z,rz=float(rg.normal(0,1.3)))]; z+=.0026
     return join('prop_boss_desk_set',P)
 def teatable(d):
-    """a small table with bent legs, a tea pot and two cups. Origin: on the floor, middle"""
-    w=d['wood']; P=[]; W,D,H=.78,.50,.62; c=d['china']; b=d['chinab']
+    """a low table that stands in front of the sofa (two thirds as long as the sofa), bent legs, a tea pot and two cups. The sofa is at +Y. Origin: on the floor, middle"""
+    w=d['wood']; P=[]; W,D,H=1.30,.54,.45; q_=H/.62; c=d['china']; b=d['chinab']
     P.append(prism('top',rrect(W,D,.030,5),.022,w,'z',.007,3,uv=2,center=(0,0,H-.011))); P.append(box('apron',(W-.10,D-.10,.085),(0,0,H-.065),w,.004,2,uv=2)); P.append(box('drawer',(.30,.010,.055),(0,-(D-.10)/2-.004,H-.063),w,.004,2,uv=2)); P.append(off(lathe('k',[(0,0),(.007,0),(.004,.004),(.009,.014),(.008,.019),(0,.020)],d['brass'],14),0,-(D-.10)/2-.009,H-.063,rx=90))
     for sx in(-1,1):
         for sy in(-1,1):
-            g=lambda o,z:(sx*(W/2-.075+o),sy*(D/2-.075+o),z); P.append(tube('leg',bez([g(0,H-.03),g(.022,H-.10),g(.026,H-.17),g(.004,H-.30),g(-.014,.16),g(-.008,.07),g(.012,.025),g(.022,.010)],5),[float(q) for q in np.interp(np.linspace(0,1,36),[0,.12,.25,.5,.75,.88,.95,1],[.027,.031,.028,.019,.014,.014,.021,.018])],w,12,uv=2))
+            g=lambda o,z:(sx*(W/2-.075+o),sy*(D/2-.075+o),z); P.append(tube('leg',bez([g(0,H-.03),g(.022,H-.10*q_),g(.026,H-.17*q_),g(.004,H-.30*q_),g(-.014,.16*q_),g(-.008,.07*q_),g(.012,.025),g(.022,.010)],5),[float(q) for q in np.interp(np.linspace(0,1,36),[0,.12,.25,.5,.75,.88,.95,1],[.027,.031,.028,.019,.014,.014,.021,.018])],w,12,uv=2))
     def cup(x,y,rz):
         o=[lathe('saucer',[(0,.004),(.030,.004),(.034,.0025),(.048,.006),(.0705,.0130),(.0715,.0150),(.0480,.0085),(.030,.0068),(0,.0068)],c,40),lathe('cup',[(0,.0085),(.021,.0085),(.022,.012),(.030,.024),(.0375,.044),(.0415,.0600),(.0405,.0604),(.0360,.0440),(.028,.026),(0,.018)],c,40),lathe('teain',[(0,.049),(.0370,.049)],d['tea'],32),lathe('line',[(.0408,.0565),(.0417,.0590)],b,40),lathe('line2',[(.0660,.0124),(.0700,.0140)],b,40),tube('h',bez([(.0385,0,.050),(.056,0,.053),(.063,0,.040),(.052,0,.026),(.0335,0,.026)],5),.0026,c,8)]
         for a in o: P.append(off(a,x,y,H,rz=rz))
-    cup(-.170,.045,20); cup(-.060,-.125,160)
+    cup(-.260,.130,20); cup(.270,.130,160)
     pot=[(0,.004),(.045,.004),(.048,.010),(.044,.016),(.066,.032),(.082,.060),(.083,.086),(.070,.112),(.048,.128),(.044,.134),(.050,.139),(.046,.143),(.030,.152),(.012,.159),(.006,.164),(.011,.172),(.012,.178),(.006,.185),(0,.186)]; q=[lathe('pot',pot,c,56),lathe('pl',[(.0835,.078),(.0838,.083)],b,56),lathe('pl2',[(.0495,.1372),(.0512,.1392)],b,48),tube('spout',bez([(.070,0,.056),(.100,0,.066),(.118,0,.096),(.140,0,.130)],6),[float(k) for k in np.linspace(.019,.0085,19)],c,14),tube('hd',bez([(-.066,0,.112),(-.104,0,.126),(-.126,0,.096),(-.108,0,.058),(-.074,0,.046)],6),.0056,c,10)]
-    for a in q: P.append(off(a,.185,.050,H,rz=200))
-    s=[lathe('sug',[(0,.003),(.022,.003),(.034,.018),(.036,.034),(.030,.046),(.032,.049),(.020,.056),(.005,.060),(.007,.066),(0,.070)],c,32)]; [P.append(off(a,.045,.125,H)) for a in s]; return join('prop_tea_table',P)
+    for a in q: P.append(off(a,.010,-.050,H,rz=200))
+    s=[lathe('sug',[(0,.003),(.022,.003),(.034,.018),(.036,.034),(.030,.046),(.032,.049),(.020,.056),(.005,.060),(.007,.066),(0,.070)],c,32)]; [P.append(off(a,.200,-.080,H)) for a in s]; return join('prop_tea_table',P)
 def lamptable(d):
     """a round side table and a table lamp that is off. Origin: on the floor, middle"""
     w=d['wood']; P=[lathe('t',[(0,.60),(.215,.60),(.222,.606),(.222,.616),(.214,.622),(0,.622)],w,48,uvs=(2,1)),lathe('p',[(0,.10),(.060,.10),(.045,.14),(.026,.20),(.034,.30),(.022,.40),(.026,.55),(.060,.60),(0,.60)],w,28,uvs=(2,1))]

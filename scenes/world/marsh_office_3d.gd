@@ -5,8 +5,7 @@ extends Node3D
 ## different from victor and hales room won't that be odd?" So it is a room of City Hall now (CityHallSet): the walls, floor, skirting,
 ## window, hanging lamp and light of Victor's office. Only a few pieces say that she is better paid: the wide wooden desk, the red sofa,
 ## a taller bookcase of Victor's kind, the tea set, and her framed honour.
-## The middle of the desk stands where the grey desk of the other questioning room stands, so she sits in the same place, in the same
-## face light, in front of the same camera.
+## She sits where Reyes sits in the plain grey room, in the same face light, in front of the same camera.
 ## When she makes a mistake or you do, the glass of her framed honour on the wall breaks. That is this room's crack.
 
 const PROPS: String = "res://assets/environment/props/prop_%s.glb"
@@ -20,10 +19,20 @@ const RIGHT: float = 4.00
 const TOP: float = CityHallSet.CEILING
 const SILL: float = 0.98
 const WINDOW := Vector2(1.06, 1.36)
-const WINDOW_X: float = 0.96                         # the only window, in the wall behind her
+const WINDOW_X: float = 1.32                         # the only window, in the wall behind her
+const DOOR_X: float = 2.90                           # behind the visitor, on the side of the sofa
 
-const DESK_AT := Vector3(-0.70, 0.0, 0.773)
-const HONOUR_AT := Vector3(2.29, 1.70, BACK)
+## Where the pieces stand. Keiki, 26 December 2026: "The sofa shouldnt be sticking close to the book shelves seems odd, and the coffee
+## table should be in front of sofa not next to". So each piece belongs to one job, like in real offices (look/furniture-placing.md of
+## the project files): the books stand behind her chair, the sofa has the right wall for itself with the low table in front of it, and
+## there is free floor between them and around the desk. tests/plan_view.gd has the sizes.
+const DESK_AT := Vector3(-0.25, 0.0, 0.598)
+const CHAIR_AT := Vector3(-0.01, 0.0, 0.0)
+const VISITOR_AT := Vector3(-0.93, 0.0, 1.98)
+const BOOKS_AT := Vector3(0.05, 0.0, BACK + 0.01)
+const SOFA_AT := Vector3(RIGHT - 0.50, 0.0, -1.39)
+const TABLE_AT := Vector3(SOFA_AT.x - 0.435 - 0.40 - 0.27, 0.0, SOFA_AT.z)
+const HONOUR_AT := Vector3(2.60, 1.70, BACK)
 const LAMP_AT := Vector3(1.36, 1.90, -1.15)          # the bulb, over the middle of the room
 
 ## Where the visitor's eyes are. The same line to her face as in the plain room, a little closer to her
@@ -91,11 +100,13 @@ func _window(at: Vector3, yaw: float) -> void:
 
 func _build_furniture() -> void:
 	_put("boss_desk", DESK_AT)
-	_put("arm_chair_leather", Vector3(-0.01, 0.0, 0.0), -18.0).scale = Vector3(1.10, 1.10, 1.10)
-	var books: Node3D = _put("bookcase_glass_tall", Vector3(3.26, 0.0, BACK + 0.01))
+	_put("arm_chair_leather", CHAIR_AT, -18.0).scale = Vector3(1.10, 1.10, 1.10)
+	_put("round_back_chair", VISITOR_AT, 180.0)          # the visitor's chair of Victor's room. You sit on it, so you never see it
+	var books: Node3D = _put("bookcase_glass_tall", BOOKS_AT)
 	(books.find_child("BookcaseGlass", true, false) as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_put("club_sofa_red", Vector3(RIGHT - 0.50, 0.0, -1.84), -90.0)
-	_put("tea_table", Vector3(2.75, 0.0, -0.42))
+	_put("club_sofa_red", SOFA_AT, -90.0)
+	_put("tea_table", TABLE_AT, -90.0)
+	CityHallSet.shut_door(self, Vector3(DOOR_X, 0.0, FRONT), 180.0, 0.0, Color.BLACK)
 
 	# Her framed honour. The glass is a part of its own, because it can break
 	var honour: Node3D = _put("framed_honour", HONOUR_AT)

@@ -71,6 +71,8 @@ const DOOR_ANGLE: float = 94.0                    # it opens into the room, away
 const DOOR_SECONDS: float = 0.85
 const DOOR_NEAR: float = 1.75                     # it opens when you come this close and look at it ...
 const DOOR_FAR: float = 3.05                      # ... and falls shut when you are this far away again
+const HALL_CEILING: float = 2.985
+const HALL_LIGHTS: Array[float] = [0.10, 3.20]    # the flat lights in the ceiling of the hall, along its length
 const WALKER_AT := Vector3(-3.05, 0.0, -1.20)     # somebody stands right behind the glass of the door, in the hall
 const WALKER_GONE: float = 4.6                    # and walks off that far to the south
 const WALKER_FLEES: float = 2.35                  # when you come this close to the door, he goes. From his chair Victor still sees him
@@ -286,12 +288,7 @@ func _build_architecture() -> void:
 	_add_solid_box(self, "SouthWall", Vector3(-1.3, 1.6, 5.3), Vector3(7.8, 3.2, 0.2), _mat_plaster)
 	_add_solid_box(self, "WestCorridorWall", Vector3(-5.3, 1.6, 1.4), Vector3(0.2, 3.2, 7.6), _mat_plaster)
 
-	# The hall: the lower half of its wall is painted darker, as in an old public building. High up the wall stays free
-	var low_paint := _mat_plaster.duplicate() as StandardMaterial3D # only a little darker, or the shadow behind the glass would be lost in it
-	low_paint.albedo_color = Color(0.74, 0.72, 0.72)
-	_add_visual_box(self, "HallDado", Vector3(-5.192, 0.60, 1.4), Vector3(0.012, 1.00, 7.6), low_paint)
-	_add_visual_box(self, "HallRail", Vector3(-5.186, 1.115, 1.4), Vector3(0.026, 0.035, 7.6), _mat_trim)
-	_add_visual_box(self, "HallSkirting", Vector3(-5.190, 0.056, 1.4), Vector3(0.018, 0.112, 7.6), _mat_trim)
+	_build_hall()
 
 	# Plain painted walls with a low skirting board, and a lower plaster ceiling inside Office 304
 	_add_visual_box(self, "BaseboardNorth", Vector3(-1.3, 0.056, -2.392), Vector3(7.8, 0.112, 0.017), _mat_trim)
@@ -312,6 +309,25 @@ func _build_architecture() -> void:
 	# South wall, between Office 304 and Office 305: plain plaster
 	_add_solid_box(self, "SouthWall304", Vector3(0.0, 1.6, 2.44), Vector3(5.2, 3.2, 0.12), _mat_plaster)
 	_add_visual_box(self, "BaseboardSouth304", Vector3(0.0, 0.056, 2.372), Vector3(5.2, 0.112, 0.017), _mat_trim)
+
+
+## The hall outside: two tones of blue on every wall, a thin dark rail between them, and flat lights in a pale ceiling (Keiki's picture 3 of
+## 26 December). The lights hang where the light of the hall comes from.
+func _build_hall() -> void:
+	var gap := Vector2(DOOR_AT.z - DOOR_WIDTH * 0.5, DOOR_AT.z + DOOR_WIDTH * 0.5)
+	var west: float = -5.2
+	var east: float = -2.74
+	for part: Array in [
+		["HallWest", Vector3(west, 0.0, -2.4), Vector3(west, 0.0, 5.2), Vector3.RIGHT],
+		["HallNorth", Vector3(west, 0.0, -2.4), Vector3(east, 0.0, -2.4), Vector3.BACK],
+		["HallEastRear", Vector3(east, 0.0, -2.4), Vector3(east, 0.0, gap.x), Vector3.LEFT],
+		["HallEast", Vector3(east, 0.0, gap.y), Vector3(east, 0.0, 2.5), Vector3.LEFT],
+		["HallSouth", Vector3(west, 0.0, 5.2), Vector3(2.6, 0.0, 5.2), Vector3.FORWARD],
+	]:
+		CityHallSet.dress_hall_wall(self, part[0], part[1], part[2], part[3])
+	_add_visual_box(self, "HallCeiling", Vector3((west + east) * 0.5, HALL_CEILING + 0.02, 1.4), Vector3(east - west + 0.02, 0.04, 7.6), _mat_plaster)
+	for z: float in HALL_LIGHTS:
+		CityHallSet.flat_light(self, Vector3(-3.97, HALL_CEILING, z))
 
 
 ## An old City Hall door, like 303. Plain ribbed glass in its top half: you see a shape, never a face.

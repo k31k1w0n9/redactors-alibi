@@ -33,7 +33,7 @@ static func skirting() -> StandardMaterial3D:
 
 ## The hall: the lower part of its walls is a darker blue, with a thin dark rail between the two tones
 static func hall_low() -> StandardMaterial3D:
-	return Office304Builder.painted_mat(PLASTER, Color(0.56, 0.62, 0.70), 0.52, 0.32)
+	return Office304Builder.painted_mat(PLASTER, Color(0.50, 0.53, 0.58), 0.52, 0.32)
 
 
 ## Paints the lower half of a hall wall and puts rail and skirting on it. a, b = the two ends of the wall on the floor, out = away from the wall

@@ -7,7 +7,8 @@ extends SceneTree
 
 ## All that may stand in her office. A new piece needs a yes from Keiki
 const PIECES: Array[String] = ["boss_desk", "arm_chair_leather", "bookcase_glass_tall", "club_sofa_red", "tea_table", "framed_honour"]
-const OF_THE_BUILDING: Array[String] = ["window_grey_blinds", "pendant_cone_v2"]
+const OF_THE_BUILDING: Array[String] = ["window_grey_blinds", "pendant_cone_v2", "door_304", "round_back_chair"]
+const Plan := preload("res://tests/plan_view.gd")
 
 var _errors: Array[String] = []
 var _finished: bool = false
@@ -24,7 +25,7 @@ func _initialize() -> void:
 	_ss = root.get_node("ScreenStack")
 	_cs.set("progress_path", "user://test_questioning_rooms.cfg")
 	for check: String in [
-		"_check_marsh_has_her_own_office", "_check_only_these_pieces_are_hers", "_check_it_is_the_same_building_as_victors_room", "_check_you_see_her_and_the_frame_beside_the_text", "_check_a_mistake_breaks_the_frame",
+		"_check_marsh_has_her_own_office", "_check_only_these_pieces_are_hers", "_check_it_is_the_same_building_as_victors_room", "_check_each_piece_has_its_own_place", "_check_you_see_her_and_the_frame_beside_the_text", "_check_a_mistake_breaks_the_frame",
 		"_check_the_trap_breaks_it_all_the_way", "_check_the_light_leaves_her_face_when_she_lies", "_check_her_sleeve_glows_when_she_says_so", "_check_the_keys_lie_on_a_dark_strip", "_check_the_licences_are_written_down",
 	]:
 		var before: int = _errors.size()
@@ -113,6 +114,38 @@ func _check_only_these_pieces_are_hers() -> void:
 	_finished = true
 
 
+## Keiki, 26 December 2026: "The sofa shouldnt be sticking close to the book shelves seems odd, and the coffee table should be in front of
+## sofa not next to". The sizes are those of real offices, see tests/plan_view.gd
+func _check_each_piece_has_its_own_place() -> void:
+	await _talk(&"marsh")
+	var sofa: Rect2 = Plan.covers(_piece("club_sofa_red"))
+	var table: Rect2 = Plan.covers(_piece("tea_table"))
+	var books: Rect2 = Plan.covers(_piece("bookcase_glass_tall"))
+	var desk: Rect2 = Plan.covers(_piece("boss_desk"))
+	var chair: Rect2 = Plan.covers(_piece("arm_chair_leather"))
+	var door := _office().find_child("OfficeDoor", true, false) as Node3D
+	_assert(Plan.between(sofa, books) > 0.90, "The sofa stands %.2f m from the bookcase, that looks odd" % Plan.between(sofa, books))
+	# the sofa stands with its back at the right wall, so in front of it is to the left
+	var gap: float = sofa.position.x - table.end.x
+	_assert(gap >= Plan.TO_THE_SOFA.x and gap <= Plan.TO_THE_SOFA.y, "The table should stand in front of the sofa, 0.35 to 0.90 m away, it is %.2f" % gap)
+	_assert(absf(table.get_center().y - sofa.get_center().y) < 0.15, "The table should stand in front of the middle of the sofa")
+	_assert(table.size.y > table.size.x, "The long side of the table should run along the sofa")
+	_assert(table.size.y > sofa.size.y * 0.55 and table.size.y < sofa.size.y * 0.75, "The table should be about two thirds as long as the sofa, it is %.2f of %.2f m" % [table.size.y, sofa.size.y])
+	_assert(table.position.x - desk.end.x > Plan.WALK, "Nobody can walk between the desk and the table, %.2f m" % (table.position.x - desk.end.x))
+	_assert(desk.size.x < 2.2 and desk.size.y < 1.1, "No office has a desk of %s m" % desk.size)
+	var back: float = (_office().find_child("SkirtingBack", true, false) as Node3D).global_position.z
+	_assert(desk.position.y - back > Plan.BEHIND_A_DESK and books.end.y < chair.position.y - 0.60, "Marsh cannot push her chair back")
+	_assert(absf(books.get_center().x - chair.get_center().x) < 0.60, "The books are for work, so they stand behind her chair")
+	_assert(door != null, "Her office has no door")
+	if door != null:
+		var way_in := Rect2(Plan.covers(door).get_center() + Vector2(-0.50, -1.0), Vector2(1.0, 0.95))
+		for piece: String in PIECES:
+			_assert(piece == "framed_honour" or not way_in.intersects(Plan.covers(_piece(piece))), "%s stands in the way of the door" % piece)
+	# the frame hangs on free wall, not over the books
+	_assert(Plan.between(Plan.covers(_piece("framed_honour"), 9.0), books) > 0.30, "The frame should hang on free wall")
+	_finished = true
+
+
 func _check_it_is_the_same_building_as_victors_room() -> void:
 	await _talk(&"marsh")
 	var office_304: Node = _main.get_node("World3D").find_child("SouthWall304", true, false).get_parent()
@@ -160,6 +193,10 @@ func _check_you_see_her_and_the_frame_beside_the_text() -> void:
 		_assert(at.x > head.x + 0.02 and at.x < 0.56 and at.y > 0.07 and at.y < 0.56, "The frame that breaks must be seen between Marsh and the text, a corner is at %s" % at)
 	var sofa: Vector2 = _on_screen(_piece("club_sofa_red").global_position + Vector3(0, 0.45, 0))
 	_assert(sofa.x > 0.5 and sofa.x < 0.95 and sofa.y < 0.80, "The red sofa should be in the picture, it is at %s" % sofa)
+	var table: Vector2 = _on_screen(_piece("tea_table").global_position + Vector3(0, 0.45, 0))
+	_assert(table.x > 0.55 and table.x < 0.90 and table.y > sofa.y and table.y < 0.85, "You should see the tea table in front of the sofa, it is at %s" % table)
+	var books: Vector2 = _on_screen(_piece("bookcase_glass_tall").global_position + Vector3(0.35, 1.2, 0.3))
+	_assert(books.x > 0.03 and books.x < head.x - 0.10, "You should see the books behind her chair, left of her head, they are at %s" % books)
 	_finished = true
 
 
