@@ -292,6 +292,7 @@ The room behind door 303 is the only warm room, on purpose.
 - In Office 304 all furniture hangs under one node, `Furniture304`, with the transform `FURNITURE`. The constants are written as you see the room **from the door**: x to the right, z towards you. The door, the window, the light switch and everything in the hall are written in the house. `like_victors()` turns a furniture place into Hale's room, `like_in_the_house()` does it for a thing at the wall to the hall
 - The door of 304 stands open when the game starts there, falls shut behind you, and then the shadow comes back to its glass
 - The name cards on the post boxes have one letter size (`one_size` in `written_cards.gd`): the longest name sets it for all
+- Both clocks in Hale's room show the same minute (`set_minutes()`). Hale's phone line (`PhoneLine`) goes over the edge of the desk and under the red carpet
 - Never put a thing on the wall right behind Leah's head. The quiet wall between the window and the door is for her. `test_morning_desk` measures it
 - Leah comes in through the door (`LEAHS_WAY`, `walk_leah_in()`). Her legs are a small model of their own, `prop_leah_legs`. The piece of hall behind the door is only there while the door is open
 - The higher the rank, the bigger the room: Hale and Victor 25 m2, Sterling 42 m2, Room 303 45 m2
@@ -301,7 +302,7 @@ The room behind door 303 is the only warm room, on purpose.
 | Sign | Where | In the code |
 |---|---|---|
 | The red lamp. You can look at it: "The police say he fell on this. It is clean." | Office 304 | `LAMP` in `office_304_builder.gd`, `NO_CLUES` in `key_tips.gd` |
-| A calendar that goes from 2 March to 4 March | Office 304, the wall over the computer | `VictorsCalendar`, drawn by `desk_paper.gd` |
+| A calendar that goes from 2 March to 4 March | Office 304, the wall behind Victor's chair: you see it from the door, and you can read it from his side of the desk | `VictorsCalendar`, drawn by `desk_paper.gd` |
 | A photo of six people and one empty chair. Only Hale can see it, a visitor sees its back | Hale's desk | `PhotoOfSix`, made by `tools/pictures/photo_of_six.gd` |
 | Steel scissors right beside the pen. The last case needs them: `ScissorsA` and `ScissorsB` turn round the pin | Hale's desk | `Scissors` |
 | A pale place with a nail, where Victor has his certificate | Hale's room | `PalePlace` |

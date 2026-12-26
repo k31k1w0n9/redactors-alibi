@@ -118,7 +118,7 @@ const NOTICE_BOARD_AT := Vector3(-2.40, 1.56, 0.10) # on the wall at your left w
 const CERTIFICATE_AT := Vector3(-1.02, 1.33, -2.399) # Hale had one in the same place
 const CERTIFICATE_SIZE := Vector2(0.375, 0.285)
 const TRAY_AT := Vector3(2.02, CABINETS_TOP, -1.98) # on the cabinets
-const CALENDAR_AT := Vector3(2.377, 1.52, -0.02)  # on the wall at your right, where Victor sees it over his computer
+const CALENDAR_AT := Vector3(0.09, 1.46, -2.397)  # on the wall behind his chair, between the bookcase and the cabinets: you see it from the door
 const SWITCH_AT := Vector3(-2.600, 1.20, DOOR_AT.z + DOOR_WIDTH * 0.5 + 0.19)
 const VISITOR_AT := Vector3(-0.85, 0.0, 1.05)     # the chair for a visitor, on its piece of carpet: the first thing you see from the door
 const RUNNER := Rect2(-1.33, 0.62, 0.96, 2.12)    # the red carpet from the door to the desk
@@ -556,9 +556,9 @@ func _build_office_304_props() -> void:
 	_add_clue_box(LIST, &"LIST_ASK", list.position + Vector3(0.0, 0.010, 0.0), Vector3(0.20, 0.06, 0.18), _room).rotation = list.rotation
 	_spawn_glb(_room, GLB_PENCIL, "RedPencil", on_desk(-0.345, 0.005, 0.0040), Vector3(0.0, DESK_TURN + 62.0, 0.0)) # at his right hand
 	# a page of March on the wall. 3 March is not on it, and nobody speaks about it
-	var calendar: DeskPaper3D = DeskPaper3D.make(&"calendar", 0.300, 0.85)
+	var calendar: DeskPaper3D = DeskPaper3D.make(&"calendar", 0.420, 0.85)
 	calendar.name = "VictorsCalendar"
-	calendar.transform = Transform3D(Basis.from_euler(Vector3(0.0, deg_to_rad(-90.0), 0.0)) * Basis.from_euler(Vector3(deg_to_rad(90.0), 0.0, 0.0)), CALENDAR_AT)
+	calendar.transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(90.0), 0.0, 0.0)), CALENDAR_AT)
 	_room.add_child(calendar)
 
 	# The red desk lamp and the wide black hanging lamp of test-11

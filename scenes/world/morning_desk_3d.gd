@@ -90,6 +90,7 @@ var _stamp: Node3D
 var _print: DeskPaper3D
 var _book: Node3D
 var _clock: LedClock3D
+var _wall_clock: Node3D
 var _shown_minutes: int = 4
 var _desk_light: SpotLight3D
 var door_open: float = 0.0                  # 0 = shut, 1 = open
@@ -208,7 +209,17 @@ func shown_minutes() -> int:
 func set_minutes(value: float) -> void:
 	var whole: int = floori(value)
 	_shown_minutes = whole
-	_clock.minutes = "%02d" % (whole if value - whole < 0.5 else whole + 1)
+	var now: int = whole if value - whole < 0.5 else whole + 1
+	_clock.minutes = "%02d" % now
+	_turn_the_hands(now)
+
+
+## The clock on the wall shows the same time as the red digits. It is seven o'clock and some minutes the whole morning.
+func _turn_the_hands(minutes: int) -> void:
+	if _wall_clock == null: # the room of the title page has none
+		return
+	(_wall_clock.find_child("HourHand", true, false) as Node3D).rotation.z = -TAU * (7.0 + minutes / 60.0) / 12.0
+	(_wall_clock.find_child("MinuteHand", true, false) as Node3D).rotation.z = -TAU * minutes / 60.0
 
 
 ## The stamp leaves its ink pad, hits the paper and goes back: 0 = on the pad, 1 = on the paper.
@@ -455,9 +466,8 @@ func _build_furniture() -> void:
 	_same(Office304Builder.GLB_SWITCH, "prop_light_switch_v2", Office304Builder.FURNITURE.affine_inverse() * Office304Builder.SWITCH_AT, 180.0, 1.35)
 	_same(Office304Builder.GLB_BOARD, "prop_notice_board", Office304Builder.NOTICE_BOARD_AT, 90.0)
 	_same(Office304Builder.GLB_TRAY, "LetterTray", Office304Builder.TRAY_AT)
-	var clock: Node3D = _same(Office304Builder.GLB_CLOCK, "prop_office_clock", Office304Builder.WALL_CLOCK_AT, 0.0, 1.15)
-	(clock.find_child("HourHand", true, false) as Node3D).rotation.z = -TAU * (7.0 + 4.0 / 60.0) / 12.0 # like the red digits on the desk
-	(clock.find_child("MinuteHand", true, false) as Node3D).rotation.z = -TAU * 4.0 / 60.0
+	_wall_clock = _same(Office304Builder.GLB_CLOCK, "prop_office_clock", Office304Builder.WALL_CLOCK_AT, 0.0, 1.15)
+	_turn_the_hands(_shown_minutes)
 	var chair: Node3D = _same(Office304Builder.GLB_P05, "VisitorsChair", Office304Builder.VISITOR_AT, 180.0)
 	for print_: String in ["HeelPrintA", "HeelPrintB"]: # nobody with stone dust on the shoes was here
 		(chair.find_child(print_, true, false) as Node3D).visible = false
@@ -494,6 +504,7 @@ func _build_desk() -> void:
 	_phone.name = "HalesPhone"
 	_handset = _phone.find_child("PhoneHandset", true, false) as Node3D
 	_dark_foot(_phone, Vector2(0.205, 0.220), 0.030)
+	_model("prop_phone_line.glb", _phone.position).name = "PhoneLine" # over the edge of the desk and under the red carpet
 	_handset.reparent(self)
 	_handset_home = _handset.position
 	_handset_turn = _handset.basis

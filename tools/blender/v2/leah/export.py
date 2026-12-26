@@ -2,6 +2,18 @@
 from head import *; from preview_clothes import vmat; import mathutils,os,sys
 OUT='/home/user/leah/glb'; os.makedirs(OUT,exist_ok=True); face(OUT+'/leah_face.png'); eye(OUT+'/leah_eye.png'); NB=13380
 hand_names=('hand','index','middle','ring','pinky','thumb')
+def biggest(o):
+    """keeps the largest piece of a sleeve. A crumb of wool can stay on the other side of the book"""
+    import bmesh; bm=bmesh.new(); bm.from_mesh(o.data); todo=set(bm.verts); parts=[]
+    while todo:
+        q=[todo.pop()]; part=[]
+        while q:
+            v=q.pop(); part.append(v)
+            for e in v.link_edges:
+                w=e.other_vert(v)
+                if w in todo: todo.discard(w); q.append(w)
+        parts.append(part)
+    parts.sort(key=len); print(o.name,'pieces',[len(x) for x in parts]); [bmesh.ops.delete(bm,geom=x,context='VERTS') for x in parts[:-1]]; bm.to_mesh(o.data); bm.free()
 def cut(o,r):
     md=o.modifiers.new('d','DECIMATE'); md.ratio=r; bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier='d')
 def join(name,O):
@@ -38,10 +50,13 @@ def save(f,**k):
 def clothes(X,F,G,D,B,W,names): return build(X,F,G,D,B,W,names)
 if 'stand' in sys.argv:
     bpy.ops.wm.read_factory_settings(use_empty=True); V,X,F,G,T,FT,B,names,W,D=make(); ch=[i for i,n in enumerate(names) if n.startswith(hand_names)]
-    O=build(X,F,G,D,B,W,names); [cut(o,r) for o,r in zip(O,(.28,.35,.35,.25,.5,.3))]; cl=join('LeahClothes',O); cl.data.materials.clear(); cl.data.materials.append(vmat('LeahClothes',.85))
+    O=build(X,F,G,D,B,W,names); [biggest(o) for o in O if o.name.startswith('LeahSleeve')]; [cut(o,r) for o,r in zip(O,(.28,.35,.35,.25,.5,.3))]; cl=join('LeahClothes',O); cl.data.materials.clear(); cl.data.materials.append(vmat('LeahClothes',.85))
     hr=hair(X,F,G,W,names); cut(hr,.75); hr=join('LeahHair',[hr,pencil()]); hr.data.materials.clear(); hr.data.materials.append(vmat('LeahHair',.55))
     s=H/1.6054; RH=D['head'][:3,:3]; dl=lambda L:sum(tgt(n)*k for n,k in L)*s@RH.T; sh=[('blink',dl([(E+'eye-left-closure',1.),(E+'eye-right-closure',1.)])),('talk',dl([(E+'mouth-open',.22)])),('smile',dl([(E+'mouth-corner-puller',.45)]))]
-    keepf=lambda f:X[f][:,2].min()>1.30; keeph=lambda f:W[f][:,ch].sum(1).min()>.2 and X[f][:,2].max()<1.30
+    keepf=lambda f:X[f][:,2].min()>1.30; arm=W[:,ch].sum(1)>.2
+    for s_ in 'lr':                      # the skin goes 5 cm into the sleeve, so that no gap shows in the cuff
+        E_,Wr_=((D[n]@np.append(B[n]['h'],1))[:3] for n in('lowerarm_'+s_,'hand_'+s_)); u_=norm(Wr_-E_); arm|=(W[:,[names.index('lowerarm_'+s_)]+ch].sum(1)>.5)&((X[:len(W)]-Wr_)@u_>-.055)&(np.linalg.norm(X[:len(W)]-Wr_,axis=1)<.12)
+    keeph=lambda f:arm[f].all() and X[f][:,2].max()<1.30
     fc=skinmesh('LeahFace',X[:NB],F,G,W,names,keepf,sh); fc.data.materials.append(tmat('LeahFace',OUT+'/leah_face.png',.72)); hn=skinmesh('LeahHands',X[:NB],F,G,W,names,keeph); hn.data.materials.append(bpy.data.materials['LeahFace'])
     ey=eyes(X,F,G,OUT+'/leah_eye.png'); EC=[np.array(o.location) for o in ey]
     for o in ey: o.data.transform(mathutils.Matrix.Translation(o.location)); o.location=(0,0,0)

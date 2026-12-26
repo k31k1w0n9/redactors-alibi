@@ -315,17 +315,25 @@ func _check_the_calendar_has_no_3_march() -> void:
 	_assert(days.find("4") == days.find("2") + 1, "After the 2 comes %s" % days[days.find("2") + 1])
 	for word: String in said:
 		_assert(not word.contains("19") or word.split(" ", false).has("19"), "A year stands on the calendar: %s" % word)
+	# it hangs on the wall behind Victor's chair, at eye height, and not in the wall
 	var at: AABB = _seen_box(page)
-	_assert(at.get_center().y > 1.30 and at.get_center().y < 1.75 and minf(at.position.x - ROOM.position.x, ROOM.end.x - at.end.x) < 0.03, "It doesn't hang on a wall at eye height: %s" % at)
-	_assert(maxf(at.size.x, at.size.z) < 0.45, "The calendar is too big: this is a quiet sign")
-	# from close up you can read it, and it is not in the wall
+	_assert(at.get_center().y > 1.30 and at.get_center().y < 1.75 and at.position.z - ROOM.position.y < 0.03, "It doesn't hang on the wall behind his chair: %s" % at)
+	_assert(maxf(at.size.x, at.size.y) < 0.60, "The calendar is too big: this is a quiet sign")
 	var middle: Vector3 = at.get_center()
-	var from: Vector3 = _furniture().to_global(Vector3(middle.x - signf(middle.x) * 0.95, middle.y, middle.z))
-	var hit: Dictionary = _office().get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, _furniture().to_global(middle + Vector3(signf(middle.x) * 0.3, 0.0, 0.0))))
+	var from: Vector3 = _furniture().to_global(middle + Vector3(0.0, 0.0, 0.60))
+	var hit: Dictionary = _office().get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, _furniture().to_global(middle - Vector3(0.0, 0.0, 0.30))))
 	_assert(not hit.is_empty() and from.distance_to(hit["position"]) > from.distance_to(_furniture().to_global(middle)), "The calendar hangs in the wall")
-	_stand(Vector3(middle.x - signf(middle.x) * 0.95, 0.0, middle.z), middle)
+	# you see it at your first look from the door, and nothing stands or hangs before it
 	var seen: Rect2 = _screen_rect(_box_of(page))
-	_assert(seen.size.y * 1080.0 > 330.0, "From 1 m the page is only %.0f px high" % (seen.size.y * 1080.0))
+	_assert(Rect2(0.10, 0.05, 0.80, 0.70).encloses(seen), "You don't see the calendar from the door: %s" % seen)
+	for thing: String in ["PendantFixture1968", "CoatStand", "Bookcase", "OldComputer", "OfficeClock", "Certificate"]:
+		_assert(_thing(thing) != null and not _screen_rect(_box_of(_thing(thing))).intersects(seen), "From the door %s hides the calendar" % thing)
+	# where you stand to look at his papers and the pills, you can read the days
+	var day: float = float((load("res://scenes/ui/desk_paper.gd") as Script).get_script_constant_map()["CALENDAR_DAY"]) / 960.0
+	for place: Array in [[Vector3(-0.10, 0.0, -1.35), 22.0], [Vector3(-0.85, 0.0, 1.05), 6.5]]:
+		_stand(place[0], middle)
+		var high: float = _screen_rect(_box_of(page)).size.y * 1080.0 * day
+		_assert(high > place[1], "From %s a day is only %.1f px high" % [place[0], high])
 
 
 func _check_you_see_victors_things_first() -> void:

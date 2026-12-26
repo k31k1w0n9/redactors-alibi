@@ -26,7 +26,7 @@ func _initialize() -> void:
 		"_check_the_whole_morning", "_check_the_morning_starts_at_your_door", "_check_the_mouse_can_do_it_too", "_check_your_first_report", "_check_seven_months_later",
 		"_check_the_morning_tells_the_facts", "_check_the_pills_do_not_come_from_nowhere", "_check_no_word_leaves_its_paper", "_check_papers_can_be_read",
 		"_check_words_are_short", "_check_words_can_be_read_over_leah", "_check_nothing_pops_into_view", "_check_first_time_has_no_skip", "_check_seen_before_can_skip", "_check_menu_stops_the_scene",
-		"_check_restart_goes_to_your_desk", "_check_a_save_can_be_loaded_at_the_desk", "_check_leah_can_blink", "_check_the_desk_is_from_the_late_1990s", "_check_hales_room_is_like_victors", "_check_leah_has_room", "_check_leah_comes_through_the_door", "_check_only_hale_has_these_things", "_check_hales_desk_is_straight", "_check_a_blue_sheet_looks_out_of_the_book", "_check_the_red_digits_show_the_time",
+		"_check_restart_goes_to_your_desk", "_check_a_save_can_be_loaded_at_the_desk", "_check_leah_can_blink", "_check_the_desk_is_from_the_late_1990s", "_check_hales_room_is_like_victors", "_check_leah_has_room", "_check_leah_comes_through_the_door", "_check_only_hale_has_these_things", "_check_hales_desk_is_straight", "_check_a_blue_sheet_looks_out_of_the_book", "_check_both_clocks_show_the_same", "_check_the_phone_line_leaves_the_desk", "_check_leahs_hands_do_not_touch", "_check_the_red_digits_show_the_time",
 		"_check_typed_letters_are_all_there", "_check_handwriting_is_one_shape", "_check_each_key_is_shown_once", "_check_only_one_line_asks_for_a_key", "_check_a_key_you_know_is_not_shown",
 		"_check_key_lines_stay_out_of_case_2", "_check_key_lines_do_not_repeat_the_goal", "_check_victors_list_is_only_a_thing", "_check_the_red_lamp_is_only_a_thing",
 		"_check_long_thoughts_have_two_rows", "_check_a_slip_can_have_two_rows", "_check_hale_thinks_at_victors_desk", "_check_the_thought_at_the_desk_waits_for_its_turn",
@@ -628,6 +628,70 @@ func _check_the_desk_is_from_the_late_1990s() -> void:
 	var wall := (world.find_child("RearLeft", true, false) as MeshInstance3D).material_override as StandardMaterial3D
 	var paint := (load("res://scenes/world/city_hall_set.gd") as Script).call("wall") as StandardMaterial3D # no class name: it would load before the autoloads
 	_assert(wall.albedo_color.is_equal_approx(paint.albedo_color) and wall.albedo_texture == paint.albedo_texture, "Hale's walls should have the paint of City Hall")
+	_finished = true
+
+
+## The clock on the wall runs with the red digits on the desk, or one of them is wrong.
+func _check_both_clocks_show_the_same() -> void:
+	await _go_to_desk()
+	var world: Node3D = _desk().world
+	var clock := world.find_child("prop_office_clock", true, false) as Node3D
+	for minutes: float in [4.0, 12.0, 35.0, 49.0]:
+		world.call("set_minutes", minutes)
+		await process_frame
+		var hour: float = fposmod(-(clock.find_child("HourHand", true, false) as Node3D).rotation.z, TAU) / TAU * 12.0
+		var minute: float = fposmod(-(clock.find_child("MinuteHand", true, false) as Node3D).rotation.z, TAU) / TAU * 60.0
+		_assert("%02d:%02d" % [floori(hour), roundi(minute)] == world.clock_text(), "On the wall it is %.2f h and %.1f min, on the desk %s" % [hour, minute, world.clock_text()])
+		_assert(absf(hour - 7.0 - minutes / 60.0) < 0.02, "At %s the short hand stands at %.2f" % [world.clock_text(), hour])
+	_finished = true
+
+
+## Its black line runs from the back of the phone over the edge of the desk and under the red carpet. It must not end on the desk.
+func _check_the_phone_line_leaves_the_desk() -> void:
+	await _go_to_desk()
+	var world: Node3D = _desk().world
+	var line := world.find_child("PhoneLine", true, false) as Node3D
+	_assert(line != null, "Hale's phone has no line")
+	if line != null:
+		var it: AABB = _box_in(world, line)
+		var phone: AABB = _box_in(world, world.find_child("HalesPhone", true, false) as Node3D)
+		var desk: AABB = _box_in(world, world.find_child("HalesDesk", true, false) as Node3D)
+		var carpet: AABB = _box_in(world, world.find_child("RedCarpet", true, false) as Node3D)
+		_assert(phone.position.z > desk.position.z + 0.20, "The line is still a part of the phone and ends on the desk: %s" % phone)
+		_assert(it.end.z > phone.position.z and it.position.x > phone.position.x and it.end.x < phone.end.x, "The line does not come out of the phone")
+		_assert(it.position.y < 0.012 and it.end.y > desk.end.y, "The line ends %.2f m over the floor" % it.position.y)
+		_assert(Rect2(carpet.position.x, carpet.position.z, carpet.size.x, carpet.size.z).has_point(Vector2(it.get_center().x, it.position.z)), "The line does not go under the carpet: %s" % it)
+		_assert(it.position.y < carpet.end.y, "The line lies on the carpet")
+	_finished = true
+
+
+## Leah's thumb came out through the other sleeve. Her two hands stay apart now, one above the other.
+func _check_leahs_hands_do_not_touch() -> void:
+	await _go_to_desk()
+	var hands := _desk().world.find_child("LeahHands", true, false) as MeshInstance3D
+	var points: PackedVector3Array = hands.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var index: PackedInt32Array = hands.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+	var place: Dictionary = {} # the same point can stand in the list more than once
+	var parent := PackedInt32Array()
+	for i: int in range(points.size()):
+		parent.append(place.get_or_add(points[i].snapped(Vector3.ONE * 0.00001), i))
+	var top_of: Callable = func(i: int) -> int:
+		while parent[i] != i:
+			parent[i] = parent[parent[i]]
+			i = parent[i]
+		return i
+	for i: int in range(0, index.size(), 3):
+		parent[top_of.call(index[i])] = top_of.call(index[i + 1])
+		parent[top_of.call(index[i + 1])] = top_of.call(index[i + 2])
+	var boxes: Dictionary = {}
+	for i: int in range(points.size()):
+		var hand: int = top_of.call(i)
+		boxes[hand] = (boxes[hand] as AABB).expand(points[i]) if boxes.has(hand) else AABB(points[i], Vector3.ZERO)
+	var both: Array = boxes.values().filter(func(b: AABB) -> bool: return b.size.length() > 0.10)
+	_assert(both.size() == 2, "Leah has %d hands" % both.size())
+	if both.size() == 2:
+		both.sort_custom(func(a: AABB, b: AABB) -> bool: return a.position.y < b.position.y)
+		_assert(both[1].position.y - both[0].end.y > 0.012, "Leah's hands are %.3f m apart" % (both[1].position.y - both[0].end.y))
 	_finished = true
 
 

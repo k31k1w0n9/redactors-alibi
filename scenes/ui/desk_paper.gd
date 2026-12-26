@@ -9,6 +9,7 @@ const SIZES: Dictionary = {
 	&"report_1": Vector2(980, 1000), &"report_2": Vector2(980, 1180), &"photo_1": Vector2(744, 600), &"photo_2": Vector2(744, 600),
 	&"victors_note": Vector2(1080, 600), &"stamp": Vector2(700, 300), &"box_note": Vector2(800, 620), &"calendar": Vector2(760, 960),
 }
+const CALENDAR_DAY: float = 48.0            # how high the numbers of the calendar are. You read them from the other side of the desk
 const PHOTOS: Dictionary = {&"photo_1": &"report_window", &"photo_2": &"P-01"}
 
 var _picture: Texture2D                     # held here, or it is gone before the paper is drawn
@@ -180,10 +181,10 @@ func _draw_calendar() -> void:
 	var red := Color(0.640, 0.075, 0.090)
 	var cap: float = 92.0
 	_type(rows[0], Vector2((size.x - StrokeLetters.width(rows[0], cap / 560.0, false, 1.05)) * 0.5, 176), cap, Color(0.880, 0.905, 0.920), 1.05)
-	var step := Vector2((size.x - 80.0) / 7.0, 106.0)
+	var step := Vector2((size.x - 56.0) / 7.0, 104.0)
 	var column: Callable = func(text: String, day: int, y: float, high: float, color: Color) -> void:
-		var wide: float = StrokeLetters.width(text, high / 560.0, false, 0.90)
-		_type(text, Vector2(40.0 + step.x * (day + 0.5) - wide * 0.5, y), high, color, 0.90)
+		var wide: float = StrokeLetters.width(text, high / 560.0, false, 0.80)
+		_type(text, Vector2(28.0 + step.x * (day + 0.5) - wide * 0.5, y), high, color, 0.80) # close together, or 10 and 11 touch
 	var week: PackedStringArray = rows[1].split(" ")
 	for i: int in range(7):
 		column.call(week[i], i, 306.0, 30.0, red if i == 0 else ink.lerp(Color(0.8, 0.8, 0.8), 0.25))
@@ -191,4 +192,4 @@ func _draw_calendar() -> void:
 	for r: int in range(2, rows.size()):
 		for word: String in rows[r].split(" "):
 			var day: int = (int(word) + 5) % 7 # the first day of this month is a Saturday
-			column.call(word, day, 402.0 + step.y * (r - 2), 38.0, red if day == 0 else ink)
+			column.call(word, day, 402.0 + step.y * (r - 2), CALENDAR_DAY, red if day == 0 else ink)

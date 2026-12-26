@@ -113,6 +113,7 @@ Made for this project. Released with the project as CC0 1.0.
 ## The quiet signs in the rooms (test-14)
 
 - `prop_scissors`, `prop_photo_frame`, `prop_small_safe`, `prop_new_lock`, `prop_copy_sheet` (all `.glb`): original models, built by `tools/blender/v2/signs/signs.py`. CC0. No brand, no word and no number is on them.
+- `prop_phone_line.glb`: original, the black line of Hale's phone, built by `tools/blender/v2/hale_desk/hale_desk.py`. CC0.
 - `prop_leah_legs.glb`: original, built by `tools/blender/v2/leah/legs.py`. CC0. Leah walks through the door now, so she needs legs.
 - `assets/ui/photos/photo_of_six.png`: a picture taken inside this game's engine with the game's own characters, by `tools/pictures/photo_of_six.gd` and `tools/pictures/photo_of_six.py`. No outside photo, no AI picture.
 - The calendar in Office 304 is drawn by `scenes/ui/desk_paper.gd`. No year is on it.

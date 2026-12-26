@@ -23,12 +23,18 @@ def phone():
     way=[Vector(q) for q in bez([(-.066,-.112,.030),(-.070,-.150,.018),(-.120,-.170,.010),(-.160,-.110,.0085),(-.158,-.030,.0085),(-.135,.030,.010),(-.104,.046,.016)],26)]; n=len(way); T=64; pts=[]; N=T*9
     for i in range(N+1):
         t=i/N*(n-1); a=int(min(t,n-2)); p=way[a].lerp(way[a+1],t-a); d=(way[a+1]-way[a]).normalized(); s=d.cross(Vector((0,0,1))).normalized(); u=s.cross(d); g=2*pi*T*i/N; pts.append(tuple(p+s*.0052*math.cos(g)+u*.0052*math.sin(g)))
-    P.append(tube('coil',pts,.0017,w,6)); P.append(tube('line',bez([(.06,D/2-.01,.020),(.07,.16,.006),(.12,.24,.003),(.10,.34,.003)],8),.0022,dk,8)); base=join('PhoneBase',P)
+    P.append(tube('coil',pts,.0017,w,6)); base=join('PhoneBase',P)
     def hs(u,v):                                                                                           # the receiver: thick at both ends, a slim bow between
         a=2*pi*u; t=2*v-1; e=max(0,1-abs(t)**9)**.5; q=abs(t)**2.4; wd=(.0185+.0085*q)*e+1e-5; th=(.0105+.0050*q)*e+1e-5; sg=lambda c,p:math.copysign(abs(c)**p,c); return (wd*sg(math.cos(a),.62),t*.1055,.0165*(1-t*t)+th*sg(math.sin(a),.72))
     H=[grid('h',hs,40,48,w,closedu=True,uv=2,keepuv=False)]
     for y in(-.078,.078): H.append(off(lathe('cup',[(0,0),(.0215,0),(.0225,.004),(.0215,.011),(0,.011)],w,32),0,y,-.0205))
     h=join('PhoneHandset',H); off(h,rx=0); h.data.transform(Matrix.Rotation(math.radians(tilt),4,'X')); h.location=(-.066,0,z(0)+.0250); return ('prop_office_phone_90s',base,h)
+
+def phoneline():
+    """the black line of Hale's phone: from its back straight over the edge of the desk, down to the floor and under the red carpet. Real metres, not scaled with the phone.
+    Origin: on the desk, under the middle of the phone. The edge of the desk is .46 m behind it, the floor .7465 m below"""
+    dk=mat('PhoneLine',color='#15191D',rough=.5); e=.4615; way=bez([(.0636,.104,.0215),(.0640,.140,.0190),(.0640,.165,.0060),(.0640,.200,.0030)],10)+[(.0640,.30,.0028),(.0640,e-.012,.0028)]+bez([(.0640,e-.006,.0028),(.0640,e+.0026,.0024),(.0640,e+.0030,-.0040),(.0640,e+.0030,-.0160)],8)+[(.0640,e+.0030,-.20),(.0640,e+.0030,-.45)]+bez([(.0640,e+.0030,-.690),(.0640,e+.0030,-.735),(.0645,e+.012,-.7435),(.0650,e+.050,-.7437)],10)+[(.0650,e+.150,-.7437),(.0650,e+.200,-.7437)]
+    return tube('prop_phone_line',way,.0025,dk,8)
 
 def armlamp():
     """a black desk lamp: a heavy round foot, two thin arms, a small deep shade. It leans to +X. Origin: on the desk, middle of the foot"""
@@ -75,7 +81,7 @@ def badgecase():
     for k in range(20): a=2*pi*k/20; r0,r1=.0098,.0158 if k%2 else .0138; P.append(tube('ray',[(c[0]+r0*math.cos(a),c[1]+.002+r0*math.sin(a),.0070),(c[0]+r1*math.cos(a),c[1]+.002+r1*math.sin(a),.0070)],[.0009,.0003],b,6))
     P.append(lathe('ring',[(0,.0066),(.0092,.0066),(.0092,.0078),(.0080,.0082),(.0072,.0076),(0,.0076)],b,40)); off(P[-1],c[0],c[1]+.002,0); P.append(sphere('boss',.0046,(c[0],c[1]+.002,.0076),b,18,10,(1,1,.4))); return join('prop_badge_case',P)
 
-L={'phone':phone,'armlamp':armlamp,'clock':clock,'stamp':stamp,'inkpad':inkpad,'badgecase':badgecase}
+L={'phone':phone,'phoneline':phoneline,'armlamp':armlamp,'clock':clock,'stamp':stamp,'inkpad':inkpad,'badgecase':badgecase}
 if __name__=='__main__':
     for n,f in L.items():
         if only and n not in only: continue
