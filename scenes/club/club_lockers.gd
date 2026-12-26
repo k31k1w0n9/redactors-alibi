@@ -190,12 +190,7 @@ func _build_lockers() -> void:
 	mask = ClubParts.empty_mask(self, Transform3D(Basis(Vector3.UP, deg_to_rad(68.0)), Vector3(middle + 0.115, FLOOR + 1.429 + 0.205, FAR - 0.25)))
 	mask.scale = Vector3.ONE * 0.92
 	mask.position.y = FLOOR + 1.429 + 0.205 * 0.92
-	glove = Node3D.new()
-	glove.name = "LeftGlove"
-	add_child(glove)
-	glove.position = Vector3(middle - 0.150, FLOOR + 1.430, FAR - 0.33)
-	glove.rotation.y = deg_to_rad(84.0)
-	ClubParts.thing(glove, "glove_flat", ClubParts.cotton())
+	glove = ClubParts.glove(self, true, Transform3D(Basis(Vector3.UP, deg_to_rad(96.0)), Vector3(middle - 0.150, FLOOR + 1.430, FAR - 0.33)))
 
 
 ## One door with a name card. The door hangs at x = 0 and looks to -z.

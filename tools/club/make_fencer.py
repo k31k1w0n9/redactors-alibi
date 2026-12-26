@@ -355,7 +355,8 @@ def bib(p):
 
 
 def flat_glove(p):
-    """an empty fencing glove that lies on its palm, for the left hand. x = to the fingers, y = up"""
+    """an empty fencing glove that lies on its palm, for the RIGHT hand (the thumb is at -z). x = to the fingers, y = up.
+    ClubParts.glove() turns it around for the left hand"""
     x, y, z = p[:, 0], p[:, 1] - 0.012, -p[:, 2]
     q = np.stack([x, y, z], 1)
     d = (np.sqrt((x / 0.052) ** 2 + (y / 0.0135) ** 2 + (z / 0.047) ** 2) - 1) * 0.015

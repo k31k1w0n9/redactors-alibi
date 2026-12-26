@@ -170,6 +170,16 @@ static func thing(parent: Node3D, model: String, material: Material, at: Transfo
 
 
 ## A fencing mask with nobody in it.
+## An empty glove that lies on its palm, the fingers to +x. Left hand: seen from above, the thumb is on the right side of the fingers.
+static func glove(parent: Node3D, is_left: bool, at: Transform3D) -> Node3D:
+	var g := Node3D.new()
+	g.name = "LeftGlove" if is_left else "RightGlove"
+	g.transform = at
+	parent.add_child(g)
+	thing(g, "glove_flat", cotton(), Transform3D(Basis.from_scale(Vector3(1.0, 1.0, -1.0 if is_left else 1.0))))
+	return g
+
+
 static func empty_mask(parent: Node3D, at: Transform3D) -> Node3D:
 	var mask := Node3D.new()
 	mask.name = "Mask"

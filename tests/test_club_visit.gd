@@ -258,7 +258,7 @@ func _check_the_whole_evening() -> void:
 	await _listen()
 	_assert(_said[-1] == _tr.call("CLUB_MEMBER_NO"), "The other member says: %s" % _said[-1])
 	await _fence(false)
-	for key: String in ["CLUB_VARGA_MEMBERS", "CLUB_VARGA_PAID", "CLUB_HALE_NEVER", "CLUB_VARGA_WHO", "CLUB_GLOVE_LEFT", "CLUB_HALE_HAND", "CLUB_VARGA_GLOVE", "CLUB_MARSH_FENCE", "CLUB_VARGA_FOOT", "CLUB_VARGA_TOUCHE", "CLUB_VARGA_SALUTE", "CLUB_VARGA_HERS", "CLUB_VARGA_LOST", "CLUB_VARGA_TUESDAY", "CLUB_MARSH_ASK"]:
+	for key: String in ["CLUB_VARGA_MEMBERS", "CLUB_VARGA_MANY", "CLUB_VARGA_FREE", "CLUB_VARGA_GLOVE", "CLUB_VARGA_WHO", "CLUB_GLOVE_LEFT", "CLUB_HALE_HAND", "CLUB_MARSH_FENCE", "CLUB_VARGA_FOOT", "CLUB_VARGA_TOUCHE", "CLUB_VARGA_SALUTE", "CLUB_VARGA_HERS", "CLUB_VARGA_LOST", "CLUB_VARGA_TUESDAY", "CLUB_MARSH_ASK"]:
 		_assert(_said.has(_tr.call(key)), "This line never came: %s" % key)
 	_assert(not _said.has(_tr.call("CLUB_VARGA_WON")), "You lost, but he says that nobody beats her")
 	_assert(_cs.call("get_flag_bool", &"club_visited") and _club().is_over, "The visit is not remembered")
@@ -410,20 +410,32 @@ func _check_saving_inside() -> void:
 	_finished = true
 
 
+## Seen from above with the fingers away from you: is the thumb on the right side? The thumb is the widest point to one side.
+func _thumb_is_right(glove: Node3D) -> bool:
+	var m: MeshInstance3D = glove.get_child(0)
+	var most: float = 0.0
+	for p: Vector3 in m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		var q: Vector3 = m.transform * p
+		if q.x > 0.0 and q.x < 0.06 and absf(q.z) > absf(most):
+			most = q.z
+	return most > 0.0
+
+
 func _check_two_gloves() -> void:
 	await _to_the_club()
-	var gloves: Array = _club().world.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D and (n as MeshInstance3D).mesh.resource_path.ends_with("glove_flat.res"))
-	_assert(gloves.size() == 2, "There are %d gloves in the hall, not 2" % gloves.size())
+	var bench: Node3D = _club().world.find_child("LeftGlove", false, false)
+	var table: Node3D = _club().world.find_child("RightGlove", false, false)
+	_assert(bench != null and table != null and bench.position.distance_to(_place("BENCH_GLOVE")) < 0.01, "The glove on the bench must be for the left hand, the one on the table for the right hand")
+	_assert(_thumb_is_right(bench) and not _thumb_is_right(table) and _thumb_is_right(_club().lockers.glove), "A left-hand glove on its palm has its thumb on the right")
 	await _meet_the_teacher()
-	await _stand(_place("BENCH_GLOVE") + Vector3(0.1, -0.435, -1.1), _place("BENCH_GLOVE") + Vector3(0, 0.05, 0))
-	_assert(_aims_at() == &"club_glove", "You can not look at the glove on the bench (you aim at '%s')" % _aims_at())
-	await _key(KEY_E)
-	await _listen()
-	_assert(_said[-1] == _tr.call("CLUB_VARGA_EXTRA"), "He says about the glove: %s" % _said[-1])
+	var many: int = _said.find(_tr.call("CLUB_VARGA_MANY"))
+	_assert(many >= 0 and Array(_said.slice(many, many + 4)) == [_tr.call("CLUB_VARGA_MANY"), _tr.call("CLUB_VARGA_FREE"), _tr.call("CLUB_GLOVE_LEFT"), _tr.call("CLUB_VARGA_GLOVE")], "How you get in: %s" % [_said])
+	_assert(bench.visible and not table.visible, "You must keep the right-hand glove, and the other one goes back to the bench")
+	await create_timer(1.0).timeout
+	_assert(bench.position.distance_to(_place("BENCH_GLOVE")) < 0.01, "The left-hand glove does not lie on the bench again, but at %s" % bench.position)
 	await _open_locker()
 	await _fence(false)
-	var left: Array = gloves.filter(func(n: Node3D) -> bool: return n.visible)
-	_assert(left.size() == 1 and (left[0] as Node3D).position.distance_to(_place("BENCH_GLOVE")) < 0.01, "After the bout only the glove on the bench is left. It is his one too many")
+	_assert(bench.visible and not table.visible and bench.position.distance_to(_place("BENCH_GLOVE")) < 0.01, "After the bout only the glove on the bench is left. It is his one too many")
 	_finished = true
 
 

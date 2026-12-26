@@ -11,7 +11,8 @@ extends Control
 ## Rules of the story, please keep them:
 ## - Hale's face is never shown, and nobody says "he" or "she" about Hale. The salute is seen through Hale's own eyes
 ## - Marsh never takes her mask off on the strip, and no hair shows under any mask. But no line may say that she never shows her face
-## - the glove that Mr. Varga gives you lies on his table. The one on the bench is his "one too many", and it stays there
+## - the glove on the bench is Mr. Varga's "one too many". It is for the left hand, so he puts it back, and it stays there.
+##   The one that you get lies on his table
 
 signal people_came(ids: Array[StringName]) # somebody new. The visit waits until go_on() is called
 signal goal_changed()
@@ -23,6 +24,8 @@ const MEMBER_AT := Vector3(4.90, ClubHall.FLOOR, -1.80) # the other member, at t
 const MEET_FROM: float = 2.5 # metres: so close to the teacher, he speaks to you
 const BOOK := Vector3(-0.12, ClubHall.FLOOR + 0.47, 3.04)
 const BENCH_GLOVE := Vector3(0.52, ClubHall.FLOOR + 0.465, 3.04)
+## The back of the glove looks at you, the fingers up.
+const GLOVE_IN_HAND := Basis(Vector3(0, 1, 0), Vector3(0, 0, 1), Vector3(1, 0, 0))
 const TABLE_GLOVE := Vector3(1.36, ClubHall.FLOOR + 0.70, 2.13)
 
 const Figure := preload("res://scenes/fencing/fencing_figure.gd")
@@ -43,6 +46,7 @@ var _player: PlayerController
 var _eye: Camera3D
 var _things: Dictionary[StringName, ClueInteractable3D] = {}
 var _table_glove: Node3D
+var _bench_glove: Node3D
 var _book: ClubBook
 var _story: Tween
 var _on_press: Callable = Callable()
@@ -103,6 +107,7 @@ func enter(player: PlayerController) -> void:
 	world.process_mode = Node.PROCESS_MODE_INHERIT
 	bout.start_practice(_player)
 	knows_varga = CaseState.has_met(&"varga")
+	_table_glove.visible = not knows_varga # the second time you have it already
 	_set_things()
 	talk.set_dark(1.0)
 	var t: Tween = _new_story()
@@ -144,12 +149,8 @@ func _build_things() -> void:
 	_thing(&"club_varga", "PERSON_VARGA_NAME", SEAT + Vector3(0, 0.70, -0.12), Vector3(0.56, 1.40, 0.80))
 	_thing(&"club_marsh", "CLUB_GOAL_FENCE", Vector3(2.0, 0.9, 0.0), Vector3(0.55, 1.8, 0.60))
 	_thing(&"club_member", "CLUB_GOAL_FENCE", MEMBER_AT + Vector3(0, 0.9, 0), Vector3(0.55, 1.8, 0.60))
-	_thing(&"club_glove", "CLUB_GLOVE", BENCH_GLOVE + Vector3(0, 0.05, 0), Vector3(0.36, 0.20, 0.32))
-	for at: Vector3 in [BENCH_GLOVE, TABLE_GLOVE]:
-		var turn: float = deg_to_rad(-64.0 if at == BENCH_GLOVE else 24.0)
-		var glove: Node3D = ClubParts.thing(world, "glove_flat", ClubParts.cotton(), Transform3D(Basis(Vector3.UP, turn) * Basis.from_scale(Vector3(1, 1, -1)), at)) # both for the right hand
-		if at == TABLE_GLOVE:
-			_table_glove = glove
+	_bench_glove = ClubParts.glove(world, true, Transform3D(Basis(Vector3.UP, deg_to_rad(-64.0)), BENCH_GLOVE))
+	_table_glove = ClubParts.glove(world, false, Transform3D(Basis(Vector3.UP, deg_to_rad(24.0)), TABLE_GLOVE))
 	var body := StaticBody3D.new()
 	body.collision_layer = PlayerController.LAYER_FEET
 	body.collision_mask = 0
@@ -187,7 +188,7 @@ func _set_things() -> void:
 	var on_strip: bool = not bout.practice and not is_over
 	var use: Dictionary = {
 		&"club_locker": not has_mask, &"club_back": true, &"club_varga": knows_varga and (bout.practice or is_over),
-		&"club_marsh": on_strip, &"club_member": on_strip, &"club_glove": knows_varga,
+		&"club_marsh": on_strip, &"club_member": on_strip,
 	}
 	for id: StringName in use:
 		_things[id].clue_id = id if use[id] else &"" # you can still not walk through it
@@ -221,10 +222,6 @@ func use(id: StringName) -> void:
 			_open_screen()
 			_look(MEMBER_AT + Vector3(-1.15, 1.50, 1.45), MEMBER_AT + Vector3(0, 1.30, 0), 40.0, 0.7)
 			_line("CLUB_MEMBER", "CLUB_MEMBER_NO", _close_screen)
-		&"club_glove":
-			_open_screen()
-			_look(Vector3(0.30, 1.22, 1.75), Vector3(0.05, 0.85, 3.05), 46.0, 0.7)
-			_line("PERSON_VARGA_NAME", "CLUB_VARGA_EXTRA", _close_screen)
 
 
 # --- the story ----------------------------------------------------------------------------------------------
@@ -358,15 +355,35 @@ func go_on() -> void:
 		then.call()
 
 
-## HOW HALE GETS IN: only here, with CLUB_VARGA_MEMBERS, CLUB_VARGA_PAID and CLUB_HALE_NEVER. CLUB_VARGA_PRIZE (after a win) belongs to it too.
-## If the story finds another way in, change these four lines in club_en.csv and this function. Nothing else knows about it.
+## HOW HALE GETS IN: only here. Not a name lets you in, but a free place that nobody can explain: Mr. Varga always puts out one glove too many.
+## It is for the left hand, like the glove in the locker with your name. Nobody says that these two belong together.
 func _greet() -> void:
 	_line("PERSON_VARGA_NAME", "CLUB_VARGA_MEMBERS", func() -> void:
 		talk.quiet()
-		referee.look_at_place(world.to_global(Vector3(1.55, 0.95, 2.20)))
-		_look(Vector3(-0.55, 1.36, 1.30), Vector3(0.42, 1.02, 2.75), 48.0, 0.8) # his old computer knows you
-		_story.tween_interval(0.35)
-		_story.tween_callback(_line.bind("PERSON_VARGA_NAME", "CLUB_VARGA_PAID", _by_hand.bind("CLUB_HALE_NEVER", _say_who)))
+		referee.look_at_place(world.to_global(BENCH_GLOVE))
+		_look(Vector3(0.12, 1.46, 1.42), Vector3(-0.10, 0.86, 2.98), 50.0, 0.9)
+		_story.tween_interval(0.25)
+		_story.tween_callback(_line.bind("PERSON_VARGA_NAME", "CLUB_VARGA_MANY", func() -> void:
+			referee.look_at_place(_eye.global_position)
+			_line("PERSON_VARGA_NAME", "CLUB_VARGA_FREE", _take_extra_glove)
+		))
+	)
+
+
+## You hold it in front of you, and it is for the wrong hand. He gives you another one.
+func _take_extra_glove() -> void:
+	talk.quiet()
+	AudioManager.play_paper_rustle()
+	var home: Transform3D = _bench_glove.transform
+	var in_hand: Transform3D = _eye.transform * Transform3D(GLOVE_IN_HAND, Vector3(0.015, -0.035, -0.46))
+	_new_story().tween_property(_bench_glove, "transform", in_hand, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_story.tween_callback(func() -> void:
+		talk.say("", tr("CLUB_GLOVE_LEFT"), _wait.bind(func() -> void:
+			var t: Tween = create_tween()
+			t.tween_property(_bench_glove, "transform", home, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			_table_glove.visible = false # this one you keep
+			_line("PERSON_VARGA_NAME", "CLUB_VARGA_GLOVE", _say_who)
+		))
 	)
 
 
@@ -426,17 +443,11 @@ func _end_practice() -> void:
 func _ask_marsh() -> void:
 	step = &"FENCE"
 	_open_screen()
-	referee.look_at_place(world.to_global(Vector3(-0.36, 1.30, 1.50)))
-	_look(Vector3(-0.36, 1.30, 1.50), _head_of_teacher(), 38.0, 0.9)
-	_line("PERSON_VARGA_NAME", "CLUB_VARGA_GLOVE", func() -> void:
-		_table_glove.visible = false # you take it
-		AudioManager.play_paper_rustle()
-		_look(Vector3(0.30, 1.50, 0.62), Vector3(2.0, 1.36, 0.0), 40.0, 0.7)
-		_line("CLUB_BOOK_MARSH", "CLUB_MARSH_FENCE", func() -> void:
-			_teacher_stands()
-			_look(Vector3(-1.62, 1.50, 0.45), ClubHall.REFEREE_PLACE + Vector3(0.0, 1.45, 0.0), 40.0, 0.0)
-			_line("PERSON_VARGA_NAME", "CLUB_VARGA_FOOT", _line.bind("PERSON_VARGA_NAME", "CLUB_VARGA_TOUCHE", _go_to_line))
-		)
+	_look(Vector3(0.30, 1.50, 0.62), Vector3(2.0, 1.36, 0.0), 40.0, 0.7)
+	_line("CLUB_BOOK_MARSH", "CLUB_MARSH_FENCE", func() -> void:
+		_teacher_stands()
+		_look(Vector3(-1.62, 1.50, 0.45), ClubHall.REFEREE_PLACE + Vector3(0.0, 1.45, 0.0), 40.0, 0.0)
+		_line("PERSON_VARGA_NAME", "CLUB_VARGA_FOOT", _line.bind("PERSON_VARGA_NAME", "CLUB_VARGA_TOUCHE", _go_to_line))
 	)
 
 
