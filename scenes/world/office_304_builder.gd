@@ -122,7 +122,7 @@ const CALENDAR_AT := Vector3(2.377, 1.52, -0.02)  # on the wall at your right, w
 const SWITCH_AT := Vector3(-2.600, 1.20, DOOR_AT.z + DOOR_WIDTH * 0.5 + 0.19)
 const VISITOR_AT := Vector3(-0.85, 0.0, 1.05)     # the chair for a visitor, on its piece of carpet: the first thing you see from the door
 const RUNNER := Rect2(-1.33, 0.62, 0.96, 2.12)    # the red carpet from the door to the desk
-const CLOCK_CASE_1: float = 7.0 * 60.0 + 50.0     # it is ten to eight when you first come in: Leah brought the tea at 07:35, and Marsh waits until 08:05 the next day
+const CLOCK_CASE_1: float = 7.0 * 60.0 + 50.0     # it is ten to eight when you first come in: Leah brought the tea at 07:35, and Sterling waits until 08:05 the next day
 const CLOCK_CASE_2: float = 11.0 * 60.0 + 25.0    # Thursday, after the plan at 11:20
 
 const DOOR_305_Z: float = 3.55                    # the door of Office 305, in the same wall as 304. Nobody opens it
@@ -131,7 +131,7 @@ const CAMERA_AT := Vector3(-2.740, 2.32, -0.06)   # the only camera of this floo
 const CAMERA_LOOKS_AT := Vector3(-4.00, 0.90, -1.80) # ... and looks at whoever comes to 304. The closet is behind its back
 const POST_BOXES_AT := Vector3(-5.200, 1.23, 0.50)
 ## From left to right. The first card is empty: nobody knows whose box that is, and it is always full. Novak has put a note there
-const POST_BOXES: Array[String] = ["", "Hale", "Leah", "Marsh", "Novak", "Reyes", "Victor"]
+const POST_BOXES: Array[String] = ["", "Hale", "Leah", "Novak", "Reyes", "Sterling", "Victor"]
 const CLOSET := Rect2(-5.2, 5.4, 2.46, 2.30)      # Novak's closet from above, behind the south end of the hall
 const CLOSET_DOOR_AT := Vector3(-3.73, 0.0, 5.295) # its door stands open, flat at the wall of the hall
 const CLOSET_DOOR_ANGLE: float = 167.0
@@ -712,7 +712,7 @@ func _build_hall_things(cards: WrittenCards) -> void:
 	var head := camera.find_child("CameraHead", true, false) as Node3D
 	head.global_basis = global_basis * Basis.looking_at(CAMERA_LOOKS_AT - to_local(head.global_position), Vector3.UP, true) * Basis.from_scale(Vector3.ONE * 1.2)
 	var boxes: Node3D = _spawn_glb(self, GLB_POST_BOXES, "PostBoxes", POST_BOXES_AT, Vector3(0.0, 90.0, 0.0))
-	cards.put(boxes, POST_BOXES, false)
+	cards.put(boxes, POST_BOXES, false, true)
 	_add_collider_box(self, "PostBoxCollider", POST_BOXES_AT + Vector3(0.11, 0.17, 0.0), Vector3(0.22, 0.36, 1.27))
 	var note: DeskPaper3D = DeskPaper3D.make(&"box_note", 0.172, 0.85)
 	note.name = "BoxNote"
@@ -904,7 +904,7 @@ func _bake_box(id: String, at: Vector3, box_size: Vector3, fine: VoxelGI.Subdiv)
 func _build_corridor_walker() -> void:
 	var walker: Node3D = _spawn_glb(self, GLB_MARSH_SIL, "CorridorSilhouette", WALKER_AT, Vector3(0.0, 52.0, 0.0))
 	if walker != null:
-		# Marsh wears her hair up: the long hair of this first model goes, a round head with a knot at the back stays
+		# Sterling wears her hair up: the long hair of this first model goes, a round head with a knot at the back stays
 		(walker.find_child("Marsh_Body_toigo_curled_under_bob", true, false) as Node3D).visible = false
 		var hair := Node3D.new()
 		hair.name = "HairUp"

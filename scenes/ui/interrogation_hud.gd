@@ -4,7 +4,7 @@ extends Control
 ## Interview screen: the talk cards on the right (target picture 3).
 ## - Case 1: all your clues lie on the table as photos. You pick the 2 that show a lie, or ask for one more line.
 ##   The photo under the mouse is read on the papers above the table. A right click shows it from close up.
-## - Case 2: three rows of papers: what Marsh said, what the report said, and what is true. You pick one from each.
+## - Case 2: three rows of papers: what Sterling said, what the report said, and what is true. You pick one from each.
 
 signal exit_requested()
 signal encounter_requested(encounter_id: StringName)
@@ -135,7 +135,7 @@ func _build_ui() -> void:
 	_state_badge.add_theme_stylebox_override("normal", _box(Color(0.063, 0.106, 0.153, 0.95), Color(0.290, 0.412, 0.510), 2, 6, 14.0, 4.0))
 	add_child(_state_badge)
 
-	# Talk cards on the right, so Marsh, her hands and the glass stay free
+	# Talk cards on the right, so Sterling, her hands and the glass stay free
 	var stack := VBoxContainer.new()
 	stack.anchor_left = 0.575
 	stack.anchor_right = 0.952
@@ -158,7 +158,7 @@ func _build_ui() -> void:
 	_margins(_name_tag, 24, 8, 34, 9)
 	tag_row.add_child(_name_tag)
 	_speaker_label = Label.new()
-	_speaker_label.text = "MARSH:"
+	_speaker_label.text = "STERLING:"
 	_speaker_label.add_theme_font_override("font", _bold(0.75))
 	_speaker_label.add_theme_font_size_override("font_size", 31)
 	_speaker_label.add_theme_color_override("font_color", Color(0.965, 0.973, 0.980))
@@ -246,7 +246,7 @@ func _build_ui() -> void:
 	_bay_switch_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bay_switch_row)
 	_reyes_switch_btn = _add_switch(_bay_switch_row, "Question Reyes", func() -> void: encounter_requested.emit(&"reyes"))
-	_marsh_switch_btn = _add_switch(_bay_switch_row, "Question Marsh", func() -> void: encounter_requested.emit(&"marsh"))
+	_marsh_switch_btn = _add_switch(_bay_switch_row, "Question Sterling", func() -> void: encounter_requested.emit(&"marsh"))
 	_ambush_switch_btn = _add_switch(_bay_switch_row, "Thursday 08:05", func() -> void: encounter_requested.emit(&"ambush"))
 	_add_switch(_bay_switch_row, "Leave [Esc]", func() -> void: exit_requested.emit())
 
@@ -626,13 +626,13 @@ func _on_dialogue_ended(end_tag: StringName) -> void:
 	_next_btn.visible = false
 	match end_tag:
 		&"REYES_CLEARED":
-			_show_own_thought("Someone else was here. Why did Marsh close this so fast?", "Question Marsh ▶", func() -> void: encounter_requested.emit(&"marsh"))
+			_show_own_thought("Someone else was here. Why did Sterling close this so fast?", "Question Sterling ▶", func() -> void: encounter_requested.emit(&"marsh"))
 		&"MARSH_CORNERED":
 			_show_own_thought("All lies. Now I write down what really happened.", "Open your case book [Tab] ▶", func() -> void: ledger_requested.emit())
 		&"CASE1_LEAK_EXPOSED":
 			_show_own_thought("That was only in my secret report. Someone gave it to her.", "Go on to Case 2 ▶", func() -> void: case2_requested.emit())
 		&"CASE2_TRAP_SPRUNG":
-			_show_own_thought("Marsh is caught. But who was that?", "Continue ▶", func() -> void: ending_requested.emit())
+			_show_own_thought("Sterling is caught. But who was that?", "Continue ▶", func() -> void: ending_requested.emit())
 		_:
 			exit_requested.emit()
 

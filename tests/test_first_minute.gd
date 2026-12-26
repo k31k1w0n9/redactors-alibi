@@ -315,7 +315,7 @@ func _check_somebody_could_work_in_the_room() -> void:
 	_finished = true
 
 
-## Keiki, 26 December: "And why 303 is especially small". It is the room of the head of the department, so it is at least as big as Marsh's.
+## Keiki, 26 December: "And why 303 is especially small". It is the room of the head of the department, so it is at least as big as Sterling's.
 ## The new part is only for Case 5: from the hall you still see the same quiet picture.
 func _check_room_303_is_the_room_of_the_boss() -> void:
 	if not await _wait_for(&"LINE_1"):
@@ -332,7 +332,7 @@ func _check_room_303_is_the_room_of_the_boss() -> void:
 	var room := Rect2(at["RoomLeft"].end.x, at["RoomRear"].end.y, at["RoomRight"].position.x - at["RoomLeft"].end.x, zero.y - 0.14 - at["RoomRear"].end.y)
 	var marsh: Dictionary = (load("res://scenes/world/marsh_office_3d.gd") as Script).get_script_constant_map()
 	var hers: float = (float(marsh["RIGHT"]) - float(marsh["LEFT"])) * (float(marsh["FRONT"]) - float(marsh["BACK"]))
-	_assert(room.get_area() > hers, "Room 303 has %.1f m2, Marsh's room has %.1f" % [room.get_area(), hers])
+	_assert(room.get_area() > hers, "Room 303 has %.1f m2, Sterling's room has %.1f" % [room.get_area(), hers])
 	_assert(absf(room.size.y - 5.2) < 0.02, "Room 303 is %.2f m deep, not in line with Office 304" % room.size.y)
 	# the sofa has a corner of its own, with the table before it
 	_assert(at["TalkSofa"].position.x - room.position.x < 0.12, "The sofa does not stand at the wall")

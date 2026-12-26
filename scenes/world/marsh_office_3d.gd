@@ -1,7 +1,7 @@
 class_name MarshOffice3D
 extends Node3D
 
-## The office of Corinne Marsh. Keiki, 26 December 2026, about the first version with dark wooden walls: "aren't her room looks quite
+## The office of Corinne Sterling. Keiki, 26 December 2026, about the first version with dark wooden walls: "aren't her room looks quite
 ## different from victor and hales room won't that be odd?" So it is a room of City Hall now (CityHallSet): the walls, floor, skirting,
 ## window, hanging lamp and light of Victor's office. Only a few pieces say that she is better paid: the wide wooden desk, the red sofa,
 ## a taller bookcase of Victor's kind, the tea set, and her framed honour.
@@ -12,7 +12,7 @@ extends Node3D
 const PROPS: String = "res://assets/environment/props/prop_%s.glb"
 const CRACK_SHADER: String = "res://fx/cracked_glass_3d.gdshader"
 
-# The inside of the walls. Marsh looks towards +z, the visitor's side
+# The inside of the walls. Sterling looks towards +z, the visitor's side
 const BACK: float = -3.40
 const FRONT: float = 3.00
 const LEFT: float = -2.60
@@ -34,7 +34,7 @@ const BOOKS_AT := Vector3(0.05, 0.0, BACK + 0.01)
 const SOFA_AT := Vector3(RIGHT - 0.50, 0.0, -1.39)
 const TABLE_AT := Vector3(SOFA_AT.x - 0.435 - 0.40 - 0.27, 0.0, SOFA_AT.z)
 const HONOUR_AT := Vector3(2.60, 1.70, BACK)
-const SAFE_AT := Vector3(HONOUR_AT.x, 0.0, BACK + 0.25)     # under the frame. Beside the books Marsh's own shoulder hides it
+const SAFE_AT := Vector3(HONOUR_AT.x, 0.0, BACK + 0.25)     # under the frame. Beside the books Sterling's own shoulder hides it
 const SAFE_OPEN: float = 104.0                       # degrees, its hinge is on the right
 const LAMP_AT := Vector3(1.36, 1.90, -1.15)          # the bulb, over the middle of the room
 

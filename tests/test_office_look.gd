@@ -363,7 +363,7 @@ func _check_the_shadow_stands_behind_the_door() -> void:
 	var picture: Rect2 = _screen_rect(glass)
 	_assert(Rect2(0.1, 0.05, 0.8, 0.9).encloses(picture), "From Victor's chair the door is not in the picture: %s" % picture)
 	_assert(_shadow().is_visible_in_tree(), "Nobody stands there")
-	# Marsh wears her hair up since Keiki's pictures 9 and 10. The shadow must not show somebody with other hair
+	# Sterling wears her hair up since Keiki's pictures 9 and 10. The shadow must not show somebody with other hair
 	var bob: Node3D = _shadow().find_child("Marsh_Body_toigo_curled_under_bob", true, false)
 	_assert(bob == null or not bob.is_visible_in_tree(), "The shadow has the old hair")
 	_assert(_shadow().find_child("HairUp", true, false) != null, "The shadow has no hair")

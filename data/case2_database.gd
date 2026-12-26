@@ -73,7 +73,7 @@ static func get_redaction_fields() -> Array[Dictionary]:
 					"risk": 0.0,
 					"bait_value": &"",
 					"contradiction": "",
-					"warns_marsh": "Marsh reads this tonight, and line 1 tells her about the powder. Hide or change it.",
+					"warns_marsh": "Sterling reads this tonight, and line 1 tells her about the powder. Hide or change it.",
 				},
 				{
 					"mode": &"REDACTED",
@@ -118,7 +118,7 @@ static func get_redaction_fields() -> Array[Dictionary]:
 					"risk": 0.0,
 					"bait_value": &"",
 					"contradiction": "",
-					"warns_marsh": "Marsh reads this tonight, and line 2 tells her that you wait at 23:30. Hide or change it.",
+					"warns_marsh": "Sterling reads this tonight, and line 2 tells her that you wait at 23:30. Hide or change it.",
 				},
 				{
 					"mode": &"REDACTED",
@@ -197,14 +197,14 @@ static func get_redaction_fields() -> Array[Dictionary]:
 
 
 ## Evaluates the player's current Redaction Desk draft against publicly known facts.
-## A line that is still true can warn Marsh about the trap ("warns_marsh"). Then the report must stay on the desk.
+## A line that is still true can warn Sterling about the trap ("warns_marsh"). Then the report must stay on the desk.
 static func evaluate_redaction_draft(draft: Dictionary) -> Dictionary:
 	var risk: float = 0.0
 	var warnings: PackedStringArray = PackedStringArray()
 	var bait_tags: Dictionary[StringName, StringName] = {}
 	var lenses: Array[StringName] = [&"NONE", &"NONE", &"NONE"]
 	var has_contradiction: bool = false
-	var reasons := PackedStringArray()          # why Marsh would know
+	var reasons := PackedStringArray()          # why Sterling would know
 
 	for field: Dictionary in get_redaction_fields():
 		var fid: StringName = field["field_id"]
@@ -266,8 +266,8 @@ static func get_report_line_key(field_id: StringName, mode: StringName) -> Strin
 	return &""
 
 
-## Builds Friday's talk with Marsh around the line she will use against herself.
-## draft holds what the player did with each report line. Marsh only knows what the report shows, so a hidden line
+## Builds Friday's talk with Sterling around the line she will use against herself.
+## draft holds what the player did with each report line. Sterling only knows what the report shows, so a hidden line
 ## gets another answer than a changed one. Lines that are missing in draft count as changed.
 static func build_case2_trap_graph(primary_bait: StringName, draft: Dictionary = {}) -> Dictionary:
 	var slip_key: StringName = &"C2_BAY_MARSH_SLIP_KEY"
@@ -325,7 +325,7 @@ static func build_case2_trap_graph(primary_bait: StringName, draft: Dictionary =
 		},
 		&"c2_open": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
+			"speaker": &"CORINNE STERLING (Deputy Director of the police)",
 			"line_key": &"C2_BAY_MARSH_OPEN",
 			"next": &"c2_evasive_cmd",
 		},
@@ -337,14 +337,14 @@ static func build_case2_trap_graph(primary_bait: StringName, draft: Dictionary =
 		},
 		&"c2_slip_line": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
+			"speaker": &"CORINNE STERLING (Deputy Director of the police)",
 			"line_key": slip_key,
 			"next": &"c2_trap_present",
 		},
 		&"c2_trap_present": {
 			"type": "trap_three_way",
 			"prompt_key": &"UI_PROMPT_TRAP_THREE_WAY",
-			"press_speaker": &"CORINNE MARSH (Deputy Director of the police)",
+			"press_speaker": &"CORINNE STERLING (Deputy Director of the police)",
 			"press_line_key": &"C2_BAY_MARSH_PRESS",
 			"slips": shown_slips,
 			"baits": baits,
@@ -359,13 +359,13 @@ static func build_case2_trap_graph(primary_bait: StringName, draft: Dictionary =
 		},
 		&"c2_wrong": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
+			"speaker": &"CORINNE STERLING (Deputy Director of the police)",
 			"line_key": &"C2_BAY_MARSH_WRONG",
 			"next": &"c2_trap_present",
 		},
 		&"c2_adjourn": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
+			"speaker": &"CORINNE STERLING (Deputy Director of the police)",
 			"line_key": &"C2_BAY_MARSH_ADJOURN",
 			"next": &"c2_reset",
 		},
@@ -383,13 +383,13 @@ static func build_case2_trap_graph(primary_bait: StringName, draft: Dictionary =
 		},
 		&"c2_break_1": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
+			"speaker": &"CORINNE STERLING (Deputy Director of the police)",
 			"line_key": &"C2_BAY_MARSH_BREAK",
 			"next": &"c2_break_2",
 		},
 		&"c2_break_2": {
 			"type": "line",
-			"speaker": &"CORINNE MARSH (Deputy Director of the police)",
+			"speaker": &"CORINNE STERLING (Deputy Director of the police)",
 			"line_key": &"C2_BAY_MARSH_FALL",
 			"next": &"c2_breach_cmd",
 		},

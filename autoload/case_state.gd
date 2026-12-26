@@ -186,18 +186,18 @@ func get_phase_objective() -> String:
 		if get_flag_bool(&"case2_trap_sprung"):
 			return "Case 2 is solved."
 		if get_flag_bool(&"case2_report_forged"):
-			return "Question Marsh [I]. Catch her using your report."
+			return "Question Sterling [I]. Catch her using your report."
 		if are_case2_batches_locked():
-			return "Change your report [R]. Marsh must not find out about your trap."
+			return "Change your report [R]. Sterling must not find out about your trap."
 		return "Read the new clues [T]. Then fill in your case book [Tab]."
 	if get_flag_bool(&"case1_leak_exposed"):
-		return "Marsh read your secret report. Go to your desk [R]."
+		return "Sterling read your secret report. Go to your desk [R]."
 	if get_flag_bool(&"case1_report_filed"):
-		return "Marsh wants to see you [I]."
+		return "Sterling wants to see you [I]."
 	if not has_clue(&"T-01"):
 		return "Is the police report true? Look for clues. Then question Reyes [I]."
 	if not get_flag_bool(&"case1_marsh_cornered"):
-		return "Ask Marsh why she closed the case [I]."
+		return "Ask Sterling why she closed the case [I]."
 	if not are_all_batches_locked():
 		return "Write down what really happened [Tab]."
 	return "Send your report [Tab]."

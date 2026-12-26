@@ -367,7 +367,7 @@ func _same(path: String, id: String, at: Vector3, turn: float = 0.0, size: float
 	return n
 
 
-## Hale's office is a room of City Hall, like Victor's and Marsh's
+## Hale's office is a room of City Hall, like Victor's and Sterling's
 func _build_room() -> void:
 	var paint: StandardMaterial3D = CityHallSet.wall()
 	var top: float = CityHallSet.CEILING

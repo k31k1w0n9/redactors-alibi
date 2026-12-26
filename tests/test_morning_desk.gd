@@ -371,7 +371,7 @@ func _check_the_morning_tells_the_facts() -> void:
 	var facts: Dictionary = {
 		"what your job is": ["INVESTIGATOR", "Department of Investigation", "City Hall", "You check police cases and city money", "You may enter every city office", "City workers must answer you", "Review Board, not the police", "the police must open the case again", "M. Hale", "2217"],
 		"why a bakery": ["The baker asks for your help", "Is this report true?"],
-		"why you start with Victor": ["Victor Lindholm is dead", "Office 304", "The police stayed 23 minutes", "Please check it", "Deputy Director Marsh", "I will call you tonight", "20:56", "Nobody picked up", "Is the report true?"],
+		"why you start with Victor": ["Victor Lindholm is dead", "Office 304", "The police stayed 23 minutes", "Please check it", "Deputy Director Sterling", "I will call you tonight", "20:56", "Nobody picked up", "Is the report true?"],
 		"what the pen has to do with it": ["Seven months later", "Part of my job: I black out names in reports.", "But this pen has been empty since that night.", "Something is missing from my papers", "My pen makes things go missing."],
 		"what to do next": ["Wednesday", "I typed your notes for today", "Write down the truth"],
 	}
@@ -383,7 +383,7 @@ func _check_the_morning_tells_the_facts() -> void:
 	for line: String in (load("res://scenes/ui/morning_desk.gd") as Script).call("spoken_words"):
 		_assert(not line.contains("Hale"), "Somebody says the name: %s" % line)
 		for word: String in line.to_lower().replace(",", " ").replace(".", " ").split(" ", false):
-			_assert(not word in ["he", "she", "him", "his", "her"] or line.contains("Victor") or line.contains("Marsh") or line.contains("desk") or line.contains("his call"), "'%s' in: %s" % [word, line])
+			_assert(not word in ["he", "she", "him", "his", "her"] or line.contains("Victor") or line.contains("Sterling") or line.contains("desk") or line.contains("his call"), "'%s' in: %s" % [word, line])
 	_finished = true
 
 

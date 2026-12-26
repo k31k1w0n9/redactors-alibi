@@ -1,5 +1,7 @@
 # Keiki's issues and research (26 December 2026, evening)
 
+Sterling was called Marsh until Dec 27, so file names still say marsh.
+
 Everything Keiki said about the look, in their own words, with the state of each point. Then the research Keiki sent, and what it means for the game. If something here and HANDOFF.md differ, ask Keiki.
 
 ## 1. The rooms now: built after Keiki's 13 preview pictures

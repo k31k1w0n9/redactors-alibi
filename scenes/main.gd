@@ -465,14 +465,14 @@ func _enter_interrogation(encounter_id: StringName) -> void:
 	_bay.set_suspect(&"reyes" if encounter_id == &"reyes" else &"marsh")
 	_bay.open_marshs_safe(encounter_id in [&"ambush", &"case2_trap"]) # Thursday and Friday
 	_bay.bay_camera.current = true
-	var title: String = "WEDNESDAY — CORINNE MARSH"
+	var title: String = "WEDNESDAY — CORINNE STERLING"
 	match encounter_id:
 		&"reyes":
 			title = "WEDNESDAY — TOMAS REYES"
 		&"ambush":
-			title = "THURSDAY 08:05 — CORINNE MARSH"
+			title = "THURSDAY 08:05 — CORINNE STERLING"
 		&"case2_trap":
-			title = "FRIDAY 08:10 — CORINNE MARSH"
+			title = "FRIDAY 08:10 — CORINNE STERLING"
 	_hud.set_mode(true, title, false)
 	if encounter_id == &"reyes" and not CaseState.has_met(&"reyes"):
 		_interrogation_hud.visible = false
@@ -488,7 +488,7 @@ func _start_talk(encounter_id: StringName) -> void:
 	_capture_mouse_if_windowed(false)
 
 
-## The player leaves the talk. Once Marsh is caught, the ending comes first, but only one time.
+## The player leaves the talk. Once Sterling is caught, the ending comes first, but only one time.
 func _leave_interrogation() -> void:
 	if CaseState.active_case == 2 and CaseState.get_flag_bool(&"case2_trap_sprung") and not CaseState.get_flag_bool(&"case2_ending_seen"):
 		_play_case2_ending()

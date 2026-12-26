@@ -10,7 +10,7 @@ const TEST_SAVE: String = "user://test_hall_and_closet_save.json"
 const Plan := preload("res://tests/plan_view.gd")
 const STEP: float = 0.2
 const HALL := Rect2(-5.2, -6.4, 2.46, 11.6)           # from above: x and z in metres. North of Office 304 it goes on for 4 m
-const BOXES: Array[String] = ["", "Hale", "Leah", "Marsh", "Novak", "Reyes", "Victor"] # from left to right, as you stand before them
+const BOXES: Array[String] = ["", "Hale", "Leah", "Novak", "Reyes", "Sterling", "Victor"] # from left to right, as you stand before them
 const CLUES: Array[String] = ["P-01", "P-02", "P-03", "P-04", "P-05", "P-06", "P-07", "P-08"]
 
 var _errors: Array[String] = []
@@ -168,6 +168,9 @@ func _check_seven_post_boxes() -> void:
 	if shelf != null:
 		var cards: Array[Node3D] = _cards(shelf).filter(func(c: Node3D) -> bool: return not c.name.begins_with("BoxNote"))
 		_assert(_words_on(cards) == BOXES, "The name cards say %s" % [_words_on(cards)])
+		var letters: Array = cards.filter(func(c: Node3D) -> bool: return c.has_meta(&"letter_size")).map(func(c: Node3D) -> float: return c.get_meta(&"letter_size"))
+		_assert(letters.size() == 6 and letters.max() - letters.min() < 0.00001, "One typewriter wrote all the cards, but the letters are %s m high" % [letters])
+		_assert(not letters.is_empty() and letters.min() > 0.0150, "The names on the boxes are only %.4f m high" % letters.min())
 		var box: AABB = _box_of(shelf)
 		_assert(box.position.x < HALL.position.x + 0.02 and box.end.x < HALL.position.x + 0.40, "The boxes do not hang flat on the wall of the hall: %s" % box)
 		var middle: float = (cards[0].global_position.y + box.end.y) * 0.5 if not cards.is_empty() else 0.0

@@ -50,7 +50,7 @@ def postboxes(d=None):
     for i in range(8): P.append(prism('side',[(-.004,.002),(-BB+.004,.002),(-BB+.004,FH-.002),(-.060,BH-.002),(-.004,BH-.002)],T,w,'x',.0015,2,uv=2,center=(-W/2+T/2+BOX*i,0,0)))
     P.append(box('top',(W+.012,.070,.014),(0,-.033,BH+.005),w,.003,2,uv=2)); out=[]
     for i in range(7):
-        x=-W/2+T/2+BOX*(i+.5); P.append(box('holder',(.124,.0035,.050),(x,-BB-.0012,.135),br,.0010,1)); out.append(at(box('Card%d'%i,(.114,.0016,.040),(0,0,0),paper(),0),x,-BB-.0034,.135))
+        x=-W/2+T/2+BOX*(i+.5); P.append(box('holder',(.148,.0035,.050),(x,-BB-.0012,.135),br,.0010,1)); out.append(at(box('Card%d'%i,(.138,.0016,.040),(0,0,0),paper(),0),x,-BB-.0034,.135))
         if i<6: P.append(box('groove',(.0035,.004,FH-.012),(x+BOX/2,-BB+.0008,FH/2),mat('CaseGap',color='#120C09',rough=.9),0))
     shelf=join('PostBoxShelf',P); out=[shelf]+out
     c={k:mat('Letter'+k,color=v,rough=.86,spec=.2) for k,v in dict(White='#B9BCB6',Cream='#ADA58C',Brown='#8F7450',Blue='#94A2AC').items()}; e=mat('LetterFold',color='#77756A',rough=.9)

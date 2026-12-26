@@ -1,10 +1,10 @@
 class_name CityHallSet
 extends RefCounted
 
-## The City Hall set: what every room of the building has in common, written down once. Keiki, 26 December 2026: Marsh's office looked
+## The City Hall set: what every room of the building has in common, written down once. Keiki, 26 December 2026: Sterling's office looked
 ## like another building. So walls, floor, skirting, ceiling, lamp, windows and doors are the same everywhere, and only a few pieces of
 ## furniture say who is better paid.
-## Used by Office 304, Marsh's office, the hall and the hall of the first minute. Use it for Hale's office too.
+## Used by Office 304, Sterling's office, the hall and the hall of the first minute. Use it for Hale's office too.
 
 const PROPS: String = "res://assets/environment/props/prop_%s.glb"
 const PLASTER: String = "res://assets/environment/textures/plaster_office304/"

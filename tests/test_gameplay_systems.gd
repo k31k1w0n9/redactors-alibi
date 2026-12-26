@@ -73,19 +73,19 @@ func _test_case1_unguided_and_press() -> void:
 	_assert(runner.submit_clue_pair(&"D-04", &"D-02"), "Order-independent valid pair D-04+D-02 should pass")
 	_assert(cs.call("has_clue", &"T-01"), "Reyes valid pair should unlock T-01")
 
-	# Marsh 3 beats via alternate canonical pairs
+	# Sterling 3 beats via alternate canonical pairs
 	runner.start(Case1Database.build_marsh_graph(), &"start")
 	runner.advance() # m_must_answer -> m_b1_line
 	runner.advance() # m_b1_present
-	_assert(runner.press_statement(), "Marsh B1 Press should work")
-	_assert(runner.submit_clue_pair(&"P-06", &"P-02"), "Marsh B1 should accept P-06+P-02")
+	_assert(runner.press_statement(), "Sterling B1 Press should work")
+	_assert(runner.submit_clue_pair(&"P-06", &"P-02"), "Sterling B1 should accept P-06+P-02")
 	runner.advance() # m_b2_line
 	runner.advance() # m_b2_present
-	_assert(runner.submit_clue_pair(&"P-08", &"D-06"), "Marsh B2 should accept P-08+D-06")
+	_assert(runner.submit_clue_pair(&"P-08", &"D-06"), "Sterling B2 should accept P-08+D-06")
 	runner.advance() # m_b3_line
 	runner.advance() # m_b3_present
-	_assert(runner.submit_clue_pair(&"P-04", &"D-05"), "Marsh B3 should accept P-04+D-05")
-	_assert(cs.call("get_flag_bool", &"case1_marsh_cornered"), "Marsh B3 should set case1_marsh_cornered")
+	_assert(runner.submit_clue_pair(&"P-04", &"D-05"), "Sterling B3 should accept P-04+D-05")
+	_assert(cs.call("get_flag_bool", &"case1_marsh_cornered"), "Sterling B3 should set case1_marsh_cornered")
 
 	# Expanded Thu 08:05 ambush
 	var end_tags: Array[StringName] = []
@@ -196,7 +196,7 @@ func _test_case2_plausibility_and_desk() -> void:
 	print("  OK: Case 2 Plausibility Valve, modular bait tags & 3D RedactionDesk kinematics verified")
 
 
-## Marsh only walks into the trap if the report hides it: the powder on B-14, and that you wait at 23:30.
+## Sterling only walks into the trap if the report hides it: the powder on B-14, and that you wait at 23:30.
 ## And three lies at once are one too many, so the risk number means something.
 func _test_the_report_never_warns_marsh() -> void:
 	var cs := root.get_node("CaseState")
@@ -226,7 +226,7 @@ func _test_the_report_never_warns_marsh() -> void:
 					_assert(why[0].contains("3 lies"), "%s: it does not say that 3 lies are too many: %s" % [mix, why])
 				can_go += 1 if cs.call("can_seal_case2_report") else 0
 	_assert(can_go == 11, "%d reports can go out, not 11" % can_go)
-	print("  OK: The report never warns Marsh")
+	print("  OK: The report never warns Sterling")
 
 
 func _test_case2_three_way_trap_and_breach() -> void:

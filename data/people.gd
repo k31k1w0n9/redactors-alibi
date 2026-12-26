@@ -4,7 +4,7 @@ extends RefCounted
 ## The people of the story, and who is tied to whom. PeopleBoard shows the ones the player has met.
 ## A person who is not in the list that the board gets leaves nothing behind: no frame, no string, no "?".
 ##
-## Nobody on this board stands above Marsh, and no text here asks who does. Keep it that way.
+## Nobody on this board stands above Sterling, and no text here asks who does. Keep it that way.
 ## Hale's own department has no head, and nobody asks why. No text may name one.
 ## People never say "he" or "she" about the player.
 

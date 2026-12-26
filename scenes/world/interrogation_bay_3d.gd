@@ -2,7 +2,7 @@ class_name InterrogationBay3D
 extends Node3D
 
 ## Two rooms for the interviews, at the same place, only one is shown. Reyes sits in the plain grey room of target picture 3: long
-## slate desk, one cone lamp, fluted pane in a steel frame on the left that slides along the desk with his state. Marsh sits in her own
+## slate desk, one cone lamp, fluted pane in a steel frame on the left that slides along the desk with his state. Sterling sits in her own
 ## rich office (marsh_office_3d.gd), there the glass of a framed honour breaks.
 
 const FLUTED_3D_SHADER_PATH: String = "res://fx/fluted_glass_3d.gdshader"
@@ -105,7 +105,7 @@ func _show_room(plain: bool) -> void:
 			bay_camera.environment.ambient_light_energy = float(InterrogationBayLook.LOOK["ambient"] if plain else MarshOffice3D.LOOK["ambient"])
 
 
-## Marsh's safe is shut on Wednesday. On the days after your report it is open and empty
+## Sterling's safe is shut on Wednesday. On the days after your report it is open and empty
 func open_marshs_safe(is_open: bool) -> void:
 	_marsh_office.open_safe(is_open)
 
@@ -143,7 +143,7 @@ func set_glass_state(state: StringName, instant: bool = false) -> void:
 	var target_lean: float = 0.0
 	var target_rig_yaw: float = 0.0
 	var target_head_rot: Vector3 = Vector3.ZERO
-	var target_face: float = 1.0 # Marsh has no pane to hide behind. When she lies, she leans back and the light leaves her face
+	var target_face: float = 1.0 # Sterling has no pane to hide behind. When she lies, she leans back and the light leaves her face
 
 	match state:
 		&"COMPOSED":
@@ -245,7 +245,7 @@ func _build_booth() -> void:
 	var floor_mat: StandardMaterial3D = _painted_mat("res://assets/environment/textures/plaster_office304/", Color(1.02, 1.12, 1.14), 0.90, 0.10)
 	var trim_mat: StandardMaterial3D = _mat(Color(0.165, 0.227, 0.286), 0.5)
 
-	# Room measured from target picture 3: detective's side is +z, Marsh sits behind the long desk
+	# Room measured from target picture 3: detective's side is +z, Sterling sits behind the long desk
 	_add_box(_plain_room, "BayFloor", Vector3(0.2, -0.05, 0.2), Vector3(5.4, 0.1, 6.4), floor_mat)
 	_add_box(_plain_room, "BayCeiling", Vector3(0.2, 2.60, 0.2), Vector3(5.4, 0.12, 6.4), plaster)
 	_add_box(_plain_room, "BayBackWall", Vector3(0.2, 1.3, -2.85), Vector3(5.4, 2.7, 0.18), plaster)

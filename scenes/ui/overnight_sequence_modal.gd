@@ -38,7 +38,7 @@ func play_case2_opening() -> void:
 
 
 func play_case2_overnight_bait(changed_lines: PackedStringArray) -> void:
-	play(StoryBeats.case2_night(changed_lines), &"case2_trap", "Question Marsh")
+	play(StoryBeats.case2_night(changed_lines), &"case2_trap", "Question Sterling")
 
 
 func play_case2_ending() -> void:
