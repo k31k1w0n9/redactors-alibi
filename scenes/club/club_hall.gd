@@ -109,6 +109,8 @@ func _build_walls() -> void:
 	top.moulding(_around(), [Vector2(0.0, HIGH - 0.46), Vector2(0.018, HIGH - 0.46), Vector2(0.022, HIGH - 0.43), Vector2(0.022, HIGH - 0.30), Vector2(0.05, HIGH - 0.275), Vector2(0.06, HIGH - 0.24), Vector2(0.10, HIGH - 0.21), Vector2(0.155, HIGH - 0.13), Vector2(0.19, HIGH - 0.105), Vector2(0.19, HIGH - 0.06), Vector2(0.225, HIGH - 0.045), Vector2(0.225, HIGH)], true)
 	top.add_to(self, "Cornice", _white)
 	_block(Vector3(l * 2.0 + 1.0, 0.3, BENCH_WALL - WINDOW_WALL + 1.0), Vector3(0, HIGH + 0.152, (BENCH_WALL + WINDOW_WALL) * 0.5))
+	for side: float in [-1.0, 1.0]: # thick ends, or the light from outside comes through the corners
+		_block(Vector3(0.4, HIGH + 0.6, 7.0), Vector3(side * (l + 0.21), HIGH * 0.5, 0.45))
 	for wall: Array in [[Vector3(l * 2.0, HIGH, 0.3), Vector3(0, HIGH * 0.5, WINDOW_WALL - 0.15 + 0.03)], [Vector3(0.3, HIGH, 5.8), Vector3(-l - 0.12, HIGH * 0.5, 0.45)], [Vector3(0.3, HIGH, 5.8), Vector3(l + 0.12, HIGH * 0.5, 0.45)], [Vector3(l * 2.0, HIGH, 0.3), Vector3(0, HIGH * 0.5, BENCH_WALL + 0.12)]]:
 		_stop(wall[0], wall[1])
 
@@ -339,6 +341,7 @@ func _build_floor() -> void:
 	floor_mesh.mesh = b
 	floor_mesh.material_override = mat
 	floor_mesh.position = at
+	floor_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(floor_mesh)
 	_stop(size, at)
 	var strip := MeshInstance3D.new()
@@ -360,6 +363,7 @@ func _build_floor() -> void:
 	steel.set_shader_parameter("dirt", dirt)
 	strip.material_override = steel
 	strip.position.y = -0.015
+	strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(strip)
 
 
@@ -529,7 +533,7 @@ func _paint(colour: Color, rough: float, metal: float = 0.0) -> StandardMaterial
 func _block(size: Vector3, at: Vector3) -> void:
 	var s := ClubShapes.new()
 	s.box(at, size)
-	s.add_to(self, "Roof", _plaster)
+	s.add_to(self, "Roof", _plaster).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
 
 ## Nobody can walk through this box.

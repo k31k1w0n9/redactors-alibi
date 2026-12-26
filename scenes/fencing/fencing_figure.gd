@@ -7,6 +7,10 @@ const Num := preload("res://scenes/fencing/fencing_numbers.gd")
 const Bout := preload("res://scenes/fencing/fencing_bout.gd")
 const Shapes := preload("res://scenes/fencing/fencing_shapes.gd")
 
+## The white suit with folds, made by tools/club/make_fencer.py. Without these files you see the first, simple figure.
+const MODELS: String = "res://scenes/club/models/fencer_%s.res"
+const BONES: Array[StringName] = [&"torso", &"arm_r", &"fore_r", &"hand_r", &"arm_l", &"fore_l", &"hand_l", &"thigh_r", &"shin_r", &"thigh_l", &"shin_l", &"neck"]
+
 const THIGH: float = 0.45
 const SHIN: float = 0.45
 const UPPER_ARM: float = 0.30
@@ -19,12 +23,14 @@ const SHADE := Color(0.72, 0.73, 0.75)
 ## Where the point can land, from the floor under the other fencer: [forward, up, right]. Only for the picture.
 const TARGETS: Array[Vector3] = [Vector3(0.16, 1.22, 0.10), Vector3(0.13, 1.08, 0.02), Vector3(0.14, 1.30, 0.04), Vector3(0.20, 0.98, 0.04)]
 
+var rest_only: bool = false # only for tools/club/pose_out.gd: the simple parts, without the suit
 var is_you: bool = false # then your own head and chest are hidden from your own eyes
 var stocking := Color(0.20, 0.27, 0.42)
 var salute: float = 0.0 # 0..1: the sword goes up to the mask
 var flinch: float = 0.0 # 1 = just hit: the body gives way a little
 
 var _parts: Dictionary[StringName, MeshInstance3D] = {}
+var _bones: Skeleton3D = null
 var _cloth: StandardMaterial3D
 var _blade: MeshInstance3D
 var _blade_mesh := ArrayMesh.new()
@@ -43,6 +49,8 @@ func _ready() -> void:
 	_time = randf() * 9.0
 	_make_materials()
 	_make_body()
+	if not rest_only and ResourceLoader.exists(MODELS % "suit_seen"):
+		_put_on_suit()
 
 
 ## The place of the eyes, in the world.
@@ -175,6 +183,8 @@ func _leg(side: StringName, hip: Vector3, ankle: Vector3, knee_to: Vector3, toes
 
 func _place(id: StringName, t: Transform3D) -> void:
 	_parts[id].transform = t
+	if _bones != null and id in BONES:
+		_bones.set_bone_pose(BONES.find(id), t.orthonormalized())
 
 
 # --- the blade ------------------------------------------------------------------------------------------------
@@ -289,6 +299,57 @@ func _make_body() -> void:
 	button.radius = 0.0065
 	button.height = 0.013
 	_add(&"button", button, _steel(Color(0.25, 0.26, 0.28), 0.5), false)
+
+
+## The simple parts stay as places to hang things on, but you only see the suit, the glove, the shoes and the mask.
+func _put_on_suit() -> void:
+	var cloth := ShaderMaterial.new()
+	cloth.shader = load("res://scenes/club/club_cloth.gdshader")
+	var noise := FastNoiseLite.new()
+	noise.frequency = 0.022
+	noise.fractal_octaves = 4
+	var crease := NoiseTexture2D.new()
+	crease.width = 512
+	crease.height = 512
+	crease.seamless = true
+	crease.generate_mipmaps = true
+	crease.noise = noise
+	cloth.set_shader_parameter("crease", crease)
+	_bones = Skeleton3D.new()
+	add_child(_bones)
+	for b: StringName in BONES:
+		_bones.add_bone(b)
+	for half: String in ["suit_seen", "suit_rest"]:
+		var m := MeshInstance3D.new()
+		m.mesh = load(MODELS % half)
+		m.skin = load(MODELS % "skin")
+		m.material_override = cloth
+		m.custom_aabb = AABB(Vector3(-1.2, -0.1, -0.9), Vector3(3.2, 2.1, 1.8))
+		if is_you and half == "suit_rest":
+			m.layers = SELF_LAYER_BIT
+		_bones.add_child(m)
+		m.skeleton = NodePath("..")
+	for id: StringName in [&"torso", &"arm_r", &"fore_r", &"hand_r", &"arm_l", &"fore_l", &"thigh_r", &"shin_r", &"thigh_l", &"shin_l"]:
+		_parts[id].visible = false
+	_dress(&"hand_l", "hand_l", cloth)
+	_dress(&"shoe_r", "shoe", cloth)
+	_dress(&"shoe_l", "shoe", cloth)
+	_parts[&"bib"].visible = false
+	for c: Node in _parts[&"mask"].get_children():
+		(c as MeshInstance3D).visible = false
+	var wire := ShaderMaterial.new()
+	wire.shader = load("res://scenes/club/club_wire.gdshader")
+	for part: Array in [["hood", cloth], ["wire", wire], ["trim", cloth]]:
+		var m := MeshInstance3D.new()
+		m.mesh = load(MODELS % part[0])
+		m.material_override = part[1]
+		m.layers = SELF_LAYER_BIT if is_you else 1
+		_parts[&"mask"].add_child(m)
+
+
+func _dress(id: StringName, model: String, material: Material) -> void:
+	_parts[id].mesh = load(MODELS % model)
+	_parts[id].material_override = material
 
 
 func _add(id: StringName, mesh: Mesh, material: Material, hide_from_self: bool) -> void:
