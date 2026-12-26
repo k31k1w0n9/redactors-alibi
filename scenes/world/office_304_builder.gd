@@ -2,7 +2,7 @@ class_name Office304Builder
 extends Node3D
 
 ## Builds one floor of City Hall in 1968:
-## Office 304, East Corridor + Utility Closet 302, and Office 305 alcove.
+## Office 304, the hall outside, Novak's closet behind the end of the hall, and the door of Office 305.
 ## The look of Office 304: the lamps and the light of test-11 in a small, nearly empty room. Victor's own things say that a man was here
 ## a minute ago: glasses, a jacket on the chair, a hat and an umbrella. Everything stands where he would use it from his chair.
 ## The only window is in the door: ribbed glass, and somebody stands behind it. tests/test_office_look.gd keeps these rules.
@@ -25,7 +25,7 @@ const GLB_P02_FIRST: String = "res://assets/environment/props/prop_blotter_tea_m
 const GLB_P03_FIRST: String = "res://assets/environment/props/prop_bakelite_phone_p03.glb"
 const GLB_P05: String = "res://assets/environment/props/prop_visitor_chair_runner_p05.glb"
 const GLB_P06: String = "res://assets/environment/props/prop_door_304.glb"   # the same kind of door as 303
-const GLB_P07: String = "res://assets/environment/props/prop_closet302_bench_p07.glb"
+const GLB_P07: String = "res://assets/environment/props/prop_novak_table_p07.glb" # the burst part of the lamp, the oil, key MK-3 and the gloves
 const GLB_P08: String = "res://assets/environment/props/prop_grounds_plan_p08.glb"
 const GLB_FOLDER: String = "res://assets/environment/props/prop_manila_folder_v2.glb"
 # the lamps of test-11
@@ -53,6 +53,16 @@ const GLB_FAX: String = "res://assets/environment/props/prop_fax_machine.glb"
 const GLB_TRAY: String = "res://assets/environment/props/prop_letter_tray.glb"
 const GLB_BOARD: String = "res://assets/environment/props/prop_notice_board.glb"
 const GLB_BUNDLE_THIN: String = "res://assets/environment/props/prop_taped_bundle_thin.glb"
+# the hall and Novak's closet (tools/blender/v2/novak_closet), Keiki's pictures 2, 3 and 11 of 26 December
+const GLB_DOOR: String = "res://assets/environment/props/prop_door_hall.glb"      # the door of 304 without the scratch and the oil
+const GLB_CAMERA: String = "res://assets/environment/props/prop_hall_camera.glb"
+const GLB_POST_BOXES: String = "res://assets/environment/props/prop_post_boxes.glb"
+const GLB_TABLE: String = "res://assets/environment/props/prop_work_table.glb"
+const GLB_TAPES: String = "res://assets/environment/props/prop_day_tapes.glb"
+const GLB_VIDEO: String = "res://assets/environment/props/prop_closet_recorder.glb"
+const GLB_KEYS: String = "res://assets/environment/props/prop_key_board.glb"
+const GLB_BREAKER: String = "res://assets/environment/props/prop_breaker_box.glb"
+const GLB_BROOM: String = "res://assets/environment/props/prop_broom.glb"
 const GLB_MARSH_SIL: String = "res://assets/characters/char_marsh_1968.glb"
 
 const ROOM_SCALE: float = 1.064           # room is this much larger than the one measured in the picture
@@ -88,6 +98,23 @@ const BIN_AT := Vector3(1.50, 0.0, -0.72)         # the waste paper bin, close t
 const CLOCK_CASE_1: float = 7.0 * 60.0 + 50.0     # it is ten to eight when you first come in: Leah brought the tea at 07:35, and Marsh waits until 08:05 the next day
 const CLOCK_CASE_2: float = 11.0 * 60.0 + 25.0    # Thursday, after the plan at 11:20
 
+const DOOR_305_Z: float = 3.55                    # the door of Office 305, in the same wall as 304. Nobody opens it
+const MAP_AT := Vector3(-2.765, 1.50, 2.06)       # the map of the house hangs beside it
+const CAMERA_AT := Vector3(-2.740, 2.32, 0.32)    # the only camera of this floor hangs beside door 304 ...
+const CAMERA_LOOKS_AT := Vector3(-4.00, 0.90, -1.80) # ... and looks at whoever comes to 304. The closet is behind its back
+const POST_BOXES_AT := Vector3(-5.200, 1.23, 0.50)
+## From left to right. The first card is empty: nobody knows whose box that is, and it is always full. Novak has put a note there
+const POST_BOXES: Array[String] = ["", "Hale", "Leah", "Marsh", "Novak", "Reyes", "Victor"]
+const CLOSET := Rect2(-5.2, 5.4, 2.46, 2.30)      # Novak's closet from above, behind the south end of the hall
+const CLOSET_DOOR_AT := Vector3(-3.73, 0.0, 5.295) # its door stands open, flat at the wall of the hall
+const CLOSET_DOOR_ANGLE: float = 167.0
+const CLOSET_LAMP := Vector3(-3.86, 2.03, 6.66)
+const TABLE_AT := Vector3(-3.50, 0.0, 7.385)
+## Every day has a number, and that is all that stands on a tape. The place of 062 is free. Nobody speaks about it.
+const DAY_TAPES: Array[String] = ["059", "060", "061", "063", "064", "065"]
+## MK-3 is not on its hook: it lies on the table. The last key has no name. Never a room number here: "Only MK-3 locks 304", and K-14 hangs on another list.
+const KEY_HOOKS: Array[String] = ["MK-1", "MK-2", "MK-3", "MK-4", "MK-5", ""]
+
 const COL_VOID: Color = Color(0.0392, 0.0588, 0.0784)         # #0A0F14
 const COL_NAVY: Color = Color(0.0588, 0.1059, 0.1608)         # #0F1B29
 const COL_NAVY_DEEP: Color = Color(0.0902, 0.1529, 0.2196)    # #172738
@@ -121,8 +148,13 @@ func _ready() -> void:
 	_init_materials()
 	_build_architecture()
 	_build_office_304_props()
-	_build_corridor_and_closet_302()
-	_build_office_305_alcove()
+	var cards := WrittenCards.new()
+	cards.name = "WrittenCards"
+	add_child(cards)
+	_build_hall_things(cards)
+	_build_closet(cards)
+	cards.finish()
+	_build_office_305()
 	_build_lighting()
 	_build_corridor_walker()
 	_bake_global_light()
@@ -275,7 +307,7 @@ static func matte_mat(color: Color, roughness: float = 0.9, metallic: float = 0.
 
 
 func _build_architecture() -> void:
-	var mat_terrazzo: StandardMaterial3D = pbr_mat("terrazzo_tiles", Color(0.32, 0.44, 0.56), Vector3(0.75, 0.75, 0.75), 0.62, 0.05, 0.50)
+	var mat_terrazzo: StandardMaterial3D = pbr_mat("terrazzo_tiles", Color(0.32, 0.48, 0.66), Vector3(0.75, 0.75, 0.75), 0.62, 0.05, 0.50)
 	var mat_runner: StandardMaterial3D = pbr_mat("dirty_carpet", Color(0.76, 0.07, 0.09), Vector3(1.15, 1.15, 1.15), 1.0, 0.0)
 
 	_add_solid_box(self, "MainFloor", Vector3(-0.05, -0.1, 1.4), Vector3(5.3, 0.2, 7.6), _mat_floor)
@@ -285,7 +317,10 @@ func _build_architecture() -> void:
 
 	_add_solid_box(self, "NorthWall", Vector3(-1.3, 1.6, -2.5), Vector3(7.8, 3.2, 0.2), _mat_plaster)
 	_add_solid_box(self, "EastWall", Vector3(2.7, 1.6, 1.4), Vector3(0.2, 3.2, 7.6), _mat_plaster)
-	_add_solid_box(self, "SouthWall", Vector3(-1.3, 1.6, 5.3), Vector3(7.8, 3.2, 0.2), _mat_plaster)
+	var closet_gap := Vector2(CLOSET_DOOR_AT.x - DOOR_WIDTH * 0.5, CLOSET_DOOR_AT.x + DOOR_WIDTH * 0.5)
+	_add_solid_box(self, "SouthWallWest", Vector3((-5.4 + closet_gap.x) * 0.5, 1.6, 5.3), Vector3(closet_gap.x + 5.4, 3.2, 0.2), _mat_plaster)
+	_add_solid_box(self, "SouthWallEast", Vector3((closet_gap.y + 2.6) * 0.5, 1.6, 5.3), Vector3(2.6 - closet_gap.y, 3.2, 0.2), _mat_plaster)
+	_add_solid_box(self, "SouthWallHead", Vector3(CLOSET_DOOR_AT.x, (DOOR_TOP + 3.2) * 0.5, 5.3), Vector3(DOOR_WIDTH, 3.2 - DOOR_TOP, 0.2), _mat_plaster)
 	_add_solid_box(self, "WestCorridorWall", Vector3(-5.3, 1.6, 1.4), Vector3(0.2, 3.2, 7.6), _mat_plaster)
 
 	_build_hall()
@@ -293,8 +328,6 @@ func _build_architecture() -> void:
 	# Plain painted walls with a low skirting board, and a lower plaster ceiling inside Office 304
 	_add_visual_box(self, "BaseboardNorth", Vector3(-1.3, 0.056, -2.392), Vector3(7.8, 0.112, 0.017), _mat_trim)
 	_add_visual_box(self, "BaseboardEast", Vector3(2.592, 0.056, 1.4), Vector3(0.017, 0.112, 7.6), _mat_trim)
-	_add_visual_box(self, "BaseboardSouth", Vector3(-1.3, 0.056, 5.192), Vector3(7.8, 0.112, 0.017), _mat_trim)
-	_add_visual_box(self, "CeilingBeamC", Vector3(-1.3, 3.09, 3.6), Vector3(7.8, 0.22, 0.20), _mat_mullion)
 	_add_visual_box(self, "Office304Ceiling", Vector3(-0.05, OFFICE_CEILING_Y + 0.05, -0.03), Vector3(5.3, 0.10, 4.74), _mat_plaster)
 
 	# West wall of Office 304: plain plaster, and the only door
@@ -321,11 +354,13 @@ func _build_hall() -> void:
 		["HallWest", Vector3(west, 0.0, -2.4), Vector3(west, 0.0, 5.2), Vector3.RIGHT],
 		["HallNorth", Vector3(west, 0.0, -2.4), Vector3(east, 0.0, -2.4), Vector3.BACK],
 		["HallEastRear", Vector3(east, 0.0, -2.4), Vector3(east, 0.0, gap.x), Vector3.LEFT],
-		["HallEast", Vector3(east, 0.0, gap.y), Vector3(east, 0.0, 2.5), Vector3.LEFT],
-		["HallSouth", Vector3(west, 0.0, 5.2), Vector3(2.6, 0.0, 5.2), Vector3.FORWARD],
+		["HallEast", Vector3(east, 0.0, gap.y), Vector3(east, 0.0, DOOR_305_Z - DOOR_WIDTH * 0.5), Vector3.LEFT],
+		["HallEastFar", Vector3(east, 0.0, DOOR_305_Z + DOOR_WIDTH * 0.5), Vector3(east, 0.0, 5.2), Vector3.LEFT],
+		["HallSouth", Vector3(west, 0.0, 5.2), Vector3(CLOSET_DOOR_AT.x - DOOR_WIDTH * 0.5, 0.0, 5.2), Vector3.FORWARD],
+		["HallSouthEast", Vector3(CLOSET_DOOR_AT.x + DOOR_WIDTH * 0.5, 0.0, 5.2), Vector3(east, 0.0, 5.2), Vector3.FORWARD],
 	]:
 		CityHallSet.dress_hall_wall(self, part[0], part[1], part[2], part[3])
-	_add_visual_box(self, "HallCeiling", Vector3((west + east) * 0.5, HALL_CEILING + 0.02, 1.4), Vector3(east - west + 0.02, 0.04, 7.6), _mat_plaster)
+	_add_visual_box(self, "HallCeiling", Vector3((west + east) * 0.5, HALL_CEILING + 0.02, 1.4), Vector3(east - west + 0.02, 0.04, 7.6), matte_mat(Color(0.60, 0.63, 0.64), 0.95))
 	for z: float in HALL_LIGHTS:
 		CityHallSet.flat_light(self, Vector3(-3.97, HALL_CEILING, z))
 
@@ -557,16 +592,71 @@ func _set_glow(node: Node, mat_name: String, energy: float, color: Color = Color
 			mi.set_surface_override_material(i, m)
 
 
-func _build_corridor_and_closet_302() -> void:
-	# P-07: Utility Closet 302 workbench with ruptured ballast #3E-4, Breaker 3E & MK-3 key
-	var p07 := _add_clue_box(&"P-07", &"PROMPT_INSPECT_P07", Vector3(-4.55, 0.78, 3.85), Vector3(0.84, 1.58, 1.44))
-	_spawn_glb(p07, GLB_P07, "Model_P07", Vector3(0.0, -0.78, 0.0))
-	_add_collider_box(self, "Bench302Collider", Vector3(-4.55, 0.44, 3.85), Vector3(0.76, 0.88, 1.40))
+## What hangs in the hall: one camera, and a shelf with seven post boxes. Not clues, and nobody speaks about them.
+func _build_hall_things(cards: WrittenCards) -> void:
+	var camera: Node3D = _spawn_glb(self, GLB_CAMERA, "HallCamera", CAMERA_AT, Vector3(0.0, -90.0, 0.0), Vector3.ONE * 1.2)
+	var head := camera.find_child("CameraHead", true, false) as Node3D
+	head.global_basis = global_basis * Basis.looking_at(CAMERA_LOOKS_AT - to_local(head.global_position), Vector3.UP, true) * Basis.from_scale(Vector3.ONE * 1.2)
+	var boxes: Node3D = _spawn_glb(self, GLB_POST_BOXES, "PostBoxes", POST_BOXES_AT, Vector3(0.0, 90.0, 0.0))
+	cards.put(boxes, POST_BOXES, false)
+	_add_collider_box(self, "PostBoxCollider", POST_BOXES_AT + Vector3(0.11, 0.17, 0.0), Vector3(0.22, 0.36, 1.27))
+	var note: DeskPaper3D = DeskPaper3D.make(&"box_note", 0.172, 0.85)
+	note.name = "BoxNote"
+	note.set_meta(&"words", "\n".join(note.lines))
+	note.set_meta(&"by_hand", true)
+	var full := boxes.find_child("Card0", true, false) as Node3D
+	note.transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(90.0), 0.0, deg_to_rad(-2.5)), EULER_ORDER_ZXY), Vector3(full.position.x + 0.006, 0.032, full.position.z + 0.006)) # over the lower edge of the box, where you can read it
+	boxes.add_child(note)
 
 
-func _build_office_305_alcove() -> void:
-	# P-08: Mounted relief Corridor Grounds Plan highlighting the 45m East Service Alley
-	var p08 := _add_clue_box(&"P-08", &"PROMPT_INSPECT_P08", Vector3(-1.35, 1.56, 2.48), Vector3(1.16, 0.88, 0.14))
+## Novak's closet: a small real room of the house behind the end of the hall. One wall has all the things, the middle is free, the door opens into the hall.
+## The recorder is broken since somebody cut the tape, so its screen is dark (Keiki's picture 11 shows a picture on it).
+func _build_closet(cards: WrittenCards) -> void:
+	var c: Vector2 = CLOSET.get_center()
+	var out: float = 0.2
+	_add_solid_box(self, "ClosetFloor", Vector3(c.x, -0.1, (5.2 + CLOSET.end.y + out) * 0.5), Vector3(CLOSET.size.x + out * 2.0, 0.2, CLOSET.end.y + out - 5.2), _mat_floor)
+	_add_visual_box(self, "ClosetCeiling", Vector3(c.x, OFFICE_CEILING_Y + 0.05, c.y), Vector3(CLOSET.size.x + out, 0.10, CLOSET.size.y + out), _mat_plaster)
+	_add_solid_box(self, "ClosetWest", Vector3(CLOSET.position.x - out * 0.5, 1.6, c.y + out * 0.5), Vector3(out, 3.2, CLOSET.size.y + out), _mat_plaster)
+	_add_solid_box(self, "ClosetEast", Vector3(CLOSET.end.x + out * 0.5, 1.6, c.y + out * 0.5), Vector3(out, 3.2, CLOSET.size.y + out), _mat_plaster)
+	_add_solid_box(self, "ClosetSouth", Vector3(c.x, 1.6, CLOSET.end.y + out * 0.5), Vector3(CLOSET.size.x, 3.2, out), _mat_plaster)
+	_add_visual_box(self, "SkirtingClosetWest", Vector3(CLOSET.position.x + 0.0085, 0.056, c.y), Vector3(0.017, 0.112, CLOSET.size.y), _mat_trim)
+	_add_visual_box(self, "SkirtingClosetEast", Vector3(CLOSET.end.x - 0.0085, 0.056, c.y), Vector3(0.017, 0.112, CLOSET.size.y), _mat_trim)
+	_add_visual_box(self, "SkirtingClosetSouth", Vector3(c.x, 0.056, CLOSET.end.y - 0.0085), Vector3(CLOSET.size.x, 0.112, 0.017), _mat_trim)
+	var door: Node3D = _spawn_glb(self, GLB_DOOR, "ClosetDoor", CLOSET_DOOR_AT)
+	(door.find_child("DoorLeaf304", true, false) as Node3D).rotation_degrees.y = CLOSET_DOOR_ANGLE
+	CityHallSet.ribbed_panes(door, 0.0)
+	_add_collider_box(self, "ClosetLeafCollider", Vector3(CLOSET_DOOR_AT.x - 0.92, 1.05, 5.09), Vector3(0.92, 2.1, 0.20))
+
+	# Everything on the wall opposite the door, as you see it when you come in: screen and tapes left, the oil in the middle, fuse box and broom right
+	var wall: float = CLOSET.end.y
+	var turned := Vector3(0.0, 180.0, 0.0)
+	_spawn_glb(self, GLB_TABLE, "ClosetTable", TABLE_AT, turned)
+	_add_collider_box(self, "ClosetTableCollider", TABLE_AT + Vector3(0.0, 0.375, 0.0), Vector3(1.40, 0.75, 0.58))
+	_spawn_glb(self, GLB_VIDEO, "ClosetRecorder", TABLE_AT + Vector3(0.43, 0.75, -0.01), Vector3(0.0, 174.0, 0.0))
+	cards.put(_spawn_glb(self, GLB_TAPES, "DayTapes", Vector3(-3.40, 1.33, wall), turned), DAY_TAPES, true)
+	_spawn_glb(self, GLB_BREAKER, "BreakerBox", Vector3(-4.62, 1.50, wall), turned)
+	_spawn_glb(self, GLB_BROOM, "ClosetBroom", Vector3(-5.00, 0.0, wall - 0.205), Vector3(8.2, 0.0, 3.0))
+	cards.put(_spawn_glb(self, GLB_KEYS, "KeyBoard", Vector3(CLOSET.position.x, 1.46, 6.52), Vector3(0.0, 90.0, 0.0)), KEY_HOOKS, false)
+
+	# P-07: the burst part of the hall lamp, the yellow oil that drips on key MK-3, and Novak's rough cloth gloves
+	var p07 := _add_clue_box(&"P-07", &"PROMPT_INSPECT_P07", TABLE_AT + Vector3(-0.27, 0.85, 0.0), Vector3(0.74, 0.26, 0.54))
+	p07.rotation_degrees = turned
+	var things: Node3D = _spawn_glb(p07, GLB_P07, "Model_P07", Vector3(-0.03, -0.10, 0.04))
+	cards.put(things, ["MK-3"] as Array[String], false)
+
+
+## Office 305: the same kind of door as 304, and the map of the house beside it. P-08 is both: what you see through such a glass, and the way out of the house.
+func _build_office_305() -> void:
+	var gap := Vector2(DOOR_305_Z - DOOR_WIDTH * 0.5, DOOR_305_Z + DOOR_WIDTH * 0.5)
+	_add_solid_box(self, "Wall305Rear", Vector3(-2.67, 1.6, (2.4 + gap.x) * 0.5), Vector3(0.14, 3.2, gap.x - 2.4), _mat_plaster)
+	_add_solid_box(self, "Wall305Front", Vector3(-2.67, 1.6, (gap.y + 5.2) * 0.5), Vector3(0.14, 3.2, 5.2 - gap.y), _mat_plaster)
+	_add_visual_box(self, "Wall305Head", Vector3(-2.67, (DOOR_TOP + 3.2) * 0.5, DOOR_305_Z), Vector3(0.14, 3.2 - DOOR_TOP, DOOR_WIDTH), _mat_plaster)
+	_add_collider_box(self, "Door305Collider", Vector3(-2.67, 1.1, DOOR_305_Z), Vector3(0.10, 2.2, DOOR_WIDTH))
+	var door: Node3D = _spawn_glb(self, GLB_DOOR, "Door305", Vector3(DOOR_AT.x, 0.0, DOOR_305_Z), Vector3(0.0, -90.0, 0.0))
+	CityHallSet.ribbed_panes(door, 0.42)
+	var p08 := _add_clue_box(&"P-08", &"PROMPT_INSPECT_P08", MAP_AT, Vector3(1.16, 0.88, 0.14))
+	p08.rotation_degrees.y = -90.0
+	_add_clue_shape(p08, Vector3(DOOR_305_Z - MAP_AT.z, 1.46 - MAP_AT.y, 0.0), Vector3(0.70, 0.98, 0.12))
 	_light_up_map(_spawn_glb(p08, GLB_P08, "Model_P08", Vector3.ZERO))
 
 
@@ -618,8 +708,8 @@ func _build_lighting() -> void:
 	spot_corridor.name = "CorridorSpot"
 	spot_corridor.position = Vector3(-3.85, 2.95, 0.1)
 	spot_corridor.rotation_degrees = Vector3(-86.0, 0.0, 0.0)
-	spot_corridor.light_color = Color(0.45, 0.68, 0.88)
-	spot_corridor.light_energy = 3.0
+	spot_corridor.light_color = look["hall_color"]
+	spot_corridor.light_energy = look["hall_energy"]
 	spot_corridor.spot_range = 8.4
 	spot_corridor.spot_angle = 72.0
 	spot_corridor.shadow_enabled = true
@@ -629,32 +719,21 @@ func _build_lighting() -> void:
 	spot_corridor_s.name = "CorridorSpotSouth"
 	spot_corridor_s.position = Vector3(-3.85, 2.95, 3.2)
 	spot_corridor_s.rotation_degrees = Vector3(-86.0, 0.0, 0.0)
-	spot_corridor_s.light_color = Color(0.38, 0.60, 0.80)
-	spot_corridor_s.light_energy = 2.4
+	spot_corridor_s.light_color = look["hall_color"]
+	spot_corridor_s.light_energy = float(look["hall_energy"]) * 0.85
 	spot_corridor_s.spot_range = 7.5
 	spot_corridor_s.spot_angle = 68.0
 	spot_corridor_s.shadow_enabled = true
 	add_child(spot_corridor_s)
 
-	var sconce_mat := StandardMaterial3D.new()
-	sconce_mat.albedo_color = Color(0.77, 0.05, 0.08)
-	sconce_mat.emission_enabled = true
-	sconce_mat.emission = Color(0.92, 0.06, 0.09)
-	sconce_mat.emission_energy_multiplier = 2.6
-	sconce_mat.roughness = 0.25
-	_add_visual_box(self, "CorridorCrimsonSconceBox", Vector3(-5.15, 2.25, 4.60), Vector3(0.08, 0.28, 0.12), sconce_mat)
-
-	var corridor_crimson := SpotLight3D.new()
-	corridor_crimson.name = "CorridorCrimsonRim"
-	var sc_pos := Vector3(-4.85, 2.25, 4.60)
-	var sc_tgt := Vector3(-4.40, 0.80, 4.55)
-	corridor_crimson.transform = Transform3D(Basis.looking_at((sc_tgt - sc_pos).normalized(), Vector3.UP), sc_pos)
-	corridor_crimson.light_color = Color(0.92, 0.06, 0.09)
-	corridor_crimson.light_energy = 3.2
-	corridor_crimson.spot_range = 3.2
-	corridor_crimson.spot_angle = 32.0
-	corridor_crimson.spot_attenuation = 1.6
-	add_child(corridor_crimson)
+	# Novak's closet: the hanging lamp of the house, and a little light that comes back from its pale walls
+	var lamp: OmniLight3D = CityHallSet.hang_lamp(self, CLOSET_LAMP, look["closet_energy"])
+	lamp.name = "ClosetLampLight"
+	lamp.light_color = look["closet_color"]
+	lamp.omni_range = 4.2
+	var fill: OmniLight3D = _omni("ClosetFill", Vector3(-3.75, 1.30, 6.05), look["corridor_color"], look["closet_fill"], 2.8, 0.8)
+	fill.light_specular = 0.0
+	fill.light_volumetric_fog_energy = 0.0
 
 
 func _omni(node_name: String, pos: Vector3, color: Color, energy: float, reach: float, attenuation: float) -> OmniLight3D:

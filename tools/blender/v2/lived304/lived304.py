@@ -236,9 +236,10 @@ def hole(name,W,H,t,holes,m,bevel):
             if not solid(i,j+1): F.append((vi(x0,a,z1),vi(x1,a,z1),vi(x1,b,z1),vi(x0,b,z1)))
     o=new(name,V,F); bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.dissolve_limit(bm,angle_limit=.01,verts=bm.verts,edges=bm.edges); bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>4]); bm.to_mesh(o.data); bm.free(); return _finish(o,m,bevel,2,uv=1.0)
 
-def door304(d):
+def door304(d,marks=True):
     """the door of Office 304: the same kind of City Hall door as 303, older. Ribbed glass goes into its top half (made in the game). The hall is at -Y.
-    The lock plate at the hall side has a fresh key scratch and a drop of yellow oil (clue: Door lock). Leaf: origin at the hinge, it opens to +Y."""
+    The lock plate at the hall side has a fresh key scratch and a drop of yellow oil (clue: Door lock). Leaf: origin at the hinge, it opens to +Y.
+    marks=False: the same door without the scratch and the oil, for the other rooms of the house (prop_door_hall)."""
     paint=mat('Door304Paint',tex=texset('door304_paint','#3E4F5D',.07,.46,.07,bump=.12,seed=15,mottle=1.5),nstr=.5); frame=mat('Door304Frame',tex=texset('door304_frame','#2F3D49',.05,.48,.05,bump=.10,seed=19),nstr=.5)
     brass=mat('Door304Brass',tex=texset('door304_brass','#7F7050',.07,.42,.08,metal=1,grain=(1,12),bump=.10,seed=22,mottle=1.6),nstr=.35); steel=mat('Door304Kick',tex=texset('door304_kick','#59636A',.07,.44,.08,metal=1,grain=(1,14),bump=.12,seed=23,mottle=1.8),nstr=.35)
     dark=mat('Door304Dark',color='#0A0E12',rough=.6); fresh=mat('FreshScratch',color='#E9DDB4',rough=.25,metal=1); oil=mat('YellowOil',color='#B8860F',rough=.10,spec=.7)
@@ -254,8 +255,9 @@ def door304(d):
     f=-T/2-.0072
     for sd,ff in((-1,f),(1,-f)):
         P.append(box('kh',(.007,.001,.020),(lx,ff,.973),dark,0,1)); q=lathe('kc',[(0,0),(.0058,0),(.0058,.0010),(0,.0010)],dark,20); q.data.transform(Matrix.Translation((lx,ff+(.0005 if sd<0 else -.0005),.987))@Matrix.Rotation(math.pi/2,4,'X')); P.append(q)
-    for pts,r in(([(.004,.984),(.013,.991),(.021,1.004)],.00075),([(.005,.979),(.012,.983),(.017,.990)],.0005)): P.append(tube('scr',[(lx+a,f-.0002,b) for a,b in pts],r,fresh,6))                 # the fresh scratch
-    P.append(sphere('oil',.0062,(lx-.002,f+.0004,.955),oil,18,12,(1.15,.34,1.0))); P.append(tube('run',[(lx-.002,f,.955),(lx-.0024,f,.944),(lx-.0020,f,.935)],[.0034,.0019,.0026],oil,10)); P.append(sphere('oil2',.0030,(lx-.002,f+.0002,.9335),oil,14,10,(1,.5,1.2)))
+    if marks:
+      for pts,r in(([(.004,.984),(.013,.991),(.021,1.004)],.00075),([(.005,.979),(.012,.983),(.017,.990)],.0005)): P.append(tube('scr',[(lx+a,f-.0002,b) for a,b in pts],r,fresh,6))                 # the fresh scratch
+      P.append(sphere('oil',.0062,(lx-.002,f+.0004,.955),oil,18,12,(1.15,.34,1.0))); P.append(tube('run',[(lx-.002,f,.955),(lx-.0024,f,.944),(lx-.0020,f,.935)],[.0034,.0019,.0026],oil,10)); P.append(sphere('oil2',.0030,(lx-.002,f+.0002,.9335),oil,14,10,(1,.5,1.2)))
     for z in(.25,1.05,1.85): q=lathe('h',[(0,-.05),(.008,-.05),(.008,.05),(0,.05)],brass,20); place(q,(-.004,T/2+.004,z)); P.append(q)
     leaf=join('DoorLeaf304',P); leaf.data.transform(Matrix.Translation((.004,-T/2,.010))); leaf.location=(-W/2,.098,0); hs=[]
     for s_ in(-1,1):
@@ -342,7 +344,7 @@ def pencil(d,L=.150):
     for name,prof,m in(('wood',[(.0036,0),(.0013,.014)],'pwood'),('lead',[(.0013,.014),(.0002,.021)],'lead'),('end',[(0,-(L-.022)),(.0034,-(L-.022))],'pwood')): c=lathe(name,prof,d[m],12); c.data.transform(Matrix.Translation(((L-.022)/2,0,r))@Matrix.Rotation(math.pi/2,4,'Y')); P.append(c)
     return join('prop_pencil_red',P)
 
-L={'deepshade':deepshade,'armchair':armchair,'coatstand':coatstand,'glasses':glasses,'pencil':pencil,'wallclock':wallclock,'paperballs':paperballs,'computer':computer,'fax':fax,'tray':tray,'board':board,'door304':door304,'tapedbundles':tapedbundles,'traybundle':traybundle,'books':books,'phonecable':phonecable}
+L={'deepshade':deepshade,'armchair':armchair,'coatstand':coatstand,'glasses':glasses,'pencil':pencil,'wallclock':wallclock,'paperballs':paperballs,'computer':computer,'fax':fax,'tray':tray,'board':board,'door304':door304,'doorhall':lambda d: door304(d,False),'tapedbundles':tapedbundles,'traybundle':traybundle,'books':books,'phonecable':phonecable}
 
 # ---------- the letters on the glass ----------
 # Every letter is drawn here with a few strokes on a box of 6 x 10. No font is used.
@@ -378,7 +380,7 @@ def letters(path,W=1024,H=900,SS=2):
 if __name__=='__main__':
     for n,f in L.items():
         if only and n not in only: continue
-        reset(); r=f(M()); r=r[0] if isinstance(r,list) else r; fn='prop_door_304.glb' if n=='door304' else r.name+'.glb'; r=r[1] if isinstance(r,tuple) else r
+        reset(); r=f(M()); r=r[0] if isinstance(r,list) else r; fn={'door304':'prop_door_304.glb','doorhall':'prop_door_hall.glb'}.get(n) or r.name+'.glb'; r=r[1] if isinstance(r,tuple) else r
         bpy.ops.export_scene.gltf(filepath=f'{OUT}/{fn}',export_format='GLB',export_yup=True,export_apply=True,export_tangents=False,export_image_format='AUTO',export_animations=False)
         print('OK',fn,dict(tris=tris(r),size=[round(x,3) for x in r.dimensions],kb=os.path.getsize(f'{OUT}/{fn}')//1024),flush=True)
     if not only or 'letters' in only: letters(f'{OUT}/glass_letters_304.png')

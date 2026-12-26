@@ -21,7 +21,7 @@ CLUE_P07_TITLE,"Novak's closet"
 CLUE_P07_SUMMARY,"Yellow oil drips on key MK-3.
 Only MK-3 locks 304 from outside.
 Novak wears rough cloth gloves."
-CLUE_P08_TITLE,"Glass wall and map"
+CLUE_P08_TITLE,"Door glass and map"
 CLUE_P08_SUMMARY,"The glass shows shapes, not faces.
 Map: a white stone alley from the back door to the Civic Club."
 CLUE_D01_TITLE,"Police report"
@@ -32,7 +32,8 @@ CLUE_D02_SUMMARY,"19:30 Reyes leaves
 20:18 Marsh leaves
 20:48 Hall lights off
 20:52-21:04 Novak in the basement
-21:08 Hall lights on"
+21:08 Hall lights on
+Hall tape: 20:48 to 21:08 is cut out."
 CLUE_D03_TITLE,"Computer and phone"
 CLUE_D03_SUMMARY,"20:54 Victor types: ""Voucher 409 is on my desk."" It is gone.
 20:56 4-second call to your office.
@@ -55,7 +56,10 @@ PROMPT_INSPECT_P04,"Steel cabinet"
 PROMPT_INSPECT_P05,"Shoe marks"
 PROMPT_INSPECT_P06,"Door lock"
 PROMPT_INSPECT_P07,"Novak's closet"
-PROMPT_INSPECT_P08,"Glass wall"
+PROMPT_INSPECT_P08,"Glass and map"
+POST_BOX_NOTE,"This box is
+always full.
+Whose is it?"
 BATCH_1_TITLE,"1. How did Victor die?"
 BATCH_2_TITLE,"2. Who could get in?"
 BATCH_3_TITLE,"3. Who did it?"

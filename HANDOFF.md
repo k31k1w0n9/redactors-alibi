@@ -1,6 +1,6 @@
 # Handoff to Antigravity: keep building The Redactor's Alibi
 
-Claude built test-6 to test-11, and then a new look for Office 304. That look is on this branch, but **it is not finished: I want more changes** (see KEIKIS-NOTES.md, part 1). Claude stopped here because of my usage limit. **If I give you this file, you are the builder now.** Do Step 0 first, then Step 0B. Only one of you changes the game at a time. I am Keiki, and it is my game.
+Claude built test-6 to test-11, and then a new look for all rooms, made after 13 preview pictures that I sent on 26 December. That is **test-12**. **If I give you this file, you are the builder now.** Do Step 0 first, then Step 0B. Only one of you changes the game at a time. I am Keiki, and it is my game.
 
 Four files belong together. Read them in this order:
 
@@ -15,9 +15,9 @@ If I say something else in chat, I win. If a file and the game differ, the game 
 
 ## 1. Get the right version first
 
-- Private repo `k31k1w0n9/redactors-alibi`, branch `gameplay/core-loop-fixes`, the newest commit. It is test-11 plus the unfinished new Office 304. There is no zip of this version yet.
+- Private repo `k31k1w0n9/redactors-alibi`, branch `look/keiki-pictures`, the newest commit. It is test-12. If you can't see this branch on GitHub, it isn't pushed yet: ask me. The branch `gameplay/core-loop-fixes` is older (test-11 and an unfinished Office 304).
 - `main` and your own older copy are out of date. Don't mix them into this branch.
-- **How to see that you have the right one:** the title page says "Nobody started the game." If it says "Start game" or "Do not start the game", you have an old version.
+- **How to see that you have the right one:** the title page says "Nobody started the game." If it says "Start game" or "Do not start the game", you have an old version. In the hall of City Hall hangs a camera, and a shelf with seven post boxes. If they are missing, you have test-11 or older.
 - If your folder has changes that are not saved in git, stop and show me. Don't throw them away.
 
 ## 2. Step 0: look, don't touch
@@ -30,12 +30,14 @@ Do only this first. Change nothing.
 4. Your check of test-9 was cut off in my chat at story hole 3 ("Leah's actions in Case 1 fight against her own secret plan"). If you still have the rest, send it again. First compare it with STORY.md, because some of it may be fixed.
 5. Tell me what you found, and what you would do in Step 0B. Then wait.
 
-## Step 0B: finish Office 304 (the next job)
+## Step 0B: my answer to the new rooms (the next job)
 
-1. Fix the computer first. KEIKIS-NOTES.md, part 1, says why it looks odd and what to try.
-2. Bring the room into the 1990s with the references in KEIKIS-NOTES.md, parts 3 to 5. Tell me your plan first, because I haven't said yes to the details.
-3. Show me two real game pictures, from the first place and from Victor's chair. Wait for my answer.
-4. When I like the room: the list "Still to do after Keiki likes the room" in KEIKIS-NOTES.md, part 2.
+All rooms of City Hall are built after my preview pictures: Office 304, Marsh's room, Hale's room, the hall, Novak's closet, and Room 303 in the first minute.
+
+1. Read my rules for rooms: CODE-GUIDE.md, "Build a room in City Hall", and KEIKIS-NOTES.md, part 2.
+2. Ask me which room I want to change. Change only this room.
+3. Before you move a piece of furniture, look at how real rooms are set up and show me the room from above.
+4. The previews of the fencing hall, the train station, the ballroom and the card night are for later. These places aren't in the game yet.
 
 ## 3. How we work
 
@@ -62,7 +64,7 @@ I found these problems myself. Look for the same kind in your own work before yo
 
 ## 5. Finished, so please keep it
 
-**The look.** The faces, the room with Marsh and the report desk match pictures that I chose. Office 304 is the one room that is still open (Step 0B). Don't change models, lights, colours or cameras in any room unless I ask for it.
+**The look.** The faces, the room with Marsh and the report desk match pictures that I chose. The rooms of City Hall match my 13 preview pictures of 26 December. Room 303 is the only warm room. Don't change models, lights, colours or cameras in any room unless I ask for it.
 
 **The rules of the game:**
 
@@ -127,7 +129,7 @@ They are only things in the room. They are never clue cards, they get no strings
 
 - A calendar in Office 304 that goes from 2 March to 4 March
 - A sign for Room 301. Never write "303" anywhere between the first minute and Case 5
-- One key in Novak's closet that fits no door
+- **Done in test-12:** one key in Novak's closet that fits no door. It hangs on the last hook, and its label is empty
 - 4 seconds of computer noise on Victor's tape recorder
 - A pin hole beside Hale's own photo on the people board, from the start
 - The number 22 on the sign of Hale's department. 2211 and 2217 both start with it
@@ -186,13 +188,19 @@ I love fencing, so I decide if it feels right. If the bout isn't fun, stop here,
 
 Only small things. No new room and no new clue card.
 
-- The clue "Door log" gets one line: "Hall tape: 20:48 to 21:08 is cut out." It stays 15 clue cards, and all right pairs stay the same
-- In Novak's closet: the tape recorder, and a shelf with tapes that have the number of the day. Tape 062 is missing. Nobody says why
+**Done in test-12:**
+
+- The clue "Door log" has one more line: "Hall tape: 20:48 to 21:08 is cut out." It is still 15 clue cards, and all right pairs are the same
+- One camera hangs in the hall. It doesn't look at the closet
+- In Novak's closet: the tape recorder, and a shelf with tapes that have the number of the day. Tape 062 is missing. Nobody says why. The screen is dark, because the recorder has been broken since the tape was cut
+
+**Still to do, and I haven't said yes to it:**
+
 - Reyes says a few words before the sharp heels: "First soft steps. Then a fall. I was afraid, so I stayed quiet."
 - A small black fingerprint on Victor's note, and Leah puts the tea down with her left hand
 - The fax machine starts by itself while the player looks around: "To V. Lindholm: You were right. I found it. Call me." In the bin lies a paper ball: "No such day." Hale only writes: "Not now."
 
-The new words need a little room: Case 1 has a limit of 664 words. Tell me the new number before you change the check. No date, no month and no room number on the fax or on the tapes.
+The new words need a little room: Case 1 has a limit of 680 words now. Tell me the new number before you change the check. No date, no month and no room number on the fax or on the tapes.
 
 **Done when:** players ask "Who cut the tape?", and the game doesn't answer.
 
@@ -201,7 +209,7 @@ The new words need a little room: Case 1 has a limit of 664 words. Tell me the n
 - A paper map on Hale's desk. The player picks a place on it. First there are only two places: City Hall and the Civic Club
 - In City Hall, the player walks through the hall from room to room
 - Next to Office 304 the wall is a bit too long. Never say why, and never write a number there
-- **Post boxes in the hall:** a shelf with seven small boxes for letters. Six have a name card: Hale, Leah, Marsh, Novak, Reyes and Victor. The card on the last box is empty, but the box is full of letters. It is right beside Hale's box, and the player sees only the backs of the letters. A small note from Novak hangs on it: "This box is always full. Whose is it?" Hale writes nothing about it
+- **Post boxes in the hall, done in test-12:** a shelf with seven small boxes for letters. Six have a name card: Hale, Leah, Marsh, Novak, Reyes and Victor. The card on the last box is empty, but the box is full of letters. It is right beside Hale's box, and the player sees only the backs of the letters. A small note from Novak hangs on the front of it: "This box is always full. Whose is it?" Hale writes nothing about it
 - The people of the story have a small house with their name on the map. One house has no name
 
 **Done when:** I can go to a place and come back, and Case 1 still plays to the end.

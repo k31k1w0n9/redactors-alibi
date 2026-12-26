@@ -376,7 +376,7 @@ func show_clue(id: StringName) -> void:
 	_clue_words[0].text = tr(String(clue.title_key))
 	_clue_words[1].text = clue.get_place_text() if CaseState.active_case == 1 else ("Public: everybody knows this" if clue.is_public_known else "Secret: only you know this")
 	_clue_words[2].text = tr(String(clue.summary_key))
-	_clue_words[2].add_theme_font_size_override("font_size", 28 if _clue_words[2].text.count("\n") < 5 else 26) # a long list of times
+	_clue_words[2].add_theme_font_size_override("font_size", [28, 28, 28, 28, 28, 26, 23][mini(_clue_words[2].text.count("\n"), 6)]) # the door log is a long list of times
 
 
 ## Everybody you have met, across both pages. The paper at the right edge tells about the photo under the mouse.

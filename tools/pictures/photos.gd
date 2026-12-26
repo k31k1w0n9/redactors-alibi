@@ -17,12 +17,26 @@ func _run() -> void:
 	var hp := at("HeelPrintA"); var hb := at("HeelPrintB"); print("heel ", hp, hb); for n in m._office.find_child("Clue_P-06", true, false).find_children("*", "MeshInstance3D", true, false): print("door ", n.name, " ", n.global_position)
 	for n in m._office.find_child("Clue_P-02", true, false).find_children("*", "MeshInstance3D", true, false): print("mug ", n.name, " ", n.global_transform * n.get_aabb())
 	var W: String = OS.get_environment("ONLY")
-	var L := {"P-01": [Vector3(-.35, 1.0, .3), Vector3(-.745, .8, -.045), 24.0], "P-02": [Vector3(-.72, 1.2, .42), Vector3(-.9, .78, 0), 28.0], "P-03": [Vector3(.2, 1.25, .75), Vector3(.58, .79, .05), 32.0],
-		"P-04": [Vector3(-.3, 1.35, -.85), Vector3(.28, .88, -1.66), 36.0], "P-05": [Vector3(1.05, .62, .66), Vector3(.45, .0, .73), 34.0], "P-06": [Vector3(-1.5, 1.32, 1.35), Vector3(-1.86, 1.06, 1.97), 38.0],
-		"P-07": [Vector3(-3.55, 1.55, 3.3), Vector3(-4.55, .95, 3.85), 46.0], "P-08": [Vector3(-1.25, 1.6, 3.75), Vector3(-1.35, 1.56, 2.48), 44.0], "S-glass": [Vector3(-.5, 1.55, -.75), Vector3(-2.66, 1.35, -.98), 42.0], "S-desk": [Vector3(.3, 1.7, 1.75), Vector3(-.1, .85, -.3), 48.0], "S-door": [Vector3(-1.2, 1.5, -.3), Vector3(-2.2, 1.1, 1.9), 52.0]}
+	# The door of 304 stays shut and nobody walks in the hall, only on "S-glass" somebody stands behind the glass
+	m._office.set_process(false); m._office._set_door(0.0); var walker: Node3D = m._office.find_child("CorridorSilhouette", true, false)
+	# name: camera, what it looks at, lens, small lamp at the camera
+	var L := {
+		"P-01": [Vector3(-.35, 1.0, .3), Vector3(-.745, .8, -.045), 24.0, .35],
+		"P-02": [Vector3(-.72, 1.2, .42), Vector3(-.9, .78, 0), 28.0, .35],
+		"P-03": [Vector3(.2, 1.25, .75), Vector3(.58, .79, .05), 32.0, .35],
+		"P-04": [Vector3(-.12, 1.28, -1.02), Vector3(.24, .93, -1.66), 30.0, .35], # the corner itself, from close up
+		"P-05": [Vector3(1.05, .62, .66), Vector3(.45, .0, .73), 34.0, 1.1],
+		"P-06": [Vector3(-3.16, 1.24, -.30), Vector3(-2.74, 1.02, -.60), 34.0, .5],  # the side of the lock that the hall sees
+		"P-07": [Vector3(-3.86, 1.50, 6.80), Vector3(-3.80, .80, 7.38), 40.0, .35],
+		"P-08": [Vector3(-4.62, 1.55, 2.86), Vector3(-2.76, 1.46, 2.86), 52.0, .35],  # the glass of 305 and the map beside it
+		"S-glass": [Vector3(-.75, 1.52, -.85), Vector3(-2.70, 1.38, -.95), 34.0, .0],
+		"S-desk": [Vector3(.3, 1.7, 1.75), Vector3(-.1, .85, -.3), 48.0, .0],
+		"S-door": [Vector3(-4.45, 1.50, .35), Vector3(-2.75, 1.22, -.90), 50.0, .0],
+	}
 	for k in L:
 		if W != "" and not W.split(",").has(k): continue
-		await shot(k, L[k][0], L[k][1], L[k][2], 0.0 if k.begins_with("S-") else (1.1 if k in ["P-05", "P-06"] else .35))
+		walker.visible = k == "S-glass"; walker.position.z = -1.0
+		await shot(k, L[k][0], L[k][1], L[k][2], L[k][3])
 	for who in {"reyes": Vector3(-.167, .034, -1), "marsh": Vector3(-.176, .080, -1)}:
 		if W != "" and not W.split(",").has(who): continue
 		m._enter_interrogation(StringName(who)); await create_timer(.5).timeout

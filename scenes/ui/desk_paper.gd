@@ -7,7 +7,7 @@ extends Control
 const SIZES: Dictionary = {
 	&"badge": Vector2(1000, 640), &"notes": Vector2(1080, 600), &"list": Vector2(760, 980),
 	&"report_1": Vector2(980, 1000), &"report_2": Vector2(980, 1180), &"photo_1": Vector2(744, 600), &"photo_2": Vector2(744, 600),
-	&"victors_note": Vector2(1080, 600), &"stamp": Vector2(700, 300),
+	&"victors_note": Vector2(1080, 600), &"stamp": Vector2(700, 300), &"box_note": Vector2(800, 620),
 }
 const PHOTOS: Dictionary = {&"photo_1": &"report_window", &"photo_2": &"P-01"}
 
@@ -22,7 +22,7 @@ static func words(of_kind: StringName) -> PackedStringArray:
 	var keys: Array = {
 		&"badge": ["BADGE_JOB", "BADGE_NAME", "BADGE_NUMBER", "BADGE_OFFICE"], &"notes": ["NOTES_TODAY"], &"list": ["LIST_LINE", "LIST_PENCIL"],
 		&"report_1": ["REPORT_HEAD", "REPORT_1"], &"report_2": ["REPORT_HEAD", "REPORT_2", "REPORT_CLOSED"],
-		&"victors_note": ["VICTORS_NOTE"], &"stamp": ["STAMP_FALSE"],
+		&"victors_note": ["VICTORS_NOTE"], &"stamp": ["STAMP_FALSE"], &"box_note": ["POST_BOX_NOTE"],
 	}.get(of_kind, [])
 	var out := PackedStringArray()
 	for key: String in keys:
@@ -51,6 +51,8 @@ func _draw() -> void:
 			_draw_stamp(words(kind)[0], Rect2(Vector2(20, 20), size - Vector2(40, 40)), 168)
 		&"list":
 			_draw_list()
+		&"box_note":
+			_draw_box_note()
 
 
 func _type(text: String, at: Vector2, cap: float, color: Color, spacing: float = 0.95) -> void:
@@ -152,3 +154,14 @@ func _draw_list() -> void:
 	_type(w[0], Vector2(70, 806), 54, PaperLook.INK, 0.90)
 	for s: Dictionary in StrokeLetters.write(w[1], Vector2(330, 912), 0.105, true, 1.0, StrokeLetters.VICTOR):
 		StrokeLetters.draw_stroke(self, s, 7.5, PENCIL, true)
+
+
+## Novak's note at the post box without a name: a blue pen on a page of a small pad, with a piece of tape.
+func _draw_box_note() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.800, 0.795, 0.690))
+	var y: float = 196.0
+	for line: String in words(kind):
+		for s: Dictionary in StrokeLetters.write(line, Vector2(66, y), 0.176, true, 1.0, 0.06):
+			StrokeLetters.draw_stroke(self, s, 11.5, WrittenCards.PEN_INK, true)
+		y += 172.0
+	draw_rect(Rect2(290, 0, 220, 52), Color(0.86, 0.85, 0.76, 0.85))

@@ -485,6 +485,9 @@ func _show_detail(id: StringName) -> void:
 	_detail_meta.text = clue.get_place_text() if CaseState.active_case == 1 else ""
 	_detail_meta.visible = _detail_meta.text != ""
 	_detail_body.text = tr(String(clue.summary_key))
+	var long: bool = _detail_body.text.count("\n") > 5 # the door log is a long list of times
+	_detail_body.add_theme_font_size_override("font_size", 22 if long else 26)
+	_detail_body.add_theme_constant_override("line_spacing", 0 if long else 3)
 
 
 func _on_undo_pressed() -> void:

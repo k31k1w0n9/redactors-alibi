@@ -1,6 +1,7 @@
 import numpy as np, glob, os, math
 from PIL import Image, ImageDraw, ImageFilter
-O='/home/claude/fixes/assets/ui/'; S='/tmp/shots/'; rng=np.random.default_rng(4)
+O='/home/claude/fixes/assets/ui/'; S='/tmp/shots/'; ONLY=[n for n in os.environ.get('ONLY','').split(',') if n]   # ONLY=P-07,P-08 makes only these photos again
+rng=np.random.default_rng(4)
 def noise(w,h,cells,seed):
     r=np.random.default_rng(seed); return np.asarray(Image.fromarray((r.random((max(2,h//cells),max(2,w//cells)))*255).astype('uint8')).resize((w,h),Image.BICUBIC),float)/255-.5
 def grade(im,sat=.82,gain=1.0,vig=.42):
@@ -13,13 +14,16 @@ def crop(im,r):
 G={'P-04':1.15,'P-05':1.0,'P-06':1.0,'P-07':1.1,'P-08':1.5,'S-glass':1.25,'S-door':1.8}
 for f in glob.glob(S+'ph_*.png')+glob.glob(S+'pb_*.png'): # the later one wins: the shoe marks are a little model
     n=os.path.basename(f)[3:-4]
+    if ONLY and n not in ONLY: continue
     if n in('marsh','reyes'): im=Image.open(f); w,h=im.size; x0=int(w*(.245 if n=='marsh' else .2)); im=im.crop((x0,int(h*.12),x0+int(h*.88*.78),h)).resize((312,400),Image.LANCZOS); n='face_'+n; im=grade(im,.85,1.12,.3)
     else:
         if n=='S-desk': im=crop(Image.open(f),1.5)
         else: im=Image.open(f)
         im=grade(crop(im,4/3).resize((640,480) if n[0]=='S' else (448,336),Image.LANCZOS),.85,G.get(n,1.0)*(1.12 if f.split('/')[-1][:2]=='pb' else 1.0))
     im.save(O+'photos/'+(n if n.startswith('face') else ('scene_'+n[2:] if n[0]=='S' else n))+'.png')
+if ONLY and 'T-01' not in ONLY: raise SystemExit
 t=Image.open(S+'ph_S-glass.png').convert('RGB'); w,h=t.size; t=t.crop((int(w*.34),int(h*.24),int(w*.34)+int(w*.42),int(h*.24)+int(w*.42*.75))).resize((448,336),Image.LANCZOS); grade(t,.9,1.35).save(O+'photos/T-01.png')
+if ONLY: raise SystemExit   # what comes now draws the people we never see, the paper and the board
 # people we never see clearly: a shape behind the ribbed glass, like in the office
 def shape(name,kind,seed):
     W,H=312*2,400*2; m=Image.new('L',(W,H),0); d=ImageDraw.Draw(m); cx=W//2+{'victor':-14,'novak':16,'someone':0}[kind]

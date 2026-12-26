@@ -70,6 +70,7 @@ godot --headless --path . --script res://tests/test_core_loop_fixes.gd -- _check
 | `test_text_size` | Nothing on any screen is smaller than 18 px |
 | `test_first_minute`, `test_morning_desk`, `test_title_page` | The start of the game |
 | `test_people_board`, `test_case_book_and_board`, `test_questioning` | These three screens |
+| `test_hall_and_closet` | The camera, the seven post boxes, the missing tape, the broken recorder and the key board. A person can reach everything in the closet, and nothing new is a clue card |
 | `test_office_look` | Office 304 and the hall: the door opens and shuts, every clue can be reached, the things of the room are there, drawers and the bookcase can open. When a thing moves, change this check too |
 | `test_ui_layout` | Three window sizes, and the keyboard stays inside an open window |
 
@@ -151,9 +152,10 @@ Hale's thoughts in Office 304 are not in a file of their own: `_think()` in `sce
 | File | Builds |
 |---|---|
 | `main.gd`, `main.tscn` | **The conductor:** keys, which screen opens when, what follows what |
-| `world/office_304_builder.gd` | Office 304, the corridor, the closet, and the boxes around the clues |
+| `world/office_304_builder.gd` | Office 304, the hall (`_build_hall_things`), the door of 305, Novak's closet (`_build_closet`), and the boxes around the clues |
 | `world/office_304_look.gd` | **All light numbers** of Office 304 |
 | `world/city_hall_set.gd` | **What every room of the building shares:** wall, floor, skirting, ceiling height, hanging lamp, window, door |
+| `world/written_cards.gd` | Words on small cards in a room: name cards, tape labels, key labels. The blank cards are parts of the model with the names `Card0`, `Card1` ... |
 | `world/interrogation_bay_3d.gd`, `interrogation_bay_look.gd` | The room with Reyes, both people who sit there, and the light on their faces |
 | `world/marsh_office_3d.gd` | Marsh's office around her. It stands in the same place as the room with Reyes, and only one of them shows |
 | `world/first_minute_3d.gd`, `morning_desk_3d.gd`, `title_desk_3d.gd` | The rooms of the start. Leah blinks and talks in `morning_desk_3d.gd` (`_live`) |
@@ -202,7 +204,7 @@ After each recipe, run the checks named there. Before you say "done", run all of
 
 Limits, all checked:
 
-- Case 1 has at most 664 words, Case 2 at most 460, a story card 20, a goal 14. The whole morning at the desk has at most 206
+- Case 1 has at most 680 words, Case 2 at most 460, a story card 20, a goal 14. The whole morning at the desk has at most 206
 - No hard words. The list is `HARD_WORDS` in `test_core_loop_fixes.gd`
 - A line in a talk has at most 120 letters
 - If a text holds a fact that solves the case, the word is in `NEEDED` in `test_texts.gd`
@@ -272,12 +274,14 @@ Take these from `scenes/world/city_hall_set.gd`, and don't make your own:
 - **Skirting:** `skirting()`, dark blue, as high as `SKIRTING` says
 - **Lamp:** `hang_lamp()`, the old metal lamp with its cold light. It lights nothing above its edge, so the ceiling stays dark
 - **Window:** `prop_window_grey_blinds`, one in a room is enough
-- **Door:** `prop_door_304`, with ribbed glass in its top half
+- **Door:** `prop_door_304`, with ribbed glass in its top half. For any other room take `prop_door_hall`: the same door without the scratch and the oil, because those are a clue. `ribbed_panes()` puts the glass in
 - **Hall:** `dress_hall_wall()` paints a wall in two tones of blue with a thin dark rail, and `flat_light()` hangs a flat light in the ceiling. Offices don't get the rail
 
 Then add at most 5 or 6 pieces that belong to the person. Marsh has a wooden desk, a red sofa, a taller bookcase of Victor's kind, a tea set and her framed honour. That is the whole list.
 Then put a picture of the room beside a picture of Office 304. Would a new player believe that it is one building? If not, take one thing out.
 The room behind door 303 is the only warm room, on purpose.
+
+**The hall and Novak's closet** have small things that belong to the big story: the camera, the post box with an empty card, the gap where tape 062 is missing, and the key with no label. They are no clue cards. Nobody in the game talks about them, except one line in the door log and Novak's note on the full box. Never write 303, a date or a month on them. The recorder has a dark screen because it has been broken since the tape was cut (STORY.md).
 
 **Where the furniture stands.** Keiki, 26 December: "The sofa shouldnt be sticking close to the book shelves seems odd, and the coffee table should be in front of sofa not next to". Look at how a real office is set up first, draw the room from above, show it, then build. In metres:
 
@@ -293,7 +297,9 @@ The room behind door 303 is the only warm room, on purpose.
 Books stand behind the chair of the person who works there.
 `tests/plan_view.gd` measures all this from above: `covers(piece)` is the floor under a piece, `between(a, b)` is the free floor between two.
 
-Checks: `test_questioning_rooms` compares her room with Victor's and measures where each piece stands. `test_office_look` does the same for Office 304 and looks at the hall, `test_first_minute` for room 303, `test_morning_desk` for Hale's room.
+For the closet: 0.60 m of free floor from the door to the table, the shelf and the key board, and the keys hang between hip and eye height. The door opens into the hall.
+
+Checks: `test_questioning_rooms` compares her room with Victor's and measures where each piece stands. `test_office_look` does the same for Office 304 and looks at the hall, `test_hall_and_closet` for the closet, `test_first_minute` for room 303, `test_morning_desk` for Hale's room.
 
 ### Add something to the saved game
 
@@ -360,6 +366,10 @@ Every model is CC0 or made for this game. `ASSETS_LICENSES.md` has the list. Add
 - For a small change of colour, it is easier to change the texture inside the `.glb` in Blender.
 - `relight` in the script names means: the paint is corrected for the lamp in the room, so that it looks as painted. If you change the light in the room, the faces change too.
 
+### The things in the hall and the closet
+
+`tools/blender/v2/novak_closet/novak_closet.py` makes the camera, the post boxes, the tapes, the recorder, the key board, the breaker box, the broom and the table with the oil. `tools/blender/v2/lived304/lived304.py doorhall` makes the door for other rooms. They have the same weak point: fixed paths.
+
 ### Victor and Novak
 
 They have no body in the game, only a photo.
@@ -371,6 +381,8 @@ They have no body in the game, only a photo.
 ### Photos on the clue cards
 
 They are pictures from inside the game, taken with a second camera and a small lamp, then made grey-blue. The camera places are in `tools/pictures/photos.gd`, the colours in `tools/pictures/mkphotos.py`. Papers and Case 2 photos are drawn by the same Python file.
+
+To take only some of them again, write their names: `ONLY=P-07,P-08` for both scripts. Without it, the Python file makes every photo, the paper and the board again.
 
 The wall map and the head of the Case 2 report are drawn by `tools/pictures/city_hall.py`.
 

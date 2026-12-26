@@ -12,6 +12,8 @@ const LOOK: Dictionary = {
 	"shade_glow": 0.80, "shade_inside_glow": 0.35, "lamp_bulb_glow": 1.4, "pendant_bulb_glow": 3.0, "pendant_inside_glow": 0.26, "pendant_inside_color": Color(0.60, 0.73, 0.81),
 	"pale_wall_energy": 1.5,
 	"corridor_energy": 0.55, "corridor_color": Color(0.725, 0.816, 0.871), "corridor_top_energy": 2.8,
+	"hall_energy": 2.5, "hall_color": Color(0.76, 0.83, 0.88), # the flat lights in the ceiling of the hall
+	"closet_energy": 0.40, "closet_color": Color(0.80, 0.885, 0.945), "closet_fill": 0.17, # Novak's closet behind the end of the hall
 	"gi_energy": 0.25,
 }
 

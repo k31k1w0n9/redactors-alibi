@@ -95,6 +95,12 @@ func _box_of(node: Node3D) -> AABB:
 	return all
 
 
+## The same builder also makes the hall and Novak's closet
+func _in_the_office(node: Node3D) -> bool:
+	var mid: Vector3 = _box_of(node).get_center()
+	return OFFICE.has_point(Vector2(mid.x, mid.z))
+
+
 ## Where a thing is in the picture: 0..1 from the left and from the top.
 func _on_screen(at: Vector3) -> Vector2:
 	var cam: Camera3D = _camera()
@@ -171,7 +177,7 @@ func _check_the_room_is_quiet() -> void:
 	_assert(things.size() >= 5 and things.size() <= MOST_THINGS_ON_THE_DESK, "%d things are on the desk: %s" % [things.size(), things])
 	var lamps: int = 0
 	for n: Node in _office().get_children():
-		if n is Node3D and (n.scene_file_path.contains("lamp") or n.scene_file_path.contains("pendant")) and _box_of(n as Node3D).end.y > 2.0:
+		if n is Node3D and (n.scene_file_path.contains("lamp") or n.scene_file_path.contains("pendant")) and _box_of(n as Node3D).end.y > 2.0 and _in_the_office(n as Node3D):
 			lamps += 1
 	_assert(lamps == 1, "%d lamps hang in the room, it must be one" % lamps)
 	var ahead: Vector3 = -_camera().global_basis.z
@@ -264,7 +270,7 @@ func _check_the_door_opens_and_nobody_is_there() -> void:
 func _check_the_old_lamps_and_their_light_are_back() -> void:
 	var lamps: Array[String] = []
 	for n: Node in _office().get_children():
-		if n.scene_file_path.contains("lamp") or n.scene_file_path.contains("pendant"):
+		if (n.scene_file_path.contains("lamp") or n.scene_file_path.contains("pendant")) and _in_the_office(n as Node3D):
 			lamps.append(n.scene_file_path.get_file())
 	lamps.sort()
 	_assert(lamps == (["prop_banker_lamp_red_v2.glb", "prop_pendant_cone_v2.glb"] as Array[String]), "The lamps are %s" % [lamps])
@@ -386,7 +392,7 @@ func _check_there_is_room_to_open_and_walk() -> void:
 ## door, and the light hangs where the light of the hall comes from.
 func _check_the_hall_is_painted_like_the_building() -> void:
 	_finished = true
-	for wall: String in ["HallWest", "HallNorth", "HallEastRear", "HallEast", "HallSouth"]:
+	for wall: String in ["HallWest", "HallNorth", "HallEastRear", "HallEast", "HallEastFar", "HallSouth", "HallSouthEast"]:
 		var low := _office().find_child("Low" + wall, true, false) as Node3D
 		var rail := _office().find_child("Rail" + wall, true, false) as Node3D
 		_assert(low != null and rail != null, "%s has no lower tone or no rail" % wall)
@@ -395,7 +401,7 @@ func _check_the_hall_is_painted_like_the_building() -> void:
 		var tone: AABB = low.global_transform * (low as MeshInstance3D).get_aabb()
 		var bar: AABB = rail.global_transform * (rail as MeshInstance3D).get_aabb()
 		_assert(absf(bar.get_center().y - tone.end.y) < 0.04 and bar.get_center().y > 0.85 and bar.get_center().y < 1.05, "The rail of %s runs at %.2f m" % [wall, bar.get_center().y])
-		var over_the_door: bool = bar.end.z > DOORWAY_Z.x + 0.02 and bar.position.z < DOORWAY_Z.y - 0.02
+		var over_the_door: bool = bar.end.z > DOORWAY_Z.x + 0.02 and bar.position.z < DOORWAY_Z.y - 0.02 or bar.end.z > 3.05 and bar.position.z < 4.05 # 304 and 305
 		_assert(not (wall.begins_with("HallEast") and over_the_door), "The rail of %s crosses the door" % wall)
 	var lights: Array[Node3D] = []
 	for n: Node in _office().get_children():

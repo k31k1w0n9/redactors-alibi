@@ -708,7 +708,7 @@ class _Slot extends Button:
 		_put(_title, Rect2(132.0, 12.0, SLOT.x - 142.0, 81.0))
 		_text = PaperLook.label("", 20, PaperLook.INK, ClueCard.narrow_font())
 		_text.add_theme_constant_override("line_spacing", -2)
-		_put(_text, Rect2(14.0, 100.0, SLOT.x - 26.0, SLOT.y - 108.0))
+		_put(_text, Rect2(14.0, 98.0, SLOT.x - 26.0, SLOT.y - 104.0))
 		_empty = PaperLook.label(empty_text, 24, Color(0.560, 0.650, 0.730))
 		_empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -732,8 +732,11 @@ class _Slot extends Button:
 			_title.text = tr(String(clue.title_key))
 			_text.text = tr(String(clue.summary_key))
 			_text.add_theme_font_size_override("font_size", 20)
+			_text.add_theme_constant_override("line_spacing", -2)
 			if not _is_inside(_text): # a list of times
 				_text.add_theme_font_size_override("font_size", 18)
+			if not _is_inside(_text): # the door log is the longest one
+				_text.add_theme_constant_override("line_spacing", -5)
 		var box: StyleBoxFlat = PaperLook.sheet_box(ClueCard.WHITE, 8, PaperLook.RED, 4)
 		if clue == null:
 			box = PaperLook.sheet_box(Color(0.047, 0.078, 0.110, 0.80), 0, Color(0.290, 0.412, 0.510), 2)

@@ -108,26 +108,37 @@ static func shut_door(parent: Node3D, at: Vector3, yaw: float, glow: float, colo
 	door.name = "OfficeDoor"
 	door.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw + 180.0)), at - Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0.0, 0.0, 0.07))
 	parent.add_child(door)
-	var pane := MeshInstance3D.new()
-	pane.name = "RibbedPane"
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.664, 0.944)
-	pane.mesh = quad
-	pane.position = Vector3(0.464, 1.460, 0.018)
-	pane.rotation_degrees.y = 180.0
-	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ribbed_panes(door, glow, color, false)
+	return door
+
+
+## Puts ribbed glass into the top half of a door of this house, on both sides. glow = the light behind it, 0 = none.
+## ribs_in_light = you also see the ribs where light falls on the glass from your side
+static func ribbed_panes(door: Node3D, glow: float, color: Color = Color(0.72, 0.84, 0.92), ribs_in_light: bool = true) -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.30, 0.36, 0.40)
 	mat.roughness = 0.42
-	mat.emission_enabled = true
-	mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-	mat.emission = color
-	mat.emission_texture = ribbed_glow()
-	mat.emission_energy_multiplier = glow
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	pane.material_override = mat
-	(door.find_child("DoorLeaf304", true, false) as Node3D).add_child(pane)
-	return door
+	var ribs: ImageTexture = ribbed_glow()
+	if ribs_in_light:
+		mat.albedo_texture = ribs
+	if glow > 0.0:
+		mat.emission_enabled = true
+		mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		mat.emission = color
+		mat.emission_texture = ribs
+		mat.emission_energy_multiplier = glow
+	for side: Array in [["RibbedPane", 0.018, 180.0], ["RibbedPaneHall", 0.028, 0.0]]:
+		var pane := MeshInstance3D.new()
+		pane.name = side[0]
+		var quad := QuadMesh.new()
+		quad.size = Vector2(0.664, 0.944)
+		pane.mesh = quad
+		pane.position = Vector3(0.464, 1.460, side[1])
+		pane.rotation_degrees.y = side[2]
+		pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pane.material_override = mat
+		(door.find_child("DoorLeaf304", true, false) as Node3D).add_child(pane)
 
 
 ## The hanging lamp with its light: cold, and nothing above the edge of the shade, so the ceiling stays dark.
