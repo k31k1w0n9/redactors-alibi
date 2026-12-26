@@ -4,7 +4,7 @@ render_mode blend_mix, depth_draw_never, cull_back, specular_schlick_ggx;
 // Glass of a framed picture. It is clear until crack_amount rises: then red cracks grow outwards from the hole.
 uniform vec4 crack_color : source_color = vec4(0.769, 0.047, 0.078, 1.0); // #C40C14 crimson, the same red as the warrant bar
 uniform float crack_amount : hint_range(0.0, 1.0) = 0.0;
-uniform float crack_glow : hint_range(0.0, 4.0) = 1.4;
+uniform float crack_glow : hint_range(0.0, 4.0) = 0.9;
 uniform float sheen : hint_range(0.0, 0.5) = 0.07; // how milky the whole glass looks
 uniform sampler2D crack_map : hint_default_black, filter_linear_mipmap_anisotropic; // R crack line, G broken hole, B distance from the hole
 

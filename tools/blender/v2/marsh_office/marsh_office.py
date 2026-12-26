@@ -13,7 +13,7 @@ def M():
     d['wood']=mat('OfficeWood',tex=texset('mo_wood2','#5E3F32',.10,.42,.07,grain=(16,1),bump=.10,seed=301,mottle=1.3),nstr=.5)
     d['woodv']=mat('OfficeWoodUp',tex=texset('mo_woodv2','#573A2F',.10,.46,.07,grain=(1,16),bump=.10,seed=303,mottle=1.3),nstr=.5)
     d['in']=mat('OfficeWoodInside',color='#1E1512',rough=.85); d['gap']=mat('OfficeGap',color='#070607',rough=.9)
-    d['red']=mat('SofaLeather',tex=texset('mo_red3','#6B2226',.10,.31,.07,bump=.16,seed=311,mottle=1.5),nstr=.5); d['redb']=mat('SofaButton',color='#541417',rough=.42)
+    d['red']=mat('SofaLeather',tex=texset('mo_red4','#6B2226',.10,.42,.07,bump=.16,seed=311,mottle=1.5),nstr=.5); d['redb']=mat('SofaButton',color='#541417',rough=.42)
     d['brown']=mat('ChairLeatherBrown',tex=texset('mo_brown3','#4B382E',.10,.33,.07,bump=.16,seed=315,mottle=1.5),nstr=.5); d['brownb']=mat('ChairButton',color='#382519',rough=.42)
     d['brass']=mat('OfficeBrass',color='#8C7140',rough=.36,metal=.85); d['nail']=mat('SofaNail',color='#6E5A34',rough=.38,metal=.8)
     d['china']=mat('China',color='#C9CFD2',rough=.22,spec=.55); d['chinab']=mat('ChinaLine',color='#5C6E86',rough=.3); d['tea']=mat('TeaInCup',color='#3A2010',rough=.15)
@@ -192,7 +192,7 @@ def deskset(d):
                 while x0<-.082+l: q=float(rg.uniform(.010,.030)); o.append(box('ln',(min(q,-.082+l-x0+.004),.0022,.0002),(x0+q/2,.105-.0145*k,.0009),d['ink'],0)); x0+=q+.0045
         return [off(a,x,y,z,rz=rz) for a in o]
     P+=page(.045,-.02,.0062,-9,False)+page(.030,-.01,.0069,-5,False)+page(.040,-.015,.0076,4,True)
-    tx,ty=-.95,.30                                                                                                # the tray
+    tx,ty=-.83,.52                                                                                                # the tray
     P.append(box('t0',(.262,.350,.008),(tx,ty,.010),w,.002,2,uv=2)); P.append(box('tb',(.262,.010,.062),(tx,ty+.170,.036),w,.002,2,uv=2))
     for s in(-1,1): P.append(box('ts',(.010,.350,.062),(tx+s*.126,ty,.036),w,.002,2,uv=2))
     z=.0145
@@ -253,12 +253,12 @@ def crackmap():
         for i in range(len(pts)-1): f=1-i/len(pts); d.line([pts[i],pts[i+1]],fill=int(255*(.45+.55*f)),width=max(2,int(w*S*(.35+.65*f))))
         return pts,a
     for k in range(11):
-        a=2*pi*k/11+float(r.normal(0,.13)); l=float(r.uniform(.28,.75))*N; p,a2=ray(a,l,6.5 if k%2 else 4.5); rays.append(p)
-        if r.random()<.75: q=p[min(len(p)-1,int(r.integers(2,5)))]; ray(a2+float(r.choice([-1,1]))*.55,l*.45,3.2,*q)
+        a=2*pi*k/11+float(r.normal(0,.13)); l=float(r.uniform(.28,.75))*N; p,a2=ray(a,l,15 if k%2 else 10); rays.append(p)
+        if r.random()<.75: q=p[min(len(p)-1,int(r.integers(2,5)))]; ray(a2+float(r.choice([-1,1]))*.55,l*.45,7,*q)
     for ring in(2,4):                                                             # a few pieces that join two rays
         for k in range(len(rays)):
-            if r.random()<.55: p,q=rays[k],rays[(k+1)%len(rays)]; i=min(ring,len(p)-1); j=min(ring,len(q)-1); d.line([p[i],q[j]],fill=190,width=5)
-    ho=Image.new('L',(N,N),0); m=26; ImageDraw.Draw(ho).polygon([(hx+math.cos(2*pi*k/m)*N*.028*(1.35 if k%2 else .75)*float(r.uniform(.8,1.2)),hy+math.sin(2*pi*k/m)*N*.030*(1.35 if k%2 else .75)*float(r.uniform(.8,1.2))) for k in range(m)],fill=255)
+            if r.random()<.55: p,q=rays[k],rays[(k+1)%len(rays)]; i=min(ring,len(p)-1); j=min(ring,len(q)-1); d.line([p[i],q[j]],fill=210,width=12)
+    ho=Image.new('L',(N,N),0); m=26; ImageDraw.Draw(ho).polygon([(hx+math.cos(2*pi*k/m)*N*.040*(1.35 if k%2 else .75)*float(r.uniform(.8,1.2)),hy+math.sin(2*pi*k/m)*N*.042*(1.35 if k%2 else .75)*float(r.uniform(.8,1.2))) for k in range(m)],fill=255)
     y,x=np.mgrid[0:n,0:n]; b=np.hypot(x*S-hx,y*S-hy)/(.95*N); g=lambda i:np.asarray(i.resize((n,n),Image.LANCZOS),float)/255; save(np.stack([np.maximum(g(li)*(1-g(ho)),0),g(ho),b.clip(0,1)],-1),'mo_crack'); print('OK crack')
 
 L={'sofa':sofa,'chair':chair,'bookcase':bookcase,'bookcase2':lambda d:bookcase(d,seed=11,name='prop_tall_bookcase_b'),'window':window,'wainscot':wainscot,'crown':crown,'desk':desk,'deskset':deskset,'teatable':teatable,'lamptable':lamptable,'honour':honour,'rug':rug}

@@ -22,6 +22,7 @@ const LAYER_PEOPLE: int = 8               # suspect, folder and glass frame also
 const DESK_TOP: float = 0.86
 const CAMERA_AT := Vector3(-1.09, 1.32, 2.07)
 const CAMERA_TURN := Vector3(-2.156, -36.87, 0.0)
+const CAMERA_FOV: float = 36.617
 const PANE_WIDTH: float = 1.02
 const RIG_HOME_Z_MARSH: float = -0.04
 const RIG_HOME_Z_REYES: float = -0.10
@@ -43,6 +44,7 @@ var _marsh_skel: Skeleton3D
 var _reyes_skel: Skeleton3D
 var _tween: Tween
 var _rig_home_z: float = RIG_HOME_Z_MARSH
+var _face_light: OmniLight3D
 var _state_crack: float = 0.0
 var _warrant_crack: float = 0.0
 var _shown_crack: float = 0.0
@@ -93,6 +95,7 @@ func _show_room(plain: bool) -> void:
 	if bay_camera != null:
 		bay_camera.position = CAMERA_AT if plain else MarshOffice3D.CAMERA_AT
 		bay_camera.rotation_degrees = CAMERA_TURN if plain else MarshOffice3D.CAMERA_TURN
+		bay_camera.fov = CAMERA_FOV if plain else MarshOffice3D.CAMERA_FOV
 		if bay_camera.environment != null:
 			bay_camera.environment.ambient_light_energy = float(InterrogationBayLook.LOOK["ambient"] if plain else MarshOffice3D.LOOK["ambient"])
 
@@ -130,6 +133,7 @@ func set_glass_state(state: StringName, instant: bool = false) -> void:
 	var target_lean: float = 0.0
 	var target_rig_yaw: float = 0.0
 	var target_head_rot: Vector3 = Vector3.ZERO
+	var target_face: float = 1.0 # Marsh has no pane to hide behind. When she lies, she leans back and the light leaves her face
 
 	match state:
 		&"COMPOSED":
@@ -139,11 +143,13 @@ func set_glass_state(state: StringName, instant: bool = false) -> void:
 			target_dist = 0.007
 			target_blur = 0.35
 			target_lean = 0.0
+			target_face = 0.86
 		&"DECEPTION":
 			target_x = -0.145 # her face is behind the glass now, the folder just stays free
 			target_dist = 0.014
 			target_blur = 0.9
 			target_crack = 0.18
+			target_face = 0.58
 			target_lean = -0.03
 			target_rig_yaw = 4.0
 			target_head_rot = Vector3(deg_to_rad(5.0), deg_to_rad(12.0), 0.0)
@@ -152,11 +158,13 @@ func set_glass_state(state: StringName, instant: bool = false) -> void:
 			target_dist = 0.007
 			target_blur = 0.35
 			target_crack = 1.0
+			target_face = 1.12
 			target_lean = -0.07
 			target_rig_yaw = -2.0
 			target_head_rot = Vector3(deg_to_rad(3.0), deg_to_rad(-8.0), deg_to_rad(2.0))
 
 	target_x -= PANE_WIDTH * 0.5
+	target_face = float(InterrogationBayLook.LOOK["face_energy"]) * (target_face if _marsh_office.visible else 1.0)
 	_state_crack = target_crack
 	target_crack = maxf(_state_crack, _warrant_crack)
 	var target_rig_z: float = _rig_home_z + target_lean
@@ -168,6 +176,7 @@ func set_glass_state(state: StringName, instant: bool = false) -> void:
 		_glass_mat.set_shader_parameter("distortion", target_dist)
 		_glass_mat.set_shader_parameter("blur_px", target_blur)
 		_set_crack(target_crack)
+		_face_light.light_energy = target_face
 		if _active_rig != null:
 			_active_rig.position.z = target_rig_z
 			_active_rig.rotation_degrees.y = target_rig_yaw
@@ -181,6 +190,7 @@ func set_glass_state(state: StringName, instant: bool = false) -> void:
 	_tween.tween_method(_set_distortion, cur_dist, target_dist, 0.32)
 	_tween.tween_method(_set_blur, cur_blur, target_blur, 0.32)
 	_tween.tween_method(_set_crack, _shown_crack, target_crack, 0.28)
+	_tween.tween_property(_face_light, "light_energy", target_face, 0.45)
 	if _active_rig != null:
 		_tween.tween_property(_active_rig, "position:z", target_rig_z, 0.34)
 		_tween.tween_property(_active_rig, "rotation_degrees:y", target_rig_yaw, 0.34)
@@ -446,7 +456,7 @@ func _build_camera_and_lights() -> void:
 	bay_camera = Camera3D.new()
 	bay_camera.name = "BayCamera"
 	bay_camera.position = CAMERA_AT
-	bay_camera.fov = 36.617
+	bay_camera.fov = CAMERA_FOV
 	bay_camera.rotation_degrees = CAMERA_TURN
 	add_child(bay_camera)
 	_set_bay_environment.call_deferred()
@@ -467,6 +477,7 @@ func _build_camera_and_lights() -> void:
 		of_the_room.reparent(_plain_room)
 	# Lamp light that reaches the suspect's face from the detective's side (suspect, folder and glass frame only)
 	var face: OmniLight3D = _omni("BayFaceLight", look["face_pos"], look["face_color"], look["face_energy"], 3.2, 1.0)
+	_face_light = face
 	face.light_specular = 0.2
 	face.light_size = 0.06
 	face.light_cull_mask = LAYER_PEOPLE

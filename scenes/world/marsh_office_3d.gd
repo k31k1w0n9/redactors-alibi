@@ -21,20 +21,21 @@ const BACK_WINDOWS: Array[float] = [1.00]            # x of the middle
 const RIGHT_WINDOWS: Array[float] = [-2.35, -0.35]   # z of the middle
 
 const DESK_AT := Vector3(-0.70, 0.0, 0.773)
-const HONOUR_AT := Vector3(2.28, 1.72, BACK)
+const HONOUR_AT := Vector3(2.29, 1.74, BACK)
 
 ## Where the visitor's eyes are. The same line to her face as in the plain room, a little closer to her
 const CAMERA_AT := Vector3(-0.93, 1.40, 1.75)
-const CAMERA_TURN := Vector3(-4.0, -36.87, 0.0)
+const CAMERA_TURN := Vector3(-4.0, -36.45, 0.0)
+const CAMERA_FOV: float = 33.8
 
 ## Every light of this room in one table
 const LOOK: Dictionary = {
 	"wall": Color(0.90, 0.80, 0.74), "ceiling": Color(0.66, 0.62, 0.60), "floor": Color(1.0, 1.0, 1.0),
-	"outside": 1.0,
-	"window_color": Color(0.72, 0.83, 0.94), "window_energy": 2.0, "window_shine": 0.08, "sofa_window_energy": 1.8, "sofa_window_shine": 0.35, "window_range": 7.5, "window_angle": 58.0, "window_size": 0.25,
+	"outside": 1.15,
+	"window_color": Color(0.72, 0.83, 0.94), "window_energy": 2.3, "window_shine": 0.08, "sofa_window_energy": 2.8, "sofa_window_shine": 0.22, "window_range": 7.5, "window_angle": 58.0, "window_size": 0.25,
 	"back_window_energy": 1.0, "haze": 0.15,
-	"room_color": Color(0.66, 0.77, 0.88), "room_energy": 1.5, "room_range": 7.0,
-	"gi_energy": 0.45, "ambient": 1.3,
+	"room_color": Color(0.66, 0.77, 0.88), "room_energy": 1.9, "room_range": 7.0,
+	"gi_energy": 0.45, "ambient": 1.5,
 }
 
 var _honour_glass: ShaderMaterial
@@ -122,6 +123,7 @@ func _build_furniture() -> void:
 
 	# Her framed honour. The glass is a part of its own, because it can break
 	var honour: Node3D = _put("framed_honour", HONOUR_AT)
+	honour.scale = Vector3(1.18, 1.18, 1.0)
 	var glass := MeshInstance3D.new()
 	glass.name = "HonourGlass"
 	var quad := QuadMesh.new()
@@ -140,7 +142,7 @@ func _build_lights() -> void:
 	# Cold morning light through the two windows on the right, and a little through the one behind her
 	_window_light("SofaWindow", Vector3(RIGHT - 0.12, SILL + 1.05, RIGHT_WINDOWS[0]), Vector3(0.6, 0.55, -1.2), LOOK["sofa_window_energy"], LOOK["sofa_window_shine"], false)
 	_window_light("DeskWindow", Vector3(RIGHT - 0.12, SILL + 1.15, RIGHT_WINDOWS[1]), Vector3(-0.1, 0.75, -0.14), LOOK["window_energy"], LOOK["window_shine"], true)
-	_window_light("BackWindow", Vector3(BACK_WINDOWS[0], SILL + 1.15, BACK + 0.12), Vector3(0.6, 0.6, 0.0), LOOK["back_window_energy"], 0.3, true)
+	_window_light("BackWindow", Vector3(BACK_WINDOWS[0], SILL + 1.15, BACK + 0.12), Vector3(0.6, 0.6, 0.0), LOOK["back_window_energy"], 0.05, true)
 	# What comes back from the walls behind the visitor
 	var room := OmniLight3D.new()
 	room.name = "RoomLight"
