@@ -92,6 +92,10 @@ Made for this project. Released with the project as CC0 1.0.
 - `assets/environment/props/`: `prop_deep_shade_lamp`, `prop_arm_chair_jacket`, `prop_coat_stand`, `prop_round_glasses`, `prop_pencil_red`, `prop_office_clock`, `prop_paper_balls`, `prop_old_computer`, `prop_fax_machine`, `prop_letter_tray`, `prop_notice_board`, `prop_door_304`, `prop_taped_bundles`, `prop_taped_bundle_thin`, `prop_office_books`, `prop_phone_cable` (all `.glb`) and `assets/environment/textures/glass_letters/glass_letters_304.png`: original, built by `tools/blender/v2/lived304/lived304.py`. All paint is computed noise, and every letter is drawn with strokes in that script, so there is no photo and no font. `fx/light_cone.gdshader` is an original shader. CC0 1.0.
 - `assets/environment/props/`: `prop_office_pc_90s`, `prop_desk_l_shape`, `prop_reel_recorder_black`, `prop_pad_tea_mug_p02_v3`, `prop_certificate`, `prop_bookcase_glass`, `prop_wire_bin` (all `.glb`): original, built by `tools/blender/v2/office90s/office90s.py`. All paint is computed noise. The writing on the certificate and the sticker is scribble, so no real text, no brand and no font is in them. CC0 1.0.
 
+## Hale's desk, late 1990s
+
+- `prop_office_phone_90s`, `prop_arm_lamp_black`, `prop_led_clock`, `prop_wood_stamp`, `prop_ink_pad`, `prop_badge_case`: original models, built by `tools/blender/v2/hale_desk/hale_desk.py`. The red digits of the clock are drawn by `scenes/world/led_clock_3d.gd`. The shield has no real badge as its model. Keiki's picture 4 of 26 December gave the mood, no part of it is in the game.
+
 ## The warm room behind door 303
 
 - `prop_club_chair_tan`, `prop_old_wood_desk`, `prop_old_desk_things`, `prop_banker_lamp_green`, `prop_curtain_shut`, `prop_door_plate`: original models, built by `tools/blender/v2/room_303/room_303.py`. The bookcases, the desk chair, the hanging lamp and the door belong to the City Hall set. Keiki's picture 5 of 26 December gave the mood, no part of it is in the game.

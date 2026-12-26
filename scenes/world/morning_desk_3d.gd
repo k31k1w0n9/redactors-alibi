@@ -12,15 +12,17 @@ const FIRST_AT := Vector3(-0.055, TOP + 0.0012, 0.045)
 const PRINT_AT := FIRST_AT + Vector3(-0.006, 0.0010, 0.066)
 const PHOTO_AT := Vector3(0.182, 0.0020, 0.012)
 const CASE_AT := Vector3(-0.055, TOP + 0.0016, 0.060)
+const INK_PAD_AT := Vector3(0.68, TOP, 0.165)
+const INK_PAD_TURN: float = -14.0
 const NOTE_AT := Vector3(0.105, TOP + 0.0060, 0.118)
 
 ## One table for the light. Change a number here, nothing else.
 const LOOK: Dictionary = {
-	"window_energy": 7.5, "window_color": Color(0.66, 0.82, 0.96), "pane": 1.9, "pane_color": Color(0.60, 0.76, 0.90),
-	"face_energy": 3.3, "face_color": Color(0.96, 0.95, 0.92), "desk_energy": 1.5, "desk_color": Color(0.80, 0.89, 0.98),
-	"back_energy": 1.9, "back_color": Color(0.74, 0.84, 0.92), "rim_energy": 2.4,
-	"lamp_energy": 0.55, "lamp_color": Color(1.0, 0.16, 0.09), "shade_glow": 0.75,
-	"ambient": 0.55, "ambient_color": Color(0.56, 0.66, 0.75), "exposure": 1.0, "contrast": 1.10, "saturation": 0.97,
+	"window_energy": 3.4, "window_color": Color(0.78, 0.87, 0.93), "pane": 1.4,
+	"face_energy": 3.3, "face_color": Color(0.96, 0.95, 0.92), "desk_energy": 0.65, "desk_color": Color(0.86, 0.92, 0.97),
+	"back_energy": 0.5, "back_color": Color(0.80, 0.87, 0.92), "rim_energy": 2.4, "hanging_lamp": 0.62, "door_glass": 0.42,
+	"lamp_energy": 0.62, "lamp_color": Color(0.93, 0.96, 1.0), "lamp_glow": 2.4, "digits": 1.4, "digits_light": 0.03,
+	"ambient": 0.38, "ambient_color": Color(0.62, 0.69, 0.75), "exposure": 1.0, "contrast": 1.10, "saturation": 0.90,
 }
 
 ## Where you look: eye, then tilt (degrees).
@@ -45,6 +47,8 @@ var _time: float = 0.0
 var _handset: Node3D
 var _phone: Node3D
 var _handset_home := Vector3.ZERO
+var _handset_turn := Basis()
+var _lamp: Node3D
 var _is_ringing: bool = false
 var _leah: Node3D
 var _face: MeshInstance3D
@@ -66,8 +70,7 @@ var _note: Node3D
 var _stamp: Node3D
 var _print: DeskPaper3D
 var _book: Node3D
-var _hours: Label3D
-var _minutes: Label3D
+var _clock: LedClock3D
 var _shown_minutes: int = 4
 var _desk_light: SpotLight3D
 
@@ -138,35 +141,33 @@ func set_ringing(is_ringing: bool) -> void:
 func set_receiver(k: float) -> void:
 	var ear := Vector3(0.36, 1.21, 0.86)
 	_handset.position = _handset_home.lerp(ear, k) + Vector3(0.0, sin(PI * k) * 0.10, 0.0)
-	_handset.rotation_degrees = Vector3(0.0, 0.0, 62.0) * k
+	_handset.basis = Basis(Vector3.BACK, deg_to_rad(62.0) * k) * _handset_turn
 	_handset.visible = k < 0.97
 
 
 func clock_text() -> String:
-	return "%s:%s" % [_hours.text, _minutes.text]
+	return "%s:%s" % [_clock.hours, _clock.minutes]
 
 
 func shown_minutes() -> int:
 	return _shown_minutes
 
 
-## Turns the little flaps of the clock. A flap falls: half way the next number is on it.
+## The clock runs on. Half way the next minute shows.
 func set_minutes(value: float) -> void:
 	var whole: int = floori(value)
-	var part: float = value - whole
 	_shown_minutes = whole
-	_minutes.text = "%02d" % (whole if part < 0.5 else whole + 1)
-	_minutes.scale.y = maxf(0.04, absf(cos(PI * part)))
+	_clock.minutes = "%02d" % (whole if value - whole < 0.5 else whole + 1)
 
 
-## The stamp comes in from the right, hits the paper and goes away again: 0 = away, 1 = on the paper.
+## The stamp leaves its ink pad, hits the paper and goes back: 0 = on the pad, 1 = on the paper.
 func set_stamp(k: float) -> void:
-	var away := Vector3(0.44, TOP + 0.24, 0.34)
+	var away := INK_PAD_AT + Vector3(0.0, 0.0195, 0.0)
 	var on := _print.position + Vector3(0.0, 0.004, 0.0)
 	var over := on + Vector3(0.02, 0.10, 0.02)
-	_stamp.position = away.lerp(over, clampf(k / 0.75, 0.0, 1.0)) if k < 0.75 else over.lerp(on, (k - 0.75) / 0.25)
-	_stamp.rotation_degrees = Vector3(0.0, 9.0, lerpf(-24.0, 0.0, clampf(k / 0.75, 0.0, 1.0)))
-	_stamp.visible = k > 0.01
+	var way: float = clampf(k / 0.75, 0.0, 1.0)
+	_stamp.position = away.lerp(over, way) + Vector3(0.0, 0.10 * sin(PI * way), 0.0) if k < 0.75 else over.lerp(on, (k - 0.75) / 0.25)
+	_stamp.rotation_degrees = Vector3(0.0, lerpf(INK_PAD_TURN, 9.0, way), -16.0 * sin(PI * way))
 
 
 func leave_print() -> void:
@@ -289,49 +290,41 @@ func _shape(shape: String, value: float) -> void:
 
 # --- building ----------------------------------------------------------------------------------------------
 
+## Hale's office is a room of City Hall, like Victor's and Marsh's
 func _build_room() -> void:
-	var plaster: StandardMaterial3D = Office304Builder.painted_mat("res://assets/environment/textures/plaster_office304/", Color(0.92, 0.95, 0.98), 0.52, 0.32)
-	var floor_mat: StandardMaterial3D = Office304Builder.pbr_mat("large_floor_tiles_02", Color(0.34, 0.40, 0.44), Vector3(0.50, 0.50, 0.50), 0.56, 0.05, 0.50)
-	var trim: StandardMaterial3D = Office304Builder.matte_mat(Color(0.165, 0.227, 0.286), 0.5)
-	_box("Floor", Vector3(0.0, -0.05, -0.8), Vector3(6.4, 0.10, 5.4), floor_mat)
-	_box("Ceiling", Vector3(0.0, 2.75, -0.8), Vector3(6.4, 0.10, 5.4), plaster)
-	_box("WallLeft", Vector3(-3.07, 1.35, -0.8), Vector3(0.14, 2.7, 5.4), plaster)
-	_box("WallRight", Vector3(3.07, 1.35, -0.8), Vector3(0.14, 2.7, 5.4), plaster)
-	_box("WallBehindYou", Vector3(0.0, 1.35, 1.87), Vector3(6.4, 2.7, 0.14), plaster)
+	var paint: StandardMaterial3D = CityHallSet.wall()
+	var top: float = CityHallSet.CEILING
+	_box("Floor", Vector3(0.0, -0.05, -0.8), Vector3(6.4, 0.10, 5.4), CityHallSet.floor_tiles())
+	_box("Ceiling", Vector3(0.0, top + 0.05, -0.8), Vector3(6.4, 0.10, 5.4), paint)
+	_box("WallLeft", Vector3(-3.07, top * 0.5, -0.8), Vector3(0.14, top, 5.4), paint)
+	_box("WallRight", Vector3(3.07, top * 0.5, -0.8), Vector3(0.14, top, 5.4), paint)
+	_box("WallBehindYou", Vector3(0.0, top * 0.5, 1.87), Vector3(6.4, top, 0.14), paint)
 	# the rear wall goes round the window
-	var w := Rect2(0.62, 0.98, 1.30, 1.18) # left, sill, width, height
-	_box("RearLeft", Vector3((-3.1 + w.position.x) * 0.5, 1.35, -2.87), Vector3(w.position.x + 3.1, 2.7, 0.14), plaster)
-	_box("RearRight", Vector3((w.end.x + 3.1) * 0.5, 1.35, -2.87), Vector3(3.1 - w.end.x, 2.7, 0.14), plaster)
-	_box("RearBelow", Vector3(w.get_center().x, w.position.y * 0.5, -2.87), Vector3(w.size.x, w.position.y, 0.14), plaster)
-	_box("RearAbove", Vector3(w.get_center().x, (w.end.y + 2.7) * 0.5, -2.87), Vector3(w.size.x, 2.7 - w.end.y, 0.14), plaster)
-	_box("Skirting", Vector3(0.0, 0.056, -2.792), Vector3(6.2, 0.112, 0.017), trim)
-	var frame: StandardMaterial3D = Office304Builder.matte_mat(Color(0.075, 0.105, 0.135), 0.45, 0.2)
-	for x: float in [w.position.x - 0.02, w.get_center().x, w.end.x + 0.02]:
-		_box("WindowPost", Vector3(x, w.get_center().y, -2.83), Vector3(0.045, w.size.y + 0.08, 0.10), frame)
-	for y: float in [w.position.y - 0.02, w.end.y + 0.02]:
-		_box("WindowRail", Vector3(w.get_center().x, y, -2.83), Vector3(w.size.x + 0.08, 0.045, 0.10), frame)
-	_box("WindowSill", Vector3(w.get_center().x, w.position.y - 0.045, -2.76), Vector3(w.size.x + 0.16, 0.03, 0.16), trim)
-	var pane := MeshInstance3D.new()
-	var quad := QuadMesh.new()
-	quad.size = w.size
-	pane.mesh = quad
+	var w := Rect2(0.80, 0.98, 1.06, 1.36) # left, sill, width, height
+	_box("RearLeft", Vector3((-3.1 + w.position.x) * 0.5, top * 0.5, -2.87), Vector3(w.position.x + 3.1, top, 0.14), paint)
+	_box("RearRight", Vector3((w.end.x + 3.1) * 0.5, top * 0.5, -2.87), Vector3(3.1 - w.end.x, top, 0.14), paint)
+	_box("RearBelow", Vector3(w.get_center().x, w.position.y * 0.5, -2.87), Vector3(w.size.x, w.position.y, 0.14), paint)
+	_box("RearAbove", Vector3(w.get_center().x, (w.end.y + top) * 0.5, -2.87), Vector3(w.size.x, top - w.end.y, 0.14), paint)
+	_box("Skirting", Vector3(0.0, CityHallSet.SKIRTING.x * 0.5, -2.792), Vector3(6.2, CityHallSet.SKIRTING.x, CityHallSet.SKIRTING.y), CityHallSet.skirting())
+	var window: Node3D = _model("prop_%s.glb" % CityHallSet.WINDOW, Vector3(w.get_center().x, w.position.y, -2.80))
 	var sky := StandardMaterial3D.new()
 	sky.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sky.albedo_texture = _sky()
 	sky.albedo_color = Color(look["pane"], look["pane"], look["pane"])
+	(window.find_child("WindowOutside", true, false) as MeshInstance3D).visible = false
+	var pane := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = w.size
+	pane.mesh = quad
 	pane.material_override = sky
 	pane.position = Vector3(w.get_center().x, w.get_center().y, -2.90)
 	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(pane)
-	var slat: StandardMaterial3D = Office304Builder.matte_mat(Color(0.30, 0.38, 0.45), 0.6)
-	for i: int in range(17):
-		var s: MeshInstance3D = _box("Blind", Vector3(w.get_center().x, w.end.y - 0.035 - i * 0.066, -2.80), Vector3(w.size.x - 0.03, 0.004, 0.050), slat)
-		s.rotation_degrees.x = 34.0
-
-	_model("prop_bay_door_v2.glb", Vector3(-1.28, 0.0, -2.80))
-	_model("prop_filing_cabinet_closed_v2.glb", Vector3(2.45, 0.0, -2.45), Vector3.ZERO, Vector3(1.06, 1.02, 1.06))
+	CityHallSet.shut_door(self, Vector3(-1.28, 0.0, -2.80), 0.0, look["door_glass"], Color(0.725, 0.816, 0.871))
 	_model("prop_light_switch_v2.glb", Vector3(-0.60, 1.22, -2.80), Vector3.ZERO, Vector3.ONE * 1.4)
-	_model("prop_glass_cupboard_v2.glb", Vector3(-0.02, 1.02, -2.80), Vector3.ZERO, Vector3(0.80, 0.92, 1.0))
+	_model("prop_filing_cabinet_closed_v2.glb", Vector3(2.45, 0.0, -2.45), Vector3.ZERO, Vector3(1.06, 1.02, 1.06))
+	if float(look["hanging_lamp"]) > 0.0:
+		CityHallSet.hang_lamp(self, Vector3(-0.72, 1.95, -1.55), look["hanging_lamp"])
 
 
 ## Early light behind the houses.
@@ -351,25 +344,33 @@ func _sky() -> GradientTexture2D:
 	return t
 
 
+## The things of a desk in the late 1990s (Keiki's picture 4 of 26 December)
 func _build_desk() -> void:
 	_model("prop_desk_slate_v2.glb", Vector3.ZERO)
-	var lamp: Node3D = _model("prop_banker_lamp_red_v2.glb", Vector3(-0.60, TOP, -0.20), Vector3(0.0, 24.0, 0.0), Vector3.ONE * 1.06)
-	_glow(lamp, "RedShadeGlass", look["shade_glow"], look["lamp_color"])
-	_glow(lamp, "LampBulb", 1.6, Color(1.0, 0.72, 0.52))
-	_model("prop_paper_stack_v2.glb", Vector3(-0.72, TOP, 0.22), Vector3(0.0, 9.0, 0.0))
-	_model("prop_paper_stack_v2.glb", Vector3(0.80, TOP, -0.22), Vector3(0.0, -14.0, 0.0), Vector3(1.0, 1.7, 1.0))
-	_phone = _model("prop_desk_phone.glb", Vector3(0.43, TOP, -0.02), Vector3(0.0, -15.0, 0.0), Vector3.ONE * 0.98)
+	_lamp = _model("prop_arm_lamp_black.glb", Vector3(-0.60, TOP, -0.19), Vector3(0.0, -24.0, 0.0), Vector3.ONE * 1.06)
+	_glow(_lamp, "ArmLampInside", float(look["lamp_glow"]) * 0.30, look["lamp_color"])
+	_glow(_lamp, "ArmLampBulb", look["lamp_glow"], look["lamp_color"])
+	_dark_foot(_lamp, Vector2(0.10, 0.10), 0.060)
+	_model("prop_paper_stack_v2.glb", Vector3(-0.72, TOP, 0.24), Vector3(0.0, 9.0, 0.0))
+	var tray: Node3D = _model("prop_letter_tray.glb", Vector3(0.82, TOP, -0.22), Vector3(0.0, -14.0, 0.0), Vector3.ONE * 1.08)
+	_dark_foot(tray, Vector2(0.24, 0.30), 0.030)
+	_phone = _model("prop_office_phone_90s.glb", Vector3(0.505, TOP, -0.080), Vector3(0.0, -13.0, 0.0), Vector3.ONE * 1.06)
 	_handset = _phone.find_child("PhoneHandset", true, false) as Node3D
-	_dark_foot(_phone, Vector2(0.205, 0.230), 0.030)
-	_shadow_box(_handset, Vector3(0.0, -0.045, 0.0), Vector3(0.200, 0.075, 0.030)) # light between receiver and phone falls in front of it, and the phone seems to float
+	_dark_foot(_phone, Vector2(0.205, 0.220), 0.030)
 	_handset.reparent(self)
 	_handset_home = _handset.position
-	_build_clock(Vector3(-0.235, TOP, -0.17), 10.0)
+	_handset_turn = _handset.basis
+	_clock = LedClock3D.new(look["digits"])
+	_clock.position = Vector3(-0.235, TOP, -0.17)
+	_clock.rotation_degrees.y = 10.0
+	add_child(_clock)
+	_dark_foot(_clock, Vector2(0.185, 0.070), 0.022)
+	_model("prop_ink_pad.glb", INK_PAD_AT, Vector3(0.0, INK_PAD_TURN, 0.0))
 
 
 ## What lies on the desk this morning.
 func _build_things() -> void:
-	_pen = _model("prop_black_pen.glb", Vector3(0.302, TOP + 0.0075, 0.205)) # you know this pen
+	_pen = _model("prop_black_pen.glb", Vector3(0.324, TOP + 0.0075, 0.205)) # you know this pen
 	_pen.name = "BlackPen"
 	_pen.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 	_pen.rotate_y(deg_to_rad(9.0))
@@ -389,22 +390,15 @@ func _build_things() -> void:
 	add_child(_print)
 	_build_stamp()
 
+	# your badge: a leather case with a brass shield, and your card in it
 	_badge = Node3D.new()
 	_badge.name = "Badge"
 	add_child(_badge)
+	_badge.add_child((load(PROPS + "prop_badge_case.glb") as PackedScene).instantiate())
 	var card: DeskPaper3D = DeskPaper3D.make(&"badge", 0.104, 0.30)
-	card.position.y = 0.0016
+	card.position.y = 0.0046
 	_badge.add_child(card)
-	var back := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.106, 0.0028, 0.0685)
-	back.mesh = bm
-	back.material_override = Office304Builder.matte_mat(Color(0.70, 0.76, 0.80), 0.3)
-	_badge.add_child(back)
-	var clip: MeshInstance3D = _box("Clip", Vector3(0.0412, 0.003, -0.036), Vector3(0.010, 0.004, 0.022), Office304Builder.matte_mat(Color(0.55, 0.60, 0.65), 0.25, 0.9))
-	clip.reparent(_badge)
-	clip.position = Vector3(0.0412, 0.003, -0.036)
-	_badge_home = Transform3D(Basis.from_euler(Vector3(0.0, deg_to_rad(-5.0), 0.0)), Vector3(0.212, TOP + 0.0032, 0.205))
+	_badge_home = Transform3D(Basis.from_euler(Vector3(0.0, deg_to_rad(-6.0), 0.0)), Vector3(0.214, TOP + 0.0006, 0.240))
 	_badge.transform = _badge_home
 
 	_mug = Node3D.new()
@@ -421,48 +415,6 @@ func _build_things() -> void:
 	_book.add_child(notes)
 	notes.position = Vector3(0.012, -0.048, 0.0126)
 	notes.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-
-
-## Two cards that fall over: hours and minutes.
-func _build_clock(at: Vector3, turn: float) -> void:
-	var clock := Node3D.new()
-	clock.name = "FlapClock"
-	clock.position = at
-	clock.rotation_degrees.y = turn
-	add_child(clock)
-	var body: StandardMaterial3D = Office304Builder.matte_mat(Color(0.50, 0.045, 0.055), 0.32)
-	var dark: StandardMaterial3D = Office304Builder.matte_mat(Color(0.018, 0.022, 0.028), 0.55)
-	for part: Array in [["Case", Vector3(0.0, 0.052, -0.012), Vector3(0.190, 0.096, 0.080), body], ["Front", Vector3(0.0, 0.052, 0.0285), Vector3(0.172, 0.078, 0.003), dark], ["Foot", Vector3(0.0, 0.002, -0.012), Vector3(0.160, 0.004, 0.070), dark]]:
-		var b: MeshInstance3D = _box(part[0], part[1], part[2], part[3])
-		b.reparent(clock, false)
-		b.position = part[1]
-	for side: int in range(2):
-		var card: MeshInstance3D = _box("Card", Vector3.ZERO, Vector3(0.076, 0.064, 0.002), Office304Builder.matte_mat(Color(0.055, 0.066, 0.080), 0.7))
-		card.reparent(clock, false)
-		card.position = Vector3(-0.041 + side * 0.082, 0.052, 0.0305)
-		var number := Label3D.new()
-		number.font = PaperLook.print_font()
-		number.font_size = 160
-		number.pixel_size = 0.00036
-		number.outline_size = 0
-		number.modulate = Color(0.90, 0.93, 0.95)
-		number.shaded = false
-		number.double_sided = false
-		number.position = card.position + Vector3(0.0, 0.0, 0.0014)
-		clock.add_child(number)
-		if side == 0:
-			_hours = number
-			number.text = "07"
-		else:
-			_minutes = number
-	var gap: MeshInstance3D = _box("Gap", Vector3.ZERO, Vector3(0.160, 0.0011, 0.0012), dark)
-	gap.reparent(clock, false)
-	gap.position = Vector3(0.0, 0.052, 0.0326)
-	for y: float in [0.040, 0.064]:
-		var dot: MeshInstance3D = _box("Dot", Vector3.ZERO, Vector3(0.0036, 0.0036, 0.001), Office304Builder.matte_mat(Color(0.75, 0.78, 0.80), 0.6))
-		dot.reparent(clock, false)
-		dot.position = Vector3(0.0, y, 0.0312)
-	set_minutes(4.0)
 
 
 ## A paper that lies on the desk.
@@ -486,35 +438,10 @@ func _photo_on(paper: Node3D, id: String, kind: StringName, width: float, at: Ve
 	clip.position = Vector3(-width * 0.34, 0.0015, -width * 0.40)
 
 
-## A wooden stamp with a round handle.
+## A wooden stamp with a turned grip.
 func _build_stamp() -> void:
-	_stamp = Node3D.new()
+	_stamp = _model("prop_wood_stamp.glb", Vector3.ZERO)
 	_stamp.name = "Stamp"
-	add_child(_stamp)
-	var wood: StandardMaterial3D = Office304Builder.matte_mat(Color(0.30, 0.135, 0.060), 0.38)
-	var rubber: MeshInstance3D = _box("Rubber", Vector3.ZERO, Vector3(0.150, 0.006, 0.050), Office304Builder.matte_mat(Color(0.24, 0.012, 0.022), 0.7))
-	var block: MeshInstance3D = _box("Block", Vector3.ZERO, Vector3(0.156, 0.020, 0.056), wood)
-	for part: Array in [[rubber, 0.003], [block, 0.016]]:
-		(part[0] as Node3D).reparent(_stamp, false)
-		(part[0] as Node3D).position = Vector3(0.0, part[1], 0.0)
-	for part: Array in [[0.0105, 0.0125, 0.040, 0.046], [0.0165, 0.0165, 0.018, 0.072]]: # neck and grip
-		var turned := MeshInstance3D.new()
-		var c := CylinderMesh.new()
-		c.top_radius = part[0]
-		c.bottom_radius = part[1]
-		c.height = part[2]
-		turned.mesh = c
-		turned.material_override = wood
-		turned.position.y = part[3]
-		_stamp.add_child(turned)
-	var knob := MeshInstance3D.new()
-	var ball := SphereMesh.new()
-	ball.radius = 0.0180
-	ball.height = 0.030
-	knob.mesh = ball
-	knob.material_override = wood
-	knob.position.y = 0.084
-	_stamp.add_child(knob)
 	set_stamp(0.0)
 
 
@@ -644,13 +571,22 @@ func _build_light() -> void:
 	back.light_specular = 0.0
 	back.shadow_enabled = true
 	add_child(back)
-	var lamp := OmniLight3D.new()
-	lamp.position = Vector3(-0.55, TOP + 0.20, -0.10)
-	lamp.light_color = look["lamp_color"]
-	lamp.light_energy = look["lamp_energy"]
-	lamp.omni_range = 1.1
-	lamp.omni_attenuation = 1.4
-	add_child(lamp)
+	# the desk lamp: a round pool of light on the papers
+	var head: Vector3 = _lamp.transform * Vector3(0.088, 0.372, 0.0)
+	var lamp := _spot(head, Vector3(-0.10, TOP, 0.06), look["lamp_color"], look["lamp_energy"], 1.7, 58.0)
+	lamp.name = "DeskLampLight"
+	lamp.spot_attenuation = 1.1
+	lamp.spot_angle_attenuation = 1.3
+	lamp.light_size = 0.02
+	lamp.light_specular = 0.2
+	lamp.light_cull_mask = 0xFFFFF
+	var digits := OmniLight3D.new()
+	digits.position = _clock.transform * Vector3(0.0, 0.030, 0.075)
+	digits.light_color = LedClock3D.ON
+	digits.light_energy = look["digits_light"]
+	digits.omni_range = 0.32
+	digits.light_specular = 0.6
+	add_child(digits)
 
 
 func _spot(from: Vector3, to: Vector3, color: Color, energy: float, reach: float, angle: float) -> SpotLight3D:

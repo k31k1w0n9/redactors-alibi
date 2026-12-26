@@ -57,6 +57,26 @@ static func dress_hall_wall(parent: Node3D, part_name: String, a: Vector3, b: Ve
 		parent.add_child(mi)
 
 
+## The light behind the ribbed glass: brighter where the lamp hangs, dark at the edges, broken by the ribs as in the other office doors.
+static func ribbed_glow() -> ImageTexture:
+	const RIBS: int = 38
+	var size := Vector2i(912, 160)
+	var img: Image = Image.create(size.x, size.y, false, Image.FORMAT_RGB8)
+	var columns := PackedFloat32Array()
+	for x: int in range(size.x):
+		var in_rib: float = fposmod(float(x) * RIBS / size.x, 1.0) * 2.0 - 1.0 # -1 to 1 across one rib
+		var uneven: float = 0.94 + 0.06 * sin(floorf(float(x) * RIBS / size.x) * 2.4)
+		columns.append((0.46 + 0.54 * sqrt(maxf(0.0, 1.0 - in_rib * in_rib))) * (0.86 + 0.14 * in_rib) * uneven)
+	for y: int in range(size.y):
+		for x: int in range(size.x):
+			var off := Vector2(float(x) / size.x - 0.58, (float(y) / size.y - 0.30) * 0.80)
+			var glow: float = lerpf(1.0, 0.13, smoothstep(0.0, 0.82, off.length()))
+			var v: float = glow * columns[x]
+			img.set_pixel(x, y, Color(v, v * 0.985, v * 0.96))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
 ## A flat light in the ceiling of the hall: a dark frame with a milky pane that shines a little. at = on the ceiling
 static func flat_light(parent: Node3D, at: Vector3, size: Vector2 = Vector2(0.60, 1.20), glow: float = 1.6) -> Node3D:
 	var light := Node3D.new()
@@ -78,6 +98,35 @@ static func flat_light(parent: Node3D, at: Vector3, size: Vector2 = Vector2(0.60
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		light.add_child(mi)
 	return light
+
+
+## A door like the one of Office 304, with light from the hall behind its ribbed glass. at = on the wall, the middle of the door on the floor.
+## The room is at +z before it is turned
+static func shut_door(parent: Node3D, at: Vector3, yaw: float, glow: float, color: Color) -> Node3D:
+	var door := (load(PROPS % DOOR) as PackedScene).instantiate() as Node3D
+	door.name = "OfficeDoor"
+	door.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw + 180.0)), at - Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0.0, 0.0, 0.07))
+	parent.add_child(door)
+	var pane := MeshInstance3D.new()
+	pane.name = "RibbedPane"
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.664, 0.944)
+	pane.mesh = quad
+	pane.position = Vector3(0.464, 1.460, 0.018)
+	pane.rotation_degrees.y = 180.0
+	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.30, 0.36, 0.40)
+	mat.roughness = 0.42
+	mat.emission_enabled = true
+	mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	mat.emission = color
+	mat.emission_texture = ribbed_glow()
+	mat.emission_energy_multiplier = glow
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	pane.material_override = mat
+	(door.find_child("DoorLeaf304", true, false) as Node3D).add_child(pane)
+	return door
 
 
 ## The hanging lamp with its light: cold, and nothing above the edge of the shade, so the ceiling stays dark.

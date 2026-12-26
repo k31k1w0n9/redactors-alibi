@@ -226,7 +226,7 @@ func _build_door() -> void:
 	_glass_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	_glass_mat.emission_enabled = true
 	_glass_mat.emission = LOOK["glass_color"]
-	_glass_mat.emission_texture = _glass_glow()
+	_glass_mat.emission_texture = CityHallSet.ribbed_glow()
 	_glass_mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 	_glass_mat.emission = LOOK["glass_color"]
 	_glass_mat.uv1_triplanar = false
@@ -254,26 +254,6 @@ func _build_door() -> void:
 	number.double_sided = false
 	number.position.z = 0.0108
 	plate.add_child(number)
-
-
-## The light behind the ribbed glass: brighter where the lamp hangs, dark at the edges, broken by the ribs as in the other office doors.
-func _glass_glow() -> ImageTexture:
-	const RIBS: int = 38
-	var size := Vector2i(912, 160)
-	var img: Image = Image.create(size.x, size.y, false, Image.FORMAT_RGB8)
-	var columns := PackedFloat32Array()
-	for x: int in range(size.x):
-		var in_rib: float = fposmod(float(x) * RIBS / size.x, 1.0) * 2.0 - 1.0 # -1 to 1 across one rib
-		var uneven: float = 0.94 + 0.06 * sin(floorf(float(x) * RIBS / size.x) * 2.4)
-		columns.append((0.46 + 0.54 * sqrt(maxf(0.0, 1.0 - in_rib * in_rib))) * (0.86 + 0.14 * in_rib) * uneven)
-	for y: int in range(size.y):
-		for x: int in range(size.x):
-			var off := Vector2(float(x) / size.x - 0.58, (float(y) / size.y - 0.30) * 0.80)
-			var glow: float = lerpf(1.0, 0.13, smoothstep(0.0, 0.82, off.length()))
-			var v: float = glow * columns[x]
-			img.set_pixel(x, y, Color(v, v * 0.985, v * 0.96))
-	img.generate_mipmaps()
-	return ImageTexture.create_from_image(img)
 
 
 ## Keiki's picture 5 of 26 December, at night and with nobody in it: books, old wood, leather, a green desk lamp, warm light.

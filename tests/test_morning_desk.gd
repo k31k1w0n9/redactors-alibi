@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"_check_the_whole_morning", "_check_the_mouse_can_do_it_too", "_check_your_first_report", "_check_seven_months_later",
 		"_check_the_morning_tells_the_facts", "_check_the_pills_do_not_come_from_nowhere", "_check_no_word_leaves_its_paper", "_check_papers_can_be_read",
 		"_check_words_are_short", "_check_words_can_be_read_over_leah", "_check_nothing_pops_into_view", "_check_first_time_has_no_skip", "_check_seen_before_can_skip", "_check_menu_stops_the_scene",
-		"_check_restart_goes_to_your_desk", "_check_a_save_can_be_loaded_at_the_desk", "_check_leah_can_blink",
+		"_check_restart_goes_to_your_desk", "_check_a_save_can_be_loaded_at_the_desk", "_check_leah_can_blink", "_check_the_desk_is_from_the_late_1990s", "_check_the_red_digits_show_the_time",
 		"_check_typed_letters_are_all_there", "_check_handwriting_is_one_shape", "_check_each_key_is_shown_once", "_check_only_one_line_asks_for_a_key", "_check_a_key_you_know_is_not_shown",
 		"_check_key_lines_stay_out_of_case_2", "_check_key_lines_do_not_repeat_the_goal", "_check_victors_list_is_only_a_thing",
 		"_check_long_thoughts_have_two_rows", "_check_a_slip_can_have_two_rows", "_check_hale_thinks_at_victors_desk", "_check_the_thought_at_the_desk_waits_for_its_turn",
@@ -556,6 +556,41 @@ func _check_a_save_can_be_loaded_at_the_desk() -> void:
 	_assert(_desk() == null and not _ss.call("is_modal_open"), "The desk stays after a saved game is loaded")
 	_assert(_player().get("is_active") and root.get_camera_3d() == _player().get("camera"), "The loaded game does not start in the office")
 	_assert(_known_clues().has(&"P-07"), "The saved clue is gone")
+	_finished = true
+
+
+## Keiki's picture 4 of 26 December: a white phone, a black lamp with an arm, a wooden stamp, a badge case. And the room is a room of City Hall.
+## The photo with people and the city map stay out: they belong to later cases.
+func _check_the_desk_is_from_the_late_1990s() -> void:
+	await _wait_for(&"BADGE")
+	var world: Node3D = _desk().world
+	var things: PackedStringArray = []
+	for n: Node in world.find_children("*", "", true, false):
+		if n.scene_file_path != "":
+			things.append(n.scene_file_path.get_file().get_basename().trim_prefix("prop_"))
+	for thing: String in ["office_phone_90s", "arm_lamp_black", "led_clock", "wood_stamp", "ink_pad", "badge_case", "letter_tray", "door_304", "window_grey_blinds", "pendant_cone_v2"]:
+		_assert(thing in things, "Hale's desk has no %s" % thing)
+	for old: String in ["desk_phone", "banker_lamp_red_v2", "glass_cupboard_v2", "bay_door_v2"]:
+		_assert(not old in things, "%s is not from the late 1990s, or it is Victor's" % old)
+	var wall := (world.find_child("RearLeft", true, false) as MeshInstance3D).material_override as StandardMaterial3D
+	_assert(wall.albedo_color.is_equal_approx(CityHallSet.wall().albedo_color) and wall.albedo_texture == CityHallSet.wall().albedo_texture, "Hale's walls should have the paint of City Hall")
+	_finished = true
+
+
+## Read the time from the bars that shine, not from the text that the clock was given.
+func _check_the_red_digits_show_the_time() -> void:
+	await _wait_for(&"BADGE")
+	var clock := _desk().world.find_child("LedClock", true, false) as Node3D
+	for time: String in ["07:04", "23:41", "12:58", "06:39"]:
+		clock.set("hours", time.left(2))
+		clock.set("minutes", time.right(2))
+		var read: String = ""
+		for digit: Array in clock.get("_bars") as Array:
+			var pattern: String = ""
+			for bar: MeshInstance3D in digit:
+				pattern += "1" if (bar.material_override as StandardMaterial3D).albedo_color.r > 0.5 else "0"
+			read += str(LedClock3D.BARS.find_key(pattern))
+		_assert(read == time.replace(":", ""), "The clock shows %s, not %s" % [read, time])
 	_finished = true
 
 

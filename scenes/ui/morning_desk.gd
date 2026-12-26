@@ -407,9 +407,7 @@ func _hang_up() -> void:
 	t.tween_callback(_next_line.bind(0))
 
 
-func _turn_clock(value: float) -> void:
-	if floori(value) != world.shown_minutes():
-		AudioManager.play_clock_flap()
+func _turn_clock(value: float) -> void: # a clock with red digits makes no sound
 	world.set_minutes(value)
 
 
