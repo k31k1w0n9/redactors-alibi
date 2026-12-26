@@ -6,7 +6,7 @@ extends Node3D
 ## rich office (marsh_office_3d.gd), there the glass of a framed honour breaks.
 
 const FLUTED_3D_SHADER_PATH: String = "res://fx/fluted_glass_3d.gdshader"
-const GLB_MARSH: String = "res://assets/characters/char_marsh_1968_v2.glb"
+const GLB_MARSH: String = "res://assets/characters/char_marsh_office.glb"
 const GLB_REYES: String = "res://assets/characters/char_reyes_1968_v2.glb"
 const GLB_BAY_DESK: String = "res://assets/environment/props/prop_interview_desk_v2.glb"
 const GLB_BAY_DOOR: String = "res://assets/environment/props/prop_bay_door_v2.glb"
