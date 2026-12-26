@@ -216,6 +216,8 @@ func _locker_door(door: Node3D, wide: float, high: float, name_key: StringName) 
 ## Every card tells a little about its person. Nobody talks about it:
 ## "M. Hale" is old and yellow, from an old typewriter, and the ink is pale. Somebody has had this locker for a very long time.
 ## Marsh's is new, white and printed, in a silver frame. Mr. Varga wrote his own, in the careful hand of his book.
+## Rowe's has a round hole at the end, like a checked train ticket (Case 3).
+## Renn printed his own on the big machine at his work: green stripes, small holes at both ends, a name made of dots (Case 4).
 func _name_card(door: Node3D, at: Vector3, name_key: StringName) -> void:
 	var paper := Color(0.80, 0.81, 0.79)
 	var metal: Material = ClubParts.brass()
@@ -240,6 +242,12 @@ func _name_card(door: Node3D, at: Vector3, name_key: StringName) -> void:
 	if name_key == &"CLUB_CARD_VARGA":
 		_ink(door, tr(name_key), front, true, 0.030, Color(0.05, 0.08, 0.20), 0.0015)
 		return
+	if name_key == &"CLUB_CARD_RENN":
+		_computer_paper(door, front)
+		_dots(door, tr(name_key), front + Vector3(0.0, 0.0, -0.0004), 0.0036, Color(0.10, 0.12, 0.17))
+		return
+	if name_key == &"CLUB_CARD_ROWE":
+		_hole(door, front + Vector3(-0.0655, 0.0, 0.0), 0.0062) # you look from -z, so -x is the right end
 	var text := Label3D.new()
 	text.name = "Name"
 	text.text = tr(name_key)
@@ -255,32 +263,64 @@ func _name_card(door: Node3D, at: Vector3, name_key: StringName) -> void:
 	door.add_child(text)
 
 
-## A name in the game's own letters, typed or by hand, as flat ink on a card. high = how tall the letters are, in metres.
-func _ink(door: Node3D, words: String, at: Vector3, by_hand: bool, high: float, colour: Color, thick: float) -> void:
-	var lines: Array[Dictionary] = StrokeLetters.write(words, Vector2.ZERO, 1.0, by_hand, 1.0, 0.10 if by_hand else 0.0)
-	var room := Rect2(lines[0].points[0], Vector2.ZERO)
-	for line: Dictionary in lines:
-		for p: Vector2 in line.points:
-			room = room.expand(p)
-	var size: float = minf(high / room.size.y, 0.136 / room.size.x)
+## A round hole through the card: you see the dark behind it, and the light edge of the paper at the bottom.
+func _hole(door: Node3D, at: Vector3, radius: float) -> void:
+	for ring: Array in [["HoleEdge", radius * 1.10, Vector3(0.0, -radius * 0.10, 0.0), Color(0.93, 0.94, 0.93)], ["Hole", radius, Vector3(0.0, 0.0, -0.0002), Color(0.030, 0.026, 0.026)]]:
+		var st := _flat_ink()
+		_dot(st, at + (ring[2] as Vector3), Vector2.ZERO, ring[1], 20)
+		_add_ink(door, st, ring[0], ring[3])
+
+
+## Paper for a big old computer: pale green stripes, and small holes at both ends that pull it through the printer.
+func _computer_paper(door: Node3D, at: Vector3) -> void:
+	var green := ClubShapes.new()
+	for y: float in [0.0165, -0.0055]:
+		green.box(at + Vector3(0.0, y - 0.0015, 0.0), Vector3(0.160, 0.011, 0.0002))
+	green.add_to(door, "Stripes", ClubParts.paint(Color(0.60, 0.74, 0.67), 0.9), false)
+	var st := _flat_ink()
+	for x: float in [-0.0735, 0.0735]:
+		for y: float in [0.0165, 0.0055, -0.0055, -0.0165]:
+			_dot(st, at + Vector3(0.0, 0.0, -0.0003), Vector2(x, y), 0.0023, 12)
+	_add_ink(door, st, "SmallHoles", Color(0.030, 0.026, 0.026))
+
+
+## The letters of an old computer printer: 5 points wide, 7 points high. "#" = a point of ink.
+const PRINTER: Dictionary = {
+	"R": ["####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#"],
+	"e": [".....", ".....", ".###.", "#...#", "#####", "#....", ".###."],
+	"n": [".....", ".....", "#.##.", "##..#", "#...#", "#...#", "#...#"],
+}
+
+
+func _dots(door: Node3D, words: String, at: Vector3, step: float, colour: Color) -> void:
+	var st := _flat_ink()
+	var wide: float = (words.length() * 6 - 2) * step
+	for i: int in words.length():
+		var rows: Array = PRINTER[words[i]]
+		for y: int in rows.size():
+			for x: int in 5:
+				if rows[y][x] == "#":
+					_dot(st, at, Vector2(wide * 0.5 - (i * 6 + x) * step, (3 - y) * step), step * 0.54, 8)
+	_add_ink(door, st, "Name", colour)
+
+
+func _flat_ink() -> SurfaceTool:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_normal(Vector3(0.0, 0.0, -1.0))
-	for line: Dictionary in lines:
-		var last := Vector2.INF
-		for p: Vector2 in line.points:
-			var here: Vector2 = (p - room.get_center()) * size * Vector2(-1.0, -1.0) # you look at it from -z, so left is +x
-			for k: int in 6: # round ends
-				_corner(st, at, here)
-				_corner(st, at, here + Vector2.from_angle(TAU * float(k) / 6.0) * thick * 0.5)
-				_corner(st, at, here + Vector2.from_angle(TAU * float(k + 1) / 6.0) * thick * 0.5)
-			if last != Vector2.INF and not last.is_equal_approx(here):
-				var side: Vector2 = (here - last).normalized().orthogonal() * thick * 0.5
-				for c: Vector2 in [last + side, here + side, here - side, last + side, here - side, last - side]:
-					_corner(st, at, c)
-			last = here
+	return st
+
+
+static func _dot(st: SurfaceTool, at: Vector3, middle: Vector2, radius: float, corners: int) -> void:
+	for k: int in corners:
+		_corner(st, at, middle)
+		_corner(st, at, middle + Vector2.from_angle(TAU * float(k) / corners) * radius)
+		_corner(st, at, middle + Vector2.from_angle(TAU * float(k + 1) / corners) * radius)
+
+
+func _add_ink(door: Node3D, st: SurfaceTool, id: String, colour: Color) -> void:
 	var m := MeshInstance3D.new()
-	m.name = "Name"
+	m.name = id
 	m.mesh = st.commit()
 	var ink := StandardMaterial3D.new()
 	ink.albedo_color = colour
@@ -289,6 +329,28 @@ func _ink(door: Node3D, words: String, at: Vector3, by_hand: bool, high: float, 
 	m.material_override = ink
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	door.add_child(m)
+
+
+## A name in the game's own letters, typed or by hand, as flat ink on a card. high = how tall the letters are, in metres.
+func _ink(door: Node3D, words: String, at: Vector3, by_hand: bool, high: float, colour: Color, thick: float) -> void:
+	var lines: Array[Dictionary] = StrokeLetters.write(words, Vector2.ZERO, 1.0, by_hand, 1.0, 0.10 if by_hand else 0.0)
+	var room := Rect2(lines[0].points[0], Vector2.ZERO)
+	for line: Dictionary in lines:
+		for p: Vector2 in line.points:
+			room = room.expand(p)
+	var size: float = minf(high / room.size.y, 0.136 / room.size.x)
+	var st := _flat_ink()
+	for line: Dictionary in lines:
+		var last := Vector2.INF
+		for p: Vector2 in line.points:
+			var here: Vector2 = (p - room.get_center()) * size * Vector2(-1.0, -1.0) # you look at it from -z, so left is +x
+			_dot(st, at, here, thick * 0.5, 6) # round ends
+			if last != Vector2.INF and not last.is_equal_approx(here):
+				var side: Vector2 = (here - last).normalized().orthogonal() * thick * 0.5
+				for c: Vector2 in [last + side, here + side, here - side, last + side, here - side, last - side]:
+					_corner(st, at, c)
+			last = here
+	_add_ink(door, st, "Name", colour)
 
 
 static func _corner(st: SurfaceTool, at: Vector3, p: Vector2) -> void:

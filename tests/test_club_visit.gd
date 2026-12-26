@@ -26,7 +26,7 @@ func _initialize() -> void:
 	for check: String in [
 		"_check_marsh_is_not_in_her_office", "_check_the_map_shows_the_way", "_check_the_whole_evening", "_check_the_locker_first", "_check_you_can_win",
 		"_check_you_can_leave_and_come_back", "_check_the_menu_stops_the_club", "_check_no_way_out_leaves_the_club_behind", "_check_old_saved_games",
-		"_check_saving_inside", "_check_two_gloves", "_check_the_evening_in_city_hall", "_check_the_words",
+		"_check_saving_inside", "_check_two_gloves", "_check_the_locker_cards", "_check_the_evening_in_city_hall", "_check_the_words",
 	]:
 		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
 			continue
@@ -436,6 +436,24 @@ func _check_two_gloves() -> void:
 	await _open_locker()
 	await _fence(false)
 	_assert(bench.visible and not table.visible and bench.position.distance_to(_place("BENCH_GLOVE")) < 0.01, "After the bout only the glove on the bench is left. It is his one too many")
+	_finished = true
+
+
+## Each card tells a little about its person: how the name is made, and one thing more.
+func _check_the_locker_cards() -> void:
+	await _to_the_club()
+	var names: Array = _const("res://scenes/club/club_lockers.gd", "NAMES")
+	var papers: Dictionary = {}
+	for i: int in names.size():
+		var door: Node3D = _club().lockers.find_child("Locker%d" % i, true, false)
+		_assert(door != null and door.has_node("Name"), "Locker %d has no name" % i)
+		if door == null:
+			continue
+		_assert(door.has_node("Hole") == (names[i] == &"CLUB_CARD_ROWE"), "Only Rowe's card has a hole like a train ticket, look at %s" % names[i])
+		var is_ink: bool = door.get_node("Name") is MeshInstance3D
+		_assert(is_ink == (names[i] in [&"CLUB_CARD_HALE", &"CLUB_CARD_VARGA", &"CLUB_CARD_RENN"]), "The name on %s is made in the wrong way" % names[i])
+		papers[names[i]] = ((door.get_node("Card") as MeshInstance3D).material_override as StandardMaterial3D).albedo_color
+	_assert(papers[&"CLUB_CARD_HALE"].s > papers[&"CLUB_CARD_MARSH"].s + 0.2, "The card of M. Hale must be old and yellow")
 	_finished = true
 
 
