@@ -14,7 +14,7 @@ def M():
     d['woodv']=mat('OfficeWoodUp',tex=texset('mo_woodv2','#573A2F',.10,.46,.07,grain=(1,16),bump=.10,seed=303,mottle=1.3),nstr=.5)
     d['in']=mat('OfficeWoodInside',color='#1E1512',rough=.85); d['gap']=mat('OfficeGap',color='#070607',rough=.9)
     d['red']=mat('SofaLeather',tex=texset('mo_red4','#6B2226',.10,.42,.07,bump=.16,seed=311,mottle=1.5),nstr=.5); d['redb']=mat('SofaButton',color='#541417',rough=.42)
-    d['brown']=mat('ChairLeatherBrown',tex=texset('mo_brown3','#4B382E',.10,.33,.07,bump=.16,seed=315,mottle=1.5),nstr=.5); d['brownb']=mat('ChairButton',color='#382519',rough=.42)
+    d['brown']=mat('ChairLeatherBrown',tex=texset('mo_brown4','#5A4233',.10,.36,.07,bump=.16,seed=315,mottle=1.5),nstr=.5); d['brownb']=mat('ChairButton',color='#382519',rough=.42)
     d['brass']=mat('OfficeBrass',color='#8C7140',rough=.36,metal=.85); d['nail']=mat('SofaNail',color='#6E5A34',rough=.38,metal=.8)
     d['china']=mat('China',color='#C9CFD2',rough=.22,spec=.55); d['chinab']=mat('ChinaLine',color='#5C6E86',rough=.3); d['tea']=mat('TeaInCup',color='#3A2010',rough=.15)
     d['shade']=mat('LampShade',color='#A9ACA4',rough=.9,double=True); d['paper']=mat('OfficePaper',color='#BFC4C6',rough=.9); d['ink']=mat('OfficeInk',color='#4A5056',rough=.9)
@@ -52,7 +52,7 @@ def sofa(d,W=2.02,D=.90):
             p,n=pn(s); q0=put(x,p[0],p[1]); q1=put(x,p[0]+n[0]*.01,p[1]+n[1]*.01); v=Vector(q1)-Vector(q0); return Vector(q0)-v.normalized()*.002,v
         buttons(P,name,at,int((tuftend-.06)/(sz/2)),int(length/sx)+1,sx,sz,B)
     yb=D/2-.235; skin('back',W-.30,lambda l,o,z:(l,yb-o,z),70,int((W-.30)/.0125),0)
-    for s in(-1,1): skin('arm',D-.10,lambda l,o,z,s=s:(s*(W/2-aw-o),l*(-s)*-1 if False else l-.02,z),70,int((D-.10)/.0125),0)
+    for s in(-1,1): skin('arm',D-.10,lambda l,o,z,s=s:(s*(W/2-aw-o),-s*l-.02,z),70,int((D-.10)/.0125),0)
     # the round faces at the front of the arms, with nails around them, and the closed corners at the back
     for s in(-1,1):
         fy=-D/2+.030; pts=[(s*(W/2-aw-a),z) for a,z in PR]; pts=pts+[(s*(W/2-aw),.13)]
@@ -76,13 +76,12 @@ def sofa(d,W=2.02,D=.90):
 def chair(d,W=.66,H=1.27):
     """a high leather chair with buttons, for the boss. The sitter faces -Y. Origin: on the floor, under the seat"""
     L,B=d['brown'],d['brownb']; P=[]; sx,sz=.150,.150; z0=.46; yb=.27
-    half=lambda z: (W/2)*(1-.10*max(0,(z-.95)/(H-.95))**2); lean=lambda z: yb+(z-z0)*.16
-    def edge(u,v):                                                       # the padded front: x along u, z along v, round at the top
-        z=z0+(H-z0)*v; w=half(z)*(1-(max(0,(v-.80)/.20))**3.0*.40); x=(u-.5)*2*w; ex=1-abs(u-.5)*2; ez=min(v,1-v); fade=min(1,ex/.12)*min(1,ez/.05); wrap=.055*(1-min(1,ex/.16))**2+.045*(1-min(1,(1-v)/.09))**2; h=.045*min(1,ex/.10)**.5*min(1,(1-v)/.05+.01)**.5+tuft(x,z-.62,sx,sz,.020)*fade; return (x,lean(z)-h+wrap,z)
-    P.append(grid('pad',edge,64,84,L,uv=2,keepuv=False)); buttons(P,'b',lambda x,z:(None if abs(x)>half(z+.62)-.06 or z+.62>H-.07 else (Vector((x,lean(z+.62)-.040,z+.62)),Vector((0,-1,.1)))),9,5,sx,sz,B)
-    def rear(u,v): z=z0+(H-z0)*v; w=half(z)*(1-(max(0,(v-.80)/.20))**3.0*.40); x=(.5-u)*2*w; ex=1-abs(u-.5)*2; return (x,lean(z)+.055+.030*min(1,ex/.2)**.5*min(1,(1-v)/.1+.01)**.5,z)
-    P.append(grid('rear',rear,24,24,L,uv=2,keepuv=False)); ed=[(1,v) for v in np.linspace(.02,.80,9)]+[(1,v) for v in np.linspace(.82,.985,14)]; wz=lambda v:half(z0+(H-z0)*v)*(1-(max(0,(v-.80)/.20))**3.0*.40); zz=lambda v:z0+(H-z0)*v-.018*(v>.9)
-    ring=[(wz(v)-.016,lean(zz(v))+.030,zz(v)) for _,v in ed]; top=[(q*(ring[-1][0]-.02),lean(H)+.030,H-.012+.006*(1-q*q)) for q in np.linspace(.92,-.92,15)]; P.append(tube('round',[(r_[0],r_[1],r_[2]) for r_ in ring]+top+[(-r_[0],r_[1],r_[2]) for r_ in ring[::-1]],.036,L,14,uv=2)); P.append(prism('seat',rrect(W-.06,.56,.09,8),.13,L,'z',.035,5,uv=2,center=(0,-.03,.43)))
+    t_=lambda v:max(0.,(v-.66)/.34); hw=lambda v:(W/2)*(.93+.07*math.sin(pi*min(1,v/.66)))*max(0.,1-t_(v)**2.5)**(1/2.1); lean=lambda z: yb+(z-z0)*.16      # half as wide as the back at height v: a soft arch at the top
+    def edge(u,v):                                                       # the padded front: x along u, z along v
+        v=1-(1-v)**1.6*1.; v=min(v,.9995); z=z0+(H-z0)*v; w=hw(v); x=(u-.5)*2*w; ex=1-abs(u-.5)*2; dist=min(1,ex*w/.09)*min(1,(1-v)*(H-z0)/.07); fade=min(1,max(0,dist-.35)/.4)*min(1,v/.05); h=.047*(1-(1-dist)**2)**.5+tuft(x,z-.62,sx,sz,.020)*fade; return (x,lean(z)-h,z)
+    P.append(grid('pad',edge,72,110,L,uv=2,keepuv=False)); buttons(P,'b',lambda x,z:(None if z+.62>H-.09 or abs(x)>hw((z+.62-z0)/(H-z0))-.075 else (Vector((x,lean(z+.62)-.043,z+.62)),Vector((0,-1,.1)))),9,5,sx,sz,B)
+    def rear(u,v): v=min(1-(1-v)**1.6,.9995); z=z0+(H-z0)*v; w=hw(v); x=(.5-u)*2*w; ex=1-abs(u-.5)*2; return (x,lean(z)+.050+.030*min(1,ex/.2)**.5*min(1,(1-v)/.1+.01)**.5,z)
+    P.append(grid('rear',rear,32,40,L,uv=2,keepuv=False)); vs=list(np.linspace(.0,.66,8))+[.66+.34*math.sin(q) for q in np.linspace(.08,pi/2,30)]; R_=[(hw(min(v,.99999))-.010,lean(z0+(H-z0)*v)+.024,z0+(H-z0)*v-.010*t_(v)) for v in vs]; P.append(tube('round',R_[:-1]+[(0,R_[-1][1],R_[-1][2])]+[(-x,y,z) for x,y,z in R_[:-1][::-1]],.034,L,16,uv=2)); P.append(prism('seat',rrect(W-.06,.56,.09,8),.13,L,'z',.035,5,uv=2,center=(0,-.03,.43)))
     for s in(-1,1):
         P.append(tube('arm',bez([(s*(W/2+.005),yb-.02,.66),(s*(W/2+.015),.08,.685),(s*(W/2+.015),-.14,.680),(s*(W/2+.010),-.24,.655),(s*(W/2+.005),-.26,.60)]),.036,L,16,uv=2)); P.append(box('armpost',(.045,.40,.24),(s*(W/2-.002),-.03,.54),L,.012,3,uv=2))
     P.append(lathe('stem',[(.03,.05),(.03,.36),(.10,.37),(0,.37)],d['gap'],20))
