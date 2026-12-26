@@ -40,9 +40,18 @@ func _check_words() -> void:
 	var font: Font = ThemeDB.fallback_font
 	for key: String in right:
 		_want(String(words.get_message(key)) == right[key], "%s must be %s, but it is %s" % [key, right[key], words.get_message(key)])
-	for key: String in words.get_message_list():
-		for letter: String in String(words.get_message(key)):
-			_want(letter == "\n" or font.has_char(letter.unicode_at(0)), "the letter %s of %s is missing in the font" % [letter, key])
+	var file := FileAccess.open("res://data/locale/club_en.csv", FileAccess.READ)
+	file.get_csv_line()
+	var seen: int = 0
+	while not file.eof_reached():
+		var row: PackedStringArray = file.get_csv_line()
+		if row.size() < 2:
+			continue
+		seen += 1
+		_want(String(words.get_message(row[0])) == row[1].c_unescape(), "%s is not the newest text, import it again" % row[0])
+		for letter: String in row[1].c_unescape():
+			_want(letter == "\n" or font.has_char(letter.unicode_at(0)), "the letter %s of %s is missing in the font" % [letter, row[0]])
+	_want(seen >= 15, "club_en.csv must have all words, but only %d were read" % seen)
 
 
 ## The hall must have the sizes of the plan, and the referee must stand far enough from the strip.

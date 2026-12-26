@@ -251,6 +251,15 @@ func _check_keys_and_pages() -> void:
 	_frames(scene, 1.0)
 	var was: float = scene.bout.a.own
 	_press(KEY_S, true)
+	_frames(scene, 0.3)
+	_press(KEY_S, false)
+	_want(is_equal_approx(scene.bout.a.own, was), "nobody may move before Allez")
+	var wait: int = 0
+	while not _happened(scene.bout, &"fence", -1) and wait < 60:
+		_frames(scene, 0.1)
+		wait += 1
+	was = scene.bout.a.own
+	_press(KEY_S, true)
 	_frames(scene, 0.4)
 	_press(KEY_S, false)
 	_want(scene.bout.a.own < was - 0.2, "S must step back")

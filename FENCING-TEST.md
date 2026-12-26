@@ -1,5 +1,7 @@
 # Fencing test: Step A of HANDOFF.md
 
+**December 27, 2026:** Keiki said yes to the club ("Build the club"). The bout now has the real calls and lives in `scenes/club/` (start `club_test.tscn` with F6, check it with `tests/test_club_bout.gd`, pack it with `tools/club/make_small_build.sh`). The text below is about the first test.
+
 One plain épée bout to play. Only a test: nothing in the game opens it, and no old file of the game was changed. Keiki has not played it yet, so **don't build a club on it** before Keiki says that it feels right.
 
 ## Where it is

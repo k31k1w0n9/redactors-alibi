@@ -93,12 +93,14 @@ func start(style: StringName, random_seed: int = 0) -> void:
 	other_attacks = 0
 	other_hits_taken = 0
 	running = true
+	_you.visible = true
 	_screen.visible = true
 	_camera.make_current()
 
 
 func stop() -> void:
 	running = false
+	_you.visible = false
 	_screen.visible = false
 	if referee != null:
 		referee.show_sign(&"rest")
@@ -106,6 +108,7 @@ func stop() -> void:
 
 func _process(delta: float) -> void:
 	delta = minf(delta, 0.05)
+	_you.visible = running # while you walk around, you are not on the strip
 	if running:
 		_run(delta)
 	_draw_fencers(delta)
@@ -343,9 +346,11 @@ func _move_camera(delta: float) -> void:
 func _move_referee(delta: float) -> void:
 	if referee == null:
 		return
-	var middle: float = (_you.position.x + _other.position.x) * 0.5
-	var to: float = clampf(middle * 0.7 - 0.15, -4.5, 1.0) # not into the table
-	referee.position.x = move_toward(referee.position.x, to, delta * 0.55)
+	var eye_x: float = maxf(_you.position.x - 1.70, -ClubHall.HALF_LONG + 0.25)
+	var to := Vector2(clampf(eye_x + 4.05, -4.5, 1.0), ClubHall.REFEREE_PLACE.z) # well in front of you, but not into the table
+	to.y += clampf((eye_x + 2.0) * 0.5, 0.0, 0.32) # you come very close: he goes back to the bench
+	var at := Vector2(referee.position.x, referee.position.z).move_toward(to, delta * 0.6)
+	referee.position = Vector3(at.x, referee.position.y, at.y)
 
 
 # --- the few words on the screen ------------------------------------------------------------------------------
@@ -406,6 +411,7 @@ func _build_screen() -> void:
 	_said.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_said.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_said.offset_bottom = -150.0
+	_said.visible = false
 	_screen.add_child(_said)
 	# the keys, like in picture 01
 	_keys = HBoxContainer.new()
