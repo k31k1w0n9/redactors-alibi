@@ -1,7 +1,8 @@
 extends SceneTree
 
 ## Step 3 of 3 to make the fencer's body: turns the points from make_fencer.py into files that Godot loads fast.
-## godot --headless --path . --script res://tools/club/mesh_in.gd -- <pose.json> <fencer.bin> <res://folder>
+## godot --headless --path . --script res://tools/club/mesh_in.gd -- <pose.json> <fencer.bin> <res://folder> [stand]
+## With "stand" it only saves the second suit (stand_suit_seen, stand_suit_rest, stand_skin), made from the standing pose.
 
 const BONES: Array[StringName] = [&"torso", &"arm_r", &"fore_r", &"hand_r", &"arm_l", &"fore_l", &"hand_l", &"thigh_r", &"shin_r", &"thigh_l", &"shin_l", &"neck"]
 
@@ -19,7 +20,8 @@ func _initialize() -> void:
 	var skin := Skin.new()
 	for i: int in range(BONES.size()):
 		skin.add_bind(i, rest[i].affine_inverse())
-	ResourceSaver.save(skin, args[2].path_join("fencer_skin.res"), ResourceSaver.FLAG_COMPRESS)
+	var first: String = "stand_" if args.size() > 3 and args[3] == "stand" else ""
+	ResourceSaver.save(skin, args[2].path_join("fencer_%sskin.res" % first), ResourceSaver.FLAG_COMPRESS)
 	var f := FileAccess.open(args[1], FileAccess.READ)
 	while f.get_position() < f.get_length():
 		var id: String = f.get_buffer(16).get_string_from_ascii()
@@ -38,6 +40,8 @@ func _initialize() -> void:
 			colours.append(Color(c[i * 4], c[i * 4 + 1], c[i * 4 + 2], c[i * 4 + 3]))
 			uv.append(Vector2(points[i].x, points[i].y))
 			uv2.append(Vector2(points[i].z, 0.0))
+		if first != "" and not id.begins_with("suit"):
+			continue
 		var a: Array = []
 		a.resize(Mesh.ARRAY_MAX)
 		a[Mesh.ARRAY_VERTEX] = points
@@ -51,7 +55,7 @@ func _initialize() -> void:
 			a[Mesh.ARRAY_WEIGHTS] = weights
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-		print(id, " ", n, " ", faces, " -> ", error_string(ResourceSaver.save(mesh, args[2].path_join("fencer_%s.res" % id), ResourceSaver.FLAG_COMPRESS)))
+		print(id, " ", n, " ", faces, " -> ", error_string(ResourceSaver.save(mesh, args[2].path_join("fencer_%s%s.res" % [first, id]), ResourceSaver.FLAG_COMPRESS)))
 	quit()
 
 

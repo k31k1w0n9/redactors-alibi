@@ -216,12 +216,12 @@ The new words need a little room: Case 1 has a limit of 680 words now. Tell me t
 
 #### Step D: A small club
 
-One room. It opens on the map when the player has read Marsh's club bill, on Wednesday evening, before the report at 22:14.
+One fencing hall and one small room with lockers. It opens when the player has read Marsh's club bill, on Wednesday evening, before the report at 22:14. I said "Build the club" on 27 December, and Claude has built it, so please keep it and don't build it twice. The scenes are in `scenes/club/` and `scenes/fencing/`, every line is in `data/locale/club_en.csv`, and `tests/test_club_visit.gd` plays the whole evening.
 
-- The man at the door says: "Your membership is paid, M. Hale."
+- Mr. Varga, the old teacher, lets you in, because he always has one glove too many: "Always one too many. I don't know why. So today it is for you." No name and no computer lets you in
 - The locker "M. Hale" with a glove for the left hand
-- Mr. Varga, the old teacher, shows how to fence. His book says that "Marsh" lost 0 : 5 on Tuesday at 21:00, with not one attack
-- One bout with Marsh. She always attacks first, so it was not Marsh on Tuesday
+- Mr. Varga shows how to fence, and he is the referee: "En garde! Prêts? Allez!" His book says "Varga 5 : 0 Marsh. Her attacks: 0" on Tuesday at 21:00
+- One bout with Marsh. She always attacks first, so it was not Marsh on Tuesday. She keeps her mask on, also for the salute
 
 Case 1 must still work for a player who loses every bout, and for a player who sees nothing in the book.
 

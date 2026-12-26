@@ -26,6 +26,7 @@ const TARGETS: Array[Vector3] = [Vector3(0.16, 1.22, 0.10), Vector3(0.13, 1.08, 
 var rest_only: bool = false # only for tools/club/pose_out.gd: the simple parts, without the suit
 var is_you: bool = false # then your own head and chest are hidden from your own eyes
 var stocking := Color(0.20, 0.27, 0.42)
+var _suits: Array[MeshInstance3D] = [] # to fence: 0 and 1, to stand: 2 and 3
 var stand: float = 0.0 # 0..1: stands upright and waits, the sword points to the floor
 var salute: float = 0.0 # 0..1: the sword goes up to the mask
 var flinch: float = 0.0 # 1 = just hit: the body gives way a little
@@ -169,10 +170,13 @@ func show_fencer(f: Bout.Fencer, delta: float, fencing: bool, aim: Vector3, touc
 	_place(&"bell", Shapes.between(_hand + _dir * 0.02, _hand + _dir * 0.10, Vector3.UP))
 	_bend_blade(_hand + _dir * 0.055, aim_local, touching)
 
+	for i: int in _suits.size():
+		_suits[i].visible = (i >= 2) == (stand > 0.5)
+
 	# --- the other arm: bent behind, long in the lunge ---
 	var back_hand: Vector3 = shoulder_l + Vector3(-0.27, -0.16, -0.10).lerp(Vector3(-0.47, -0.16, -0.10), smoothstep(0.1, 0.9, p))
-	back_hand = back_hand.lerp(shoulder_l + Vector3(0.05, -0.525, -0.075), stand)
-	var back_elbow: Vector3 = Shapes.bend(shoulder_l, back_hand, UPPER_ARM, FOREARM, Vector3(-0.2, -1.0, -0.5))
+	back_hand = back_hand.lerp(shoulder_l + Vector3(0.055, -0.385, -0.012), stand) # on the hip
+	var back_elbow: Vector3 = Shapes.bend(shoulder_l, back_hand, UPPER_ARM, FOREARM, Vector3(-0.2, -1.0, -0.5).lerp(Vector3(-0.55, -0.1, -1.0), stand))
 	_place(&"arm_l", Shapes.between(shoulder_l, back_elbow, Vector3.BACK))
 	_place(&"fore_l", Shapes.between(back_elbow, back_hand, Vector3.BACK))
 	_place(&"hand_l", Shapes.between(back_hand, back_hand + (back_hand - back_elbow).normalized() * 0.07, Vector3.UP))
@@ -315,16 +319,17 @@ func _put_on_suit() -> void:
 	add_child(_bones)
 	for b: StringName in BONES:
 		_bones.add_bone(b)
-	for half: String in ["suit_seen", "suit_rest"]:
+	for half: String in ["suit_seen", "suit_rest", "stand_suit_seen", "stand_suit_rest"]: # one suit to fence in, one to stand in: cloth can't bend so far without ugly folds
 		var m := MeshInstance3D.new()
 		m.mesh = load(MODELS % half)
-		m.skin = load(MODELS % "skin")
+		m.skin = load(MODELS % ("stand_skin" if half.begins_with("stand") else "skin"))
 		m.material_override = cloth
 		m.custom_aabb = AABB(Vector3(-1.2, -0.1, -0.9), Vector3(3.2, 2.1, 1.8))
-		if is_you and half == "suit_rest":
+		if is_you and half.ends_with("suit_rest"):
 			m.layers = SELF_LAYER_BIT
 		_bones.add_child(m)
 		m.skeleton = NodePath("..")
+		_suits.append(m)
 	for id: StringName in [&"torso", &"arm_r", &"fore_r", &"hand_r", &"arm_l", &"fore_l", &"thigh_r", &"shin_r", &"thigh_l", &"shin_l"]:
 		_parts[id].visible = false
 	_dress(&"hand_l", "hand_l", cloth)

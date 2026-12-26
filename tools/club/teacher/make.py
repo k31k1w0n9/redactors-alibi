@@ -43,7 +43,7 @@ def everything(out,vox):
                 write(o,nm+'_'+k,v,n,np.c_[c,ao],u,u2,b,w,f)
         for k,s in (('r',1),('l',-1)):
             v,n,f,ao=arm(s); w=sm(.245,.335,v[:,1]); _,_,b,_=Z(len(v)); b[:,1]=1; write(o,'arm_'+k,v,n,np.c_[np.repeat(COL['shirt'][None],len(v),0),ao],*Z(len(v))[:2],b,np.c_[1-w,w,0*w,0*w],f); print('arm',len(v))
-            v,f=hand(k,(9,12,8),3,(4,6,4)); n=normals(v,f); n=-n if (np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]])*(v[f[:,0]]-v.mean(0))).sum()<0 else n; write(o,'hand_'+k,v,n,np.c_[np.repeat(COL['skin'][None],len(v),0),np.ones(len(v))],*Z(len(v)),f)
+            v,f=hand(k,(3,6,5),3,(2,3,3)); n=normals(v,f); n=-n if (np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]])*(v[f[:,0]]-v.mean(0))).sum()<0 else n; write(o,'hand_'+k,v,n,np.c_[np.repeat(COL['skin'][None],len(v),0),np.ones(len(v))],*Z(len(v)),f)
         H=np.load('varga_head.npz'); t=lambda v: (v-[0,1.385,.02])*[-1,1,-1]; m=np.array([-1,1,-1.]); co=H['co']; z=Z(len(co)); write(o,'head',t(H['v']),H['n']*m,np.c_[H['c'],np.ones(len(co))],np.c_[(co[:,0]*1000+90)/180,(240-(co[:,1]-1.4)*1000)/290],np.c_[co[:,2],0*co[:,2]],z[2],z[3],H['f'])
         z=Z(len(H['hv'])); write(o,'hair',t(H['hv']),H['hn']*m,np.c_[H['hc'],np.ones(len(H['hv']))],H['huv'],z[1],z[2],z[3],H['hf']); z=Z(len(H['gv'])); write(o,'glasses',t(H['gv']),normals(H['gv'],H['gf'])*m,np.ones((len(H['gv']),4)),*z,H['gf'])
         from head import ball
