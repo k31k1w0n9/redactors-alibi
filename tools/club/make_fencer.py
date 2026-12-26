@@ -345,13 +345,60 @@ def flat(c):
     return lambda v, nor: np.tile(np.array(c), (len(v), 1))
 
 
+def bib(p):
+    """only the cloth under an empty mask, open at the top"""
+    q = np.stack([p[:, 0] - 0.018 + 0.10 * (p[:, 1] + 0.12), p[:, 1], p[:, 2]], 1)
+    w = noise(p * 14 + 2.0) - 0.5
+    b = tube(0, [[-0.205, 0.098, 0.082, 0.010, 0], [-0.19, 0.112, 0.098, 0.008, 0], [-0.13, 0.104, 0.098, 0.004, 0], [-0.075, 0.108, 0.100, 0, 0], [-0.05, 0.108, 0.100, 0, 0]], q, (0.10, 0.2))
+    b -= ridge(p[:, 1] * 13 + 0.8 * np.sin(np.arctan2(p[:, 2], p[:, 0]) * 2) + 1.4 * w) * 0.0028 * bell(p[:, 1], -0.15, 0.04)
+    return smax(b, -(b + 0.011), 0.003)
+
+
+def flat_glove(p):
+    """an empty fencing glove that lies on its palm, for the left hand. x = to the fingers, y = up"""
+    x, y, z = p[:, 0], p[:, 1] - 0.012, -p[:, 2]
+    q = np.stack([x, y, z], 1)
+    d = (np.sqrt((x / 0.052) ** 2 + (y / 0.0135) ** 2 + (z / 0.047) ** 2) - 1) * 0.015
+    for zz, l, a in ((-0.036, 0.060, -0.16), (-0.013, 0.074, -0.05), (0.011, 0.070, 0.05), (0.034, 0.052, 0.17)):
+        d = smin(d, rod(q, (0.030, 0.0, zz * 0.92), (0.045 + l, -0.002 + 0.10 * l, zz + a * l), 0.0125, 0.0095), 0.007)
+    d = smin(d, rod(q, (-0.022, 0.0, 0.030), (0.036, 0.001, 0.083), 0.0145, 0.0105), 0.012)
+    u = np.clip((-0.035 - x) / 0.155, 0, 1)
+    half, thick = 0.036 + 0.026 * u, 0.012 + 0.004 * u
+    over = np.maximum(np.maximum(-0.190 - x, x + 0.03), 0)
+    cuff = (np.sqrt((z / half) ** 2 + (np.abs(y) / thick) ** 2.6 + (over / 0.010) ** 2) - 1) * thick
+    w = noise(p * np.array([22, 10, 22]) + 4) - 0.5
+    d = smin(d, cuff, 0.012)
+    d -= ridge(x * 26 + 2.4 * w) * 0.0016 * (y > 0) * bell(x, -0.05, 0.05) + 0.0012 * w
+    return np.maximum(d, -(y + 0.0115))
+
+
+def hung_jacket(p):
+    """a white jacket on a hook. y = 0 at the collar, it hangs down. x = side, z = front"""
+    x, y, z = p[:, 0], p[:, 1], p[:, 2]
+    ax = np.abs(x)
+    w = noise(p * np.array([8, 4, 8]) + 5) - 0.5
+    b = tube(0, [[-0.60, 0.185, 0.062, 0, 0], [-0.45, 0.170, 0.066, 0, 0], [-0.30, 0.172, 0.068, 0, 0], [-0.14, 0.178, 0.066, 0, 0], [-0.07, 0.140, 0.055, 0, 0], [-0.02, 0.070, 0.050, 0, 0], [0.025, 0.056, 0.048, 0, 0]], p, (0.05, 0.15))
+    b -= ridge(x * 9 + 2.2 * w + 0.4 * y) * 0.007 * np.clip(-y - 0.10, 0, 0.4) * 2.5
+    q = np.stack([ax, y, z], 1)
+    arm = smin(rod(q, (0.165, -0.10, 0.0), (0.222, -0.36, 0.012), 0.052, 0.046), rod(q, (0.222, -0.36, 0.012), (0.214, -0.60, 0.030), 0.045, 0.036), 0.02)
+    arm -= ridge(y * 15 + 2.6 * w + ax * 6) * 0.0045
+    return smin(b, arm, 0.03)
+
+
 stiff = {
     "hand_l": solid(back_hand, (-0.06, -0.06, -0.085), (0.05, 0.19, 0.06), 0.0042, flat([0.80, 0.80, 0.79])),
     "shoe": solid(shoe, (-0.12, -0.10, -0.07), (0.24, 0.05, 0.07), 0.0045, shoe_paint),
     "hood": solid(hood, (-0.15, -0.24, -0.14), (0.17, 0.17, 0.14), 0.0065, flat([0.88, 0.885, 0.88])),
+    "bib": solid(bib, (-0.15, -0.24, -0.14), (0.17, 0.0, 0.14), 0.0055, flat([0.88, 0.885, 0.88])),
+    "glove_flat": solid(flat_glove, (-0.21, -0.012, -0.11), (0.14, 0.05, 0.08), 0.0042, flat([0.78, 0.775, 0.755])),
+    "jacket_hung": solid(hung_jacket, (-0.32, -0.68, -0.12), (0.32, 0.06, 0.14), 0.009, flat([0.88, 0.885, 0.88])),
     "wire": wire(),
     "trim": solid(trim, (-0.15, -0.20, -0.14), (0.18, 0.19, 0.14), 0.0040, flat([0.105, 0.115, 0.135])),
 }
+
+
+a, b, c, g = stiff["wire"]             # the inside of the wire, for an empty mask
+stiff["wire_back"] = (a, -b, c, g[:, ::-1])
 
 
 def write(o, name, v, nor, rgba, top, tw, f):

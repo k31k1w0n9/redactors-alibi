@@ -14,6 +14,7 @@ enum Page { START, WALK, BOUT, END }
 var page: Page = Page.START
 var bout: ClubBout
 var walker: CharacterBody3D
+var lockers: ClubLockers
 
 var _camera: Camera3D
 var _pitch: float = -0.06
@@ -32,6 +33,8 @@ func _ready() -> void:
 		TranslationServer.add_translation(words)
 	TranslationServer.set_locale("en")
 	add_child(ClubHall.new())
+	lockers = ClubLockers.new()
+	add_child(lockers)
 	var referee := ClubReferee.new()
 	referee.position = ClubHall.REFEREE_PLACE
 	referee.rotation.y = deg_to_rad(28.0) # a little turned to you
@@ -54,8 +57,8 @@ func _build_walker() -> void:
 	col.shape = cap
 	col.position.y = 0.85
 	walker.add_child(col)
-	walker.position = ClubHall.COME_IN
-	walker.rotation.y = deg_to_rad(52.0) # you look along the strip and at the windows
+	walker.position = ClubLockers.COME_IN
+	walker.rotation.y = deg_to_rad(112.0) # you just came in by the back door
 	add_child(walker)
 	_camera = Camera3D.new()
 	_camera.position.y = EYES

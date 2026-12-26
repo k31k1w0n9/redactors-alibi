@@ -303,18 +303,7 @@ func _make_body() -> void:
 
 ## The simple parts stay as places to hang things on, but you only see the suit, the glove, the shoes and the mask.
 func _put_on_suit() -> void:
-	var cloth := ShaderMaterial.new()
-	cloth.shader = load("res://scenes/club/club_cloth.gdshader")
-	var noise := FastNoiseLite.new()
-	noise.frequency = 0.022
-	noise.fractal_octaves = 4
-	var crease := NoiseTexture2D.new()
-	crease.width = 512
-	crease.height = 512
-	crease.seamless = true
-	crease.generate_mipmaps = true
-	crease.noise = noise
-	cloth.set_shader_parameter("crease", crease)
+	var cloth: ShaderMaterial = ClubParts.cotton()
 	_bones = Skeleton3D.new()
 	add_child(_bones)
 	for b: StringName in BONES:
@@ -337,8 +326,7 @@ func _put_on_suit() -> void:
 	_parts[&"bib"].visible = false
 	for c: Node in _parts[&"mask"].get_children():
 		(c as MeshInstance3D).visible = false
-	var wire := ShaderMaterial.new()
-	wire.shader = load("res://scenes/club/club_wire.gdshader")
+	var wire: ShaderMaterial = ClubParts.wire()
 	for part: Array in [["hood", cloth], ["wire", wire], ["trim", cloth]]:
 		var m := MeshInstance3D.new()
 		m.mesh = load(MODELS % part[0])

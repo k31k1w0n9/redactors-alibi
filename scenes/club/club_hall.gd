@@ -9,6 +9,7 @@ const HALF_LONG: float = 8.7
 const WINDOW_WALL: float = -2.45
 const BENCH_WALL: float = 3.35
 const HIGH: float = 4.6
+const WALL_THICK: float = 0.30
 const FLOOR: float = -0.03 # the strip lies on the floor, and its top is 0
 const WOOD_TOP: float = 1.3
 const DOOR: Vector2 = Vector2(3.5, 4.5) # the door to the lockers, in the bench wall
@@ -25,12 +26,9 @@ const TABLE := Rect2(1.30, 2.00, 0.70, 0.50)
 const REFEREE_PLACE := Vector3(-0.15, FLOOR, 2.27)
 const COME_IN := Vector3(4.0, FLOOR, 2.75) # just inside the door
 
-const PROPS: String = "res://assets/environment/props/"
-const PLASTER: String = "res://assets/environment/textures/plaster_office304/"
 const OPEN := Vector3(0.30, 0.23, 0.052) # a window: how deep the hole is, where the frame stands, how wide its wood is
 const PIER := Vector2(0.76, 0.09) # the flat pillars between the windows: how wide, how far they stand out
 const SILL_WOOD: float = 0.045
-const CASING: float = 0.11 # the wood around the door
 const WAY := Vector3(0.46, -0.52, 1.0) # where the light from outside goes
 
 ## All light of this room in one table.
@@ -48,10 +46,10 @@ var _white: StandardMaterial3D
 
 
 func _ready() -> void:
-	_plaster = _picture(PLASTER + "albedo.png", PLASTER + "normal.png", PLASTER + "orm.png", Color(0.98, 0.90, 0.84), 0.42, 0.35)
-	_white = _picture(PLASTER + "albedo.png", PLASTER + "normal.png", PLASTER + "orm.png", Color(1.22, 1.12, 1.04), 0.42, 0.25)
-	_wood_up = _wood("woodv2", Color(0.66, 0.74, 0.82))
-	_wood_flat = _wood("wood2", Color(0.66, 0.74, 0.82))
+	_plaster = ClubParts.plaster()
+	_white = ClubParts.pale_plaster()
+	_wood_up = ClubParts.wood(true)
+	_wood_flat = ClubParts.wood(false)
 	_build_walls()
 	_build_wood()
 	_build_windows()
@@ -111,8 +109,8 @@ func _build_walls() -> void:
 	_block(Vector3(l * 2.0 + 1.0, 0.3, BENCH_WALL - WINDOW_WALL + 1.0), Vector3(0, HIGH + 0.152, (BENCH_WALL + WINDOW_WALL) * 0.5))
 	for side: float in [-1.0, 1.0]: # thick ends, or the light from outside comes through the corners
 		_block(Vector3(0.4, HIGH + 0.6, 7.0), Vector3(side * (l + 0.21), HIGH * 0.5, 0.45))
-	for wall: Array in [[Vector3(l * 2.0, HIGH, 0.3), Vector3(0, HIGH * 0.5, WINDOW_WALL - 0.15 + 0.03)], [Vector3(0.3, HIGH, 5.8), Vector3(-l - 0.12, HIGH * 0.5, 0.45)], [Vector3(0.3, HIGH, 5.8), Vector3(l + 0.12, HIGH * 0.5, 0.45)], [Vector3(l * 2.0, HIGH, 0.3), Vector3(0, HIGH * 0.5, BENCH_WALL + 0.12)]]:
-		_stop(wall[0], wall[1])
+	for wall: Array in [[Vector3(l * 2.0, HIGH, 0.3), Vector3(0, HIGH * 0.5, WINDOW_WALL - 0.15 + 0.03)], [Vector3(0.3, HIGH, 5.8), Vector3(-l - 0.12, HIGH * 0.5, 0.45)], [Vector3(0.3, HIGH, 5.8), Vector3(l + 0.12, HIGH * 0.5, 0.45)], [Vector3(l + DOOR.x, HIGH, 0.3), Vector3((DOOR.x - l) * 0.5, HIGH * 0.5, BENCH_WALL + 0.12)], [Vector3(l - DOOR.y, HIGH, 0.3), Vector3((DOOR.y + l) * 0.5, HIGH * 0.5, BENCH_WALL + 0.12)]]:
+		ClubParts.stop(self, wall[0], wall[1])
 
 
 ## The way around the room with the flat pillars at the windows. The room is on the side (-dz, dx).
@@ -149,9 +147,9 @@ func _build_wood() -> void:
 	var cap: PackedVector2Array = [Vector2(0.0, high - 0.010), Vector2(0.036, high - 0.010), Vector2(0.046, high + 0.004), Vector2(0.050, high + 0.012), Vector2(0.066, high + 0.016), Vector2(0.066, high + 0.030), Vector2(0.060, high + 0.035), Vector2(0.0, high + 0.035)]
 	# all the way around, from one side of the door to the other
 	var ring: PackedVector2Array = _around()
-	var path: PackedVector2Array = [Vector2(DOOR.x - CASING, BENCH_WALL), ring[-1]]
+	var path: PackedVector2Array = [Vector2(DOOR.x - ClubParts.CASING, BENCH_WALL), ring[-1]]
 	path.append_array(ring.slice(0, ring.size() - 1))
-	path.append(Vector2(DOOR.y + CASING, BENCH_WALL))
+	path.append(Vector2(DOOR.y + ClubParts.CASING, BENCH_WALL))
 	flat.moulding(path, foot)
 	# the wall beside the windows, and the pillars
 	var starts: Array[float] = [-HALF_LONG]
@@ -164,9 +162,9 @@ func _build_wood() -> void:
 			piece.append_array(_pier(i / 2 - 1))
 		piece.append(Vector2(starts[i + 1], WINDOW_WALL))
 		if i == 0:
-			piece = PackedVector2Array([Vector2(DOOR.x - CASING, BENCH_WALL), Vector2(-HALF_LONG, BENCH_WALL), Vector2(-HALF_LONG, WINDOW_WALL), Vector2(starts[1], WINDOW_WALL)])
+			piece = PackedVector2Array([Vector2(DOOR.x - ClubParts.CASING, BENCH_WALL), Vector2(-HALF_LONG, BENCH_WALL), Vector2(-HALF_LONG, WINDOW_WALL), Vector2(starts[1], WINDOW_WALL)])
 		elif i == starts.size() - 2:
-			piece = PackedVector2Array([Vector2(starts[i], WINDOW_WALL), Vector2(HALF_LONG, WINDOW_WALL), Vector2(HALF_LONG, BENCH_WALL), Vector2(DOOR.y + CASING, BENCH_WALL)])
+			piece = PackedVector2Array([Vector2(starts[i], WINDOW_WALL), Vector2(HALF_LONG, WINDOW_WALL), Vector2(HALF_LONG, BENCH_WALL), Vector2(DOOR.y + ClubParts.CASING, BENCH_WALL)])
 		flat.moulding(piece, cap)
 		for k: int in range(piece.size() - 1):
 			var long: float = piece[k].distance_to(piece[k + 1])
@@ -297,41 +295,20 @@ func _build_shafts() -> void:
 		add_child(m)
 
 
+## The way to the lockers: only a frame. The door itself stands open on the other side.
 func _build_door() -> void:
-	var w := ClubShapes.new()
-	var up := ClubShapes.new()
+	ClubParts.door_frame(self, Vector2(DOOR.y, BENCH_WALL), Vector2(DOOR.x, BENCH_WALL), FLOOR, DOOR_HIGH, 0.06)
+	var hole := ClubShapes.new() # the thick wall in the hole
 	var top: float = FLOOR + DOOR_HIGH
-	for x: float in [DOOR.x - CASING * 0.5, DOOR.y + CASING * 0.5]:
-		up.box(Vector3(x, (FLOOR + top + CASING) * 0.5, BENCH_WALL - 0.03), Vector3(CASING, top + CASING - FLOOR, 0.10))
-	w.box(Vector3((DOOR.x + DOOR.y) * 0.5, top + CASING * 0.5, BENCH_WALL - 0.035), Vector3(DOOR.y - DOOR.x + CASING * 2.0 + 0.04, CASING, 0.11))
-	var from := Vector2(DOOR.y, BENCH_WALL + 0.075)
-	var to := Vector2(DOOR.x, BENCH_WALL + 0.075)
-	w.panels(up, from, to, FLOOR + 0.01, FLOOR + 0.86, 2, 0.04)
-	w.panels(up, from, to, FLOOR + 0.86, top, 2, 0.04)
-	w.add_to(self, "DoorFlat", _wood_flat)
-	up.add_to(self, "DoorUp", _wood_up)
-	var brass := StandardMaterial3D.new()
-	brass.albedo_color = Color(0.42, 0.41, 0.38)
-	brass.metallic = 0.8
-	brass.roughness = 0.38
-	var knob := MeshInstance3D.new()
-	var ball := SphereMesh.new()
-	ball.radius = 0.028
-	ball.height = 0.05
-	knob.mesh = ball
-	knob.material_override = brass
-	knob.position = Vector3(DOOR.x + 0.075, FLOOR + 1.02, BENCH_WALL + 0.0)
-	add_child(knob)
+	for x: float in [DOOR.x, DOOR.y]:
+		hole.quad(Vector3(x, FLOOR, BENCH_WALL), Vector3(x, FLOOR, BENCH_WALL + WALL_THICK), Vector3(x, top, BENCH_WALL + WALL_THICK), Vector3(x, top, BENCH_WALL), Vector3(signf((DOOR.x + DOOR.y) * 0.5 - x), 0, 0))
+	hole.quad(Vector3(DOOR.x, top, BENCH_WALL), Vector3(DOOR.y, top, BENCH_WALL), Vector3(DOOR.y, top, BENCH_WALL + WALL_THICK), Vector3(DOOR.x, top, BENCH_WALL + WALL_THICK), Vector3.DOWN)
+	hole.add_to(self, "DoorHole", _wood_up)
 
 
 # --- floor and strip ------------------------------------------------------------------------------------------
 
 func _build_floor() -> void:
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://scenes/club/club_floor.gdshader")
-	mat.set_shader_parameter("wood", load(PROPS + "prop_wall_panel_mo_wood2_albedo.png"))
-	mat.set_shader_parameter("wood_normal", load(PROPS + "prop_wall_panel_mo_wood2_normal.png"))
-	mat.set_shader_parameter("tint", Color(0.86, 0.94, 1.0))
 	var size := Vector3(HALF_LONG * 2.0, 0.2, BENCH_WALL - WINDOW_WALL)
 	var at := Vector3(0, FLOOR - 0.1, (BENCH_WALL + WINDOW_WALL) * 0.5)
 	var floor_mesh := MeshInstance3D.new()
@@ -339,11 +316,11 @@ func _build_floor() -> void:
 	var b := BoxMesh.new()
 	b.size = size
 	floor_mesh.mesh = b
-	floor_mesh.material_override = mat
+	floor_mesh.material_override = ClubParts.boards()
 	floor_mesh.position = at
 	floor_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(floor_mesh)
-	_stop(size, at)
+	ClubParts.stop(self, size, at)
 	var strip := MeshInstance3D.new()
 	strip.name = "Strip"
 	var s := BoxMesh.new()
@@ -389,10 +366,10 @@ func _build_bench() -> void:
 		for z: float in [-1.0, 1.0]:
 			legs.box(Vector3(x, FLOOR + 0.19, c.y + z * (BENCH.size.y * 0.5 - 0.055)), Vector3(0.055, 0.38, 0.055))
 		legs.box(Vector3(x, FLOOR + 0.12, c.y), Vector3(0.035, 0.045, BENCH.size.y - 0.12))
-	var bench: StandardMaterial3D = _wood("wood2", Color(0.98, 1.0, 1.02))
+	var bench: StandardMaterial3D = ClubParts.wood(false, Color(0.98, 1.0, 1.02))
 	w.add_to(self, "Bench", bench)
 	legs.add_to(self, "BenchLegs", bench)
-	_stop(Vector3(BENCH.size.x, 0.46, BENCH.size.y), Vector3(c.x, FLOOR + 0.23, c.y))
+	ClubParts.stop(self, Vector3(BENCH.size.x, 0.46, BENCH.size.y), Vector3(c.x, FLOOR + 0.23, c.y))
 	_build_book(Vector3(-0.12, FLOOR + 0.464, c.y - 0.01), deg_to_rad(9.0))
 
 
@@ -404,7 +381,7 @@ func _build_book(at: Vector3, turn: float) -> void:
 	add_child(book)
 	var cover := ClubShapes.new()
 	cover.box(Vector3(0, 0.004, 0), Vector3(0.436, 0.007, 0.300))
-	cover.add_to(book, "Cover", _paint(Color(0.10, 0.13, 0.17), 0.6))
+	cover.add_to(book, "Cover", ClubParts.paint(Color(0.10, 0.13, 0.17), 0.6))
 	var pages := ClubShapes.new()
 	var steps: int = 12
 	for side: float in [-1.0, 1.0]: # two halves that bend up to the middle
@@ -420,17 +397,17 @@ func _build_book(at: Vector3, turn: float) -> void:
 				pages.quad(Vector3(a.x, a.y, z), Vector3(b.x, b.y, z), Vector3(b.x, 0.007, z), Vector3(a.x, 0.007, z), Vector3(0, 0, z))
 		var end: float = side * 0.208
 		pages.quad(Vector3(end, 0.007, 0.139), Vector3(end, 0.007, -0.139), Vector3(end, 0.0165, -0.139), Vector3(end, 0.0165, 0.139), Vector3(side, 0, 0))
-	pages.add_to(book, "Pages", _paint(Color(0.80, 0.80, 0.77), 0.9))
+	pages.add_to(book, "Pages", ClubParts.paint(Color(0.80, 0.80, 0.77), 0.9))
 
 
 ## The small steel table with the club's old computer (one model). It reads the member cards.
 func _build_table() -> void:
 	var c: Vector2 = TABLE.get_center()
-	var pc := (load(PROPS + "prop_old_computer.glb") as PackedScene).instantiate() as Node3D
+	var pc := (load(ClubParts.PROPS + "prop_old_computer.glb") as PackedScene).instantiate() as Node3D
 	pc.name = "OldComputer"
 	pc.position = Vector3(c.x, FLOOR, c.y)
 	add_child(pc)
-	_stop(Vector3(TABLE.size.x, 1.08, TABLE.size.y), Vector3(c.x, FLOOR + 0.54, c.y))
+	ClubParts.stop(self, Vector3(TABLE.size.x, 1.08, TABLE.size.y), Vector3(c.x, FLOOR + 0.54, c.y))
 
 
 # --- light ----------------------------------------------------------------------------------------------------
@@ -496,53 +473,8 @@ func _build_light() -> void:
 
 # --- small helpers --------------------------------------------------------------------------------------------
 
-func _picture(albedo: String, normal: String, orm: String, tint: Color, scale_by: float, bumps: float) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = load(albedo)
-	m.albedo_color = tint
-	m.normal_enabled = true
-	m.normal_texture = load(normal)
-	m.normal_scale = bumps
-	m.roughness_texture = load(orm)
-	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
-	m.uv1_triplanar = true
-	m.uv1_world_triplanar = true
-	m.uv1_triplanar_sharpness = 8.0
-	m.uv1_scale = Vector3.ONE * scale_by
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	return m
-
-
-## woodv2 grows upwards, wood2 lies flat.
-func _wood(kind: String, tint: Color) -> StandardMaterial3D:
-	var file: String = PROPS + "prop_wall_panel_mo_" + kind
-	var m: StandardMaterial3D = _picture(file + "_albedo.png", file + "_normal.png", file + "_orm.png", tint, 0.9, 0.35)
-	m.metallic_specular = 0.45
-	return m
-
-
-func _paint(colour: Color, rough: float, metal: float = 0.0) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = colour
-	m.roughness = rough
-	m.metallic = metal
-	return m
-
-
 ## Something that only throws a shadow (you see it from below as the ceiling's back).
 func _block(size: Vector3, at: Vector3) -> void:
 	var s := ClubShapes.new()
 	s.box(at, size)
 	s.add_to(self, "Roof", _plaster).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-
-
-## Nobody can walk through this box.
-func _stop(size: Vector3, at: Vector3) -> void:
-	var body := StaticBody3D.new()
-	var shape := CollisionShape3D.new()
-	var b := BoxShape3D.new()
-	b.size = size
-	shape.shape = b
-	body.add_child(shape)
-	body.position = at
-	add_child(body)
