@@ -449,6 +449,8 @@ func _move_referee(delta: float) -> void:
 	var at := Vector2(referee.position.x, referee.position.z).move_toward(to, delta * 0.6)
 	referee.position = Vector3(at.x, referee.position.y, at.y)
 	referee.look_at_place(to_global(Vector3((_you.position.x + _other.position.x) * 0.5, 1.05, 0.0)))
+	if bout.phase == Bout.Phase.FENCE and bout.phase_t > 0.9 and referee.get_sign() == &"allez":
+		referee.show_sign(&"rest") # after "Allez!" he puts his arms down and watches
 
 
 # --- the few words on the screen ------------------------------------------------------------------------------

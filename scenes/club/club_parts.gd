@@ -4,6 +4,9 @@ extends RefCounted
 ## What the hall and the locker room of the club share: plaster, wood, paint, doors, and walls that nobody walks through.
 
 const PROPS: String = "res://assets/environment/props/"
+## Whole file names, so that tools/build/not_in_the_zip.py finds them.
+const WOOD_UP: Array[String] = ["prop_wall_panel_mo_woodv2_albedo.png", "prop_wall_panel_mo_woodv2_normal.png", "prop_wall_panel_mo_woodv2_orm.png"]
+const WOOD_FLAT: Array[String] = ["prop_wall_panel_mo_wood2_albedo.png", "prop_wall_panel_mo_wood2_normal.png", "prop_wall_panel_mo_wood2_orm.png"]
 const PLASTER: String = "res://assets/environment/textures/plaster_office304/"
 const CASING: float = 0.11 # the wood around a door
 const WOOD_THICK: float = 0.034
@@ -22,8 +25,8 @@ static func pale_plaster() -> StandardMaterial3D:
 ## Dark wood. up = the grain goes up, as in the fields and the doors. If not, it lies flat, as in the rails.
 static func wood(up: bool, tint: Color = Color(0.66, 0.74, 0.82)) -> StandardMaterial3D:
 	return _once("wood%s%s" % [up, tint], func() -> Material:
-		var file: String = PROPS + "prop_wall_panel_mo_" + ("woodv2" if up else "wood2")
-		var m: StandardMaterial3D = picture(file + "_albedo.png", file + "_normal.png", file + "_orm.png", tint, 0.9, 0.35)
+		var files: Array = WOOD_UP if up else WOOD_FLAT
+		var m: StandardMaterial3D = picture(PROPS + files[0], PROPS + files[1], PROPS + files[2], tint, 0.9, 0.35)
 		m.metallic_specular = 0.45
 		return m)
 
