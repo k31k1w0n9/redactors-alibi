@@ -11,13 +11,18 @@ const PAPER := Vector2(0.210, 0.254)        # metres, the same shape as FirstMin
 
 ## One table for the light. Change a number here, nothing else.
 const LOOK: Dictionary = {
-	"room_energy": 5.6, "room_color": Color(1.0, 0.800, 0.560), "room_fill": 0.50, "bulb": 5.0, "spill": 14.0,
+	"room_energy": 6.6, "room_color": Color(1.0, 0.800, 0.560), "room_fill": 2.1, "spill": 14.0, "desk_lamp": 0.9,
 	"glass": 1.15, "glass_color": Color(1.0, 0.800, 0.560), "glass_light": 0.42,
-	"corridor_energy": 1.9, "corridor_color": Color(0.47, 0.69, 0.90), "corridor_back": 0.55,
+	"corridor_energy": 1.9, "corridor_color": Color(0.60, 0.75, 0.88), "corridor_back": 0.55,
 	"page_energy": 0.62, "page_color": Color(0.80, 0.89, 0.98),
-	"red_energy": 0.62, "red_color": Color(0.95, 0.06, 0.08),
+	"red_energy": 0.26, "red_color": Color(0.95, 0.06, 0.08),
 	"ambient": 0.13, "ambient_color": Color(0.40, 0.52, 0.64), "exposure": 1.0, "contrast": 1.12, "saturation": 0.95, "fog": 0.020,
 }
+
+const HANGING_LAMP := Vector3(0.36, 1.90, -2.80)
+const GREEN_LAMP := Vector3(0.70, 0.78, -2.70)
+## What shines when the light is on, and how much
+const SHINING: Dictionary = {"PendantBulb": 5.0, "WhiteEnamel": 0.9, "GreenGlassLit": 0.22, "LampTubeLit": 3.0}
 
 ## How the hand holds the page: position in front of the eye, then tilt (degrees).
 const HAND: Dictionary = {
@@ -30,7 +35,7 @@ const HAND: Dictionary = {
 const EYE: Dictionary = {
 	&"start": [Vector3(0.10, 1.56, 2.85), Vector3(-8.0, 1.5, 0.0)],
 	&"line_1": [Vector3(0.06, 1.55, 2.42), Vector3(-8.0, 1.0, 0.0)],
-	&"open": [Vector3(0.02, 1.52, 2.74), Vector3(-10.8, 0.0, 0.0)],
+	&"open": [Vector3(0.02, 1.52, 2.36), Vector3(-9.0, 0.0, 0.0)],
 	&"line_2": [Vector3(-0.02, 1.54, 2.46), Vector3(-9.0, 9.5, 0.0)],
 	&"date": [Vector3(-0.02, 1.54, 2.44), Vector3(-9.5, 8.0, 0.0)],
 }
@@ -50,6 +55,7 @@ var _room_lights: Array[Light3D] = []
 var _room_full: Array[float] = []
 var _glass_light: OmniLight3D
 var _bulb_mats: Array[StandardMaterial3D] = []
+var _bulb_full: Array[float] = []
 var _room_level: float = 1.0
 var _open: float = 0.0
 var _focus: float = 0.34
@@ -128,8 +134,8 @@ func set_room_level(level: float) -> void:
 		_room_lights[i].light_energy = _room_full[i] * level
 		_room_lights[i].visible = level > 0.001
 	_glass_mat.emission_energy_multiplier = float(LOOK["glass"]) * level
-	for m: StandardMaterial3D in _bulb_mats:
-		m.emission_energy_multiplier = float(LOOK["bulb"]) * level
+	for i: int in range(_bulb_mats.size()):
+		_bulb_mats[i].emission_energy_multiplier = _bulb_full[i] * level
 	_glass_light.light_energy = float(LOOK["glass_light"]) * level * (1.0 - clampf(_open * 1.6, 0.0, 1.0))
 	_glass_light.visible = level > 0.001
 	if camera != null and camera.environment != null: # the haze must go dark at once, not slowly
@@ -183,10 +189,10 @@ func screen_at(on_page: Vector2) -> Vector2:
 # --- building ----------------------------------------------------------------------------------------------
 
 func _build_walls() -> void:
-	var plaster: StandardMaterial3D = Office304Builder.painted_mat("res://assets/environment/textures/plaster_office304/", Color(1.0, 0.957, 0.925), 0.52, 0.32)
+	var plaster: StandardMaterial3D = CityHallSet.wall()
 	var floor_mat: StandardMaterial3D = Office304Builder.pbr_mat("terrazzo_tiles", Color(0.32, 0.44, 0.56), Vector3(0.75, 0.75, 0.75), 0.50, 0.05, 0.50)
-	var room_floor: StandardMaterial3D = Office304Builder.pbr_mat("large_floor_tiles_02", Color(0.34, 0.40, 0.44), Vector3(0.50, 0.50, 0.50), 0.56, 0.05, 0.50)
-	var trim: StandardMaterial3D = Office304Builder.matte_mat(Color(0.165, 0.227, 0.286), 0.5)
+	var room_floor: StandardMaterial3D = Office304Builder.pbr_mat("dirty_carpet", Color(0.46, 0.27, 0.15), Vector3(1.15, 1.15, 1.15), 1.0, 0.0)
+	var trim: StandardMaterial3D = CityHallSet.skirting()
 	var runner: StandardMaterial3D = Office304Builder.pbr_mat("dirty_carpet", Color(0.62, 0.05, 0.07), Vector3(1.15, 1.15, 1.15), 1.0, 0.0)
 	# corridor. The walls go in behind the door frame, so no light comes through beside it
 	_box("Floor", Vector3(0.0, -0.05, 1.5), Vector3(9.0, 0.10, 3.2), floor_mat)
@@ -196,8 +202,9 @@ func _build_walls() -> void:
 	_box("WallRight", Vector3(2.75, 1.43, -0.07), Vector3(4.50, 2.86, 0.14), plaster)
 	_box("WallTop", Vector3(0.0, 2.50, -0.07), Vector3(1.00, 0.72, 0.14), plaster)
 	_box("WallBehind", Vector3(0.0, 1.43, 3.1), Vector3(9.0, 2.86, 0.14), plaster)
-	_box("SkirtingLeft", Vector3(-2.75, 0.056, 0.008), Vector3(4.46, 0.112, 0.017), trim)
-	_box("SkirtingRight", Vector3(2.75, 0.056, 0.008), Vector3(4.46, 0.112, 0.017), trim)
+	CityHallSet.dress_hall_wall(self, "Left", Vector3(-4.98, 0.0, 0.0), Vector3(-0.52, 0.0, 0.0), Vector3.BACK)
+	CityHallSet.dress_hall_wall(self, "Right", Vector3(0.52, 0.0, 0.0), Vector3(4.98, 0.0, 0.0), Vector3.BACK)
+	_model("prop_light_switch_v2.glb", Vector3(-0.74, 1.18, 0.0), Vector3.ZERO, Vector3.ONE * 1.35)
 	# the room
 	var warm: StandardMaterial3D = Office304Builder.painted_mat("res://assets/environment/textures/plaster_office304/", Color(1.42, 1.06, 0.80), 0.52, 0.32)
 	_box("RoomFloor", Vector3(0.2, -0.05, -2.24), Vector3(4.6, 0.10, 4.30), room_floor)
@@ -216,6 +223,7 @@ func _build_door() -> void:
 	_glass_mat = StandardMaterial3D.new()
 	_glass_mat.albedo_color = Color(0.46, 0.54, 0.58)
 	_glass_mat.roughness = 0.42
+	_glass_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	_glass_mat.emission_enabled = true
 	_glass_mat.emission = LOOK["glass_color"]
 	_glass_mat.emission_texture = _glass_glow()
@@ -233,68 +241,83 @@ func _build_door() -> void:
 		pane.rotation_degrees.y = 0.0 if side > 0.0 else 180.0
 		pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_leaf.add_child(pane)
+	var plate: Node3D = _model("prop_door_plate.glb", Vector3(-0.74, 1.62, 0.0), Vector3.ZERO, Vector3.ONE * 1.25)
 	var number := Label3D.new()
 	number.name = "RoomNumber"
 	number.text = "303"
 	number.font = PaperLook.print_font()
-	number.font_size = 220
-	number.pixel_size = 0.00092
+	number.font_size = 128
+	number.pixel_size = 0.00056
 	number.outline_size = 0
-	number.modulate = Color(0.012, 0.014, 0.018)
+	number.modulate = Color(0.62, 0.68, 0.72)
 	number.shaded = true
 	number.double_sided = false
-	number.position = Vector3(0.464, 1.62, 0.0052)
-	_leaf.add_child(number)
+	number.position.z = 0.0108
+	plate.add_child(number)
 
 
-## Light behind frosted glass is never even: brighter where the lamp hangs, dark at the edges.
-func _glass_glow() -> GradientTexture2D:
-	var g := Gradient.new()
-	g.set_color(0, Color(1.0, 1.0, 1.0))
-	g.set_color(1, Color(0.13, 0.12, 0.115))
-	g.add_point(0.45, Color(0.62, 0.60, 0.57))
-	var t := GradientTexture2D.new()
-	t.gradient = g
-	t.width = 128
-	t.height = 192
-	t.fill = GradientTexture2D.FILL_RADIAL
-	t.fill_from = Vector2(0.58, 0.30)
-	t.fill_to = Vector2(0.30, 1.12)
-	return t
+## The light behind the ribbed glass: brighter where the lamp hangs, dark at the edges, broken by the ribs as in the other office doors.
+func _glass_glow() -> ImageTexture:
+	const RIBS: int = 38
+	var size := Vector2i(912, 160)
+	var img: Image = Image.create(size.x, size.y, false, Image.FORMAT_RGB8)
+	var columns := PackedFloat32Array()
+	for x: int in range(size.x):
+		var in_rib: float = fposmod(float(x) * RIBS / size.x, 1.0) * 2.0 - 1.0 # -1 to 1 across one rib
+		var uneven: float = 0.94 + 0.06 * sin(floorf(float(x) * RIBS / size.x) * 2.4)
+		columns.append((0.46 + 0.54 * sqrt(maxf(0.0, 1.0 - in_rib * in_rib))) * (0.86 + 0.14 * in_rib) * uneven)
+	for y: int in range(size.y):
+		for x: int in range(size.x):
+			var off := Vector2(float(x) / size.x - 0.58, (float(y) / size.y - 0.30) * 0.80)
+			var glow: float = lerpf(1.0, 0.13, smoothstep(0.0, 0.82, off.length()))
+			var v: float = glow * columns[x]
+			img.set_pixel(x, y, Color(v, v * 0.985, v * 0.96))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
 
 
+## Keiki's picture 5 of 26 December, at night and with nobody in it: books, old wood, leather, a green desk lamp, warm light.
+## The bookcases, the chair and the hanging lamp are the ones of the other offices, so it is a room of the same building.
 func _build_room() -> void:
-	_model("prop_desk_slate_v2.glb", Vector3(0.30, 0.0, -2.75))
-	_model("prop_chair_slatted_v2.glb", Vector3(0.42, 0.0, -3.42), Vector3(0.0, 24.0, 0.0), Vector3(1.077, 1.0, 1.077))
-	_model("prop_paper_stack_v2.glb", Vector3(-0.32, 0.745, -2.70), Vector3(0.0, -12.0, 0.0))
-	_model("prop_manila_folder_v2.glb", Vector3(0.30, 0.745, -2.62), Vector3(0.0, 11.0, 0.0))
-	_model("prop_bakelite_phone_p03_v2.glb", Vector3(0.95, 0.745, -2.72), Vector3(0.0, -30.0, 0.0), Vector3.ONE * 0.94)
-	_model("prop_ashtray_v2.glb", Vector3(0.62, 0.745, -2.52))
-	_model("prop_filing_cabinet_v2.glb", Vector3(-1.35, 0.0, -3.82), Vector3.ZERO, Vector3(1.06, 1.02, 1.06))
-	var lamp: Node3D = _model("prop_pendant_cone_v2.glb", Vector3(0.30, 1.72, -2.72), Vector3.ZERO, Vector3.ONE * 1.06)
-	for n: Node in lamp.find_children("*", "MeshInstance3D", true, false):
-		var mi := n as MeshInstance3D
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		for i: int in range(mi.mesh.get_surface_count()):
-			var src := mi.get_active_material(i) as StandardMaterial3D
-			if src != null and src.resource_name in ["PendantBulb", "WhiteEnamel"]:
+	for x: float in [0.10, 1.10]:
+		var books: Node3D = _model("prop_bookcase_glass_tall.glb", Vector3(x, 0.0, -4.16))
+		(books.find_child("BookcaseGlass", true, false) as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_model("prop_curtain_shut.glb", Vector3(-1.13, 0.0, -4.16), Vector3.ZERO, Vector3(0.92, 1.02, 1.0))
+	_model("prop_old_wood_desk.glb", Vector3(0.46, 0.0, -2.80))
+	_model("prop_old_desk_things.glb", Vector3(0.32, 0.78, -2.80), Vector3(0.0, 0.0, 0.0))
+	_model("prop_arm_chair_leather.glb", Vector3(0.28, 0.0, -3.44), Vector3(0.0, 16.0, 0.0), Vector3.ONE * 1.10)
+	_model("prop_club_chair_tan.glb", Vector3(-0.52, 0.0, -1.95), Vector3(0.0, 42.0, 0.0))
+	var lamps: Array[Node3D] = [
+		_model("prop_banker_lamp_green.glb", GREEN_LAMP, Vector3(0.0, -12.0, 0.0), Vector3.ONE * 1.08),
+		_model("prop_pendant_cone_v2.glb", HANGING_LAMP - Vector3(0.0, 0.02, 0.0), Vector3.ZERO, Vector3.ONE * CityHallSet.LAMP_SIZE),
+	]
+	for lamp: Node3D in lamps:
+		for n: Node in lamp.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			for i: int in range(mi.mesh.get_surface_count()):
+				var src := mi.get_active_material(i) as StandardMaterial3D
+				if src == null or not SHINING.has(src.resource_name):
+					continue
 				var m := src.duplicate() as StandardMaterial3D
 				m.emission_enabled = true
-				m.emission = LOOK["room_color"]
+				if src.resource_name != "GreenGlassLit":
+					m.emission = LOOK["room_color"]
 				mi.set_surface_override_material(i, m)
 				_bulb_mats.append(m)
+				_bulb_full.append(float(SHINING[src.resource_name]))
 
 
 func _build_light() -> void:
-	var lamp := _omni(Vector3(0.30, 1.74, -2.72), LOOK["room_color"], LOOK["room_energy"], 7.5, 1.1)
+	var lamp := _omni(HANGING_LAMP, LOOK["room_color"], LOOK["room_energy"], 7.5, 1.1)
 	lamp.light_projector = Office304Look.shade_map()
 	lamp.light_size = 0.05
 	lamp.shadow_enabled = true
 	lamp.shadow_bias = 0.03
 	lamp.shadow_blur = 1.2
-	lamp.light_volumetric_fog_energy = 1.6
-	lamp.light_specular = 0.025 # or the floor shows one white spot
-	var fill := _omni(Vector3(0.30, 1.30, -2.10), LOOK["room_color"], LOOK["room_fill"], 4.2, 0.9)
+	lamp.light_volumetric_fog_energy = 0.6
+	lamp.light_specular = 0.008 # or the floor shows one white spot
+	var fill := _omni(Vector3(0.10, 1.75, -1.10), LOOK["room_color"], LOOK["room_fill"], 4.4, 0.9)
 	fill.light_specular = 0.0
 	fill.shadow_enabled = true
 	var spill := SpotLight3D.new() # the light that falls out of the door, onto the floor and the frame
@@ -307,10 +330,12 @@ func _build_light() -> void:
 	spill.shadow_enabled = true
 	spill.shadow_bias = 0.03
 	spill.light_volumetric_fog_energy = 0.7
-	spill.light_specular = 0.012
+	spill.light_specular = 0.004
 	add_child(spill)
 	spill.basis = Basis.looking_at(Vector3(0.0, 0.62, 0.0) - spill.position)
-	for l: Light3D in [lamp, fill, spill]:
+	var desk := _omni(GREEN_LAMP + Vector3(0.0, 0.29, 0.04), LOOK["room_color"], LOOK["desk_lamp"], 1.5, 1.4) # the green lamp
+	desk.light_specular = 0.05
+	for l: Light3D in [lamp, fill, spill, desk]:
 		_room_lights.append(l)
 		_room_full.append(l.light_energy)
 	# what comes through the frosted glass while the door is shut

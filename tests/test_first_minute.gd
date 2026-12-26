@@ -24,7 +24,7 @@ func _initialize() -> void:
 		"_check_a_new_game_opens_with_the_page", "_check_ink_follows_the_hand", "_check_a_click_is_not_enough",
 		"_check_ink_beside_the_line_goes_away", "_check_the_whole_minute", "_check_the_dark_says_what_the_pen_does", "_check_the_moment_is_stored_once",
 		"_check_nothing_else_is_stored", "_check_case2_stays_closed", "_check_first_time_has_no_skip",
-		"_check_lamps_hit_their_target", "_check_no_light_beside_the_frame", "_check_seen_before_can_skip", "_check_other_keys_do_nothing", "_check_menu_stops_the_scene",
+		"_check_lamps_hit_their_target", "_check_no_light_beside_the_frame", "_check_the_room_is_warm_and_nobody_is_in_it", "_check_seen_before_can_skip", "_check_other_keys_do_nothing", "_check_menu_stops_the_scene",
 		"_check_an_old_save_can_be_loaded", "_check_restart_goes_to_the_case", "_check_room_number_is_only_here",
 	]:
 		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
@@ -247,6 +247,28 @@ func _check_no_light_beside_the_frame() -> void:
 	_assert(_box_of("WallLeft").end.x > frame.position.x + 0.01, "Gap between the frame and the left wall")
 	_assert(_box_of("WallTop").position.y < frame.end.y - 0.01, "Gap between the frame and the wall above it")
 	_assert(_box_of("SkirtingRight").position.x < frame.end.x and _box_of("SkirtingLeft").end.x > frame.position.x, "The skirting stops before the frame")
+	_finished = true
+
+
+## Keiki's picture of 26 December: a warm old room full of books behind the door, in the same building as the other offices.
+## Nobody is in it, and nothing in it says whose room it is.
+func _check_the_room_is_warm_and_nobody_is_in_it() -> void:
+	if not await _wait_for(&"LINE_1"):
+		return
+	var world: Node3D = _minute().world
+	for piece: String in ["prop_bookcase_glass_tall", "prop_old_wood_desk", "prop_club_chair_tan", "prop_arm_chair_leather", "prop_banker_lamp_green", "prop_curtain_shut", "prop_pendant_cone_v2"]:
+		_assert(world.find_child(piece, true, false) != null, "Room 303 has no %s" % piece)
+	_assert(world.find_children("*", "Skeleton3D", true, false).is_empty(), "Nobody may stand in Room 303")
+	var words: PackedStringArray = []
+	for n: Node in world.find_children("*", "Label3D", true, false):
+		words.append((n as Label3D).text)
+	_assert(words == PackedStringArray([ROOM]), "Only the number beside the door may be readable there, not %s" % words)
+	var number := world.find_child("RoomNumber", true, false) as Node3D
+	for eye: StringName in [&"start", &"line_1", &"open"] as Array[StringName]:
+		world.call("set_eye", eye)
+		await _frames(2)
+		var at: Vector2 = world.camera.unproject_position(number.global_position) / Vector2(root.get_visible_rect().size)
+		_assert(at.x > 0.05 and at.x < 0.45 and at.y > 0.05 and at.y < 0.60, "%s: the number 303 should be seen beside the door, it is at %s" % [eye, at])
 	_finished = true
 
 
