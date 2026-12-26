@@ -208,6 +208,7 @@ func _check_every_line_is_true_until_it_is_black() -> void:
 	}
 	for line: StringName in _title().lines():
 		_assert(page.text_of(line) == want[line][0], "%s says '%s'" % [line, page.text_of(line)])
+		_assert(page.rect_of(line).end.x < page.size.x - 60.0, "The line %s runs over the edge of the paper: %.0f of %.0f" % [line, page.rect_of(line).end.x, page.size.x])
 		var word: Rect2 = page.word_rect(line)
 		_assert(word.has_area() == (line != &"settings"), "The pen has the wrong work on %s: %s" % [line, word])
 		if word.has_area():

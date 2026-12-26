@@ -13,7 +13,8 @@ const TITLE_Y: float = 345.0
 const TITLE_STEP: float = 168.0             # the title stands on two lines
 const FIRST_LINE_Y: float = 838.0
 const LINE_STEP: float = 160.0
-const LINE_SCALE: float = 0.079             # px per letter unit
+const LINE_SCALE: float = 0.079             # px per letter unit, when the longest line fits on the paper
+const RIGHT: float = 76.0                   # free paper behind the longest line
 const SMALL_SCALE: float = 0.046
 const SPACING: float = 0.93
 const BAR: float = 78.0
@@ -92,10 +93,18 @@ func cover(line: StringName, amount: float) -> void:
 	redraw()
 
 
+## All lines have one size. "Nobody started a new game." is long, so with a saved game they get a little smaller.
+func line_scale() -> float:
+	var out: float = LINE_SCALE
+	for line: StringName in lines:
+		out = minf(out, (size.x - LEFT - RIGHT) / StrokeLetters.width(text_of(line), 1.0, false, SPACING))
+	return out
+
+
 ## The place of a line on the page.
 func rect_of(line: StringName) -> Rect2:
 	var y: float = FIRST_LINE_Y + lines.find(line) * LINE_STEP
-	return Rect2(LEFT - 14.0, y - 84.0, StrokeLetters.width(text_of(line), LINE_SCALE, false, SPACING) + 28.0, 116.0)
+	return Rect2(LEFT - 14.0, y - 84.0, StrokeLetters.width(text_of(line), line_scale(), false, SPACING) + 28.0, 116.0)
 
 
 ## The part for the pen. Empty when a line has none.
@@ -103,8 +112,8 @@ func word_rect(line: StringName) -> Rect2:
 	var all: String = _marked(line)
 	if not all.contains("["):
 		return Rect2()
-	var before: float = StrokeLetters.width(all.get_slice("[", 0), LINE_SCALE, false, SPACING)
-	var word: float = StrokeLetters.width(all.get_slice("[", 1).get_slice("]", 0), LINE_SCALE, false, SPACING)
+	var before: float = StrokeLetters.width(all.get_slice("[", 0), line_scale(), false, SPACING)
+	var word: float = StrokeLetters.width(all.get_slice("[", 1).get_slice("]", 0), line_scale(), false, SPACING)
 	var r: Rect2 = rect_of(line)
 	return Rect2(LEFT + before - 6.0, r.position.y + 6.0, word + 12.0, r.size.y - 12.0)
 
@@ -146,7 +155,7 @@ func _draw_type() -> void:
 	_type_layer.draw_rect(Rect2(LEFT, TITLE_Y + TITLE_STEP + 64.0, size.x - LEFT * 2.0, 5.0), FirstMinutePage.INK)
 	for line: StringName in lines:
 		var r: Rect2 = rect_of(line)
-		_type(text_of(line), Vector2(LEFT, r.position.y + 84.0), LINE_SCALE, 9.0)
+		_type(text_of(line), Vector2(LEFT, r.position.y + 84.0), line_scale(), 9.0)
 		if line == chosen: # a red pencil line under your choice
 			var y: float = r.end.y + 2.0
 			var under := PackedVector2Array([Vector2(r.position.x + 6.0, y + 3.0), Vector2(lerpf(r.position.x, r.end.x, 0.4), y - 2.0), Vector2(r.end.x + 4.0, y + 1.0)])
