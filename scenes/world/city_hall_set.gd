@@ -112,6 +112,29 @@ static func shut_door(parent: Node3D, at: Vector3, yaw: float, glow: float, colo
 	return door
 
 
+## The light of the hall that falls into a room while its door is open: from the top of the door to the floor inside
+static func door_light(parent: Node3D, from: Vector3, to: Vector3) -> SpotLight3D:
+	var l := SpotLight3D.new()
+	l.name = "DoorSpill"
+	l.position = from
+	l.basis = Basis.looking_at(to - from)
+	l.light_color = Office304Look.LOOK["hall_color"]
+	l.light_energy = 0.0
+	l.spot_range = 6.0
+	l.spot_angle = 46.0
+	l.light_specular = 0.1
+	l.shadow_enabled = true
+	l.visible = false
+	parent.add_child(l)
+	return l
+
+
+## How strong that light is: 0 = the door is shut, 1 = it is open
+static func shine_through_door(light: SpotLight3D, amount: float) -> void:
+	light.light_energy = float(Office304Look.LOOK["door_spill"]) * smoothstep(0.15, 1.0, amount)
+	light.visible = amount > 0.15
+
+
 ## Puts ribbed glass into the top half of a door of this house, on both sides. glow = the light behind it, 0 = none.
 ## ribs_in_light = you also see the ribs where light falls on the glass from your side
 static func ribbed_panes(door: Node3D, glow: float, color: Color = Color(0.72, 0.84, 0.92), ribs_in_light: bool = true) -> void:
@@ -142,8 +165,9 @@ static func ribbed_panes(door: Node3D, glow: float, color: Color = Color(0.72, 0
 
 
 ## The hanging lamp with its light: cold, and nothing above the edge of the shade, so the ceiling stays dark.
-## bulb = where the bulb hangs. energy = 1 is the lamp of Office 304
-static func hang_lamp(parent: Node3D, bulb: Vector3, energy: float = 1.0) -> OmniLight3D:
+## bulb = where the bulb hangs. energy = 1 is the lamp of Office 304. stronger_to = the way to the owner of the room, who gets more of its light, or
+## zero: the same to all sides
+static func hang_lamp(parent: Node3D, bulb: Vector3, energy: float = 1.0, stronger_to := Vector3.ZERO) -> OmniLight3D:
 	var model := (load(PROPS % LAMP) as PackedScene).instantiate() as Node3D
 	model.name = "HangingLamp"
 	model.position = bulb - Vector3(0.0, 0.012, 0.0)
@@ -177,8 +201,12 @@ static func hang_lamp(parent: Node3D, bulb: Vector3, energy: float = 1.0) -> Omn
 	l.shadow_blur = 1.2
 	l.light_specular = 0.10
 	l.light_cull_mask = 0xFFFFF & ~LAYER_LAMP
-	var even: Dictionary = look.duplicate()
-	even["side"] = 0.0 # the same to all sides
-	l.light_projector = Office304Look.shade_map(even)
+	if stronger_to == Vector3.ZERO:
+		var even: Dictionary = look.duplicate()
+		even["side"] = 0.0
+		l.light_projector = Office304Look.shade_map(even)
+	else:
+		l.light_projector = Office304Look.shade_map()
+		l.rotation.y = atan2(-stronger_to.x, -stronger_to.z)
 	parent.add_child(l)
 	return l

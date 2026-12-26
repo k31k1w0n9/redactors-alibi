@@ -23,12 +23,12 @@ func _initialize() -> void:
 	_ss = root.get_node("ScreenStack")
 	_cs.set("progress_path", TEST_PROGRESS)
 	for check: String in [
-		"_check_the_whole_morning", "_check_the_mouse_can_do_it_too", "_check_your_first_report", "_check_seven_months_later",
+		"_check_the_whole_morning", "_check_the_morning_starts_at_your_door", "_check_the_mouse_can_do_it_too", "_check_your_first_report", "_check_seven_months_later",
 		"_check_the_morning_tells_the_facts", "_check_the_pills_do_not_come_from_nowhere", "_check_no_word_leaves_its_paper", "_check_papers_can_be_read",
 		"_check_words_are_short", "_check_words_can_be_read_over_leah", "_check_nothing_pops_into_view", "_check_first_time_has_no_skip", "_check_seen_before_can_skip", "_check_menu_stops_the_scene",
-		"_check_restart_goes_to_your_desk", "_check_a_save_can_be_loaded_at_the_desk", "_check_leah_can_blink", "_check_the_desk_is_from_the_late_1990s", "_check_hales_room_is_like_victors", "_check_leah_has_room", "_check_the_red_digits_show_the_time",
+		"_check_restart_goes_to_your_desk", "_check_a_save_can_be_loaded_at_the_desk", "_check_leah_can_blink", "_check_the_desk_is_from_the_late_1990s", "_check_hales_room_is_like_victors", "_check_leah_has_room", "_check_leah_comes_through_the_door", "_check_only_hale_has_these_things", "_check_hales_desk_is_straight", "_check_a_blue_sheet_looks_out_of_the_book", "_check_the_red_digits_show_the_time",
 		"_check_typed_letters_are_all_there", "_check_handwriting_is_one_shape", "_check_each_key_is_shown_once", "_check_only_one_line_asks_for_a_key", "_check_a_key_you_know_is_not_shown",
-		"_check_key_lines_stay_out_of_case_2", "_check_key_lines_do_not_repeat_the_goal", "_check_victors_list_is_only_a_thing",
+		"_check_key_lines_stay_out_of_case_2", "_check_key_lines_do_not_repeat_the_goal", "_check_victors_list_is_only_a_thing", "_check_the_red_lamp_is_only_a_thing",
 		"_check_long_thoughts_have_two_rows", "_check_a_slip_can_have_two_rows", "_check_hale_thinks_at_victors_desk", "_check_the_thought_at_the_desk_waits_for_its_turn",
 	]:
 		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
@@ -237,7 +237,7 @@ func _check_the_whole_morning() -> void:
 		seen[_desk().step] = {"clock": world.clock_text(), "leah": world.is_leah_here(), "mug": world.is_mug_here(), "line": _desk().line_text()}
 		await _key(KEY_E)
 	var steps: Array[StringName] = await _play_morning(press)
-	_assert(" ".join(steps) == "BADGE REPORT RING CALL LEAH CASE NOTE DOUBT BOOK GO", "The steps are %s" % [steps])
+	_assert(" ".join(steps) == "DOOR BADGE REPORT RING CALL LEAH CASE NOTE DOUBT BOOK GO", "The steps are %s" % [steps])
 	_assert(seen[&"RING"]["clock"] == "07:12", "The phone rings at %s, not at 07:12" % seen[&"RING"]["clock"])
 	_assert(seen[&"LEAH"]["clock"] == "07:35", "After the call the clock shows %s. A lot of time went by" % seen[&"LEAH"]["clock"])
 	_assert(not seen[&"RING"]["mug"] and seen[&"LEAH"]["mug"], "The tea does not come with Leah")
@@ -253,8 +253,56 @@ func _check_the_whole_morning() -> void:
 	_finished = true
 
 
+## You come to work: three seconds in your own open door, one slow step into the room. Then you sit at your desk. Nothing has to be pressed.
+func _check_the_morning_starts_at_your_door() -> void:
+	await _go_to_desk()
+	var world: Variant = _desk().world
+	var cam: Camera3D = world.camera
+	_assert(_desk().step == &"DOOR" and not _desk().is_waiting(), "The morning starts with %s" % _desk().step)
+	var black: ColorRect = _desk().get("_black")
+	await _until(func() -> bool: return black.color.a < 0.05, "It stays dark", 12.0, 2.0)
+	_assert(_desk().step == &"DOOR", "It is still dark when you stand in your door")
+	var door: Node3D = world.find_child("OfficeDoor", true, false)
+	var from: Vector3 = world.to_local(cam.global_position)
+	var middle: float = world.to_local(door.global_position).x
+	_assert(absf(from.x - middle) < 0.30 and absf(from.z + 2.80) < 0.25 and from.y > 1.5, "You do not stand in your door, but at %s" % from)
+	_assert(world.door_open >= 1.0, "Your door is shut")
+	# Keiki, 27 December: "open door should first see visitors chair in sight than first see working desk"
+	var chair: Rect2 = _seen(cam, world.find_child("VisitorsChair", true, false))
+	var desk: Rect2 = _seen(cam, world.find_child("HalesDesk", true, false))
+	var screen := Rect2(Vector2.ZERO, root.get_visible_rect().size)
+	_assert(chair.get_center().x > screen.size.x * 0.25 and chair.get_center().x < screen.size.x * 0.75 and chair.intersection(screen).get_area() > 0.03 * screen.get_area(), "The visitor's chair is not in the middle of the first picture: %s" % chair)
+	_assert(chair.get_center().y > desk.get_center().y, "The desk stands before the visitor's chair")
+	_assert(not world.is_leah_here() and not world.is_mug_here(), "Leah is there before the phone rings")
+	var first: Vector3 = from
+	var seconds: float = 0.0
+	while _desk() != null and _desk().step == &"DOOR" and seconds < 9.0:
+		await process_frame
+		seconds += root.get_process_delta_time()
+		if black.color.a < 0.5 and _desk().step == &"DOOR":
+			from = world.to_local(cam.global_position)
+	_assert(seconds > 2.4 and seconds < 4.6, "You stand in your door for %.1f seconds" % seconds)
+	_assert(from.z - first.z > 0.10 and from.z - first.z < 0.80, "You go %.2f m into the room" % (from.z - first.z))
+	_assert(_desk().step == &"BADGE" and world.door_open <= 0.0, "At your desk the door is still open")
+	_assert(world.clock_text() == "07:04", "The clock shows %s" % world.clock_text())
+	_finished = true
+
+
+## The part of the screen that a thing covers
+func _seen(camera: Camera3D, thing: Node3D) -> Rect2:
+	var out := Rect2()
+	var first: bool = true
+	for n: Node in thing.find_children("*", "MeshInstance3D", true, false):
+		var box: Rect2 = _on_screen(camera, n as MeshInstance3D)
+		out = box if first else out.merge(box)
+		first = false
+	return out
+
+
 func _check_the_mouse_can_do_it_too() -> void:
 	await _go_to_desk()
+	await _click(Vector2(960.0, 540.0)) # in the door a click does nothing
+	_assert(_desk().step == &"DOOR", "A click in the door jumps to the desk")
 	await _until(func() -> bool: return _desk().is_waiting(), "The desk never waits")
 	await _click(Vector2(960.0, 540.0))
 	await _meet_yourself()
@@ -408,7 +456,7 @@ func _check_papers_can_be_read() -> void:
 
 
 func _check_no_word_leaves_its_paper() -> void:
-	for kind: StringName in [&"badge", &"notes", &"report_1", &"report_2", &"list"]:
+	for kind: StringName in [&"badge", &"notes", &"report_1", &"report_2", &"list", &"calendar"]:
 		var paper: Variant = (load("res://scenes/ui/desk_paper.gd") as Script).new(kind)
 		root.add_child(paper)
 		await _frames(3)
@@ -418,7 +466,7 @@ func _check_no_word_leaves_its_paper() -> void:
 			_assert(sheet.encloses(paper.typed[line]), "'%s' leaves the paper %s: %s" % [line, kind, paper.typed[line]])
 			_assert(kind != &"badge" or not (paper.typed[line] as Rect2).grow(10.0).intersects(Rect2(840.0, 46.0, 104.0, 34.0)), "'%s' runs into the hole of the badge: %s" % [line, paper.typed[line]])
 			for other: String in paper.typed:
-				_assert(other == line or not (paper.typed[line] as Rect2).intersects(paper.typed[other]), "'%s' and '%s' stand on each other" % [line, other])
+				_assert(other == line or not (paper.typed[line] as Rect2).grow(9.0 if kind == &"calendar" else 0.0).intersects(paper.typed[other]), "'%s' and '%s' stand on each other" % [line, other])
 		paper.queue_free()
 	_finished = true
 
@@ -459,6 +507,10 @@ func _check_nothing_pops_into_view() -> void:
 		for thing: Node3D in hidden.duplicate():
 			if thing.is_visible_in_tree():
 				hidden.erase(thing)
+				if thing.name == "Leah": # she stands in the hall, behind your shut door
+					var behind: float = world.to_local(thing.global_position).z
+					_assert(world.door_open < 0.15 and behind < -3.15, "Leah pops up in front of you, at %.2f" % behind)
+					continue
 				_assert(thing.name == "StampPrint" or not _is_in_view(world.camera, thing), "%s pops up in front of you (%s)" % [thing.name, _desk().step])
 		if was_in_arms and not in_arms.visible:
 			was_in_arms = false
@@ -581,36 +633,45 @@ func _check_the_desk_is_from_the_late_1990s() -> void:
 
 ## Read the time from the bars that shine, not from the text that the clock was given.
 ## Keiki, 26 December: "If they are the same rank they should hv similar layout rooms right?" and "Fax and notice board should be consistent too right?"
-## Hale's room is Office 304, turned round: Hale sits where Victor sat. The same model stands in the same place, and the room has the same size.
+## Hale's room is Office 304: Hale sits where Victor sat. The same model stands in the same place, and the room has the same size. In both rooms the door
+## is beside the window, and a visitor sees the visitor's chair first (Keiki, 27 December).
 const LIKE_VICTORS: Dictionary = { # the piece in Office 304: the piece in Hale's room
 	"VictorsDesk": "HalesDesk", "OldComputer": "HalesComputer", "Bookcase": "prop_bookcase_glass", "Model_P04": "prop_steel_credenza_p04_v2", "CoatStand": "prop_coat_stand",
 	"WasteBin": "prop_wire_bin", "FaxMachine": "prop_fax_machine", "NoticeBoard": "prop_notice_board", "OfficeClock": "prop_office_clock", "WallSwitch": "prop_light_switch_v2",
-	"PendantFixture1968": "HangingLamp", "Door304": "OfficeDoor", "VictorsChair": "HalesChair",
+	"PendantFixture1968": "HangingLamp", "Door304": "OfficeDoor", "VictorsChair": "HalesChair", "Model_P05": "VisitorsChair", "HallWindow": "OfficeWindow", "LetterTray": "LetterTray",
 }
 
 
 func _check_hales_room_is_like_victors() -> void:
 	await _go_to_desk()
 	var hale: Node3D = _desk().world
-	var victor: Node3D = _main.get("_office")
+	var victor: Node3D = _main.get("_office").find_child("Furniture304", true, false) # his furniture stands turned in the house
 	_finished = true
 	for piece: String in LIKE_VICTORS:
-		var his := victor.find_child(piece, true, false) as Node3D
+		var his := _main.get("_office").find_child(piece, true, false) as Node3D
 		var hers := hale.find_child(LIKE_VICTORS[piece], true, false) as Node3D
 		_assert(his != null and hers != null, "%s is not in both rooms" % piece)
 		if his == null or hers == null:
 			continue
 		var at: Vector3 = victor.to_local(his.global_position)
 		var off: Vector3 = hale.to_local(hers.global_position) - Vector3(-at.x, at.y, -at.z)
+		if piece == "Model_P05": # Victor's stands on another part of its model
+			off.y = 0.0
 		_assert(off.length() < (0.14 if piece in ["Door304", "VictorsChair"] else 0.02), "%s stands in another place than Victor's: %s" % [piece, off])
+		var turned: float = (victor.global_basis.inverse() * his.global_basis.orthonormalized().z).angle_to(Basis(Vector3.UP, PI) * (hale.global_basis.inverse() * hers.global_basis.orthonormalized().z))
+		_assert(turned < 0.10 or piece in ["VictorsChair", "PendantFixture1968"], "%s is turned %.0f degrees away from Victor's" % [piece, rad_to_deg(turned)])
 		_assert(his.scene_file_path == hers.scene_file_path or piece == "VictorsChair", "%s is another model: %s" % [piece, hers.scene_file_path.get_file()]) # his jacket hangs over his chair
 	# the same size: from wall to wall
 	var walls: Dictionary = {}
 	for wall: String in ["WallLeft", "WallRight", "RearLeft", "WallBehindYou"]:
 		walls[wall] = Plan.covers(hale.find_child(wall, true, false) as Node3D)
-	_assert(absf(walls["WallRight"].position.x - walls["WallLeft"].end.x - 5.2) < 0.02, "Hale's room is %.2f m wide" % (walls["WallRight"].position.x - walls["WallLeft"].end.x))
-	_assert(absf(walls["WallBehindYou"].position.y - walls["RearLeft"].end.y - 4.78) < 0.02, "Hale's room is %.2f m deep" % (walls["WallBehindYou"].position.y - walls["RearLeft"].end.y))
-	# the same chair for a visitor, on the same piece of carpet. It stands more to the side, because Leah stands before the desk
+	_assert(absf(walls["WallRight"].position.x - walls["WallLeft"].end.x - 4.78) < 0.02, "Hale's room is %.2f m wide" % (walls["WallRight"].position.x - walls["WallLeft"].end.x))
+	_assert(absf(walls["WallBehindYou"].position.y - walls["RearLeft"].end.y - 5.2) < 0.02, "Hale's room is %.2f m deep" % (walls["WallBehindYou"].position.y - walls["RearLeft"].end.y))
+	# the same light: one hanging lamp that is stronger towards the owner of the room, and a morning as grey as Victor's
+	var lamps: Array[Light3D] = [_main.get("_office").find_child("PendantSpot304", true, false) as Light3D, hale.find_child("HangingLampLight", true, false) as Light3D]
+	_assert(lamps[0] != null and lamps[1] != null and absf(lamps[1].light_energy - lamps[0].light_energy) < 0.15 * lamps[0].light_energy, "Hale's lamp is not as strong as Victor's")
+	_assert(lamps[0] == null or lamps[1] == null or lamps[0].light_color.is_equal_approx(lamps[1].light_color), "Hale's lamp has another colour than Victor's")
+	# the same chair for a visitor, on the same piece of carpet
 	var chair := hale.find_child("modern_arm_chair_01", true, false) as Node3D
 	_assert(chair != null and hale.find_child("prop_round_back_chair", true, false) == null, "The visitor's chair is another one than Victor's")
 	for print_: Node in hale.find_children("HeelPrint*", "", true, false):
@@ -629,23 +690,196 @@ func _check_leah_has_room() -> void:
 	var zero := Vector2(hale.global_position.x, hale.global_position.z)
 	_assert(Plan.between(at["modern_arm_chair_01"], at["Leah"]) > 0.10, "The visitor's chair stands in Leah")
 	_assert(Plan.between(at["modern_arm_chair_01"], at["HalesDesk"]) > 0.20, "The visitor has no room for the knees")
-	# from the door, round the desk, to her place: nothing in the way
-	for way: Rect2 in [Rect2(zero + Vector2(1.45, -1.35), Vector2(Plan.WALK, 1.85)), Rect2(zero + Vector2(0.36, -1.35), Vector2(1.80, Plan.WALK))]:
+	# from the door, past the visitor's chair, to her place: nothing in the way. A step is 0.44 m wide, and she never turns sideways
+	for i: int in range(21):
+		hale.call("walk_leah_in", i / 20.0)
+		var here: Vector3 = hale.to_local((hale.find_child("Leah", true, false) as Node3D).global_position)
+		var steps := Rect2(zero + Vector2(here.x - 0.22, here.z - 0.16), Vector2(0.44, 0.32))
 		for piece: String in ["HalesDesk", "HalesChair", "modern_arm_chair_01", "prop_coat_stand", "prop_wire_bin"]:
-			_assert(not way.intersects(at[piece]), "%s stands in Leah's way from the door" % piece)
-	_assert(at["OfficeDoor"].get_center().x - zero.x > 2.4, "The door is not on the side from which Leah comes in")
-	# you see her before a quiet wall: nothing begins or ends behind her head
-	var head: Vector3 = hale.global_position + Vector3(0.02, 1.56, -1.02)
+			_assert(not steps.intersects(at[piece]), "%s stands in Leah's way at %s" % [piece, here])
+		if here.z < -2.70 and here.z > -3.05:
+			_assert(absf(here.x - (at["OfficeDoor"].get_center().x - zero.x)) < 0.20, "Leah walks through the wall beside the door: %s" % here)
+	hale.call("walk_leah_in", 1.0)
+	# you see her before the quiet wall between the window and the door: nothing begins or ends behind her head
+	var head: Vector3 = hale.global_position + Vector3(-0.01, 1.56, -1.02)
 	for eye: StringName in [&"leah", &"leah_near"]:
 		hale.call("set_eye", eye)
 		await _frames(2)
 		var cam: Camera3D = hale.camera
-		var face := Rect2(cam.unproject_position(head) - Vector2.ONE, Vector2.ONE * 2.0).grow((cam.unproject_position(head) - cam.unproject_position(head + Vector3(0.24, 0.0, 0.0))).length())
-		for piece: String in ["prop_notice_board", "prop_window_grey_blinds"]:
+		var face := Rect2(cam.unproject_position(head) - Vector2.ONE, Vector2.ONE * 2.0).grow((cam.unproject_position(head) - cam.unproject_position(head + Vector3(0.14, 0.0, 0.0))).length())
+		for piece: String in ["prop_notice_board", "OfficeWindow", "OfficeDoor"]:
 			for mi: MeshInstance3D in hale.find_child(piece, true, false).find_children("*", "MeshInstance3D", true, false):
 				var box: AABB = mi.global_transform * mi.get_aabb()
 				var seen := Rect2(cam.unproject_position(box.position), Vector2.ZERO).expand(cam.unproject_position(box.end))
 				_assert(not face.intersects(seen), "%s: %s is right behind Leah's head" % [eye, piece])
+	_finished = true
+
+
+## She has feet now: before, you only saw her behind the desk. And behind the open door there is a hall, not the empty dark.
+func _check_leah_comes_through_the_door() -> void:
+	await _go_to_desk()
+	var world: Variant = _desk().world
+	var leah: Node3D = world.find_child("Leah", true, false)
+	world.set_door(0.0)
+	world.set_leah_here(true)
+	world.walk_leah_in(1.0)
+	await process_frame
+	var legs: Array[Node3D] = [leah.find_child("LegLeft", true, false) as Node3D, leah.find_child("LegRight", true, false) as Node3D]
+	_finished = true
+	_assert(legs[0] != null and legs[1] != null, "Leah has no legs")
+	if legs[0] == null or legs[1] == null:
+		return
+	var lowest := func() -> float:
+		var y: float = 9.0
+		for leg: Node3D in legs:
+			for n: Node in leg.find_children("*", "MeshInstance3D", true, false) + ([leg] if leg is MeshInstance3D else []):
+				y = minf(y, ((n as MeshInstance3D).global_transform * (n as MeshInstance3D).get_aabb()).position.y)
+		return y - world.global_position.y
+	_assert(absf(lowest.call()) < 0.012, "Her shoes are %.3f m over the floor" % lowest.call())
+	_assert(absf(legs[0].rotation.x) < 0.01 and absf(legs[1].rotation.x) < 0.01, "She stands with one leg in the air")
+	var swing: float = 0.0
+	for i: int in range(1, 20):
+		world.walk_leah_in(i / 20.0)
+		swing = maxf(swing, absf(legs[0].rotation.x - legs[1].rotation.x))
+		_assert(lowest.call() > -0.03 and lowest.call() < 0.05, "On her way in she is %.3f m over the floor" % lowest.call())
+	_assert(swing > 0.35 and swing < 1.1, "Her legs swing %.2f" % swing)
+	# the hall: a floor, a wall and a ceiling behind the open door, and nothing of it while the door is shut
+	var hall: Node3D = world.find_child("HallBehindDoor", true, false)
+	_assert(hall != null and not hall.is_visible_in_tree(), "The hall is drawn behind a shut door")
+	world.set_door(1.0)
+	_assert(hall != null and hall.is_visible_in_tree(), "Behind the open door there is no hall")
+	if hall == null:
+		return
+	var boxes: Array[AABB] = []
+	for n: Node in hall.find_children("*", "MeshInstance3D", true, false):
+		boxes.append((world as Node3D).global_transform.affine_inverse() * ((n as MeshInstance3D).global_transform * (n as MeshInstance3D).get_aabb()))
+	world.set_eye(&"leah")
+	await _frames(2)
+	for eye: Vector3 in [world.to_local(world.camera.global_position), Vector3(-0.185, 0.885, 0.215)]:
+		for x: float in [0.52, 0.95, 1.38]:
+			for y: float in [0.04, 0.60, 1.40, 2.05]:
+				var to: Vector3 = eye + (Vector3(x, y, -2.87) - eye) * 6.0
+				_assert(boxes.any(func(box: AABB) -> bool: return box.intersects_segment(eye, to) != null), "Through the open door you look into nothing at %s" % Vector2(x, y))
+	# in the game: you hear her, the door opens, she comes in, and it falls shut behind her
+	await _reboot()
+	await _go_to_desk()
+	await _go_on_to(&"CALL")
+	world = _desk().world
+	var end: int = Time.get_ticks_msec() + 30000
+	while not world.is_leah_here() and Time.get_ticks_msec() < end:
+		if _is_board_open() or _desk().is_waiting():
+			await _key(KEY_E)
+		await process_frame
+	var most: Array[float] = [0.0]
+	await _until(func() -> bool:
+		most[0] = maxf(most[0], world.door_open)
+		return _desk().step == &"LEAH", "Leah never comes in", 25.0, 2.0)
+	_assert(most[0] >= 1.0, "The door opens only %.2f when Leah comes in" % most[0])
+	_assert(world.door_open <= 0.0, "When Leah talks the door is still open")
+
+
+## Keiki, 27 December: "each room should hv their own characteristics derived from their personality", and "Build all".
+## Hale: a photo that only Hale can see, scissors right beside the pen, and a pale place on the wall where Victor has his certificate. Nobody speaks about them.
+func _check_only_hale_has_these_things() -> void:
+	await _go_to_desk()
+	var hale: Node3D = _desk().world
+	var victor: Node3D = _main.get("_office")
+	_finished = true
+	var frame := hale.find_child("PhotoOfSix", true, false) as Node3D
+	var scissors := hale.find_child("Scissors", true, false) as Node3D
+	var pale := hale.find_child("PalePlace", true, false) as MeshInstance3D
+	_assert(frame != null and scissors != null and pale != null, "Hale has no photo, no scissors or no pale place")
+	if frame == null or scissors == null or pale == null:
+		return
+	# the photo: a real picture in the frame, and only the owner of the desk sees it
+	var place := frame.find_child("PhotoPlace", true, false) as MeshInstance3D
+	var picture := place.get_active_material(0) as StandardMaterial3D
+	_assert(picture != null and picture.albedo_texture != null and picture.albedo_texture.resource_path.ends_with("photo_of_six.png"), "There is no photo in the frame")
+	var looks: Vector3 = hale.global_basis.inverse() * place.global_basis.z.normalized()
+	var at: Vector3 = hale.to_local(place.global_position)
+	_assert(looks.dot((Vector3(0.0, 1.2, 0.8) - at).normalized()) > 0.80, "The photo does not look at Hale")
+	_assert(looks.dot((Vector3(0.9, 1.6, -2.8) - at).normalized()) < -0.3, "A visitor can see the photo")
+	var foot: AABB = _box_in(hale, frame)
+	_assert(absf(foot.position.y - 0.7465) < 0.006, "The photo stands %.3f m over the desk" % (foot.position.y - 0.7465))
+	# the scissors: a thing of its own, right beside the pen. A later case opens them
+	_assert(scissors.scene_file_path.ends_with("prop_scissors.glb") and scissors.find_child("ScissorsA", true, false) != null and scissors.find_child("ScissorsB", true, false) != null, "The scissors are not a model of their own with two halves")
+	var pen: AABB = _box_in(hale, hale.find_child("BlackPen", true, false) as Node3D)
+	var steel: AABB = _box_in(hale, scissors)
+	_assert(not pen.intersects(steel) and steel.position.x - pen.end.x > 0.005 and steel.position.x - pen.end.x < 0.10, "The scissors do not lie right beside the pen: %.3f m" % (steel.position.x - pen.end.x))
+	_assert(absf(steel.position.y - 0.7465) < 0.004, "The scissors fly over the desk")
+	for other: String in ["Badge", "FirstReport", "InkPad", "Stamp"]:
+		var thing := hale.find_child(other, true, false) as Node3D
+		_assert(thing != null and not _box_in(hale, thing).grow(-0.002).intersects(steel), "%s lies on the scissors" % other)
+	# the pale place: as large as Victor's certificate, on the same spot of the wall. Hale's own certificate is gone
+	var paper := victor.find_child("Certificate", true, false) as Node3D
+	var his: AABB = _box_in(victor.find_child("Furniture304", true, false) as Node3D, paper)
+	var mark: AABB = _box_in(hale, pale)
+	_assert((mark.get_center() - Vector3(-his.get_center().x, his.get_center().y, -his.get_center().z)).length() < 0.03, "The pale place is not where Victor has his certificate")
+	_assert(absf(mark.size.x - his.size.x) < 0.02 and absf(mark.size.y - his.size.y) < 0.02, "The pale place is %s, the certificate %s" % [mark.size, his.size])
+	var paint := pale.material_override as StandardMaterial3D
+	var wall := (hale.find_child("WallBehindYou", true, false) as MeshInstance3D).material_override as StandardMaterial3D
+	_assert(paint.albedo_texture == wall.albedo_texture and paint.albedo_color.get_luminance() > wall.albedo_color.get_luminance() * 1.08 and paint.albedo_color.get_luminance() < wall.albedo_color.get_luminance() * 1.6, "The pale place is not a little paler than the wall")
+	_assert(hale.find_child("PaleNail", true, false) != null, "The nail is gone")
+	for nowhere: String in ["PhotoOfSix", "Scissors", "PalePlace"]:
+		_assert(victor.find_child(nowhere, true, false) == null, "%s is in Victor's room too" % nowhere)
+	_assert(hale.find_child("Certificate", true, false) == null, "Hale has a certificate")
+
+
+func _box_in(space: Node3D, thing: Node3D) -> AABB:
+	var out := AABB()
+	var first: bool = true
+	for n: Node in thing.find_children("*", "MeshInstance3D", true, false) + ([thing] if thing is MeshInstance3D else []):
+		var mi := n as MeshInstance3D
+		if mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY or mi.name == "DarkFoot":
+			continue
+		var box: AABB = space.global_transform.affine_inverse() * (mi.global_transform * mi.get_aabb())
+		out = box if first else out.merge(box)
+		first = false
+	return out
+
+
+## Hale leaves nothing by chance: every own thing on the desk stands straight. Only the photo is turned, towards the chair.
+func _check_hales_desk_is_straight() -> void:
+	await _go_to_desk()
+	var hale: Node3D = _desk().world
+	for thing: String in ["HalesPhone", "LedClock", "InkPad", "BlackPen", "Scissors", "LetterTray"]:
+		var n := hale.find_child(thing, true, false) as Node3D
+		_assert(n != null, "%s is not there" % thing)
+		if n == null:
+			continue
+		var flat: Vector3 = hale.global_basis.inverse() * n.global_basis.x.normalized()
+		var off: float = absf(fposmod(rad_to_deg(atan2(flat.z, flat.x)) + 45.0, 90.0) - 45.0)
+		_assert(off < 0.5, "%s is turned by %.1f degrees" % [thing, off])
+	_finished = true
+
+
+## Leah makes a copy of everything: a thin blue sheet looks out of her case book, in her arms and on your desk. Nobody speaks about it.
+func _check_a_blue_sheet_looks_out_of_the_book() -> void:
+	await _go_to_desk()
+	var world: Variant = _desk().world
+	world.set_leah_here(true)
+	world.walk_leah_in(1.0)
+	await process_frame
+	for id: String in ["LeahBook", "DeskBook"]:
+		var book := world.find_child(id, true, false) as Node3D
+		var sheet := book.find_child("BlueCopy", true, false) as MeshInstance3D
+		_assert(sheet != null, "No blue sheet looks out of %s" % id)
+		if sheet == null:
+			continue
+		var covers := AABB()
+		var first: bool = true
+		for n: Node in book.find_children("*", "MeshInstance3D", true, false) + ([book] if book is MeshInstance3D else []):
+			if n == sheet or n.name == "TypedNotes" or sheet.is_ancestor_of(n) or n.is_ancestor_of(sheet) and n != book:
+				continue
+			var box: AABB = book.global_transform.affine_inverse() * ((n as MeshInstance3D).global_transform * (n as MeshInstance3D).get_aabb())
+			covers = box if first else covers.merge(box)
+			first = false
+		var blue: AABB = book.global_transform.affine_inverse() * (sheet.global_transform * sheet.get_aabb())
+		var out: float = 0.0
+		for axis: int in range(3):
+			out = maxf(out, maxf(blue.end[axis] - covers.end[axis], covers.position[axis] - blue.position[axis]))
+		_assert(out > 0.006 and out < 0.022, "The blue sheet looks out of %s by %.0f mm" % [id, out * 1000.0])
+		_assert(sheet.get_aabb().size[sheet.get_aabb().get_shortest_axis_index()] < 0.012, "The blue sheet is too thick")
 	_finished = true
 
 
@@ -877,6 +1111,24 @@ func _check_victors_list_is_only_a_thing() -> void:
 	_finished = true
 
 
+## Keiki, 27 December: "the red lamp is a very strong visual impression spot if that's a clue it will be best". You look at it and think. It is no clue card.
+func _check_the_red_lamp_is_only_a_thing() -> void:
+	await _go_to_office()
+	await _look_at_clue(&"LAMP")
+	var prompt: Label = _main.get_node("HUDLayer/HUDController").get("_prompt_label")
+	_assert(prompt.is_visible_in_tree() and prompt.text == "[E] The red lamp", "At the lamp stands '%s'" % prompt.text)
+	_assert(_tip() != &"pick", "The key line says that this is a clue")
+	var clues: int = _known_clues().size()
+	for time: String in ["The first time", "The second time"]:
+		await _key(KEY_E)
+		var thought: Variant = _main.get("_thought")
+		_assert(thought != null and thought.text == "The police say he fell on this.\nIt is clean.", "%s Hale thinks '%s'" % [time, thought.text if thought != null else ""])
+		await _until(func() -> bool: return thought.written >= 1.0, "The thought is never written")
+		_assert(not _ss.call("is_modal_open") and _known_clues().size() == clues and not bool(_cs.call("knows_key", &"pick")), "The red lamp counts as a clue")
+		await _until(func() -> bool: return thought.text == "", "The thought stays on the screen", 12.0, 3.0)
+	_finished = true
+
+
 # --- what Hale thinks ----------------------------------------------------------------------------------------
 
 const AT_THE_DESK: Array[String] = ["My pen can open a door.", "It can't bring back the dead."]
@@ -922,14 +1174,14 @@ func _check_a_slip_can_have_two_rows() -> void:
 
 func _stand_at_the_desk() -> void:
 	var p: Node3D = _player()
-	p.global_position = Vector3(-0.75, 0.05, 1.12)
-	p.rotation.y = 0.0
+	p.global_position = Vector3(-0.85, 0.05, -0.12) # between the visitor's chair and the wall with the window
+	p.rotation.y = -PI * 0.5
 	await physics_frame
 	await _frames(3)
 
 
 func _walk_away_from_the_desk() -> void:
-	_player().global_position = Vector3(0.345, 0.05, 1.9)
+	_player().global_position = Vector3(-1.90, 0.05, 0.55)
 	await physics_frame
 	await _frames(3)
 

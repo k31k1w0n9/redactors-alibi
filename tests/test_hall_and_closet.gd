@@ -30,7 +30,7 @@ func _initialize() -> void:
 	for check: String in [
 		"_check_one_camera_and_what_it_sees", "_check_seven_post_boxes", "_check_the_full_box", "_check_one_tape_is_missing", "_check_the_recorder_is_broken",
 		"_check_the_key_board", "_check_nothing_new_is_a_clue", "_check_the_closet_is_a_room_of_city_hall", "_check_a_person_can_use_everything",
-		"_check_you_can_walk_to_everything", "_check_office_305_has_the_same_door", "_check_every_letter_can_be_written", "_check_the_door_log_and_the_tape",
+		"_check_you_can_walk_to_everything", "_check_office_305_has_the_same_door", "_check_reyes_has_a_second_lock", "_check_every_letter_can_be_written", "_check_the_door_log_and_the_tape",
 		"_check_the_bar_says_where_you_are", "_check_the_wall_beside_304_is_too_long", "_check_the_empty_hook_says_nothing_new",
 	]:
 		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
@@ -149,6 +149,8 @@ func _check_one_camera_and_what_it_sees() -> void:
 		var eye := cam.find_child("CameraHead", true, false) as Node3D
 		_assert(eye != null, "The camera has no head that looks somewhere")
 		if eye != null:
+			for near: String in ["Door304", "HallWindowOutside"]:
+				_assert(not _box_of(cam).intersects(_box_of(_thing(near)).grow(0.02)), "The camera hangs over %s" % near)
 			_assert(_box_of(eye).end.y < 2.80, "The camera is too close to the ceiling: only its cable goes up there")
 			var looks: Vector3 = eye.global_basis.z.normalized()
 			var from: Vector3 = eye.global_position
@@ -250,7 +252,7 @@ func _check_nothing_new_is_a_clue() -> void:
 		if n.get(&"clue_id") != null and n.get(&"prompt_key") != null:
 			found.append(String(n.get(&"clue_id")))
 	found.sort()
-	_assert(found == ["LIST"] + CLUES, "You can look at %s" % [found])
+	_assert(found == ["LAMP", "LIST"] + CLUES, "You can look at %s" % [found])
 	var db: Script = load("res://data/case1_database.gd")
 	_assert((db.call("build_clues") as Array).size() == 15, "Case 1 has %d clue cards" % (db.call("build_clues") as Array).size())
 	var closet: Node3D = _thing("Clue_P-07")
@@ -406,7 +408,33 @@ func _check_office_305_has_the_same_door() -> void:
 		var model: Rect2 = Plan.covers(map, 9.0)
 		var frame: Rect2 = Plan.covers(door)
 		_assert(Plan.between(model, frame) > 0.10, "The map hangs over the door frame")
+		_assert(Plan.between(model, Plan.covers(_thing("HallWindowOutside"), 9.0)) > 0.10, "The map hangs over the window of 304")
 	_finished = true
+
+
+## Reyes was afraid of his own boss, so there is a second lock on his door, and it is new. Only from the hall, only on 305. It is no clue: nobody speaks about it.
+func _check_reyes_has_a_second_lock() -> void:
+	_finished = true
+	var lock := _office().find_child("SecondLock", true, false) as Node3D
+	_assert(lock != null, "The door of 305 has one lock")
+	if lock == null:
+		return
+	_assert(_office().find_children("SecondLock*", "", true, false).size() == 1 and _thing("Door305").is_ancestor_of(lock), "Another door has a second lock too")
+	var leaf := _thing("Door305").find_child("DoorLeaf304", true, false) as Node3D
+	var handle: Vector3 = leaf.to_local((leaf.find_child("DoorHandle304", true, false) as Node3D).global_position)
+	var at: Vector3 = leaf.to_local(lock.global_position)
+	_assert(absf(at.x - handle.x) < 0.05 and at.y - handle.y > 0.12 and at.y - handle.y < 0.35, "The second lock is not over the first one: %s, the handle is at %s" % [at, handle])
+	var box: AABB = _box_of(lock)
+	var wood: float = INF # how far the lock is from the wood behind it
+	var mesh: TriangleMesh = (leaf as MeshInstance3D).mesh.generate_triangle_mesh()
+	var hit: Dictionary = mesh.intersect_ray(Vector3(at.x, at.y + 0.034, 0.5), Vector3.FORWARD)
+	if not hit.is_empty():
+		wood = at.z - (hit["position"] as Vector3).z
+	_assert(absf(wood) < 0.0015, "The lock is %.4f m away from the wood" % wood)
+	_assert(box.position.x < leaf.to_global(Vector3(0.0, 0.0, 0.045)).x, "The lock is not on the side of the hall")
+	for shape: Node in _thing("Clue_P-08").find_children("*", "CollisionShape3D", true, false):
+		var area: AABB = (shape as Node3D).global_transform * AABB(-((shape as CollisionShape3D).shape as BoxShape3D).size * 0.5, ((shape as CollisionShape3D).shape as BoxShape3D).size)
+		_assert(not area.intersects(box), "The second lock is a part of a clue")
 
 
 func _check_every_letter_can_be_written() -> void:

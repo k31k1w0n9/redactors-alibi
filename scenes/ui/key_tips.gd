@@ -8,6 +8,7 @@ const LINES: Dictionary = {
 	&"walk": "TIP_WALK", &"pick": "TIP_PICK", &"book": "TIP_BOOK",
 	&"blank": "TIP_BLANK", &"board": "TIP_BOARD", &"string": "TIP_STRING",
 }
+const NO_CLUES: Array[StringName] = [Office304Builder.LIST, Office304Builder.LAMP] # you can look at them, and Hale thinks something. Nothing is picked up
 const WAIT: float = 0.7                     # a line comes a moment after it is needed
 const PATIENCE: float = 14.0                # lines about the book and the board go away if nobody wants them, and come back with the next clue
 const WALKED: float = 0.6                   # metres
@@ -47,7 +48,7 @@ func setup(player: PlayerController, hud: HUDController, book: PrivateLedgerModa
 	add_child(_slip)
 	player.aimed_clue_changed.connect(_on_aimed)
 	player.clue_interacted.connect(func(id: StringName) -> void:
-		if id != Office304Builder.LIST:
+		if id not in NO_CLUES:
 			CaseState.learn_key(&"pick")
 	)
 	book.blank_opened.connect(func() -> void: CaseState.learn_key(&"blank"))
@@ -69,7 +70,7 @@ func shown_tip() -> StringName:
 
 
 func _on_aimed(clue_id: StringName, _prompt_key: StringName) -> void:
-	_aimed = clue_id if clue_id != Office304Builder.LIST else &""
+	_aimed = clue_id if clue_id not in NO_CLUES else &""
 	_look()
 
 

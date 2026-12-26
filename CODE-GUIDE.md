@@ -275,7 +275,8 @@ Take these from `scenes/world/city_hall_set.gd`, and don't make your own:
 - **Walls and ceiling:** `wall()`, the blue plaster of Office 304. The ceiling is at `CEILING`, 2.655 m
 - **Floor:** `floor_tiles()`
 - **Skirting:** `skirting()`, dark blue, as high as `SKIRTING` says
-- **Lamp:** `hang_lamp()`, the old metal lamp with its cold light. It lights nothing above its edge, so the ceiling stays dark
+- **Lamp:** `hang_lamp()`, the old metal lamp with its cold light. It lights nothing above its edge, so the ceiling stays dark. `stronger_to` = the way to the owner of the room, who gets more of its light
+- **Light through an open door:** `door_light()` makes it, `shine_through_door(light, amount)` sets it. 0 = the door is shut
 - **Window:** `prop_window_grey_blinds`, one in a room is enough
 - **Door:** `prop_door_304`, with ribbed glass in its top half. For any other room take `prop_door_hall`: the same door without the scratch and the oil, because those are a clue. `ribbed_panes()` puts the glass in
 - **Hall:** `dress_hall_wall()` paints a wall in two tones of blue with a thin dark rail, and `flat_light()` hangs a flat light in the ceiling. Offices don't get the rail
@@ -284,12 +285,30 @@ Then add at most 5 or 6 pieces that belong to the person. Marsh has a wooden des
 Then put a picture of the room beside a picture of Office 304. Would a new player believe that it is one building? If not, take one thing out.
 The room behind door 303 is the only warm room, on purpose.
 
-**Same rank, same office.** Keiki, 26 December: "If they are the same rank they should hv similar layout rooms right?" Hale and Victor have the same rank, so Hale's room is Office 304 turned round: 5.2 x 4.8 m, and every standard piece is the same model in the same place. The places are constants at the top of `office_304_builder.gd` (`BOOKCASE_AT`, `CABINETS_AT`, `FAX_AT`, `NOTICE_BOARD_AT` and so on). `MorningDesk3D` reads them through `like_victors()`. Move a piece there, and it moves in both rooms.
+**Same rank, same office.** Keiki, 26 December: "If they are the same rank they should hv similar layout rooms right?" Hale and Victor have the same rank, so Hale's room is Office 304 once more: 4.8 x 5.2 m, and every standard piece is the same model in the same place. The places are constants at the top of `office_304_builder.gd` (`BOOKCASE_AT`, `CABINETS_AT`, `FAX_AT`, `NOTICE_BOARD_AT` and so on). `MorningDesk3D` reads them through `like_victors()`. Move a piece there, and it moves in both rooms.
 
 - Only personal things differ: papers, lamp on the desk, phone, stamp, badge, clock with red digits, tape recorder, framed certificate, jacket
-- Two things stand in another place in Hale's room, because Leah stands before the desk: the visitor's chair is 0.77 m more to the side, and the window has its own place, for her light
-- Never put a thing on the wall right behind Leah's head. `test_morning_desk` measures it
+- **The door is beside the window, and it opens on the visitor's chair.** Keiki, 27 December: "open door should first see visitors chair in sight than first see working desk". So you come in, you see the chair, and behind it the desk with its front to you
+- In Office 304 all furniture hangs under one node, `Furniture304`, with the transform `FURNITURE`. The constants are written as you see the room **from the door**: x to the right, z towards you. The door, the window, the light switch and everything in the hall are written in the house. `like_victors()` turns a furniture place into Hale's room, `like_in_the_house()` does it for a thing at the wall to the hall
+- The door of 304 stands open when the game starts there, falls shut behind you, and then the shadow comes back to its glass
+- Never put a thing on the wall right behind Leah's head. The quiet wall between the window and the door is for her. `test_morning_desk` measures it
+- Leah comes in through the door (`LEAHS_WAY`, `walk_leah_in()`). Her legs are a small model of their own, `prop_leah_legs`. The piece of hall behind the door is only there while the door is open
 - The higher the rank, the bigger the room: Hale and Victor 25 m2, Marsh 42 m2, Room 303 45 m2
+
+**Each room shows its person.** Keiki, 27 December: "each room should hv their own characteristics derived from their personality", and "Build all" to these 8 quiet signs. They are no clue cards, nobody speaks about them, and nothing in the game points at them:
+
+| Sign | Where | In the code |
+|---|---|---|
+| The red lamp. You can look at it: "The police say he fell on this. It is clean." | Office 304 | `LAMP` in `office_304_builder.gd`, `NO_CLUES` in `key_tips.gd` |
+| A calendar that goes from 2 March to 4 March | Office 304, the wall over the computer | `VictorsCalendar`, drawn by `desk_paper.gd` |
+| A photo of six people and one empty chair. Only Hale can see it, a visitor sees its back | Hale's desk | `PhotoOfSix`, made by `tools/pictures/photo_of_six.gd` |
+| Steel scissors right beside the pen. The last case needs them: `ScissorsA` and `ScissorsB` turn round the pin | Hale's desk | `Scissors` |
+| A pale place with a nail, where Victor has his certificate | Hale's room | `PalePlace` |
+| A small safe: shut on Wednesday, open and empty after your report | Marsh's room, under the frame | `open_marshs_safe()` in `interrogation_bay_3d.gd` |
+| A second lock, and it is new | The door of 305, from the hall | `SecondLock` |
+| A thin blue sheet of copy paper looks out of Leah's case book | In her arms, and on Hale's desk | `BlueCopy` |
+
+Hale's desk is straight: every own thing on it stands at a right angle. Only the photo is turned, towards the chair.
 
 **Room 303** (`first_minute_3d.gd`, `ROOM`): only the right part can be seen through the door in the first minute. The left part, with the sofa, two soft chairs and a low table, waits for Case 5. `test_first_minute` measures that nobody sees it from the hall.
 

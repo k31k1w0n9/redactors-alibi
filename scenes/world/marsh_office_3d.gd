@@ -6,6 +6,7 @@ extends Node3D
 ## window, hanging lamp and light of Victor's office. Only a few pieces say that she is better paid: the wide wooden desk, the red sofa,
 ## a taller bookcase of Victor's kind, the tea set, and her framed honour.
 ## She sits where Reyes sits in the plain grey room, in the same face light, in front of the same camera.
+## Her small safe stands under the frame, where you see it past her: shut on Wednesday, open and empty after your report. Nobody speaks about it.
 ## When she makes a mistake or you do, the glass of her framed honour on the wall breaks. That is this room's crack.
 
 const PROPS: String = "res://assets/environment/props/prop_%s.glb"
@@ -33,6 +34,8 @@ const BOOKS_AT := Vector3(0.05, 0.0, BACK + 0.01)
 const SOFA_AT := Vector3(RIGHT - 0.50, 0.0, -1.39)
 const TABLE_AT := Vector3(SOFA_AT.x - 0.435 - 0.40 - 0.27, 0.0, SOFA_AT.z)
 const HONOUR_AT := Vector3(2.60, 1.70, BACK)
+const SAFE_AT := Vector3(HONOUR_AT.x, 0.0, BACK + 0.25)     # under the frame. Beside the books Marsh's own shoulder hides it
+const SAFE_OPEN: float = 104.0                       # degrees, its hinge is on the right
 const LAMP_AT := Vector3(1.36, 1.90, -1.15)          # the bulb, over the middle of the room
 
 ## Where the visitor's eyes are. The same line to her face as in the plain room, a little closer to her
@@ -49,6 +52,7 @@ const LOOK: Dictionary = {
 }
 
 var _honour_glass: ShaderMaterial
+var _safe_door: Node3D
 
 
 func build() -> void:
@@ -61,6 +65,11 @@ func build() -> void:
 func set_crack(amount: float) -> void:
 	if _honour_glass != null:
 		_honour_glass.set_shader_parameter("crack_amount", clampf(amount, 0.0, 1.0))
+
+
+## Wednesday: shut. After your report: open, and nothing is in it
+func open_safe(is_open: bool) -> void:
+	_safe_door.rotation_degrees.y = SAFE_OPEN if is_open else 0.0
 
 
 func _build_walls() -> void:
@@ -106,6 +115,7 @@ func _build_furniture() -> void:
 	(books.find_child("BookcaseGlass", true, false) as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_put("club_sofa_red", SOFA_AT, -90.0)
 	_put("tea_table", TABLE_AT, -90.0)
+	_safe_door = _put("small_safe", SAFE_AT).find_child("SafeDoor", true, false) as Node3D
 	CityHallSet.shut_door(self, Vector3(DOOR_X, 0.0, FRONT), 180.0, 0.0, Color.BLACK)
 
 	# Her framed honour. The glass is a part of its own, because it can break

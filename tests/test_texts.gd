@@ -34,7 +34,7 @@ const NEEDED: Dictionary = {
 	"REPORT_2": ["Victor Lindholm", "City Hall", "304", "06:49 to 07:12"], "BADGE_OFFICE": ["Department of Investigation", "City Hall"], "PERSON_HALE_JOB": ["Investigator", "Department of Investigation"],
 	"PERSON_HALE_TEXT": ["police cases", "city money", "every city office", "must answer you", "Review Board, not the police"], "MORNING_JOB": ["The baker asks"], "C1_BAY_MARSH_00": ["must answer you"],
 	"DESK_THOUGHT": ["can open a door", "can't bring back the dead"], "MORNING_THOUGHT_VICTOR": ["makes things go missing"], "PERSON_NOVAK_JOB": ["City Hall"], "PERSON_MARSH_TEXT": ["City Hall"],
-	"PERSON_MARSH_JOB": ["Deputy Director of the police"], "PERSON_REYES_TEXT": ["19:30"], "LIST_LINE": ["M. Hale, 2211"], "BADGE_NUMBER": ["2217"],
+	"PERSON_MARSH_JOB": ["Deputy Director of the police"], "PERSON_REYES_TEXT": ["19:30"], "LIST_LINE": ["M. Hale, 2211"], "LAMP_THOUGHT": ["police", "fell on this", "clean"], "CALENDAR": ["MARCH", " 2 4 5 "], "BADGE_NUMBER": ["2217"],
 }
 
 const TIMES: Dictionary = {
@@ -52,7 +52,7 @@ const TIMES: Dictionary = {
 ## Old facts. "Director" alone would tell a secret, and so would the room and the day of the first page.
 const GONE: Array[String] = ["Bureau", "Annex", "Compliance", "02:41", "police station", "The police opened my safe", "Officers did look", "12 pills", "No name given", "Compare with", "chief", "Audit", "AUDIT", "audit", "Inspector", "From Friday"]
 const SECRET: Array[String] = ["303", "3/03", "March", "2211", "Director"]
-const MAY_TELL: Array[String] = ["OPENING_DATE", "OPENING_ROOM", "LIST_LINE"]
+const MAY_TELL: Array[String] = ["OPENING_DATE", "OPENING_ROOM", "LIST_LINE", "CALENDAR"]
 
 var _errors: Array[String] = []
 var _texts: Dictionary = {}                 # key or place -> text, as the player reads it

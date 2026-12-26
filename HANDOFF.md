@@ -1,6 +1,6 @@
 # Handoff to Antigravity: keep building The Redactor's Alibi
 
-Claude built test-6 to test-11, and then a new look for all rooms, made after 13 preview pictures that I sent on 26 December. That is **test-13**. **If I give you this file, you are the builder now.** Do Step 0 first, then Step 0B. Only one of you changes the game at a time. I am Keiki, and it is my game.
+Claude built test-6 to test-11, and then a new look for all rooms, made after 13 preview pictures that I sent on 26 December. That is **test-14**. **If I give you this file, you are the builder now.** Do Step 0 first, then Step 0B. Only one of you changes the game at a time. I am Keiki, and it is my game.
 
 Four files belong together. Read them in this order:
 
@@ -15,9 +15,9 @@ If I say something else in chat, I win. If a file and the game differ, the game 
 
 ## 1. Get the right version first
 
-- Private repo `k31k1w0n9/redactors-alibi`, branch `look/keiki-pictures`, the newest commit. It is test-13. If you can't see this branch on GitHub, it isn't pushed yet: ask me. The branch `gameplay/core-loop-fixes` is older (test-11 and an unfinished Office 304).
+- Private repo `k31k1w0n9/redactors-alibi`, branch `look/keiki-pictures`, the newest commit. It is test-14. If you can't see this branch on GitHub, it isn't pushed yet: ask me. The branch `gameplay/core-loop-fixes` is older (test-11 and an unfinished Office 304).
 - `main` and your own older copy are out of date. Don't mix them into this branch.
-- **How to see that you have the right one:** the title page says "Nobody started the game." If it says "Start game" or "Do not start the game", you have an old version. In the hall of City Hall hangs a camera, and a shelf with seven post boxes. If they are missing, you have test-11 or older. If the hall ends right beside the door of Office 304, you have test-12.
+- **How to see that you have the right one:** the title page says "Nobody started the game." If it says "Start game" or "Do not start the game", you have an old version. In the hall of City Hall hangs a camera, and a shelf with seven post boxes. If they are missing, you have test-11 or older. If the hall ends right beside the door of Office 304, you have test-12. If Office 304 has no window beside its door, you have test-13.
 - If your folder has changes that are not saved in git, stop and show me. Don't throw them away.
 
 ## 2. Step 0: look, don't touch
@@ -33,6 +33,7 @@ Do only this first. Change nothing.
 ## Step 0B: my answer to the new rooms (the next job)
 
 All rooms of City Hall are built after my preview pictures: Office 304, Marsh's room, Hale's room, the hall, Novak's closet, and Room 303 in the first minute. New in test-13: Hale has the same rank as Victor, so both offices have the same size and the same standard furniture. Room 303 is the biggest room (45 m2), and the hall is 4 m longer.
+New in test-14: in both offices the door is beside a window with shut blinds, and you see the visitor's chair first. Victor's red lamp stands at his papers. Hale's room has the same light as Victor's. The morning starts at Hale's open door, and Leah comes in through it. And there are 8 quiet signs of what each person is like: the list is in CODE-GUIDE.md, "Each room shows its person". I said "Build all" to them. Don't explain them in the game.
 
 1. Read my rules for rooms: CODE-GUIDE.md, "Build a room in City Hall", and KEIKIS-NOTES.md, part 2.
 2. Ask me which room I want to change. Change only this room.
@@ -127,7 +128,7 @@ Your five ideas for a fun game that you can play again are all in here. "Your id
 
 They are only things in the room. They are never clue cards, they get no strings, and the game never points at them.
 
-- A calendar in Office 304 that goes from 2 March to 4 March
+- **Done in test-14:** a calendar in Office 304 that goes from 2 March to 4 March
 - A sign for Room 301. Never write "303" anywhere between the first minute and Case 5
 - **Done in test-12:** one key in Novak's closet that fits no door. It hangs on the last hook, and its label is empty
 - 4 seconds of computer noise on Victor's tape recorder
@@ -158,7 +159,7 @@ They are only things in the room. They are never clue cards, they get no strings
 ### Step 5: The game comes out of its window
 
 - After each case, one real text file from Leah in the game's own folder. The menu says only "1 new file."
-- The photo with everybody on Hale's desk, and the credits. Both lose the same person
+- The photo with everybody on Hale's desk, and the credits. Both lose the same person. (The photo stands there since test-14, with everybody on it)
 
 The game only writes in its own folder. It never reads or changes anything else on the computer.
 
@@ -216,12 +217,12 @@ The new words need a little room: Case 1 has a limit of 680 words now. Tell me t
 
 #### Step D: A small club
 
-One room. It opens on the map when the player has read Marsh's club bill, on Wednesday evening, before the report at 22:14.
+One fencing hall and one small room with lockers. It opens when the player has read Marsh's club bill, on Wednesday evening, before the report at 22:14. I said "Build the club" on 27 December, and Claude has built it, so please keep it and don't build it twice. The scenes are in `scenes/club/` and `scenes/fencing/`, every line is in `data/locale/club_en.csv`, and `tests/test_club_visit.gd` plays the whole evening.
 
-- The man at the door says: "Your membership is paid, M. Hale."
+- Mr. Varga, the old teacher, lets you in, because he always has one glove too many: "Always one too many. I don't know why. So today it is for you." No name and no computer lets you in
 - The locker "M. Hale" with a glove for the left hand
-- Mr. Varga, the old teacher, shows how to fence. His book says that "Marsh" lost 0 : 5 on Tuesday at 21:00, with not one attack
-- One bout with Marsh. She always attacks first, so it was not Marsh on Tuesday
+- Mr. Varga shows how to fence, and he is the referee: "En garde! Prêts? Allez!" His book says "Varga 5 : 0 Marsh. Her attacks: 0" on Tuesday at 21:00
+- One bout with Marsh. She always attacks first, so it was not Marsh on Tuesday. She keeps her mask on, also for the salute
 
 Case 1 must still work for a player who loses every bout, and for a player who sees nothing in the book.
 

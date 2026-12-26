@@ -4,31 +4,38 @@ extends Node3D
 ## Your own desk on Wednesday morning, seen from your chair: your badge and the black pen, a police report, the stamp,
 ## phone, clock and lamp, and Leah on the other side.
 ## Built after the first minute and removed before Office 304 starts.
-## Hale has the same rank as Victor, so this is Office 304 turned round: Hale sits where Victor sat (like_victors). Only personal things differ, and the
-## window, which gives Leah her light.
+## Hale has the same rank as Victor, so this is Office 304 once more: Hale sits where Victor sat (like_victors), with the same door beside the same window
+## and the same light. Only the things are Hale's: everything lies straight, a photo that no visitor can see, scissors right beside the pen, and a pale place
+## on the wall where Victor has his certificate. Nobody speaks about them.
 
 const PROPS: String = "res://assets/environment/props/"
 const TOP: float = 0.7465                   # the top of the desk
-const LEAH_AT := Vector3(0.02, 0.0, -1.02)
+const LEAH_AT := Vector3(-0.01, 0.0, -1.02)
 const FIRST_AT := Vector3(-0.055, TOP + 0.0012, 0.045)
 const PRINT_AT := FIRST_AT + Vector3(-0.006, 0.0010, 0.066)
 const PHOTO_AT := Vector3(0.182, 0.0020, 0.012)
 const CASE_AT := Vector3(-0.055, TOP + 0.0016, 0.060)
-const INK_PAD_AT := Vector3(0.68, TOP, 0.165)
-const INK_PAD_TURN: float = -14.0
+const INK_PAD_AT := Vector3(0.70, TOP, 0.150)
+const INK_PAD_TURN: float = 0.0
+const PHOTO_OF_SIX := Vector3(-0.405, TOP, -0.265)
+const PHOTO_TURN: float = 24.0              # it looks at Hale's chair
+const SCISSORS_AT := Vector3(0.408, TOP, 0.195) # right beside the pen
+const PALE: Color = Color(1.22, 1.18, 1.13) # something hung here for years, and the paint behind it stayed pale
 const NOTE_AT := Vector3(0.105, TOP + 0.0060, 0.118)
 
 ## One table for the light. Change a number here, nothing else.
 const LOOK: Dictionary = {
-	"window_energy": 3.4, "window_color": Color(0.78, 0.87, 0.93), "pane": 0.9,
-	"face_energy": 1.4, "face_color": Color(0.96, 0.95, 0.92), "desk_energy": 0.65, "desk_color": Color(0.86, 0.92, 0.97),
-	"back_energy": 0.7, "back_color": Color(0.80, 0.87, 0.92), "rim_energy": 2.4, "hanging_lamp": 0.26, "door_glass": 0.42,
-	"lamp_energy": 0.62, "lamp_color": Color(0.93, 0.96, 1.0), "lamp_glow": 2.4, "digits": 1.4, "digits_light": 0.03,
-	"ambient": 0.38, "ambient_color": Color(0.62, 0.69, 0.75), "exposure": 1.0, "contrast": 1.10, "saturation": 0.90,
+	"window_energy": 1.5, "window_color": Color(0.78, 0.87, 0.93), "pane": 0.55,
+	"face_energy": 0.95, "face_color": Color(0.96, 0.95, 0.92), "desk_energy": 0.16, "desk_color": Color(0.86, 0.92, 0.97),
+	"back_energy": 0.28, "back_color": Color(0.80, 0.87, 0.92), "rim_energy": 1.5, "hanging_lamp": 1.0, "door_glass": 0.42,
+	"lamp_energy": 1.1, "lamp_color": Color(0.93, 0.96, 1.0), "lamp_glow": 3.0, "digits": 1.4, "digits_light": 0.05,
+	"ambient": 0.24, "ambient_color": Color(0.50, 0.55, 0.59), "exposure": 0.95, "contrast": 1.06, "saturation": 0.86,
 }
 
 ## Where you look: eye, then tilt (degrees).
 const EYE: Dictionary = {
+	&"door": [Vector3(1.00, 1.60, -2.80), Vector3(-20.7, 165.5, 0.0)],      # you come to work and stand in your open door
+	&"door_in": [Vector3(0.93, 1.585, -2.38), Vector3(-22.0, 164.0, 0.0)],
 	&"phone": [Vector3(0.12, 1.13, 0.80), Vector3(-25.0, -11.0, 0.0)],
 	&"call": [Vector3(0.06, 1.17, 0.80), Vector3(-15.0, -2.0, 0.0)],
 	&"clock": [Vector3(-0.185, 0.885, 0.215), Vector3(-11.5, 7.0, 0.0)],
@@ -41,9 +48,15 @@ const EYE: Dictionary = {
 	&"book": [Vector3(0.00, 1.20, 0.455), Vector3(-55.0, 0.0, 0.0)],
 }
 
-const ROOM := Rect2(-2.60, -2.38, 5.20, 4.78) # from above: x and z in metres, the same size as Office 304
-const WINDOW := Rect2(0.80, 0.98, 1.06, 1.36) # left, sill, width, height
-const VISITOR_ASIDE: float = -0.77          # the visitor's chair stands that much more to the side than Victor's: Leah stands before the desk
+const ROOM := Rect2(-2.38, -2.80, 4.78, 5.20) # from above: x and z in metres, the same size as Office 304
+const WINDOW := Rect2(-1.28, 0.98, 0.80, 1.36) # beside the door, like Victor's. It looks into the hall, and its blinds are shut: left, sill, width, height
+const DOOR_X: float = 0.95                  # the middle of the door, in the wall behind Leah
+const FOV: float = 44.0
+const FOV_AT_DOOR: float = 64.0             # as wide as the first look into Office 304
+## Leah's way from the hall to your desk, on the floor: through the door, then past the visitor's chair
+const LEAHS_WAY: Array[Vector2] = [Vector2(0.95, -3.42), Vector2(0.95, -2.95), Vector2(0.90, -2.42), Vector2(0.38, -1.92), Vector2(0.04, -1.50), Vector2(-0.01, -1.02)]
+const STEP: float = 0.52                    # one step of Leah, in metres
+const LEG_SWING: float = 0.26
 
 var look: Dictionary = LOOK                 # TitleDesk3D brings its own light
 var camera: Camera3D
@@ -79,6 +92,13 @@ var _book: Node3D
 var _clock: LedClock3D
 var _shown_minutes: int = 4
 var _desk_light: SpotLight3D
+var door_open: float = 0.0                  # 0 = shut, 1 = open
+var _leaf: Node3D
+var _door_glass: StandardMaterial3D
+var _hall: Node3D                           # what you see of the hall through the open door
+var _spill: SpotLight3D
+var _way := Curve3D.new()
+var _legs: Array[Node3D] = []
 
 
 func _ready() -> void:
@@ -89,7 +109,7 @@ func _ready() -> void:
 	_build_light()
 	camera = Camera3D.new()
 	camera.name = "Eye"
-	camera.fov = 44.0
+	camera.fov = FOV
 	camera.near = 0.03
 	var attributes := CameraAttributesPractical.new()
 	attributes.dof_blur_far_enabled = true
@@ -120,6 +140,31 @@ func _process(delta: float) -> void:
 
 func set_eye(id: StringName) -> void:
 	_eye_at = FirstMinute3D._pose(EYE[id])
+
+
+## You come to work. 0 = in your open door, 1 = one step inside
+func come_in(k: float) -> void:
+	_eye_at = FirstMinute3D._pose(EYE[&"door"]).interpolate_with(FirstMinute3D._pose(EYE[&"door_in"]), k)
+	_eye_at.origin.y += sin(k * TAU) * 0.008 # one step
+	camera.fov = FOV_AT_DOOR
+	(camera.attributes as CameraAttributesPractical).dof_blur_far_enabled = false
+
+
+## You sit at your desk, and your door is shut
+func sit_down() -> void:
+	set_door(0.0)
+	camera.fov = FOV
+	(camera.attributes as CameraAttributesPractical).dof_blur_far_enabled = true
+	_first_look()
+
+
+## 0 = shut, 1 = open. Behind the open door there is a piece of the hall, and its light falls in
+func set_door(amount: float) -> void:
+	door_open = clampf(amount, 0.0, 1.0)
+	_leaf.rotation_degrees.y = Office304Builder.DOOR_ANGLE * smoothstep(0.0, 1.0, door_open)
+	_hall.visible = door_open > 0.0
+	_door_glass.emission_energy_multiplier = float(look["door_glass"]) * lerpf(1.0, 0.30, door_open)
+	CityHallSet.shine_through_door(_spill, door_open)
 
 
 func move_eye(t: Tween, id: StringName, seconds: float) -> MethodTweener:
@@ -230,9 +275,18 @@ func set_leah_here(is_here: bool) -> void:
 		walk_leah_in(0.0)
 
 
-## 0 = just inside the door, on your right. 1 = in front of your desk.
+## 0 = in the hall, behind your door. 1 = in front of your desk
 func walk_leah_in(k: float) -> void:
-	_leah.position = LEAH_AT + Vector3(0.95, 0.0, 0.10) * (1.0 - k) + Vector3(0.0, absf(sin(k * PI * 2.0)) * 0.012, 0.0)
+	var full: float = _way.get_baked_length()
+	var gone: float = clampf(k, 0.0, 1.0) * full
+	var at: Vector3 = _way.sample_baked(gone, true)
+	var way: Vector3 = _way.sample_baked(minf(gone + 0.22, full), true) - _way.sample_baked(maxf(gone - 0.22, 0.0), true)
+	var steps: float = gone / STEP
+	var walks: float = smoothstep(0.0, 0.25, gone) * smoothstep(0.0, 0.45, full - gone) # she starts and stops softly
+	_leah.position = at + Vector3(0.0, absf(sin(steps * PI)) * 0.012 * walks, 0.0)
+	_leah.rotation.y = atan2(way.x, way.z) * 0.75 * smoothstep(0.0, 0.70, full - gone) # she looks where she goes, and then at you
+	for i: int in range(_legs.size()):
+		_legs[i].rotation.x = sin(steps * PI) * LEG_SWING * walks * (1.0 if i == 0 else -1.0)
 
 
 ## The tea. Only while you do not look at the desk.
@@ -296,12 +350,17 @@ func _shape(shape: String, value: float) -> void:
 
 # --- building ----------------------------------------------------------------------------------------------
 
-## The place in this room of a thing that stands at `at` in Office 304
+## The place in this room of a thing that stands at `at` among Victor's furniture
 static func like_victors(at: Vector3) -> Vector3:
 	return Vector3(-at.x, at.y, -at.z)
 
 
-## The same piece as in Office 304, in the same place, turned round with the room
+## The place in this room of a thing at the wall to the hall, which Office 304 places in the house and not among the furniture
+static func like_in_the_house(at: Vector3) -> Vector3:
+	return like_victors(Office304Builder.FURNITURE.affine_inverse() * at)
+
+
+## The same piece as in Office 304, in the same place
 func _same(path: String, id: String, at: Vector3, turn: float = 0.0, size: float = 1.0) -> Node3D:
 	var n: Node3D = _model(path.get_file(), like_victors(at), Vector3(0.0, turn + 180.0, 0.0), Vector3.ONE * size)
 	n.name = id
@@ -319,42 +378,70 @@ func _build_room() -> void:
 	_box("WallLeft", Vector3(ROOM.position.x - 0.07, top * 0.5, mid.y), Vector3(0.14, top, ROOM.size.y + 0.28), paint)
 	_box("WallRight", Vector3(ROOM.end.x + 0.07, top * 0.5, mid.y), Vector3(0.14, top, ROOM.size.y + 0.28), paint)
 	_box("WallBehindYou", Vector3(mid.x, top * 0.5, ROOM.end.y + 0.07), Vector3(ROOM.size.x, top, 0.14), paint)
-	# the wall behind Leah goes round the window
+	# the wall to the hall, behind Leah, goes round the window and the door
 	var w: Rect2 = WINDOW
 	var face: float = ROOM.position.y
 	_box("RearLeft", Vector3((ROOM.position.x + w.position.x) * 0.5, top * 0.5, face - 0.07), Vector3(w.position.x - ROOM.position.x, top, 0.14), paint)
-	_box("RearRight", Vector3((w.end.x + ROOM.end.x) * 0.5, top * 0.5, face - 0.07), Vector3(ROOM.end.x - w.end.x, top, 0.14), paint)
+	var gap := Vector2(DOOR_X - Office304Builder.DOOR_WIDTH * 0.5, DOOR_X + Office304Builder.DOOR_WIDTH * 0.5)
+	_box("RearMiddle", Vector3((w.end.x + gap.x) * 0.5, top * 0.5, face - 0.07), Vector3(gap.x - w.end.x, top, 0.14), paint)
+	_box("RearRight", Vector3((gap.y + ROOM.end.x) * 0.5, top * 0.5, face - 0.07), Vector3(ROOM.end.x - gap.y, top, 0.14), paint)
+	_box("RearHead", Vector3(DOOR_X, (Office304Builder.DOOR_TOP + top) * 0.5, face - 0.07), Vector3(gap.y - gap.x, top - Office304Builder.DOOR_TOP, 0.14), paint)
 	_box("RearBelow", Vector3(w.get_center().x, w.position.y * 0.5, face - 0.07), Vector3(w.size.x, w.position.y, 0.14), paint)
 	_box("RearAbove", Vector3(w.get_center().x, (w.end.y + top) * 0.5, face - 0.07), Vector3(w.size.x, top - w.end.y, 0.14), paint)
 	var skirting: StandardMaterial3D = CityHallSet.skirting()
 	var low: Vector2 = CityHallSet.SKIRTING
-	_box("Skirting", Vector3(mid.x, low.x * 0.5, face + low.y * 0.5), Vector3(ROOM.size.x, low.x, low.y), skirting)
+	_box("Skirting", Vector3((ROOM.position.x + gap.x) * 0.5, low.x * 0.5, face + low.y * 0.5), Vector3(gap.x - ROOM.position.x, low.x, low.y), skirting)
+	_box("SkirtingAtDoor", Vector3((gap.y + ROOM.end.x) * 0.5, low.x * 0.5, face + low.y * 0.5), Vector3(ROOM.end.x - gap.y, low.x, low.y), skirting)
 	_box("SkirtingBehindYou", Vector3(mid.x, low.x * 0.5, ROOM.end.y - low.y * 0.5), Vector3(ROOM.size.x, low.x, low.y), skirting)
 	_box("SkirtingLeft", Vector3(ROOM.position.x + low.y * 0.5, low.x * 0.5, mid.y), Vector3(low.y, low.x, ROOM.size.y), skirting)
-	var window: Node3D = _model("prop_%s.glb" % CityHallSet.WINDOW, Vector3(w.get_center().x, w.position.y, face))
-	var sky := StandardMaterial3D.new()
-	sky.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sky.albedo_texture = _sky()
-	sky.albedo_color = Color(look["pane"], look["pane"], look["pane"])
-	(window.find_child("WindowOutside", true, false) as MeshInstance3D).visible = false
-	var pane := MeshInstance3D.new()
-	var quad := QuadMesh.new()
-	quad.size = w.size
-	pane.mesh = quad
-	pane.material_override = sky
-	pane.position = Vector3(w.get_center().x, w.get_center().y, face - 0.10)
-	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(pane)
-	# the door is on your right, like Victor's. Leah comes in from there
-	var door: Vector3 = like_victors(Office304Builder.DOOR_AT)
-	CityHallSet.shut_door(self, Vector3(ROOM.end.x, 0.0, door.z), -90.0, look["door_glass"], Color(0.725, 0.816, 0.871))
+	_box("SkirtingRight", Vector3(ROOM.end.x - low.y * 0.5, low.x * 0.5, mid.y), Vector3(low.y, low.x, ROOM.size.y), skirting)
+	var window: Node3D = _model("prop_%s.glb" % CityHallSet.WINDOW, Vector3(w.get_center().x, w.position.y, face), Vector3.ZERO, Vector3(w.size.x / 1.06, 1.0, 1.0))
+	window.name = "OfficeWindow"
+	var behind := StandardMaterial3D.new() # the light of the hall between the slats
+	behind.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	behind.albedo_color = Color(0.70, 0.83, 0.92) * float(look["pane"])
+	(window.find_child("WindowOutside", true, false) as MeshInstance3D).material_override = behind
+	var door: Node3D = CityHallSet.shut_door(self, Vector3(DOOR_X, 0.0, face), 0.0, look["door_glass"], Color(0.725, 0.816, 0.871))
+	_leaf = door.find_child("DoorLeaf304", true, false) as Node3D
+	_door_glass = (door.find_child("RibbedPane", true, false) as MeshInstance3D).material_override as StandardMaterial3D
+	_build_hall()
 	if float(look["hanging_lamp"]) > 0.0: # not at night on the title page, where you see only the desk
 		_build_furniture()
-		CityHallSet.hang_lamp(self, like_victors(Office304Builder.LAMP_AT), look["hanging_lamp"])
+		_build_own_things()
+		CityHallSet.hang_lamp(self, like_victors(Office304Builder.LAMP_AT), look["hanging_lamp"], Vector3.BACK)
 
 
-## The standard pieces of a City Hall office. You sit in the chair and never look behind you, so only Leah, the board, the window and the
-## visitor's chair are in the picture. Keiki saw it on a drawing from above, and said: "Build both".
+## A piece of the hall outside, for the moments when your door is open: two tones of blue, a dark rail and a flat light, like the hall at Office 304
+func _build_hall() -> void:
+	_hall = Node3D.new()
+	_hall.name = "HallBehindDoor"
+	add_child(_hall)
+	var near: float = ROOM.position.y - 0.14
+	var far: float = near - 2.46
+	var paint: StandardMaterial3D = CityHallSet.wall()
+	var high: float = Office304Builder.HALL_CEILING
+	for part: Array in [
+		["HallFloor", Vector3(1.6, -0.05, (near + far) * 0.5), Vector3(4.6, 0.10, near - far), Office304Builder.hall_floor()],
+		["HallCeiling", Vector3(1.6, high + 0.02, (near + far) * 0.5), Vector3(4.6, 0.04, near - far), Office304Builder.matte_mat(Color(0.60, 0.63, 0.64), 0.95)],
+		["HallWall", Vector3(1.6, high * 0.5, far - 0.05), Vector3(4.6, high, 0.10), paint],
+		["HallEnd", Vector3(3.95, high * 0.5, (near + far) * 0.5), Vector3(0.10, high, near - far), paint],
+	]:
+		_box(part[0], part[1], part[2], part[3]).reparent(_hall, false)
+	CityHallSet.dress_hall_wall(_hall, "Hall", Vector3(-0.7, 0.0, far), Vector3(3.9, 0.0, far), Vector3.BACK)
+	CityHallSet.flat_light(_hall, Vector3(1.05, high, (near + far) * 0.5))
+	var light := OmniLight3D.new()
+	light.position = Vector3(1.05, high - 0.35, (near + far) * 0.5)
+	light.light_color = Office304Look.LOOK["hall_color"]
+	light.light_energy = 1.3
+	light.omni_range = 4.6
+	light.light_specular = 0.1
+	light.shadow_enabled = true
+	_hall.add_child(light)
+	_spill = CityHallSet.door_light(self, like_in_the_house(Vector3(-2.72, 2.04, -0.92)), like_in_the_house(Vector3(-1.30, 0.30, -0.80)))
+	_hall.visible = false
+
+
+## The standard pieces of a City Hall office. Keiki saw them on drawings from above, and said: "Build both", and "Build all".
 func _build_furniture() -> void:
 	var pc: Vector2 = Office304Builder.COMPUTER
 	_same(Office304Builder.GLB_COMPUTER, "HalesComputer", Office304Builder.DESK_AT + Vector3(pc.x, 0.0, pc.y), Office304Builder.COMPUTER_TURN, 0.94)
@@ -365,33 +452,34 @@ func _build_furniture() -> void:
 	_same(Office304Builder.GLB_BIN, "prop_wire_bin", Office304Builder.BIN_AT)
 	_same(Office304Builder.GLB_FAX, "prop_fax_machine", Office304Builder.FAX_AT, 6.0) # it only stands there. The fax that starts by itself is Victor's
 	_same("prop_paper_stack_v2.glb", "prop_paper_stack_v2", Office304Builder.PAPERS_AT, 9.0)
-	_same(Office304Builder.GLB_SWITCH, "prop_light_switch_v2", Office304Builder.SWITCH_AT, 90.0, 1.35)
-	_same(Office304Builder.GLB_BOARD, "prop_notice_board", Office304Builder.NOTICE_BOARD_AT, 180.0)
+	_same(Office304Builder.GLB_SWITCH, "prop_light_switch_v2", Office304Builder.FURNITURE.affine_inverse() * Office304Builder.SWITCH_AT, 180.0, 1.35)
+	_same(Office304Builder.GLB_BOARD, "prop_notice_board", Office304Builder.NOTICE_BOARD_AT, 90.0)
+	_same(Office304Builder.GLB_TRAY, "LetterTray", Office304Builder.TRAY_AT)
 	var clock: Node3D = _same(Office304Builder.GLB_CLOCK, "prop_office_clock", Office304Builder.WALL_CLOCK_AT, 0.0, 1.15)
 	(clock.find_child("HourHand", true, false) as Node3D).rotation.z = -TAU * (7.0 + 4.0 / 60.0) / 12.0 # like the red digits on the desk
 	(clock.find_child("MinuteHand", true, false) as Node3D).rotation.z = -TAU * 4.0 / 60.0
-	var chair: Node3D = _same(Office304Builder.GLB_P05, "VisitorsChair", Office304Builder.VISITOR_AT - Vector3(VISITOR_ASIDE, 0.0, 0.0), 180.0)
+	var chair: Node3D = _same(Office304Builder.GLB_P05, "VisitorsChair", Office304Builder.VISITOR_AT, 180.0)
 	for print_: String in ["HeelPrintA", "HeelPrintB"]: # nobody with stone dust on the shoes was here
 		(chair.find_child(print_, true, false) as Node3D).visible = false
 	var carpet: Vector3 = like_victors(Vector3(Office304Builder.RUNNER.get_center().x, 0.006, Office304Builder.RUNNER.get_center().y))
 	_box("RedCarpet", carpet, Vector3(Office304Builder.RUNNER.size.x, 0.012, Office304Builder.RUNNER.size.y), Office304Builder.red_carpet())
 
 
-## Early light behind the houses.
-func _sky() -> GradientTexture2D:
-	var g := Gradient.new()
-	g.set_color(0, Color(0.42, 0.60, 0.78))
-	g.set_color(1, Color(0.10, 0.17, 0.25))
-	g.add_point(0.55, Color(0.70, 0.83, 0.92))
-	g.add_point(0.74, Color(0.80, 0.83, 0.82))
-	g.add_point(0.77, Color(0.16, 0.25, 0.34))
-	var t := GradientTexture2D.new()
-	t.gradient = g
-	t.width = 16
-	t.height = 256
-	t.fill_from = Vector2(0.0, 0.0)
-	t.fill_to = Vector2(0.0, 1.0)
-	return t
+## Three things that Victor does not have
+func _build_own_things() -> void:
+	var frame: Node3D = _model("prop_photo_frame.glb", PHOTO_OF_SIX, Vector3(0.0, PHOTO_TURN, 0.0))
+	frame.name = "PhotoOfSix"
+	var print_ := StandardMaterial3D.new()
+	print_.albedo_texture = load("res://assets/ui/photos/photo_of_six.png") as Texture2D
+	print_.roughness = 0.35
+	(frame.find_child("PhotoPlace", true, false) as MeshInstance3D).set_surface_override_material(0, print_)
+	_dark_foot(frame, Vector2(0.20, 0.05), 0.022)
+	_model("prop_scissors.glb", SCISSORS_AT).name = "Scissors" # its two halves turn round the pin: a later case opens it
+	var pale: StandardMaterial3D = CityHallSet.wall()
+	pale.albedo_color = PALE
+	var at: Vector3 = like_victors(Office304Builder.CERTIFICATE_AT) + Vector3(0.0, 0.0, -0.0005)
+	_box("PalePlace", at, Vector3(Office304Builder.CERTIFICATE_SIZE.x, Office304Builder.CERTIFICATE_SIZE.y, 0.003), pale)
+	_box("PaleNail", at + Vector3(0.0, 0.105, -0.010), Vector3(0.007, 0.007, 0.022), Office304Builder.matte_mat(Color(0.05, 0.05, 0.055), 0.4, 0.6)).rotation_degrees.x = 18.0
 
 
 ## The things of a desk in the late 1990s (Keiki's picture 4 of 26 December)
@@ -402,9 +490,8 @@ func _build_desk() -> void:
 	_glow(_lamp, "ArmLampInside", float(look["lamp_glow"]) * 0.30, look["lamp_color"])
 	_glow(_lamp, "ArmLampBulb", look["lamp_glow"], look["lamp_color"])
 	_dark_foot(_lamp, Vector2(0.10, 0.10), 0.060)
-	var tray: Node3D = _model("prop_letter_tray.glb", Vector3(0.82, TOP, -0.22), Vector3(0.0, -14.0, 0.0), Vector3.ONE * 1.08)
-	_dark_foot(tray, Vector2(0.24, 0.30), 0.030)
-	_phone = _model("prop_office_phone_90s.glb", Vector3(0.505, TOP, -0.080), Vector3(0.0, -13.0, 0.0), Vector3.ONE * 1.06)
+	_phone = _model("prop_office_phone_90s.glb", Vector3(0.56, TOP, -0.100), Vector3.ZERO, Vector3.ONE * 1.06)
+	_phone.name = "HalesPhone"
 	_handset = _phone.find_child("PhoneHandset", true, false) as Node3D
 	_dark_foot(_phone, Vector2(0.205, 0.220), 0.030)
 	_handset.reparent(self)
@@ -412,10 +499,9 @@ func _build_desk() -> void:
 	_handset_turn = _handset.basis
 	_clock = LedClock3D.new(look["digits"])
 	_clock.position = Vector3(-0.235, TOP, -0.17)
-	_clock.rotation_degrees.y = 10.0
 	add_child(_clock)
 	_dark_foot(_clock, Vector2(0.185, 0.070), 0.022)
-	_model("prop_ink_pad.glb", INK_PAD_AT, Vector3(0.0, INK_PAD_TURN, 0.0))
+	_model("prop_ink_pad.glb", INK_PAD_AT, Vector3(0.0, INK_PAD_TURN, 0.0)).name = "InkPad"
 
 
 ## What lies on the desk this morning.
@@ -423,7 +509,6 @@ func _build_things() -> void:
 	_pen = _model("prop_black_pen.glb", Vector3(0.324, TOP + 0.0075, 0.205)) # you know this pen
 	_pen.name = "BlackPen"
 	_pen.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	_pen.rotate_y(deg_to_rad(9.0))
 
 	_first = _paper("FirstReport", &"report_1", 0.222, FIRST_AT, 1.5)
 	_photo_on(_first, "ReportPhoto", &"photo_1", 0.170, PHOTO_AT, -5.0)
@@ -465,6 +550,16 @@ func _build_things() -> void:
 	_book.add_child(notes)
 	notes.position = Vector3(0.012, -0.048, 0.0126)
 	notes.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	_blue_copy(_book)
+
+
+## Leah keeps a copy of everything: a thin blue sheet looks out at the top of her case book, one finger wide. Nobody speaks about it.
+func _blue_copy(book: Node3D, turned := Transform3D.IDENTITY) -> void:
+	var sheet: Node3D = (load(PROPS + "prop_copy_sheet.glb") as PackedScene).instantiate() as Node3D
+	book.add_child(sheet)
+	sheet.transform = turned * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.010, 0.0195, 0.0))
+	var paper := sheet.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	paper.name = "BlueCopy"
 
 
 ## A paper that lies on the desk.
@@ -566,6 +661,14 @@ func _build_leah() -> void:
 	_face = _leah.find_child("LeahFace", true, false) as MeshInstance3D
 	var skeletons: Array[Node] = _leah.find_children("*", "Skeleton3D", true, false)
 	_skeleton = skeletons[0] as Skeleton3D if not skeletons.is_empty() else null
+	var legs: Node3D = (load(PROPS + "prop_leah_legs.glb") as PackedScene).instantiate() as Node3D
+	_leah.add_child(legs)
+	_legs.assign([legs.find_child("LegLeft", true, false), legs.find_child("LegRight", true, false)])
+	_blue_copy(_leah.find_child("LeahBook", true, false) as Node3D, Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-8.0)), Vector3(0.0, 1.115, 0.165))) # as the book lies in her arms
+	for i: int in range(LEAHS_WAY.size()): # a smooth way through the points
+		var here: Vector2 = LEAHS_WAY[i]
+		var bend: Vector2 = (LEAHS_WAY[mini(i + 1, LEAHS_WAY.size() - 1)] - LEAHS_WAY[maxi(i - 1, 0)]) / 6.0
+		_way.add_point(Vector3(here.x, 0.0, here.y), Vector3(-bend.x, 0.0, -bend.y), Vector3(bend.x, 0.0, bend.y))
 
 
 ## A box that you never see, but it throws a shadow.
@@ -605,9 +708,9 @@ func _dark_foot(under: Node3D, size: Vector2, soft: float) -> void:
 
 
 func _build_light() -> void:
-	var window := _spot(Vector3(1.9, 2.35, -2.13), Vector3(-0.35, 0.75, -0.2), look["window_color"], look["window_energy"], 7.0, 40.0)
+	var window := _spot(Vector3(-1.75, 2.35, -2.55), Vector3(0.35, 0.75, -0.2), look["window_color"], look["window_energy"], 7.0, 40.0)
 	window.light_specular = 0.35
-	var rim := _spot(Vector3(1.25, 1.95, -2.13), LEAH_AT + Vector3(0.0, 1.45, 0.0), look["window_color"], look["rim_energy"], 4.0, 24.0)
+	var rim := _spot(Vector3(-1.25, 1.95, -2.55), LEAH_AT + Vector3(0.0, 1.45, 0.0), look["window_color"], look["rim_energy"], 4.0, 24.0)
 	rim.shadow_enabled = false
 	var face := _spot(Vector3(-1.05, 2.15, 0.95), LEAH_AT + Vector3(0.0, 1.35, 0.0), look["face_color"], look["face_energy"], 4.4, 23.0)
 	face.light_size = 0.12

@@ -8,11 +8,12 @@ const LAYER_FEET: int = 2 # things on this layer stop the feet, not the eyes
 
 @export var move_speed: float = 3.2
 @export var mouse_sensitivity: float = 0.0024
+@export var start_tilt: float = -0.06 # how far you look down at the start
 
 var is_active: bool = true
 var camera: Camera3D
 var _ray: RayCast3D
-var _pitch: float = -0.06
+var _pitch: float = 0.0
 var _last_clue_id: StringName = &""
 var _gravity: float = 9.8
 var _step_accum: float = 0.0
@@ -32,6 +33,7 @@ func _ready() -> void:
 	camera.name = "PlayerCamera"
 	camera.position = Vector3(0.0, 1.58, 0.0)
 	camera.fov = 60.0
+	_pitch = start_tilt
 	camera.rotation.x = _pitch
 	add_child(camera)
 

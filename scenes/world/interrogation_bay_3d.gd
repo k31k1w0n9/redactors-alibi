@@ -105,6 +105,11 @@ func _show_room(plain: bool) -> void:
 			bay_camera.environment.ambient_light_energy = float(InterrogationBayLook.LOOK["ambient"] if plain else MarshOffice3D.LOOK["ambient"])
 
 
+## Marsh's safe is shut on Wednesday. On the days after your report it is open and empty
+func open_marshs_safe(is_open: bool) -> void:
+	_marsh_office.open_safe(is_open)
+
+
 func _find_bone_any(skel: Skeleton3D, candidates: PackedStringArray) -> int:
 	for candidate: String in candidates:
 		var idx: int = skel.find_bone(candidate)
