@@ -1,0 +1,456 @@
+class_name ClubBout
+extends Node3D
+
+## One bout in the club: the fencers, the view, the referee's calls and the few words on the screen.
+## Put it in the middle of the strip (the top of the strip is y = 0). The rules are in scenes/fencing/fencing_bout.gd,
+## all numbers are in scenes/fencing/fencing_numbers.gd. There are no lamps: the club has no machine.
+
+signal finished(result: Dictionary) ## see result()
+
+const Num := preload("res://scenes/fencing/fencing_numbers.gd")
+const Bout := preload("res://scenes/fencing/fencing_bout.gd")
+const Person := preload("res://scenes/fencing/fencing_person.gd")
+const Figure := preload("res://scenes/fencing/fencing_figure.gd")
+const Sounds := preload("res://scenes/fencing/fencing_sounds.gd")
+
+const END_WAIT: float = 1.6 # both stand still after the last hit, before the result
+
+const DARK := Color(0.055, 0.075, 0.10, 0.92)
+const PAPER := Color(0.93, 0.95, 0.97)
+const RED := Color(0.78, 0.16, 0.20)
+
+var bout: Bout
+var person: Person
+var helper: RefCounted = null # only for tests and films: somebody who plays for you
+var referee: ClubReferee = null
+var running: bool = false
+var own_eyes: bool = false # V changes it. false = the view of Keiki's picture 01
+var other_attacks: int = 0
+var other_hits_taken: int = 0
+
+var _you: Figure
+var _other: Figure
+var _camera: Camera3D
+var _sounds: Sounds
+var _screen: CanvasLayer
+var _score: Label
+var _clock: Label
+var _call: Label
+var _small: Label
+var _said: Label
+var _keys: HBoxContainer
+var _rest: float = 0.0
+var _read: int = 0
+var _freeze: float = 0.0
+var _call_left: float = 0.0
+var _said_left: float = 0.0
+var _end_left: float = -1.0
+var _lands: Array[Dictionary] = []
+var _eye := Vector3.ZERO
+var _look := Vector3.ZERO
+var _was_own: bool = false
+var _seen_calls: Dictionary[StringName, bool] = {} # the small English word comes only the first time
+var _forward: bool = false
+var _back: bool = false
+var _back_key_3: bool = false
+
+
+func _ready() -> void:
+	_you = Figure.new()
+	_you.is_you = true
+	add_child(_you)
+	_other = Figure.new()
+	_other.rotation.y = PI
+	add_child(_other)
+	_camera = Camera3D.new()
+	_camera.near = 0.03
+	add_child(_camera)
+	_sounds = Sounds.new()
+	add_child(_sounds)
+	_build_screen()
+	bout = Bout.new(1)
+	_you.position.x = bout.a.own
+	_other.position.x = -bout.b.own
+	_screen.visible = false
+
+
+## style: &"A" always attacks first (Marsh), &"B" only waits.
+func start(style: StringName, random_seed: int = 0) -> void:
+	bout = Bout.new(random_seed)
+	person = Person.new(bout, 1, style)
+	helper = null
+	_read = 0
+	_rest = 0.0
+	_freeze = 0.0
+	_call_left = 0.0
+	_said_left = 0.0
+	_end_left = -1.0
+	_lands.clear()
+	_eye = Vector3.ZERO
+	_forward = false
+	_back = false
+	_back_key_3 = false
+	other_attacks = 0
+	other_hits_taken = 0
+	running = true
+	_screen.visible = true
+	_camera.make_current()
+
+
+func stop() -> void:
+	running = false
+	_screen.visible = false
+	if referee != null:
+		referee.show_sign(&"rest")
+
+
+func _process(delta: float) -> void:
+	delta = minf(delta, 0.05)
+	if running:
+		_run(delta)
+	_draw_fencers(delta)
+	if running:
+		_move_camera(delta)
+		_move_referee(delta)
+		_draw_words(delta)
+
+
+func _run(delta: float) -> void:
+	if _end_left >= 0.0:
+		_end_left -= delta
+		bout.phase_t += delta
+		if _end_left < 0.0:
+			running = false
+			finished.emit(result())
+		return
+	if _freeze > 0.0:
+		_freeze -= delta
+		return
+	_rest += delta
+	while _rest >= Bout.TICK and _end_left < 0.0:
+		_rest -= Bout.TICK
+		bout.tick()
+		if person != null:
+			person.think()
+		if helper != null:
+			helper.think()
+		_read_events()
+	for i: int in range(_lands.size() - 1, -1, -1):
+		if bout.now >= float(_lands[i].at):
+			if bout.fencer(_lands[i].who).foot == Bout.Foot.LUNGE:
+				_sounds.play(&"land", -5.0)
+			_lands.remove_at(i)
+
+
+func result() -> Dictionary:
+	return {
+		"won": bout.winner == 0,
+		"you": bout.score[0],
+		"other": bout.score[1],
+		"hits_taken": bout.hits_taken,
+		"touches_said": bout.touches_said,
+		"other_attacks": other_attacks,
+		"other_hits_taken": other_hits_taken,
+	}
+
+
+func _read_events() -> void:
+	while _read < bout.events.size():
+		var e: Dictionary = bout.events[_read]
+		_read += 1
+		var loud: float = 0.0 if e.who == 0 else 1.0
+		match e.what:
+			&"step_forward", &"step_back":
+				_sounds.play(&"step", -13.0 + loud, 1.0 if e.who == 0 else 0.88)
+			&"arm_out":
+				_sounds.play(&"arm", -14.0 + loud)
+			&"foot_goes":
+				if e.who == 1:
+					other_attacks += 1
+				_sounds.play(&"push", -5.0 + loud, 1.0 if e.who == 0 else 0.92)
+				_lands.append({"at": bout.now + bout.fencer(e.who).lunge_time * 0.92, "who": e.who})
+			&"blocked":
+				_sounds.play(&"clash", -3.0)
+				_freeze = 0.045
+			&"hit":
+				_sounds.play(&"cloth", -4.0)
+			&"touche":
+				_said.text = "“%s.”" % tr("CLUB_TOUCHE")
+				_said_left = 1.3
+			&"en_garde":
+				_sign(&"en_garde")
+				_say_call(&"CLUB_EN_GARDE", Num.EN_GARDE_EARLY + 0.35)
+			&"ready":
+				_sign(&"prets")
+				_say_call(&"CLUB_PRETS", Num.READY_TIME, &"CLUB_PRETS_SMALL")
+			&"fence":
+				_sign(&"allez")
+				_sounds.play(&"clap", -7.0)
+				_say_call(&"CLUB_ALLEZ", 0.7, &"CLUB_ALLEZ_SMALL")
+			&"halt":
+				_freeze = 0.07
+				_you.flinch = 1.0 if bout.last_hit[1] else 0.0
+				_other.flinch = 1.0 if bout.last_hit[0] else 0.0
+				other_hits_taken += int(bout.last_hit[0] and not _was_off_strip())
+				_sign(&"halte")
+				_sounds.play(&"clap", -9.0, 0.8)
+				_say_call(&"CLUB_HALTE", 1.0, &"CLUB_HALTE_SMALL")
+			&"time":
+				_sign(&"halte")
+				_sounds.play(&"clap", -9.0, 0.8)
+				_say_call(&"CLUB_HALTE", 1.6, &"CLUB_TIME" if bout.winner >= 0 else &"CLUB_ONE_MINUTE", true)
+			&"award":
+				_award()
+			&"over":
+				_end_left = END_WAIT
+
+
+## The referee puts one arm up, on the side of the person who hit.
+func _award() -> void:
+	var off: bool = _was_off_strip()
+	if off:
+		_say_call(&"CLUB_OFF_STRIP", 1.2)
+	elif not bout.last_counted:
+		_say_call(&"CLUB_DOUBLE", 1.4, &"CLUB_NOT_COUNTED", true)
+	elif bout.last_hit[0] and bout.last_hit[1]:
+		_say_call(&"CLUB_DOUBLE", 1.2)
+	if referee == null:
+		return
+	if bout.last_hit[0] == bout.last_hit[1]:
+		referee.show_sign(&"rest")
+	else:
+		referee.show_sign(&"award", referee.side_of((_you if bout.last_hit[0] else _other).global_position))
+
+
+func _was_off_strip() -> bool:
+	for i: int in range(bout.events.size() - 1, maxi(-1, bout.events.size() - 6), -1):
+		if bout.events[i].what == &"off_strip":
+			return true
+		if bout.events[i].what == &"fence":
+			break
+	return false
+
+
+func _sign(sign_name: StringName) -> void:
+	if referee != null:
+		referee.show_sign(sign_name, referee.side_of(_other.global_position))
+
+
+## A call in big letters. small = one easy word under it, only the first time (or always).
+func _say_call(key: StringName, time: float, small: StringName = &"", always: bool = false) -> void:
+	_call.text = tr(key)
+	_small.text = tr(small) if small != &"" and (always or not _seen_calls.has(key)) else ""
+	if small != &"":
+		_seen_calls[key] = true
+	_call_left = time
+
+
+# --- keys -----------------------------------------------------------------------------------------------------
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not running or _end_left >= 0.0:
+		return
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			bout.attack(0)
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			bout.block(0)
+		else:
+			return
+		get_viewport().set_input_as_handled()
+		return
+	var key := event as InputEventKey
+	if key == null or key.echo:
+		return
+	var code: Key = key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode
+	match code:
+		KEY_W, KEY_UP:
+			_forward = key.pressed
+		KEY_S, KEY_DOWN:
+			_back = key.pressed
+		KEY_3, KEY_KP_3:
+			_back_key_3 = key.pressed
+		KEY_1, KEY_KP_1:
+			if key.pressed:
+				bout.attack(0)
+		KEY_2, KEY_KP_2:
+			if key.pressed:
+				bout.block(0)
+		KEY_4, KEY_KP_4, KEY_T:
+			if key.pressed:
+				bout.say_touche()
+		KEY_V:
+			if key.pressed:
+				own_eyes = not own_eyes
+		_:
+			return
+	bout.walk(0, -1 if _back or _back_key_3 else (1 if _forward else 0))
+	get_viewport().set_input_as_handled()
+
+
+# --- pictures -------------------------------------------------------------------------------------------------
+
+func _draw_fencers(delta: float) -> void:
+	_you.position.x = bout.a.own
+	_other.position.x = -bout.b.own
+	var fencing: bool = bout.phase == Bout.Phase.FENCE
+	if _freeze > 0.0:
+		delta = 0.0001
+	_draw_one(0, _you, _other, delta, fencing)
+	_draw_one(1, _other, _you, delta, fencing)
+
+
+func _draw_one(who: int, me: Figure, foe: Figure, delta: float, fencing: bool) -> void:
+	var f: Bout.Fencer = bout.fencer(who)
+	var g: Bout.Fencer = bout.fencer(1 - who)
+	var aim: Vector3 = foe.to_global(Vector3(0.20 + g.disp * 0.8, 1.16 - 0.2 * g.disp, 0.03))
+	var touching: bool = f.hit_at > 0.0 and bout.phase == Bout.Phase.HALT and bout.phase_t < 0.62 or (f.hit_at > 0.0 and fencing)
+	if f.ext > 0.3:
+		var place: Vector3 = foe.target_place(f.target, g.disp)
+		if g.ext > 0.5 and g.arm != Bout.Arm.CAUGHT:
+			place = foe.arm_place()
+		aim = aim.lerp(place, smoothstep(0.3, 0.9, f.ext))
+	me.salute = move_toward(me.salute, 1.0 if who == 1 and _said_left > 0.35 and bout.phase_t > 0.62 else 0.0, delta * 4.0)
+	me.show_fencer(f, delta, fencing, aim, touching)
+
+
+func _move_camera(delta: float) -> void:
+	var eye: Vector3
+	var look: Vector3
+	var fov: float
+	if own_eyes:
+		eye = to_local(_you.eyes())
+		look = Vector3(_other.position.x - bout.b.disp * 0.7, 0.86, 0.0)
+		fov = 52.0
+	else: # behind you and beside the strip, like picture 01
+		var gap: float = _other.position.x - _you.position.x
+		eye = Vector3(maxf(_you.position.x - 1.70, -ClubHall.HALF_LONG + 0.25), 1.50, 1.85)
+		look = Vector3(_you.position.x + clampf(gap * 0.62, 1.4, 2.6), 0.98, 0.10)
+		fov = 50.0
+	if _eye == Vector3.ZERO or own_eyes != _was_own: # a new view comes at once
+		_was_own = own_eyes
+		_eye = eye
+		_look = look
+	_eye = _eye.lerp(eye, 1.0 - exp(-delta * (26.0 if own_eyes else 5.0)))
+	_look = _look.lerp(look, 1.0 - exp(-delta * (14.0 if own_eyes else 5.0)))
+	_camera.fov = fov
+	_camera.cull_mask = (0xFFFFF & ~Figure.SELF_LAYER_BIT) if own_eyes else 0xFFFFF
+	_camera.position = _eye
+	_camera.look_at(to_global(_look))
+
+
+## The referee must be able to follow the bout (rule t.47), so he walks along slowly.
+func _move_referee(delta: float) -> void:
+	if referee == null:
+		return
+	var middle: float = (_you.position.x + _other.position.x) * 0.5
+	var to: float = clampf(middle * 0.7 - 0.15, -4.5, 1.0) # not into the table
+	referee.position.x = move_toward(referee.position.x, to, delta * 0.55)
+
+
+# --- the few words on the screen ------------------------------------------------------------------------------
+
+func _draw_words(delta: float) -> void:
+	_call_left -= delta
+	_said_left -= delta
+	_call.get_parent().visible = _call_left > 0.0
+	_small.visible = _small.text != ""
+	_said.visible = _said_left > 0.0
+	_score.text = "%d : %d" % [bout.score[0], bout.score[1]]
+	var s: int = maxi(0, ceili(bout.clock))
+	_clock.visible = bout.extra or s <= 30
+	_clock.text = "%d:%02d" % [s / 60, s % 60]
+
+
+func _build_screen() -> void:
+	_screen = CanvasLayer.new()
+	add_child(_screen)
+	# the score in the corner, like in picture 01
+	var corner := PanelContainer.new()
+	corner.add_theme_stylebox_override("panel", _flat(DARK, 24.0, 8.0))
+	corner.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	corner.offset_right = -36.0
+	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_screen.add_child(corner)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 2)
+	corner.add_child(rows)
+	_score = _label("0 : 0", 42)
+	rows.add_child(_score)
+	var line := ColorRect.new()
+	line.color = RED
+	line.custom_minimum_size = Vector2(76, 4)
+	line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	rows.add_child(line)
+	_clock = _label("", 22, 0.75)
+	rows.add_child(_clock)
+	# the calls
+	var calls := VBoxContainer.new()
+	calls.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	calls.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	calls.offset_top = 150.0
+	calls.add_theme_constant_override("separation", -6)
+	calls.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_screen.add_child(calls)
+	_call = _label("", 76)
+	_small = _label("", 32, 0.9)
+	for l: Label in [_call, _small]:
+		l.add_theme_constant_override("outline_size", 14)
+		l.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.07, 0.75))
+		calls.add_child(l)
+	# what you say
+	_said = _label("", 42)
+	_said.add_theme_stylebox_override("normal", _flat(DARK, 26.0, 8.0))
+	_said.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_said.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_said.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_said.offset_bottom = -150.0
+	_screen.add_child(_said)
+	# the keys, like in picture 01
+	_keys = HBoxContainer.new()
+	_keys.add_theme_constant_override("separation", 14)
+	_keys.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_keys.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_keys.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_keys.offset_bottom = -44.0
+	_keys.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_screen.add_child(_keys)
+	for row: Array in [["1", "CLUB_KEY_ATTACK"], ["2", "CLUB_KEY_BLOCK"], ["3", "CLUB_KEY_BACK"], ["4", "CLUB_TOUCHE"], ["W", "CLUB_KEY_FORWARD"]]:
+		_keys.add_child(_key(row[0], tr(row[1])))
+
+
+func _key(cap: String, text: String) -> Control:
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", _flat(DARK, 14.0, 8.0, 8))
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 12)
+	box.add_child(line)
+	var c := _label(cap, 22)
+	c.add_theme_stylebox_override("normal", _flat(PAPER, 10.0, 1.0, 5))
+	c.add_theme_color_override("font_color", Color(0.08, 0.11, 0.15))
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(c)
+	line.add_child(_label(text, 24))
+	return box
+
+
+func _label(text: String, points: int, strength: float = 1.0) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_size_override("font_size", points)
+	l.add_theme_color_override("font_color", Color(PAPER, strength))
+	return l
+
+
+func _flat(colour: Color, side: float, top: float, round_by: int = 0) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = colour
+	s.content_margin_left = side
+	s.content_margin_right = side
+	s.content_margin_top = top
+	s.content_margin_bottom = top
+	s.set_corner_radius_all(round_by)
+	return s
