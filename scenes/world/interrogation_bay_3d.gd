@@ -19,12 +19,14 @@ const GLB_CASE_FOLDER: String = "res://assets/environment/props/prop_case_folder
 const LAMP_POS: Vector3 = Vector3(0.54, 1.775, 0.08)
 const LAYER_PENDANT: int = 2
 const LAYER_PEOPLE: int = 8               # suspect, folder and glass frame also get the face light
+const LAYER_POWDER: int = 16              # her left sleeve and hand, the only things the glowing powder can stick to
 const DESK_TOP: float = 0.86
 const CAMERA_AT := Vector3(-1.09, 1.32, 2.07)
 const CAMERA_TURN := Vector3(-2.156, -36.87, 0.0)
 const CAMERA_FOV: float = 36.617
 const PANE_WIDTH: float = 1.02
 const RIG_HOME_Z_MARSH: float = -0.04
+const CUFF_POWDER_AT := Vector3(0.150, 1.086, 0.286)   # the cuff of her left sleeve, seen from her own rig
 const RIG_HOME_Z_REYES: float = -0.10
 
 var bay_camera: Camera3D
@@ -45,6 +47,9 @@ var _reyes_skel: Skeleton3D
 var _tween: Tween
 var _rig_home_z: float = RIG_HOME_Z_MARSH
 var _face_light: OmniLight3D
+var _powder: Decal
+var _powder_light: OmniLight3D
+var _powder_shown: float = 0.0
 var _state_crack: float = 0.0
 var _warrant_crack: float = 0.0
 var _shown_crack: float = 0.0
@@ -177,6 +182,7 @@ func set_glass_state(state: StringName, instant: bool = false) -> void:
 		_glass_mat.set_shader_parameter("blur_px", target_blur)
 		_set_crack(target_crack)
 		_face_light.light_energy = target_face
+		_set_powder(1.0 if state == &"TRAP_SPRUNG" else 0.0)
 		if _active_rig != null:
 			_active_rig.position.z = target_rig_z
 			_active_rig.rotation_degrees.y = target_rig_yaw
@@ -191,6 +197,7 @@ func set_glass_state(state: StringName, instant: bool = false) -> void:
 	_tween.tween_method(_set_blur, cur_blur, target_blur, 0.32)
 	_tween.tween_method(_set_crack, _shown_crack, target_crack, 0.28)
 	_tween.tween_property(_face_light, "light_energy", target_face, 0.45)
+	_tween.tween_method(_set_powder, _powder_shown, 1.0 if state == &"TRAP_SPRUNG" else 0.0, 0.9)
 	if _active_rig != null:
 		_tween.tween_property(_active_rig, "position:z", target_rig_z, 0.34)
 		_tween.tween_property(_active_rig, "rotation_degrees:y", target_rig_yaw, 0.34)
@@ -334,6 +341,7 @@ func _build_suspect_rigs() -> void:
 			var folder := folder_scene.instantiate() as Node3D
 			folder.name = "CaseFolder"
 			_marsh_rig.add_child(folder)
+		_build_powder()
 		_add_layer(_marsh_rig, LAYER_PEOPLE)
 	else:
 		push_error("InterrogationBay3D: failed to load '%s'" % GLB_MARSH)
@@ -349,6 +357,46 @@ func _build_suspect_rigs() -> void:
 		_add_layer(_reyes_rig, LAYER_PEOPLE)
 	else:
 		push_error("InterrogationBay3D: failed to load '%s'" % GLB_REYES)
+
+
+## The powder from locker B-14 on her sleeve. It glows from the moment she is caught ("Why is my sleeve glowing?").
+func _build_powder() -> void:
+	_powder = Decal.new()
+	_powder.name = "SleevePowder"
+	_powder.texture_emission = load("res://assets/environment/textures/marsh_powder/powder.png") as Texture2D
+	_powder.size = Vector3(0.135, 0.16, 0.115)
+	for part: String in ["MarshCuffBand_l", "MarshShirtCuff_l", "MarshHand_l", "MarshCoat"]: # not on the folder
+		var cloth := _marsh_rig.find_child(part, true, false) as MeshInstance3D
+		if cloth != null:
+			cloth.layers |= LAYER_POWDER
+	_powder.cull_mask = LAYER_POWDER
+	_powder.upper_fade = 0.2
+	_powder.lower_fade = 0.2
+	_powder.position = CUFF_POWDER_AT
+	# a decal shines along its own -y, here from the visitor's eyes onto the cuff
+	var to_eyes: Vector3 = (MarshOffice3D.CAMERA_AT - _marsh_rig.position - CUFF_POWDER_AT).normalized()
+	var side: Vector3 = to_eyes.cross(Vector3.UP).normalized()
+	_powder.basis = Basis(side, to_eyes, side.cross(to_eyes))
+	_marsh_rig.add_child(_powder)
+	_powder_light = OmniLight3D.new()
+	_powder_light.name = "SleevePowderLight"
+	_powder_light.position = CUFF_POWDER_AT + to_eyes * 0.05 + Vector3(0.0, 0.03, 0.0)
+	_powder_light.light_color = Color(0.25, 1.0, 0.72)
+	_powder_light.omni_range = 0.30
+	_powder_light.light_specular = 0.0
+	_powder_light.light_volumetric_fog_energy = 0.0
+	_marsh_rig.add_child(_powder_light)
+	_set_powder(0.0)
+
+
+func _set_powder(amount: float) -> void:
+	_powder_shown = amount
+	if _powder == null:
+		return
+	_powder.visible = amount > 0.001
+	_powder_light.visible = _powder.visible
+	_powder.emission_energy = 2.2 * amount
+	_powder_light.light_energy = 0.022 * amount
 
 
 ## Painted look: hardly any shine on skin and cloth, a little on the eyes.

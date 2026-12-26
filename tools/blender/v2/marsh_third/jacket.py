@@ -68,7 +68,7 @@ def build(skin,hands,tex='/home/user/work/tex/m2_jacket.png'):
     O['backs']=band('MarshShirtCollarBack',SHIRT,.050,.008,.0022,(95/W,15/H)); O['backc']=band('MarshCollarBack',JACKET,.056,.020,.0032,(15/W,15/H)); return O,tex
 def make():
     from parts import fetch,store
-    bpy.ops.wm.read_factory_settings(use_empty=True); hd=[o for o in fetch('head') if 'Head' in o.name]; O,_=build(hd,fetch('hands')); store('jacket',list(O.values())); import hair_up; bpy.ops.wm.read_factory_settings(use_empty=True); o,_=hair_up.build(); store('hairup',[o])
+    bpy.ops.wm.read_factory_settings(use_empty=True); hd=[o for o in fetch('head') if 'Head' in o.name]; O,_=build(hd,fetch('hands')); store('jacket',list(O.values())); import hair_up; bpy.ops.wm.read_factory_settings(use_empty=True); o,_=hair_up.build(); store('hairup',[q for q in bpy.data.objects if q.name.startswith('MarshHair')])
 def view(em,out,crop,k,h_):
     import head2 as h; from parts import fetch; bpy.ops.wm.read_factory_settings(use_empty=True); T=h.TEX
     for part,name,tx,r,s in (('hairup','MarshHair','m2_hairup',.5,.3),('jacket','MarshCloth','m2_jacket',.85,.15),('hands','MarshHandSkin','m2_hands',.65,.2),('case','Case','m2_case',.85,.15)):

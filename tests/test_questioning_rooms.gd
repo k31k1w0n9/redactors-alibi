@@ -21,7 +21,7 @@ func _initialize() -> void:
 	_cs.set("progress_path", "user://test_questioning_rooms.cfg")
 	for check: String in [
 		"_check_marsh_has_her_own_office", "_check_everything_from_the_picture_is_there", "_check_you_see_her_and_the_frame_beside_the_text", "_check_a_mistake_breaks_the_frame",
-		"_check_the_trap_breaks_it_all_the_way", "_check_the_light_leaves_her_face_when_she_lies", "_check_the_licences_are_written_down",
+		"_check_the_trap_breaks_it_all_the_way", "_check_the_light_leaves_her_face_when_she_lies", "_check_her_sleeve_glows_when_she_says_so", "_check_the_keys_lie_on_a_dark_strip", "_check_the_licences_are_written_down",
 	]:
 		var before: int = _errors.size()
 		_ss.call("clear_all")
@@ -152,8 +152,33 @@ func _check_the_light_leaves_her_face_when_she_lies() -> void:
 	_finished = true
 
 
+func _check_her_sleeve_glows_when_she_says_so() -> void:
+	await _talk(&"case2_trap")
+	var powder := (_bay.get_node("MarshRig") as Node3D).find_child("SleevePowder", true, false) as Decal
+	_assert(powder != null and not powder.visible, "No powder may show before she is caught")
+	_bay.call("set_glass_state", &"TRAP_SPRUNG", true)
+	_assert(powder.visible and powder.emission_energy > 0.5, "\"Why is my sleeve glowing?\": her sleeve should glow")
+	var at: Vector2 = _on_screen(powder.global_position)
+	_assert(at.x > 0.35 and at.x < 0.55 and at.y > 0.6 and at.y < 0.9, "The glow should be on the sleeve that you see, it is at %s" % at)
+	_bay.call("set_glass_state", &"COMPOSED", true)
+	_assert(not powder.visible, "A new talk starts without the glow")
+	_finished = true
+
+
+func _check_the_keys_lie_on_a_dark_strip() -> void:
+	await _talk(&"marsh")
+	var hud: Control = _main.get("_hud") as Control
+	var strip := hud.get("_bay_strip") as PanelContainer
+	_assert(strip.visible, "The keys need their dark strip in the talk")
+	var box := strip.get_theme_stylebox("panel") as StyleBoxFlat
+	_assert(box.bg_color.a > 0.8 and box.bg_color.get_luminance() < 0.15, "The strip must be dark enough for white paper behind it")
+	for label: Control in [hud.get("_hint_bar"), hud.get("_facts_row")]:
+		_assert(strip.get_global_rect().grow(1.0).encloses(label.get_global_rect()), "%s stands beside the strip" % label.name)
+	_finished = true
+
+
 func _check_the_licences_are_written_down() -> void:
 	var text: String = FileAccess.get_file_as_string("res://ASSETS_LICENSES.md")
-	for file: String in ["marsh_office.py", "char_marsh_office.glb", "marsh_frame", "marsh_parquet"]:
+	for file: String in ["marsh_office.py", "char_marsh_office.glb", "marsh_frame", "marsh_parquet", "marsh_powder"]:
 		_assert(text.contains(file), "ASSETS_LICENSES.md says nothing about %s" % file)
 	_finished = true

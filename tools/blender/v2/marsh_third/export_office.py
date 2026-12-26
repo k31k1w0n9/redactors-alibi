@@ -26,11 +26,11 @@ def lift(name,g):
             ii=dte(~q['hit'],return_distances=False,return_indices=True); l=l[ii[0],ii[1]]
         if name=='hair': l=l*np.array([1.03,.99,.95])
     else: l=l*g[0]
-    if name=='coat': g_=l.mean(-1,keepdims=True); cl=np.clip((g_-.16)/.12,0,1); l=l*(np.array([.62,.68,.72])*(1-cl)+cl)      # the cloth a little darker and cooler, the shirt stays white
-    if name=='hair': l=l*(1.25+1.5*np.clip((l.mean(-1,keepdims=True)-.012)/.05,0,1))
+    if name=='coat': g_=l.mean(-1,keepdims=True); cl=np.clip((g_-.16)/.12,0,1); l=l*(np.array([.70,.68,.635])*(1-cl)+cl)      # the cloth a little darker and cooler, the shirt stays white
+    if name=='hair': l=l*1.15
     o=T+f'g2_{SRC.get(name,name)}.png'; Image.fromarray((h.srg(l).clip(0,1)*255+.5).astype(np.uint8)).save(o); return o
 arm,B,_=M1.load(); 
-S=h.flatm('MarshSkin',lift('skin',G['skin']),False,.7,.2); E=h.flatm('MarshEye',lift('eye',G.get('eye',1.)),False,.12,.5); HM=h.flatm('MarshHair',lift('hair',G['hair']),False,.5,.3); CM=h.flatm('MarshCloth',lift('coat',G['coat']),False,.85,.15); HS=h.flatm('MarshHandSkin',lift('hands',G['hands']),False,.7,.2)
+S=h.flatm('MarshSkin',lift('skin',G['skin']),False,.7,.2); E=h.flatm('MarshEye',lift('eye',G.get('eye',1.)),False,.12,.5); HM=h.flatm('MarshHair',lift('hair',G['hair']),False,.78,.12); CM=h.flatm('MarshCloth',lift('coat',G['coat']),False,.85,.15); HS=h.flatm('MarshHandSkin',lift('hands',G['hands']),False,.7,.2)
 Z=np.load('/home/user/work/fit.npz')['V']; R2,_,_=rig(Z)
 for q in fetch('head'): q.data.materials.append(E if 'Eye' in q.name else S)
 for q in fetch('hairup'): q.data.materials.append(HM)

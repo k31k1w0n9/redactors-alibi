@@ -260,10 +260,20 @@ def crackmap():
     ho=Image.new('L',(N,N),0); m=26; ImageDraw.Draw(ho).polygon([(hx+math.cos(2*pi*k/m)*N*.040*(1.35 if k%2 else .75)*float(r.uniform(.8,1.2)),hy+math.sin(2*pi*k/m)*N*.042*(1.35 if k%2 else .75)*float(r.uniform(.8,1.2))) for k in range(m)],fill=255)
     y,x=np.mgrid[0:n,0:n]; b=np.hypot(x*S-hx,y*S-hy)/(.95*N); g=lambda i:np.asarray(i.resize((n,n),Image.LANCZOS),float)/255; save(np.stack([np.maximum(g(li)*(1-g(ho)),0),g(ho),b.clip(0,1)],-1),'mo_crack'); print('OK crack')
 
+def powder():
+    """glowing powder for one sleeve: a few soft spots and many tiny grains, thick in the middle. Black where there is none"""
+    n=512; r=np.random.default_rng(31); a=np.zeros((n,n)); y,x=np.mgrid[0:n,0:n]
+    for k in range(1500):
+        q=r.normal(0,1,2)*[.17,.135]; q[0]+=.10*q[1]
+        if abs(q[0])>.46 or abs(q[1])>.46: continue
+        cx,cy=(q+.5)*n; s=float(r.uniform(.8,2.3))*(1+1.1*(r.random()<.05)); lo=lambda v:max(0,int(v-10)); Y,X=y[lo(cy):int(cy)+11,lo(cx):int(cx)+11],x[lo(cy):int(cy)+11,lo(cx):int(cx)+11]; a[lo(cy):int(cy)+11,lo(cx):int(cx)+11]+=float(r.uniform(.25,1))*np.exp(-((X-cx)**2+(Y-cy)**2)/(2*s*s))
+    h=np.asarray(Image.fromarray((a.clip(0,1)*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(20)),float)/255; e=np.minimum.reduce([x,y,n-1-x,n-1-y])/40.; al=((a*.90+h*.55).clip(0,1)*np.clip(e,0,1)); w=(a.clip(0,1)**2)[...,None]; c=np.array([.10,.80,.56])*(1-w)+np.array([.62,1.,.86])*w; save(c*al[...,None],'mo_powder'); print('OK powder')
+
 L={'sofa':sofa,'chair':chair,'bookcase':bookcase,'bookcase2':lambda d:bookcase(d,seed=11,name='prop_tall_bookcase_b'),'window':window,'wainscot':wainscot,'crown':crown,'desk':desk,'deskset':deskset,'teatable':teatable,'lamptable':lamptable,'honour':honour,'rug':rug}
 if __name__=='__main__':
     if not only or 'parquet' in only: parquet()
     if not only or 'crack' in only: crackmap()
+    if not only or 'powder' in only: powder()
     for n,f in L.items():
         if only and n not in only: continue
         reset(); r=f(M()); rs=r if isinstance(r,list) else [r]; r=rs[0]; fn=r.name+'.glb'

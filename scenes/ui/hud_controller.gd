@@ -23,6 +23,7 @@ var _bay_title: Label
 var _bay_meter: WarrantMeter
 var _bay_meter_label: Label
 var _bay_row: HBoxContainer
+var _bay_strip: PanelContainer
 var _is_prompt_covered: bool = false
 var _prompt_clue: StringName = &""
 
@@ -101,7 +102,7 @@ func _set_bay_layout(in_bay: bool, title_text: String) -> void:
 		home.move_child(_hint_bar, 0)
 		_facts_row.reparent(home, false)
 		home.move_child(_facts_row, 1 if in_bay else 2)
-	_bay_row.visible = in_bay
+	_bay_strip.visible = in_bay
 
 
 func set_inspect_prompt(clue_id: StringName, prompt_key: StringName) -> void:
@@ -240,16 +241,23 @@ func _build_ui() -> void:
 	_bay_meter_label.add_theme_font_size_override("font_size", 19)
 	_bay_meter_label.visible = false
 	add_child(_bay_meter_label)
+	# The keys at the bottom lie on a dark strip, so you can read them when white paper lies behind them
+	_bay_strip = PanelContainer.new()
+	_bay_strip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_bay_strip.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_bay_strip.offset_left = 20.0
+	_bay_strip.offset_bottom = -18.0
+	_bay_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var strip_box := _flat_box(Color(0.047, 0.082, 0.122, 0.86), Color(0.247, 0.361, 0.455), 1, 1, 1, 1, 3)
+	strip_box.content_margin_left = 4.0
+	strip_box.content_margin_right = 14.0
+	_bay_strip.add_theme_stylebox_override("panel", strip_box)
+	_bay_strip.visible = false
+	add_child(_bay_strip)
 	_bay_row = HBoxContainer.new()
-	_bay_row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	_bay_row.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_bay_row.offset_left = 20.0
-	_bay_row.offset_bottom = -18.0
 	_bay_row.add_theme_constant_override("separation", 20)
 	_bay_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bay_row.modulate = Color(1, 1, 1, 0.75)
-	_bay_row.visible = false
-	add_child(_bay_row)
+	_bay_strip.add_child(_bay_row)
 
 	# Minimal center reticle
 	_reticle = ColorRect.new()
