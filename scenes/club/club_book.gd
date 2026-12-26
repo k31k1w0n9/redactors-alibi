@@ -8,11 +8,11 @@ const PAPER := Color(0.845, 0.850, 0.825)
 const LINE_BLUE := Color(0.42, 0.52, 0.60, 0.38)
 const EDGE := Color(0.10, 0.13, 0.17)
 const INK := Color(0.10, 0.14, 0.24)
-const SCALE: float = 0.112
+const SCALE: float = 0.104
 const SLANT: float = 0.10 # an old, careful hand, almost upright
 const THICK: float = 6.0
 const SHEET := Vector2(1500.0, 860.0)
-const ROW: float = 104.0
+const ROW: float = 96.0
 
 var numbers: Dictionary = {}
 
@@ -63,7 +63,7 @@ static func _t(key: String) -> String:
 
 
 func left_page() -> PackedStringArray:
-	return PackedStringArray([_t("CLUB_BOOK_TUESDAY"), "%s 5 : 0 %s" % [_t("CLUB_BOOK_VARGA"), _t("CLUB_BOOK_MARSH")], _t("CLUB_BOOK_ATTACKS") % 0, _t("CLUB_BOOK_NO_WORD"), _t("CLUB_BOOK_ILL")])
+	return PackedStringArray([_t("CLUB_BOOK_TUESDAY"), "%s 5 : 0 %s" % [_t("CLUB_BOOK_VARGA"), _t("CLUB_BOOK_MARSH")], _t("CLUB_BOOK_ATTACKS") % 0, _t("CLUB_BOOK_TOUCHE") % [5, 5], _t("CLUB_BOOK_NO_WORD"), _t("CLUB_BOOK_ILL")])
 
 
 ## The winner stands first, like on the left.
@@ -73,7 +73,7 @@ func right_page() -> PackedStringArray:
 
 
 func _line_at(i: int) -> Vector2:
-	return Vector2(84.0, 172.0 + ROW * i + (26.0 if i > 0 else 0.0) + (40.0 if i > 3 else 0.0))
+	return Vector2(84.0, 172.0 + ROW * i + (26.0 if i > 0 else 0.0) + (34.0 if i > 4 else 0.0))
 
 
 func _draw_book() -> void:
@@ -93,7 +93,7 @@ func _draw_book() -> void:
 	for side: int in 2:
 		var x: float = SHEET.x * 0.5 * side
 		for i: int in range(8):
-			var y: float = _line_at(0).y + 20.0 + ROW * 0.5 * 2.0 * i + (26.0 if i > 0 else 0.0)
+			var y: float = _line_at(0).y + 20.0 + ROW * i + (26.0 if i > 0 else 0.0)
 			if y < SHEET.y - 30.0:
 				c.draw_line(Vector2(x + 34.0, y), Vector2(x + SHEET.x * 0.5 - 34.0, y), LINE_BLUE, 2.0)
 	var middle: float = SHEET.x * 0.5

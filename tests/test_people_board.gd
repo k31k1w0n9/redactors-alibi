@@ -337,6 +337,7 @@ func _check_reyes_is_introduced_before_he_talks() -> void:
 	_assert(not _is_open() and talk.visible, "Reyes is introduced twice")
 	# Marsh is on the board since the morning
 	_cs.call("discover_clue", &"T-01")
+	_cs.call("set_flag", &"club_visited", true) # before that Marsh is at the Civic Club (test_club_visit)
 	await _key(KEY_I)
 	await _key(KEY_I)
 	_assert(not _is_open() and talk.visible, "Marsh is introduced again")
@@ -434,7 +435,7 @@ func _check_case_2_knows_everybody() -> void:
 	await _frames(2)
 	_main.call("_start_case2_flow")
 	await _frames(3)
-	_assert((_cs.get("people_met") as Array).size() == 6, "In Case 2 you know %s" % [_cs.get("people_met")])
+	_assert((_cs.get("people_met") as Array).size() == 7, "In Case 2 you know %s" % [_cs.get("people_met")])
 	_finished = true
 
 
@@ -454,7 +455,7 @@ func _check_anybody_can_be_missing() -> void:
 		await _frames(2)
 		for web: Variant in [_board().web(), _book().web()]:
 			_assert(web.people() == left, "Without %s the board shows %s" % [gone, web.people()])
-			_assert(web.photo_count() == 5, "Without %s there are %d photos" % [gone, web.photo_count()])
+			_assert(web.photo_count() == left.size(), "Without %s there are %d photos" % [gone, web.photo_count()])
 			for tie: Array in web.ties():
 				_assert(tie[0] != gone and tie[1] != gone, "A string goes to %s, who is gone" % gone)
 			_assert(web.tag_count() == web.ties().size(), "Without %s a paper hangs on no string" % gone)
@@ -469,7 +470,7 @@ func _check_nobody_points_up_from_marsh() -> void:
 			_assert(not text.contains(banned), "The board says '%s': %s" % [banned, text])
 		_assert(text.split(" ", false).size() <= (27 if text.begins_with("You check") else 22), "%d words: %s" % [text.split(" ", false).size(), text]) # what you may do needs a few more words
 	for tie: Array in _script().get_script_constant_map()["TIES"]:
-		_assert(not &"marsh" in tie or &"victor" in tie, "Marsh has a string to %s" % [tie])
+		_assert(not &"marsh" in tie or &"victor" in tie or &"varga" in tie, "Marsh has a string to %s" % [tie])
 		_assert(not &"leah" in tie or &"hale" in tie, "Leah has a string to %s" % [tie])
 	_finished = true
 
@@ -478,8 +479,13 @@ func _check_nobody_points_up_from_marsh() -> void:
 
 func _check_it_can_be_read_in_every_window() -> void:
 	await _go_to_office()
-	for in_book: bool in [false, true]:
-		if in_book:
+	for part: int in 3:
+		var in_book: bool = part > 0
+		if part == 2: # after the club, with everybody
+			_cs.set("people_met", Array(_script().get_script_constant_map()["ALL"].keys(), TYPE_STRING_NAME, &"", null))
+			_book().call("_refresh_all")
+			await _frames(2)
+		elif in_book:
 			await _close_board()
 			await _key(KEY_ESCAPE)
 			await _key(KEY_P)
@@ -488,7 +494,7 @@ func _check_it_can_be_read_in_every_window() -> void:
 			await _until(func() -> bool: return _board().is_waiting(), "The board never waits")
 		var web: Variant = _book().web() if in_book else _board().web()
 		var where: String = "in the book" if in_book else "on the board"
-		_assert(web.people().size() == 6, "%d people %s" % [web.people().size(), where])
+		_assert(web.people().size() == (7 if part == 2 else 6), "%d people %s" % [web.people().size(), where])
 		for window: Vector2i in [Vector2i(1920, 1080), Vector2i(1920, 1200), Vector2i(1280, 720), Vector2i(1600, 1200), Vector2i(2560, 1080)]:
 			root.size = window
 			await _frames(3)
@@ -500,7 +506,11 @@ func _check_it_can_be_read_in_every_window() -> void:
 				for other: Rect2 in rects:
 					_assert(not r.intersects(other), "%s lies on another photo %s at %s" % [id, where, window])
 				rects.append(r)
-			for tag: Rect2 in web.tag_rects():
+			var tags: Array = web.tag_rects()
+			for i: int in tags.size():
+				for k: int in i:
+					_assert(not (tags[i] as Rect2).grow(-3.0).intersects((tags[k] as Rect2).grow(-3.0)), "Two papers lie on each other %s at %s" % [where, window])
+			for tag: Rect2 in tags:
 				for r: Rect2 in rects:
 					_assert(not r.grow(-4.0).intersects(tag), "A paper on a string covers a photo %s at %s: %s %s" % [where, window, tag, r])
 		root.size = Vector2i(1920, 1080)

@@ -137,6 +137,7 @@ func start_case2(preserve_board_links: bool = true) -> void:
 	_remember_case2()
 	meet_everybody_from_the_desk()
 	meet(&"reyes")
+	meet(&"varga")
 	active_case = 2
 	integrity = MAX_INTEGRITY
 	if not preserve_board_links:

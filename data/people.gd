@@ -17,13 +17,13 @@ const ALL: Dictionary = {
 	&"leah": {"photo": &"face_leah", "at": Vector2(262.0, 800.0), "turn": 1.8},
 	&"marsh": {"photo": &"face_marsh", "at": Vector2(1262.0, 306.0), "turn": 1.6},
 	&"reyes": {"photo": &"face_reyes", "at": Vector2(1262.0, 798.0), "turn": -1.7},
-	&"varga": {"photo": &"face_varga", "at": Vector2(1016.0, 560.0), "turn": 1.2},
+	&"varga": {"photo": &"face_varga", "at": Vector2(1016.0, 838.0), "turn": 1.2},
 }
-## Red strings between two people, with a few words on a small paper.
+## Red strings between two people, with a few words on a small paper. The number says where the paper hangs, if not in the middle.
 const TIES: Array = [
 	[&"novak", &"victor", "TIE_NOVAK_VICTOR"], [&"victor", &"hale", "TIE_VICTOR_HALE"], [&"leah", &"hale", "TIE_LEAH_HALE"],
-	[&"marsh", &"victor", "TIE_MARSH_VICTOR"], [&"reyes", &"victor", "TIE_REYES_VICTOR"],
-	[&"varga", &"marsh", "TIE_VARGA_MARSH"],
+	[&"marsh", &"victor", "TIE_MARSH_VICTOR"], [&"reyes", &"victor", "TIE_REYES_VICTOR", 0.62],
+	[&"varga", &"marsh", "TIE_VARGA_MARSH", 0.44],
 ]
 ## Everybody you meet at your own desk. Reyes comes when you question him, Mr. Varga in the fencing club.
 const AT_YOUR_DESK: Array[StringName] = [&"hale", &"novak", &"victor", &"leah", &"marsh"]

@@ -28,7 +28,7 @@ const CARD_STEP := Vector2(182.0, 191.0)
 ## Where the photos of people lie on the two pages: one person can be missing without leaving a gap in the text.
 const PEOPLE_AT: Dictionary = {
 	&"novak": Vector2(286.0, 292.0), &"victor": Vector2(650.0, 286.0), &"marsh": Vector2(1100.0, 292.0),
-	&"leah": Vector2(286.0, 748.0), &"hale": Vector2(650.0, 754.0), &"reyes": Vector2(1100.0, 748.0),
+	&"leah": Vector2(286.0, 748.0), &"hale": Vector2(650.0, 754.0), &"reyes": Vector2(1100.0, 748.0), &"varga": Vector2(862.0, 762.0),
 }
 const SCENE_PICTURES: Dictionary[StringName, StringName] = {
 	&"BATCH_1": &"scene_desk", &"BATCH_2": &"scene_door", &"BATCH_3": &"scene_glass",

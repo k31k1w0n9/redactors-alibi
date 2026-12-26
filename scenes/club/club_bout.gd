@@ -344,7 +344,7 @@ func _say_call(key: StringName, time: float, small: StringName = &"", always: bo
 # --- keys -----------------------------------------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not running or practice or _end_left >= 0.0 or not is_processing():
+	if not running or practice or _end_left >= 0.0:
 		return
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
@@ -448,6 +448,7 @@ func _move_referee(delta: float) -> void:
 	to.y += clampf((eye_x + 2.0) * 0.5, 0.0, 0.32) # you come very close: he goes back to the bench
 	var at := Vector2(referee.position.x, referee.position.z).move_toward(to, delta * 0.6)
 	referee.position = Vector3(at.x, referee.position.y, at.y)
+	referee.look_at_place(to_global(Vector3((_you.position.x + _other.position.x) * 0.5, 1.05, 0.0)))
 
 
 # --- the few words on the screen ------------------------------------------------------------------------------

@@ -215,12 +215,36 @@ func _locker_door(door: Node3D, wide: float, high: float, name_key: StringName) 
 		slits.box(Vector3(wide * 0.5, high - 0.215 - 0.024 * float(k), -0.0206), Vector3(0.17, 0.007, 0.002))
 	slits.add_to(door, "Slits", ClubParts.paint(Color(0.015, 0.016, 0.02), 0.95), false)
 	ClubParts.knob(door, Vector3(wide - 0.045, high * 0.56, -0.036), 0.013)
+	_name_card(door, Vector3(wide * 0.5, high * 0.60, -0.0235), name_key)
+
+
+## Every card tells a little about its person. Nobody talks about it:
+## "M. Hale" is old and yellow, from an old typewriter, and the ink is pale. Somebody has had this locker for a very long time.
+## Marsh's is new, white and printed, in a silver frame. Mr. Varga wrote his own, in the careful hand of his book.
+func _name_card(door: Node3D, at: Vector3, name_key: StringName) -> void:
+	var paper := Color(0.80, 0.81, 0.79)
+	var metal: Material = ClubParts.brass()
+	match name_key:
+		&"CLUB_CARD_HALE":
+			paper = Color(0.70, 0.62, 0.47)
+		&"CLUB_CARD_MARSH":
+			paper = Color(0.93, 0.94, 0.95)
+			metal = ClubParts.paint(Color(0.80, 0.83, 0.88), 0.30, 0.95)
+		&"CLUB_CARD_VARGA":
+			paper = Color(0.80, 0.77, 0.68)
 	var frame := ClubShapes.new()
-	frame.box(Vector3(wide * 0.5, high * 0.60 + 0.045 - 0.045, -0.0235), Vector3(0.176, 0.064, 0.006))
-	frame.add_to(door, "CardFrame", ClubParts.brass())
+	frame.box(at, Vector3(0.176, 0.064, 0.006))
+	frame.add_to(door, "CardFrame", metal)
 	var card := ClubShapes.new()
-	card.box(Vector3(wide * 0.5, high * 0.60, -0.0262), Vector3(0.160, 0.048, 0.003))
-	card.add_to(door, "Card", ClubParts.paint(Color(0.84, 0.85, 0.83), 0.9))
+	card.box(at + Vector3(0.0, 0.0, -0.0027), Vector3(0.160, 0.048, 0.003))
+	card.add_to(door, "Card", ClubParts.paint(paper, 0.9))
+	var front: Vector3 = at + Vector3(0.0, 0.0, -0.0045)
+	if name_key == &"CLUB_CARD_HALE":
+		_ink(door, tr(name_key), front, false, 0.0255, Color(0.27, 0.20, 0.15), 0.0017)
+		return
+	if name_key == &"CLUB_CARD_VARGA":
+		_ink(door, tr(name_key), front, true, 0.030, Color(0.05, 0.08, 0.20), 0.0015)
+		return
 	var text := Label3D.new()
 	text.name = "Name"
 	text.text = tr(name_key)
@@ -231,9 +255,49 @@ func _locker_door(door: Node3D, wide: float, high: float, name_key: StringName) 
 	text.shaded = true
 	text.double_sided = false
 	text.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	text.position = Vector3(wide * 0.5, high * 0.60, -0.0284)
+	text.position = front
 	text.rotation.y = PI
 	door.add_child(text)
+
+
+## A name in the game's own letters, typed or by hand, as flat ink on a card. high = how tall the letters are, in metres.
+func _ink(door: Node3D, words: String, at: Vector3, by_hand: bool, high: float, colour: Color, thick: float) -> void:
+	var lines: Array[Dictionary] = StrokeLetters.write(words, Vector2.ZERO, 1.0, by_hand, 1.0, 0.10 if by_hand else 0.0)
+	var room := Rect2(lines[0].points[0], Vector2.ZERO)
+	for line: Dictionary in lines:
+		for p: Vector2 in line.points:
+			room = room.expand(p)
+	var size: float = minf(high / room.size.y, 0.136 / room.size.x)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3(0.0, 0.0, -1.0))
+	for line: Dictionary in lines:
+		var last := Vector2.INF
+		for p: Vector2 in line.points:
+			var here: Vector2 = (p - room.get_center()) * size * Vector2(-1.0, -1.0) # you look at it from -z, so left is +x
+			for k: int in 6: # round ends
+				_corner(st, at, here)
+				_corner(st, at, here + Vector2.from_angle(TAU * float(k) / 6.0) * thick * 0.5)
+				_corner(st, at, here + Vector2.from_angle(TAU * float(k + 1) / 6.0) * thick * 0.5)
+			if last != Vector2.INF and not last.is_equal_approx(here):
+				var side: Vector2 = (here - last).normalized().orthogonal() * thick * 0.5
+				for c: Vector2 in [last + side, here + side, here - side, last + side, here - side, last - side]:
+					_corner(st, at, c)
+			last = here
+	var m := MeshInstance3D.new()
+	m.name = "Name"
+	m.mesh = st.commit()
+	var ink := StandardMaterial3D.new()
+	ink.albedo_color = colour
+	ink.roughness = 0.95
+	ink.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.material_override = ink
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	door.add_child(m)
+
+
+static func _corner(st: SurfaceTool, at: Vector3, p: Vector2) -> void:
+	st.add_vertex(at + Vector3(p.x, p.y, 0.0))
 
 
 func _build_bench() -> void:

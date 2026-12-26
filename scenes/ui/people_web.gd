@@ -255,8 +255,13 @@ class _Ties extends DeductionBoardModal._Strings:
 					curves[i].reverse()
 		queue_redraw()
 
+	## Where the small paper hangs: in the middle, or where People.TIES says (0..1, counted from the first person).
 	func middle(index: int) -> Vector2:
-		return curves[index][curves[index].size() / 2]
+		var line: PackedVector2Array = curves[index]
+		var along: float = float(ties[index][3]) if ties[index].size() > 3 else 0.5
+		if line[0].distance_squared_to(web.home(ties[index][0])) > line[0].distance_squared_to(web.home(ties[index][1])):
+			along = 1.0 - along
+		return line[clampi(roundi((line.size() - 1) * along), 0, line.size() - 1)]
 
 	## Where the way from one photo to another leaves the first photo.
 	func _edge(from: Vector2, to: Vector2) -> Vector2:

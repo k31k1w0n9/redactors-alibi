@@ -250,7 +250,7 @@ func _check_nothing_new_is_a_clue() -> void:
 		if n.get(&"clue_id") != null and n.get(&"prompt_key") != null:
 			found.append(String(n.get(&"clue_id")))
 	found.sort()
-	_assert(found == ["LIST"] + CLUES, "You can look at %s" % [found])
+	_assert(found == ["LIST"] + CLUES + ["club_map"], "You can look at %s" % [found])
 	var db: Script = load("res://data/case1_database.gd")
 	_assert((db.call("build_clues") as Array).size() == 15, "Case 1 has %d clue cards" % (db.call("build_clues") as Array).size())
 	var closet: Node3D = _thing("Clue_P-07")

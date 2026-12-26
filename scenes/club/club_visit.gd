@@ -21,6 +21,7 @@ const WORLD_AT := Vector3(240.0, 0.0, 0.0)
 const SEAT := Vector3(-0.66, ClubHall.FLOOR, 2.98) # Mr. Varga on his bench
 const MEMBER_AT := Vector3(4.90, ClubHall.FLOOR, -1.80) # the other member, at the windows
 const MEET_FROM: float = 2.5 # metres: so close to the teacher, he speaks to you
+const BOOK := Vector3(-0.12, ClubHall.FLOOR + 0.47, 3.04)
 const BENCH_GLOVE := Vector3(0.52, ClubHall.FLOOR + 0.465, 3.04)
 const TABLE_GLOVE := Vector3(1.36, ClubHall.FLOOR + 0.70, 2.13)
 
@@ -116,7 +117,7 @@ func goal() -> String:
 		return CaseState.get_phase_objective()
 	if knows_varga and not has_mask:
 		return tr("CLUB_GOAL_MASK")
-	return tr("CLUB_GOAL_FENCE")
+	return tr("CLUB_GOAL_FENCE") if knows_varga else tr("CLUB_NOT_HERE")
 
 
 func place_name() -> String:
@@ -289,6 +290,8 @@ func _press() -> void:
 func _line(who: String, key: String, then: Callable) -> void:
 	_on_press = Callable()
 	talk.say(tr(who).to_upper(), tr(key), _wait.bind(then))
+	if who == "PERSON_VARGA_NAME":
+		referee.speak(0.35 + tr(key).length() * 0.028)
 
 
 func _by_hand(key: String, then: Callable) -> void:
@@ -322,18 +325,21 @@ func _teacher_sits() -> void:
 	referee.position = SEAT
 	referee.rotation = Vector3.ZERO
 	referee.sit(true)
+	referee.look_at_book(world.to_global(BOOK) if world.is_inside_tree() else WORLD_AT + BOOK)
 
 
 func _teacher_stands() -> void:
 	referee.position = ClubHall.REFEREE_PLACE
 	referee.rotation.y = deg_to_rad(28.0) # a little turned to you
 	referee.sit(false)
+	referee.look_at_place(world.to_global(Vector3(-1.62, 1.50, 0.45)))
 
 
 ## You come near the old man on the bench.
 func _meet_teacher() -> void:
 	step = &"MEET"
 	_open_screen()
+	referee.look_at_place(world.to_global(Vector3(-0.30, 1.32, 1.42)))
 	_look(Vector3(-0.30, 1.32, 1.42), _head_of_teacher(), 38.0, 0.9)
 	_story.tween_callback(func() -> void:
 		if CaseState.has_met(&"varga") or people_came.get_connections().is_empty():
@@ -352,6 +358,8 @@ func go_on() -> void:
 		then.call()
 
 
+## HOW HALE GETS IN: only here, with CLUB_VARGA_MEMBERS, CLUB_VARGA_PAID and CLUB_HALE_NEVER. CLUB_VARGA_PRIZE (after a win) belongs to it too.
+## If the story finds another way in, change these four lines in club_en.csv and this function. Nothing else knows about it.
 func _greet() -> void:
 	_line("PERSON_VARGA_NAME", "CLUB_VARGA_MEMBERS", func() -> void:
 		talk.quiet()
@@ -363,7 +371,7 @@ func _greet() -> void:
 
 
 func _say_who() -> void:
-	referee.look_at_place(world.to_global(Vector3(0.6, 1.2, 0.0)))
+	referee.look_at_place(world.to_global(Vector3(-0.9, 1.0, 0.0))) # at the two people on the strip
 	_look(Vector3(-0.36, 1.30, 1.50), _head_of_teacher(), 38.0, 0.8)
 	_line("PERSON_VARGA_NAME", "CLUB_VARGA_WHO", func() -> void:
 		knows_varga = true
@@ -418,7 +426,7 @@ func _end_practice() -> void:
 func _ask_marsh() -> void:
 	step = &"FENCE"
 	_open_screen()
-	referee.look_at_place(_eye.global_position)
+	referee.look_at_place(world.to_global(Vector3(-0.36, 1.30, 1.50)))
 	_look(Vector3(-0.36, 1.30, 1.50), _head_of_teacher(), 38.0, 0.9)
 	_line("PERSON_VARGA_NAME", "CLUB_VARGA_GLOVE", func() -> void:
 		_table_glove.visible = false # you take it
@@ -534,7 +542,7 @@ func _tell_of_tuesday() -> void:
 	t.tween_method(talk.set_dark, 0.0, 1.0, 0.25)
 	t.tween_callback(func() -> void:
 		_teacher_sits()
-		referee.hold_book(true)
+		referee.look_at_place(world.to_global(Vector3(-0.30, 1.32, 1.50)))
 		bout.stop()
 		bout.somebody_gone = true
 		bout.member_here = false
@@ -578,7 +586,7 @@ func _finish_visit() -> void:
 	t.tween_method(talk.set_dark, 0.0, 1.0, 0.35)
 	t.tween_callback(func() -> void:
 		bout.stop()
-		referee.hold_book(false)
+		referee.look_at_book(world.to_global(BOOK))
 		_player.global_position = world.to_global(Vector3(-0.10, ClubHall.FLOOR, 1.20))
 		_player.look(deg_to_rad(-118.0), -0.05)
 		_player.camera.make_current()
