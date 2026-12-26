@@ -65,9 +65,9 @@ func _ready() -> void:
 		_index[id] = _bones.add_bone(id)
 		_bones.set_bone_rest(_index[id], Rest.FRAME[id])
 		skin.add_bind(_index[id], Rest.FRAME[id].affine_inverse())
-	var shirt: ShaderMaterial = Clothes.cloth(Color(0.70, 0.70, 0.69), 1.0)
+	var shirt: ShaderMaterial = Clothes.cloth(Color(0.72, 0.705, 0.68), 1.0)
 	var vest: ShaderMaterial = Clothes.knit(Color(0.20, 0.20, 0.215))
-	var trousers: ShaderMaterial = Clothes.cloth(Color(0.185, 0.170, 0.155), 1.0, 0.0, 0.92, 0.12)
+	var trousers: ShaderMaterial = Clothes.cloth(Color(0.25, 0.225, 0.20), 1.0, 0.0, 0.92, 0.12)
 	var skin_look: ShaderMaterial = Clothes.face()
 	for row: Array in [["shirt", shirt], ["collar", shirt], ["vest", vest], ["trousers", trousers], ["neck", skin_look], ["hand_r", skin_look], ["hand_l", skin_look], ["shadow", shirt]]:
 		var m: MeshInstance3D = _thing(_bones, row[0], row[1])
@@ -103,7 +103,8 @@ func _thing(parent: Node3D, id: String, material: Material) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.name = id.to_pascal_case()
 	m.mesh = load(AT + id + ".res") as Mesh
-	m.material_override = material
+	m.material_override = Clothes.on_person(material)
+	m.layers = 1 if id == "shadow" else Clothes.PEOPLE_LAYER
 	parent.add_child(m)
 	_parts[StringName(id)] = m
 	return m

@@ -44,14 +44,19 @@ func _initialize() -> void:
 			index[i + 2] = k
 		a[Mesh.ARRAY_INDEX] = index
 		var mesh := ArrayMesh.new()
-		mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
+		mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED # Godot keeps only the direction of a normal, so a small difference would get lost and make spots
 		var forms: Array[Array] = []
 		for i: int in range(shapes):
 			mesh.add_blend_shape(f.get_buffer(16).get_string_from_ascii())
 			var b: Array = []
 			b.resize(Mesh.ARRAY_MAX)
-			b[Mesh.ARRAY_VERTEX] = f.get_buffer(n * 12).to_vector3_array()
-			b[Mesh.ARRAY_NORMAL] = f.get_buffer(n * 12).to_vector3_array()
+			var at: PackedVector3Array = f.get_buffer(n * 12).to_vector3_array()
+			var way: PackedVector3Array = f.get_buffer(n * 12).to_vector3_array()
+			for k: int in range(n): # the file has differences, the mesh gets whole places
+				at[k] += a[Mesh.ARRAY_VERTEX][k]
+				way[k] = (way[k] + a[Mesh.ARRAY_NORMAL][k]).normalized()
+			b[Mesh.ARRAY_VERTEX] = at
+			b[Mesh.ARRAY_NORMAL] = way
 			forms.append(b)
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, forms, {}, flags)
 		if shapes > 0:

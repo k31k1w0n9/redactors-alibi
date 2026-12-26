@@ -22,7 +22,7 @@ void vertex() {
 vec2 seam(float f, float metre) {
 	float px = length(vec2(dFdx(f), dFdy(f))) + 1e-6;
 	float real = 1.0 - smoothstep(1.8, 3.2, px / metre); // a thin line keeps its strength a little longer when it is far away
-	float dark = (1.0 - smoothstep(0.0009, 0.0009 + px * 1.2, abs(f))) * clamp(0.0036 / px, 0.0, 1.0);
+	float dark = (1.0 - smoothstep(0.0006, 0.0006 + px * 2.0, abs(f))) * clamp(0.0030 / px, 0.0, 1.0);
 	float deep = exp(-f * f / 0.0000085) * clamp(0.004 / px, 0.0, 1.0);
 	return vec2(dark, deep) * real;
 }
@@ -53,14 +53,14 @@ void fragment() {
 	vec3 grad = sign(det) * (hx * r1 + hy * r2);
 	NORMAL = normalize(abs(det) * n - bumps * grad);
 	float shade = COLOR.a;
-	ALBEDO = tint * COLOR.rgb * mix(vec3(0.60, 0.65, 0.73), vec3(1.0), smoothstep(0.05, 0.75, shade)) * (1.0 - 0.42 * s.x);
+	ALBEDO = tint * COLOR.rgb * mix(vec3(0.42, 0.47, 0.56), vec3(1.0), smoothstep(0.05, 0.80, shade)) * (1.0 - 0.34 * s.x);
 	ALBEDO *= mix(1.0, mix(0.55, 1.12, wool), knitted * rib_far);
 	ALBEDO += skin * vec3(0.045, 0.012, 0.006) * (1.0 - shade); // light goes a little through skin
 	// what looks up and to the windows is light, what looks down is dark: so that a white body stays round
 	vec3 way = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
-	float lit = clamp(0.62 + 0.52 * dot(way, normalize(vec3(-0.30, 0.80, -0.30))), 0.0, 1.0); // slow, so that small folds make no spots
-	ALBEDO *= mix(mix(vec3(0.44, 0.49, 0.575), vec3(0.62, 0.50, 0.46), skin), vec3(1.0), lit);
-	AO = mix(0.55, 1.0, shade);
+	float lit = smoothstep(-0.75, 0.85, dot(way, normalize(vec3(-0.15, 0.80, -0.35))));
+	ALBEDO *= mix(mix(vec3(0.36, 0.39, 0.45), vec3(0.60, 0.48, 0.44), skin), vec3(1.0), lit);
+	AO = mix(0.45, 1.0, shade);
 	AO_LIGHT_AFFECT = 0.4;
 	ROUGHNESS = rough;
 	SPECULAR = gloss;

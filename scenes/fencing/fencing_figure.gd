@@ -187,7 +187,7 @@ func _move_sword_arm(f: Bout.Fencer, delta: float, quick: float, aim: Vector3, t
 	var up: Vector3 = (Vector3.UP - _dir * _dir.y).normalized() if absf(_dir.y) < 0.97 else Vector3(-1, 0, 0)
 	var knuckles: Vector3 = (_dir - up * 0.38).normalized()
 	var wrist: Vector3 = _hand - _dir * 0.030 - knuckles * 0.070
-	_arm(&"_r", from, wrist, Vector3(-0.15, -1.0, 0.45))
+	_arm(&"_r", from, wrist, Vector3(-0.15, -1.0, 0.45).lerp(Vector3(-1.0, -0.05, 0.35), stand * (1.0 - salute))) # where the elbow points. The sleeve must not turn around itself
 	_bone[&"hand_r"] = Rest.frame(_bone[&"lowerarm_r"] * Vector3(0.0, Rest.long(&"lowerarm_r", &"hand_r"), 0.0), _hand - _dir * 0.030, _dir.cross(up) + up * 0.25)
 	_bend_blade(_hand + _dir * 0.055, aim_local, touching)
 	_parts[&"bell"].transform = _along(_hand + _dir * 0.02, _dir)
@@ -197,7 +197,7 @@ func _move_other_arm(p: float) -> void:
 	var from: Vector3 = _shoulder(&"_l", Vector3(-1.0, 0.0, -0.3), 0.25 * p)
 	var guard := Vector3(-0.345, -0.265, -0.115)
 	var hand: Vector3 = from + guard.lerp(Vector3(-0.44, -0.17, -0.10), smoothstep(0.1, 0.9, p)).lerp(Vector3(0.055, -0.36, -0.03), stand) # long in the lunge, on the hip to wait
-	_arm(&"_l", from, hand, Vector3(-0.5, -0.7, -0.6).lerp(Vector3(-0.55, -0.1, -1.0), stand))
+	_arm(&"_l", from, hand, Vector3(-0.45, -0.40, 0.85).lerp(Vector3(-0.90, 0.0, -0.75), stand))
 	var way: Vector3 = (_bone[&"lowerarm_l"].basis.y).normalized()
 	_bone[&"hand_l"] = Rest.frame(_bone[&"lowerarm_l"] * Vector3(0.0, Rest.long(&"lowerarm_l", &"hand_l"), 0.0), hand + way + Vector3(0.0, 0.25, 0.0), Vector3(0.0, 1.0, 0.0))
 

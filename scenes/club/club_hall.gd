@@ -471,6 +471,7 @@ func _build_light() -> void:
 	outside.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	outside.directional_shadow_max_distance = 22.0
 	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
+	outside.light_cull_mask = 0xFFFFF & ~(8 | 2) # not the people: see on_person() in fencer_clothes.gd
 	outside.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	add_child(outside)
 	for x: float in [-6.2, -2.1, 2.1, 6.2]: # soft light from above, so that you can read arms and feet

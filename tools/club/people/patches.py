@@ -5,10 +5,10 @@ BLUE=(24,38,84)
 def word(d,text,box,ink,fontsize=600):
     f=ImageFont.truetype(FONT,fontsize); b=f.getbbox(text); m=Image.new('L',(b[2]-b[0],b[3]-b[1])); ImageDraw.Draw(m).text((-b[0],-b[1]),text,font=f,fill=255); x0,y0,x1,y1=box; m=m.resize((x1-x0,y1-y0),Image.LANCZOS); d.paste(Image.new('RGBA',m.size,ink+(255,)),(x0,y0),m)
 def name(file,big,small,ink,worn=0.):
-    im=Image.new('RGBA',(1200,620),ink+(0,)); w=min(1160,int(126*len(big))) if small else int(120*len(big)); word(im,big,(600-w//2,20,600+w//2,380 if small else 250),ink)
-    if small: word(im,small,(600-150,430,600+150,600),ink)
+    im=Image.new('RGBA',(1200,620),ink+(0,)); w=min(1160,int(106*len(big))) if small else int(120*len(big)); word(im,big,(600-w//2,40,600+w//2,320 if small else 250),ink)
+    if small: word(im,small,(600-130,375,600+130,525),ink)
     if worn:
-        import random; random.seed(3); n=Image.effect_noise((60,31),70).resize(im.size,Image.BICUBIC).point(lambda v:max(150,min(255,int((v-20)*1.6)))); a=im.getchannel('A'); from PIL import ImageChops; im.putalpha(ImageChops.multiply(a,n).point(lambda v:int(v*(1-worn))))
+        import random; random.seed(3); n=Image.effect_noise((40,21),34).resize(im.size,Image.BICUBIC).point(lambda v:max(205,min(255,int(v*1.8)))); a=im.getchannel('A'); from PIL import ImageChops; im.putalpha(ImageChops.multiply(a,n).point(lambda v:int(v*(1-worn))))
     im.resize((600,310),Image.LANCZOS).save(f'{OUT}/{file}.png')
 def badge(file,draw):
     S=1024; im=Image.new('RGBA',(S,S),BLUE+(0,)); draw(ImageDraw.Draw(im),S); im.resize((256,256),Image.LANCZOS).save(f'{OUT}/{file}.png')

@@ -95,21 +95,22 @@ class Mask:
         ou=bib(.0045); inn=bib(-.0015); lip=(ou[-1]+inn[-1])/2-[0,.003,0]; out.append(('bib',grid(np.concatenate([ou,lip[None],inn[::-1]]),False,True)))
         if not s.own:
             q=rad(np.linspace(100,260,33)); hy=.052; pa=np.stack([np.sin(q)*.092,hy+.004*np.cos(2*q),-.004-np.cos(q)*.1125],1); out.append(('strap',ribbon(pa,np.stack([np.sin(q)/.089,0*q,-np.cos(q)/.108],1),.040,.0025)))
-            t0=s.shell(np.array(s.edge(np.array(np.pi/2))-.06),np.array(np.pi/2),.004); pa=spline([t0,[0,.160,.077],[0,.120,.111],[0,.070,.1170],[0,.022,.1085],[0,-.012,.097]],30); T=norm3(np.gradient(pa,axis=0)); nn=np.stack([0*T[:,0],-T[:,2],T[:,1]],1)*-1; nn*=np.sign((nn*(pa-[0,.05,0])).sum(1))[:,None]; w=np.interp(np.linspace(0,1,30),[0,.1,.8,.95,1],[.042,.036,.036,.030,.010]); out.append(('tongue',ribbon(pa,nn,w,.0045)))
+            t0=s.shell(np.array(s.edge(np.array(np.pi/2))-.06),np.array(np.pi/2),.004); pa=spline([[0,.112,.1135],[0,.090,.1185],[0,.062,.1195],[0,.036,.1165],[0,.016,.1100]],30); T=norm3(np.gradient(pa,axis=0)); nn=np.stack([0*T[:,0],-T[:,2],T[:,1]],1)*-1; nn*=np.sign((nn*(pa-[0,.05,0])).sum(1))[:,None]; w=np.interp(np.linspace(0,1,30),[0,.1,.8,.95,1],[.030,.050,.056,.050,.024]); out.append(('tongue',ribbon(pa,nn,w,.0045)))
         s.parts=out
 def head_part(p,keep,out,n=1):
     """a cap or a hair shape from the head itself. keep: function of the place in the head's frame"""
     h=p.J['head']; V,F,W=subdiv(p.V,[f for f in p.faces('body') if all(p.V[i,1]>h[1]-.10 for i in f)],p.W,n); N=normals(V,F); q=V-h; m=np.all(keep(q)[F]>0,1); F=F[m]; u=np.unique(F); new=-np.ones(len(V),int); new[u]=np.arange(len(u)); return q[u]+N[u]*out,new[F],N[u]
 def cap(p):
     f=lambda q:np.minimum(q[:,1]+.030-.25*np.clip(q[:,2]-.02,0,1)*0,q[:,2]+.055+.6*np.clip(q[:,1]-.08,0,1)); V,F,N=head_part(p,f,.0055); V=smooth(V,F,10,.5); return V+normals(V,F)*.004,F
-def hair(p,seed=4):
-    """short dark hair at the back of the head: a base and 900 thin strands that lie down to the neck"""
-    f=lambda q:np.minimum(q[:,1]+.020,q[:,2]+.055+.6*np.clip(q[:,1]-.08,0,1)); V,F,N=head_part(p,f,.006); V=smooth(V,F,8,.5); N=normals(V,F); base=(V+N*.004,F); from scipy.spatial import cKDTree; T=cKDTree(V); r=np.random.default_rng(seed); c=np.nonzero((V[:,2]>-.03)&(V[:,1]>-.012)&(V[:,1]<.115))[0]; L=[]; cols=[]
-    for i in r.choice(c,620):
-        x=V[i]+N[i]*.006; path=[]; long=r.uniform(.040,.075); n=8; way=np.array([r.normal(0,.10),-1,r.normal(0,.05)]); lift=r.uniform(.006,.0125)
+def hair(p,seed=4,count=1100):
+    """short dark hair at the back of the head: a base, and thin strands that all end in one soft line above the collar"""
+    f=lambda q:np.minimum(q[:,1]+.038,q[:,2]+.055+.6*np.clip(q[:,1]-.08,0,1)); V,F,N=head_part(p,f,.006); V=smooth(V,F,8,.5); N=normals(V,F); base=(V+N*.004,F); from scipy.spatial import cKDTree; T=cKDTree(V); r=np.random.default_rng(seed); c=np.nonzero((V[:,2]>-.03)&(V[:,1]>-.012)&(V[:,1]<.115))[0]; L=[]
+    for i in r.choice(c,count):
+        x=V[i]+N[i]*.006; path=[]; n=10; end=-.047+.10*abs(x[0])**1.4+r.normal(0,.0022); long=x[1]-end if x[1]<.045 else r.uniform(.05,.08); way=np.array([r.normal(0,.05),-1,r.normal(0,.03)]); lift=r.uniform(.008,.0135)
         for k in range(n):
-            path.append(x.copy()); d,j=T.query(x); nn=N[j]; w=way-nn*np.dot(way,nn) if x[1]>-.016 else way+nn*-.10; w=norm(w-np.array([x[0]*1.2 if x[1]<.03 else 0,0,0])); x=x+w*long/n
-            d,j=T.query(x); 
-            if x[1]>-.02: x=V[j]+N[j]*(lift+.002*k/n)
-        path=np.array(path); T2=norm3(np.gradient(path,axis=0)); nn=np.array([N[T.query(a)[1]] for a in path]); L.append(ribbon(path,nn,np.interp(np.linspace(0,1,n),[0,.2,.7,1],[.003,.0058,.0050,.0006]),.0009,True))
+            path.append(x.copy()); d,j=T.query(x); nn=N[j]; w=way-nn*np.dot(way,nn) if x[1]>-.012 else way+np.array([-x[0]*2.2,0,-.10]); w=norm(w); x=x+w*max(long,.012)/(n-1)
+            d,j=T.query(x)
+            if x[1]>-.018: x=V[j]+N[j]*(lift+.003*np.clip((.03-x[1])/.05,0,1))
+            x[1]=max(x[1],end)
+        path=np.array(path); path+=np.arange(n)[:,None]*1e-6*np.array([0,-1,0]); T2=norm3(np.gradient(path,axis=0)); nn=np.array([N[T.query(a)[1]] for a in path]); nn[:,1]*=.3; L.append(ribbon(path,nn,np.interp(np.linspace(0,1,n),[0,.2,.8,1],[.003,.0070,.0066,.0036]),.0010,True))
     return base,join(*L)
