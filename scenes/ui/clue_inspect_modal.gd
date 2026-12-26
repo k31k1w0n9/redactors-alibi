@@ -34,7 +34,7 @@ func show_clue(clue: ClueResource) -> void:
 	var meta: String = clue.get_place_text()
 	if CaseState.active_case == 2:
 		meta = "Public: everybody knows this" if clue.is_public_known else "Secret: only you know this"
-	_show(PaperLook.photo(clue.clue_id), PHOTO, tr(String(clue.title_key)), meta, tr(String(clue.summary_key)))
+	_show(PaperLook.photo(clue.clue_id), PHOTO, tr(String(clue.title_key)), meta, CaseState.get_clue_text(clue))
 
 
 func show_person(id: StringName) -> void:

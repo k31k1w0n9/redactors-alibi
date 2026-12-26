@@ -26,6 +26,8 @@ var _breach_tween: Tween
 var _title: TitleScreen = null # only alive on the title page
 var _first_minute: FirstMinute = null # only alive at the start of a new game
 var _morning: MorningDesk = null # only alive between the first minute and Office 304
+var _club: ClubVisit = null # only alive while you are in the Civic Club
+var _home := Transform3D.IDENTITY            # where you stood in City Hall before the club
 var _key_tips: KeyTips
 var _thought: HandLine                       # what Hale thinks, in the office
 var _thinking: Tween
@@ -88,18 +90,24 @@ func _ready() -> void:
 	_hud_layer.add_child(_people)
 	_hud_layer.move_child(_people, _pause_modal.get_index())
 	_people.closed.connect(_on_people_closed)
+	var way := ClubWay.new() # the map of the house on the wall also shows the way to the club
+	way.position = Office304Builder.MAP_AT
+	way.rotation_degrees.y = -90.0
+	_office.add_child(way)
 	show_title()
 
 
 func _process(_delta: float) -> void:
 	_think_at_victors_desk()
-	if not _in_interrogation and not _in_redaction:
+	if _club != null and _club.is_inside():
+		_hud.show_place(_club.place_name())
+	elif not _in_interrogation and not _in_redaction:
 		_hud.show_place(_office.place_name(_player.global_position))
 
 
 ## [Tab] also means "next button" for Godot, so the notes key is handled before the buttons see it.
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("toggle_ledger") and not _story_is_open() and _title == null and not _is_intro_open():
+	if event.is_action_pressed("toggle_ledger") and not _story_is_open() and _title == null and not _is_intro_open() and not _club_is_busy():
 		if not ScreenStack.is_modal_open() or ScreenStack.top_screen() in [_ledger_modal, _board_modal]:
 			_toggle_modal(_ledger_modal)
 			get_viewport().set_input_as_handled()
@@ -125,6 +133,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _is_somebody_new():
 		if event.is_action_pressed("ui_cancel"):
 			ScreenStack.pop_screen()
+		return
+	if _club_is_busy():
+		if event.is_action_pressed("ui_cancel"):
+			ScreenStack.push_screen(_pause_modal)
 		return
 	if _story_is_open():
 		if event.is_action_pressed("ui_cancel"):
@@ -230,6 +242,65 @@ func _close_title() -> void:
 
 func _is_intro_open() -> bool:
 	return _first_minute != null or _morning != null
+
+
+# --- the Civic Club ----------------------------------------------------------------------------------------
+
+## From the map in the hall: one black card, then you stand at the back door of the club.
+func _go_to_club() -> void:
+	_home = _player.global_transform
+	_play_story(func() -> void: _overnight_modal.play(StoryBeats.to_the_club(), &"club", "Go in"))
+	_club = ClubVisit.new()
+	_club.name = "ClubVisit"
+	_club.visible = false
+	_hud_layer.add_child(_club)
+	_hud_layer.move_child(_club, _hud.get_index() + 1)
+	_club.build.call_deferred($World3D) # while you read the card
+	_club.people_came.connect(func(ids: Array[StringName]) -> void: _introduce(ids, _club.go_on))
+	_club.goal_changed.connect(func() -> void: _hud.set_own_goal(_club.goal()))
+	_club.left.connect(func() -> void:
+		ScreenStack.clear_all()
+		_exit_interrogation()
+		_open_eyes()
+	)
+
+
+func _enter_club() -> void:
+	if _club == null:
+		return
+	_show_city_hall(false)
+	_club.enter(_player)
+	_hud.set_own_goal(_club.goal())
+
+
+## You are back in City Hall, where you left it. Every way out of the club comes through here.
+func _close_club() -> void:
+	if _club == null:
+		return
+	var was_inside: bool = _club.is_inside()
+	_club.close()
+	_club = null
+	_show_city_hall(true)
+	_hud.set_own_goal("")
+	_hud.visible = true
+	if was_inside:
+		_player.global_transform = _home
+		_player.velocity = Vector3.ZERO
+
+
+## Nobody sees City Hall from the club, so it is not drawn. The key lines belong to Office 304.
+func _show_city_hall(is_shown: bool) -> void:
+	_office.visible = is_shown
+	_bay.visible = is_shown
+	_redaction_desk.visible = is_shown
+	_key_tips.visible = is_shown
+	_key_tips.process_mode = Node.PROCESS_MODE_INHERIT if is_shown else Node.PROCESS_MODE_DISABLED
+	_hud.cover_prompt(false)
+
+
+## Somebody talks, or you fence: only [Esc] works then.
+func _club_is_busy() -> bool:
+	return _club != null and ScreenStack.top_screen() == _club
 
 
 ## Throws away what you did, and starts from the first page.
@@ -391,7 +462,11 @@ func _on_stack_changed(modal_open: bool) -> void:
 	if _morning != null and not modal_open:
 		_close_morning()
 	_player.is_active = (not modal_open) and (not _in_interrogation) and (not _in_redaction)
-	if modal_open or _in_interrogation or _in_redaction:
+	if _club != null:
+		_hud.visible = not _club_is_busy()
+	if _club_is_busy():
+		_capture_mouse_if_windowed(true) # everything in the club goes on with [E] or a click, and the bout needs the mouse
+	elif modal_open or _in_interrogation or _in_redaction:
 		_capture_mouse_if_windowed(false)
 	else:
 		_capture_mouse_if_windowed(true)
@@ -403,6 +478,12 @@ func _on_aimed_clue_changed(clue_id: StringName, prompt_key: StringName) -> void
 
 
 func _on_clue_interacted(clue_id: StringName) -> void:
+	if _club != null:
+		_club.use(clue_id)
+		return
+	if clue_id == ClubWay.ID:
+		_go_to_club()
+		return
 	if clue_id == Office304Builder.LIST:
 		_think(tr("LIST_THOUGHT"))
 		return
@@ -433,7 +514,7 @@ func _think(words: String, stays: float = 1.6, when_written: Callable = Callable
 ## The most important rule of the pen, once in a game: when you stand at Victor's desk for the first time.
 ## If you open something while Hale still writes, it comes again the next time.
 func _think_at_victors_desk() -> void:
-	if CaseState.active_case != 1 or not _player.is_active or ScreenStack.is_modal_open() or (_thinking != null and _thinking.is_valid()) or CaseState.get_flag_bool(&"thought_at_victors_desk"):
+	if CaseState.active_case != 1 or _club != null or not _player.is_active or ScreenStack.is_modal_open() or (_thinking != null and _thinking.is_valid()) or CaseState.get_flag_bool(&"thought_at_victors_desk"):
 		return
 	var here := Vector2(_player.global_position.x, _player.global_position.z)
 	if here.distance_to(here.clamp(Office304Builder.DESK.position, Office304Builder.DESK.end)) > AT_THE_DESK:
@@ -453,12 +534,16 @@ func _enter_default_interrogation() -> void:
 		_enter_interrogation(&"ambush")
 	elif not CaseState.has_clue(&"T-01"):
 		_enter_interrogation(&"reyes")
+	elif CaseState.needs_club():
+		if _club == null:
+			CaseState.post_toast(tr("CLUB_NOT_HERE"))
 	else:
 		_enter_interrogation(&"marsh")
 
 
 func _enter_interrogation(encounter_id: StringName) -> void:
 	ScreenStack.clear_all()
+	_close_club()
 	_in_redaction = false
 	_redaction_hud.visible = false
 	_in_interrogation = true
@@ -502,6 +587,7 @@ func _play_case2_ending() -> void:
 
 
 func _exit_interrogation() -> void:
+	_close_club()
 	_in_interrogation = false
 	_interrogation_hud.visible = false
 	_set_breach_active(false)
@@ -528,6 +614,7 @@ func _try_enter_redaction_desk() -> void:
 
 func _enter_redaction_desk() -> void:
 	ScreenStack.clear_all()
+	_close_club()
 	_in_interrogation = false
 	_interrogation_hud.visible = false
 	_in_redaction = true
@@ -572,6 +659,8 @@ func _on_case2_report_forged(bait_tags: Dictionary) -> void:
 
 func _on_overnight_sequence_finished(target_encounter: StringName) -> void:
 	match target_encounter:
+		&"club":
+			_enter_club()
 		&"office", &"case2_end":
 			_exit_interrogation()
 		&"case2_desk":

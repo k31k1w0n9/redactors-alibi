@@ -43,6 +43,13 @@ func _ready() -> void:
 	camera.add_child(_ray)
 
 
+## Turns the body and the eyes to a place. After a talk you look where it ended.
+func look(turn: float, up: float) -> void:
+	rotation.y = turn
+	_pitch = clampf(up, -1.25, 1.25)
+	camera.rotation.x = _pitch
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_active or ScreenStack.is_modal_open():
 		return

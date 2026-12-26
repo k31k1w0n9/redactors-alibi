@@ -26,6 +26,7 @@ var _bay_row: HBoxContainer
 var _bay_strip: PanelContainer
 var _is_prompt_covered: bool = false
 var _prompt_clue: StringName = &""
+var _own_goal: String = ""                  # a goal for a place of its own, like the fencing club
 
 const BAR_HEIGHT: float = 42.0
 const BAY_BAR_HEIGHT: float = 66.0
@@ -81,6 +82,13 @@ func set_mode(in_interrogation: bool, title_text: String, in_redaction: bool = f
 	if (in_interrogation or in_redaction) and _prompt_panel != null:
 		_prompt_panel.visible = false
 	_goal_label.visible = not in_interrogation
+	_refresh_goal()
+
+
+## Another place has its own goal, and it is not Office 304. "" = the normal goal and the room tag are back.
+func set_own_goal(goal: String) -> void:
+	_own_goal = goal
+	_room_tag.visible = goal == "" and _top_row.visible
 	_refresh_goal()
 
 
@@ -357,7 +365,7 @@ func _refresh_case_buttons() -> void:
 
 func _refresh_goal() -> void:
 	if _goal_label != null:
-		_goal_label.text = CaseState.get_phase_objective()
+		_goal_label.text = CaseState.get_phase_objective() if _own_goal == "" else _own_goal
 
 
 func _on_clue_discovered(clue_id: StringName) -> void:

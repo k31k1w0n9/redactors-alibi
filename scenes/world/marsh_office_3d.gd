@@ -46,9 +46,13 @@ const LOOK: Dictionary = {
 	"outside": 0.32, "window_color": Color(0.725, 0.816, 0.871), "window_energy": 0.22,
 	"room_color": Color(0.725, 0.812, 0.871), "room_energy": 0.22, "room_range": 6.0,
 	"gi_energy": 0.22, "ambient": 0.8,
+	"outside_evening": 0.03, "window_evening": 0.05,  # Wednesday evening after the club: it is dark behind the blinds
 }
 
 var _honour_glass: ShaderMaterial
+var _outside: Array[StandardMaterial3D] = []
+var _window_light: OmniLight3D
+var _is_evening: bool = false
 
 
 func build() -> void:
@@ -61,6 +65,18 @@ func build() -> void:
 func set_crack(amount: float) -> void:
 	if _honour_glass != null:
 		_honour_glass.set_shader_parameter("crack_amount", clampf(amount, 0.0, 1.0))
+
+
+## You question her on Wednesday evening, and she calls you on Thursday morning.
+func set_evening(evening: bool) -> void:
+	_is_evening = evening
+	for m: StandardMaterial3D in _outside:
+		m.emission_energy_multiplier = LOOK["outside_evening" if evening else "outside"]
+	_window_light.light_energy = LOOK["window_evening" if evening else "window_energy"]
+
+
+func is_evening() -> bool:
+	return _is_evening
 
 
 func _build_walls() -> void:
@@ -94,6 +110,7 @@ func _window(at: Vector3, yaw: float) -> void:
 		var mi := n as MeshInstance3D
 		var m := (mi.get_active_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
 		m.emission_energy_multiplier = LOOK["outside"]
+		_outside.append(m)
 		mi.set_surface_override_material(0, m)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -136,6 +153,7 @@ func _build_lights() -> void:
 	morning.omni_range = 2.6
 	morning.light_specular = 0.0
 	add_child(morning)
+	_window_light = morning
 	# What comes back from the desk and from the walls behind the visitor
 	var room := OmniLight3D.new()
 	room.name = "RoomLight"

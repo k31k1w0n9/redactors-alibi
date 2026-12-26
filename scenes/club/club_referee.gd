@@ -25,6 +25,7 @@ var _parts: Dictionary[StringName, MeshInstance3D] = {}
 var _hands: Dictionary[int, Vector3] = {}
 var _palm: float = 0.0 # 0 = palms down, 1 = palms up
 var _cloth: StandardMaterial3D
+var _sits: bool = false
 
 
 func _ready() -> void:
@@ -51,6 +52,23 @@ func get_sign() -> StringName:
 ## The side of the referee on which this place of the world is.
 func side_of(world_place: Vector3) -> int:
 	return 1 if to_local(world_place).x >= 0.0 else -1
+
+
+## The middle of his face, in the world.
+func head_place() -> Vector3:
+	return to_global(Vector3(0.0, 1.62 - (0.42 if _sits else 0.0), -0.05))
+
+
+func sit(is_sitting: bool) -> void:
+	_sits = is_sitting
+
+
+func look_at_place(_place: Vector3) -> void:
+	pass
+
+
+func hold_book(_is_open: bool) -> void:
+	pass
 
 
 func _process(delta: float) -> void:

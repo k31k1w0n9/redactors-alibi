@@ -181,7 +181,7 @@ func _show_record(clue: ClueResource) -> void:
 		_meta_label.text = "Public: everybody knows this" if clue.is_public_known else "Secret: only you know this"
 	else:
 		_meta_label.text = clue.get_place_text()
-	_body_label.text = tr(String(clue.summary_key))
+	_body_label.text = CaseState.get_clue_text(clue)
 
 
 func _play_click() -> void:

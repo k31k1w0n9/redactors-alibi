@@ -258,7 +258,7 @@ func _refresh_switch_buttons() -> void:
 	var is_case1: bool = CaseState.active_case == 1
 	var report_sent: bool = CaseState.get_flag_bool(&"case1_report_filed")
 	_reyes_switch_btn.visible = is_case1 and not report_sent and _current_suspect != &"reyes"
-	_marsh_switch_btn.visible = is_case1 and not report_sent and _current_suspect != &"marsh" and CaseState.has_clue(&"T-01")
+	_marsh_switch_btn.visible = is_case1 and not report_sent and _current_suspect != &"marsh" and CaseState.has_clue(&"T-01") and not CaseState.needs_club()
 	_ambush_switch_btn.visible = is_case1 and CaseState.get_flag_bool(&"case1_leak_exposed")
 
 
@@ -626,7 +626,10 @@ func _on_dialogue_ended(end_tag: StringName) -> void:
 	_next_btn.visible = false
 	match end_tag:
 		&"REYES_CLEARED":
-			_show_own_thought("Someone else was here. Why did Marsh close this so fast?", "Question Marsh ▶", func() -> void: encounter_requested.emit(&"marsh"))
+			if CaseState.needs_club(): # first you must find her
+				_show_own_thought("Someone else was here. Why did Marsh close this so fast?", tr("CLUB_NOT_HERE").trim_suffix(".") + " ▶", func() -> void: exit_requested.emit())
+			else:
+				_show_own_thought("Someone else was here. Why did Marsh close this so fast?", "Question Marsh ▶", func() -> void: encounter_requested.emit(&"marsh"))
 		&"MARSH_CORNERED":
 			_show_own_thought("All lies. Now I write down what really happened.", "Open your case book [Tab] ▶", func() -> void: ledger_requested.emit())
 		&"CASE1_LEAK_EXPOSED":
@@ -730,7 +733,7 @@ class _Slot extends Button:
 		if clue != null:
 			_pic.texture = PaperLook.photo(clue.clue_id)
 			_title.text = tr(String(clue.title_key))
-			_text.text = tr(String(clue.summary_key))
+			_text.text = CaseState.get_clue_text(clue)
 			_text.add_theme_font_size_override("font_size", 20)
 			_text.add_theme_constant_override("line_spacing", -2)
 			if not _is_inside(_text): # a list of times

@@ -110,6 +110,7 @@ const SWITCH_AT := Vector3(-2.600, 1.20, DOOR_AT.z + DOOR_WIDTH * 0.5 + 0.19)
 const VISITOR_AT := Vector3(0.25, 0.0, 1.05)      # the chair for a visitor, on its piece of carpet
 const RUNNER := Rect2(-2.03, -1.55, 0.96, 3.8)    # the red carpet from the door past the desk
 const CLOCK_CASE_1: float = 7.0 * 60.0 + 50.0     # it is ten to eight when you first come in: Leah brought the tea at 07:35, and Marsh waits until 08:05 the next day
+const CLOCK_EVENING: float = 21.0 * 60.0 + 15.0   # Wednesday, when you come back from the club
 const CLOCK_CASE_2: float = 11.0 * 60.0 + 25.0    # Thursday, after the plan at 11:20
 
 const DOOR_305_Z: float = 3.55                    # the door of Office 305, in the same wall as 304. Nobody opens it
@@ -147,6 +148,7 @@ var _door_wanted: bool = false
 var _door_held: bool = false                      # for tests and pictures: the door stays open
 var _door_blocks: Array[CollisionShape3D] = []    # the shut door, and the floor that it swings over
 var _clock_hands: Array[Node3D] = []              # hour, minute, second
+var _clock_evening: bool = false
 var _clock_seconds: float = 0.0                   # how long you have been in this part of the house
 var _mat_wall: StandardMaterial3D
 var _mat_wall_alt: StandardMaterial3D
@@ -252,7 +254,10 @@ func _turn_clock(delta: float) -> void:
 	var eye: Camera3D = get_viewport().get_camera_3d()
 	if eye != null and absf(to_local(eye.global_position).x) < 6.0:
 		_clock_seconds += delta
-	var minutes: float = (CLOCK_CASE_1 if CaseState.active_case == 1 else CLOCK_CASE_2) + _clock_seconds / 60.0
+	if CaseState.is_evening() != _clock_evening: # the clock went on while you were in the club
+		_clock_evening = CaseState.is_evening()
+		_clock_seconds = 0.0
+	var minutes: float = (CLOCK_EVENING if _clock_evening else (CLOCK_CASE_1 if CaseState.active_case == 1 else CLOCK_CASE_2)) + _clock_seconds / 60.0
 	_clock_hands[0].rotation.z = -TAU * fposmod(minutes / 720.0, 1.0)
 	_clock_hands[1].rotation.z = -TAU * fposmod(minutes / 60.0, 1.0)
 	_clock_hands[2].rotation.z = -TAU * floorf(fposmod(_clock_seconds, 60.0)) / 60.0

@@ -97,6 +97,7 @@ func set_suspect(suspect_id: StringName) -> void:
 func _show_room(plain: bool) -> void:
 	_plain_room.visible = plain
 	_marsh_office.visible = not plain
+	_marsh_office.set_evening(CaseState.is_evening())
 	if bay_camera != null:
 		bay_camera.position = CAMERA_AT if plain else MarshOffice3D.CAMERA_AT
 		bay_camera.rotation_degrees = CAMERA_TURN if plain else MarshOffice3D.CAMERA_TURN

@@ -28,13 +28,19 @@ var running: bool = false
 var own_eyes: bool = false # V changes it. false = the view of Keiki's picture 01
 var other_attacks: int = 0
 var other_hits_taken: int = 0
+var somebody_gone: bool = false # nobody is on the strip any more
 var practice: bool = false # two members fence for themselves, and you only look
 var is_waiting: bool = false # both stand upright: for the salute and for the result
+var only_marsh: bool = false # she waits on the strip for you
+var member_at: Transform3D = Transform3D.IDENTITY # where the other member stands while Marsh fences with you
+var member_here: bool = false
 
 var _second: Person = null # who fences in your place while you only look
 var _ears: Node3D = null # where you stand then
 var _you: Figure
 var _other: Figure
+var _member: Figure
+var _standing := Bout.new(1) # somebody who does nothing
 var _camera: Camera3D
 var _sounds: Sounds
 var _screen: CanvasLayer
@@ -67,6 +73,10 @@ func _ready() -> void:
 	_other = Figure.new()
 	_other.rotation.y = PI
 	add_child(_other)
+	_member = Figure.new()
+	_member.stand = 1.0
+	_member.visible = false
+	add_child(_member)
 	_camera = Camera3D.new()
 	_camera.near = 0.03
 	add_child(_camera)
@@ -134,6 +144,10 @@ func figure(who: int) -> Node3D:
 	return _you if who == 0 else _other
 
 
+func play_sound(id: StringName) -> void:
+	_sounds.play(id, -6.0)
+
+
 func camera() -> Camera3D:
 	return _camera
 
@@ -150,7 +164,12 @@ func stop() -> void:
 
 func _process(delta: float) -> void:
 	delta = minf(delta, 0.05)
-	_you.visible = running or is_waiting # while you walk around, you are not on the strip
+	_you.visible = (running or is_waiting) and not only_marsh # while you walk around, you are not on the strip
+	_other.visible = running or is_waiting or not somebody_gone
+	_member.visible = member_here
+	if member_here:
+		_member.transform = member_at
+		_member.show_fencer(_standing.a, delta, false, _member.to_global(Vector3(2.0, 1.1, 0.0)), false)
 	if running:
 		_run(delta)
 	_draw_fencers(delta)

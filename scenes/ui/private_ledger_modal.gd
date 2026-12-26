@@ -375,7 +375,7 @@ func show_clue(id: StringName) -> void:
 		_clue_photo.add_child(pic)
 	_clue_words[0].text = tr(String(clue.title_key))
 	_clue_words[1].text = clue.get_place_text() if CaseState.active_case == 1 else ("Public: everybody knows this" if clue.is_public_known else "Secret: only you know this")
-	_clue_words[2].text = tr(String(clue.summary_key))
+	_clue_words[2].text = CaseState.get_clue_text(clue)
 	_clue_words[2].add_theme_font_size_override("font_size", [28, 28, 28, 28, 28, 26, 23][mini(_clue_words[2].text.count("\n"), 6)]) # the door log is a long list of times
 
 

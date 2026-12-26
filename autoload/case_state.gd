@@ -95,6 +95,7 @@ func _load_case_translations() -> void:
 		"res://data/locale/case1_en.en.translation",
 		"res://data/locale/case2_en.en.translation",
 		"res://data/locale/opening_en.en.translation",
+		"res://data/locale/club_en.en.translation",
 	]:
 		if ResourceLoader.exists(compiled_path):
 			var tr_res := load(compiled_path) as Translation
@@ -196,11 +197,24 @@ func get_phase_objective() -> String:
 		return "Marsh wants to see you [I]."
 	if not has_clue(&"T-01"):
 		return "Is the police report true? Look for clues. Then question Reyes [I]."
+	if needs_club():
+		return tr("CLUB_GOAL_GO")
 	if not get_flag_bool(&"case1_marsh_cornered"):
 		return "Ask Marsh why she closed the case [I]."
 	if not are_all_batches_locked():
 		return "Write down what really happened [Tab]."
 	return "Send your report [Tab]."
+
+
+## After Reyes, Marsh is at the Civic Club. You question her in her office only after you fenced with her there.
+## A saved game where Marsh is caught already does not need the club any more.
+func needs_club() -> bool:
+	return active_case == 1 and has_clue(&"T-01") and not get_flag_bool(&"club_visited") and not get_flag_bool(&"case1_marsh_cornered") and not get_flag_bool(&"case1_report_filed")
+
+
+## Wednesday evening: after the club, until your report is sent.
+func is_evening() -> bool:
+	return active_case == 1 and get_flag_bool(&"club_visited") and not get_flag_bool(&"case1_report_filed")
 
 
 func is_case2_unlocked() -> bool:
@@ -526,6 +540,14 @@ func get_clue_title(clue_id: StringName) -> String:
 	if clue == null:
 		clue = Case2Database.get_clue_by_id(clue_id)
 	return tr(String(clue.title_key)) if clue != null else String(clue_id)
+
+
+## What stands under the clue. "Rain and club bill" gets one more line after you have seen the teacher's book in the club.
+func get_clue_text(clue: ClueResource) -> String:
+	var text: String = tr(String(clue.summary_key))
+	if clue.clue_id == &"D-06" and get_flag_bool(&"club_visited"):
+		text += "\n" + tr("CLUE_D06_CLUB")
+	return text
 
 
 func set_optical_clarity(val: float) -> void:

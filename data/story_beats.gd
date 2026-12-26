@@ -13,6 +13,11 @@ static func case1_night() -> Array[Dictionary]:
 	]
 
 
+## Between Reyes and Marsh: the way to the Civic Club.
+static func to_the_club() -> Array[Dictionary]:
+	return [_card(TranslationServer.translate("CLUB_CARD_TIME"), TranslationServer.translate("CLUB_CARD_PLACE"), TranslationServer.translate("CLUB_CARD_WAY"), &"play_paper_rustle")]
+
+
 static func case2_opening() -> Array[Dictionary]:
 	return [
 		_card("CASE 2: THURSDAY 11:00", "Why did Victor die?", "Victor found Voucher 409. It proves that Marsh stole city money. Now it is hidden in basement locker B-14.", &"play_paper_rustle"),

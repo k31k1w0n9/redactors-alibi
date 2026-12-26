@@ -39,6 +39,9 @@ const LOOK: Dictionary = {
 	"shaft": 0.06,
 }
 
+var own_world: bool = true # false: the game's own camera takes "air", because the game has its own world light
+var air: Environment
+
 var _wood_up: StandardMaterial3D
 var _wood_flat: StandardMaterial3D
 var _plaster: StandardMaterial3D
@@ -457,9 +460,11 @@ func _build_light() -> void:
 	env.ssao_enabled = true
 	env.ssao_radius = 0.6
 	env.ssao_intensity = 2.0
-	var world := WorldEnvironment.new()
-	world.environment = env
-	add_child(world)
+	air = env
+	if own_world:
+		var world := WorldEnvironment.new()
+		world.environment = env
+		add_child(world)
 	var probe := ReflectionProbe.new()
 	probe.size = Vector3(HALF_LONG * 2.0, HIGH, BENCH_WALL - WINDOW_WALL)
 	probe.position = Vector3(0, HIGH * 0.5, (BENCH_WALL + WINDOW_WALL) * 0.5)

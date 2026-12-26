@@ -12,7 +12,7 @@ float rnd(vec2 p) {
 }
 
 void vertex() {
-	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	place = VERTEX; // the hall may stand anywhere in the world
 	TANGENT = vec3(1.0, 0.0, 0.0);
 	BINORMAL = vec3(0.0, 0.0, -1.0);
 }
