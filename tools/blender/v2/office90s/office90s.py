@@ -187,7 +187,7 @@ def pc(d):
     return join('prop_office_pc_90s',P)
 
 # ---------- the desk ----------
-def ldesk(d,W=2.60,D=.96,HT=.745,SW=.67,SL=.73,R=.085,RI=.24):
+def ldesk(d,W=2.60,D=.96,HT=.745,SW=.67,SL=.53,R=.085,RI=.24):
     """Victor's desk: a long part before the visitor and a side part for the computer, one steel top. Origin: on the floor, middle of the long part.
     -Y is the visitor, +Y is Victor. The side part goes back along +Y at the right end (+X)."""
     m=mo.M(); m['desk']=mat('DeskBluePaint',tex=texset('desk90b','#3F5672',.08,.50,.06,bump=.10,seed=3,mottle=1.9),nstr=.35); T,B,G,H=m['desk'],m['deskbody'],m['gasket'],m['handle']; P=[]; x0,x1,y0,y1=-W/2,W/2,-D/2,D/2; xs=x1-SW; y2=y1+SL
@@ -206,7 +206,7 @@ def ldesk(d,W=2.60,D=.96,HT=.745,SW=.67,SL=.73,R=.085,RI=.24):
         for o in Q: off(o,x,y,0,rz=turn)
         P.extend(Q)
     drawers(x0+.055+.23,0,.46,D-.10,180,[.150,.150,.262])                       # left end, looks to Victor
-    drawers(x1-SW/2,y2-.055-.21,.42,SW-.10,-90,[.150,.150,.262])                # end of the side part, looks to Victor in his chair
+    drawers(x1-SW/2,y2-.055-.18,.36,SW-.10,-90,[.150,.150,.262])                # end of the side part, looks to Victor in his chair
     # what the visitor sees: a plain steel front with one long fold, and a closed side on the right
     fx0,fx1=x0+.055+.46-.01,x1-.055; P.append(box('front',(fx1-fx0,.020,zt-.16),((fx0+fx1)/2,y0+.075,.16+(zt-.16)/2),B,.002,2,uv=1.1)); P.append(box('fold',(fx1-fx0-.02,.006,.010),((fx0+fx1)/2,y0+.064,.46),B,.002,2))
     P.append(box('side',(.020,y2-y0-.13,zt-.16),(x1-.075,(y0+y2)/2,.16+(zt-.16)/2),B,.002,2,uv=1.1))

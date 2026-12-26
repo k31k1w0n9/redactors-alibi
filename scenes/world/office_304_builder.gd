@@ -14,7 +14,7 @@ const FLUTED_3D_SHADER_PATH: String = "res://fx/fluted_glass_3d.gdshader"
 const DESK_AT := Vector3(-0.10, 0.745, 0.08)      # the middle of the long part of Victor's desk. A visitor stands on the south side of it
 const DESK_TURN: float = 0.0                     # the desk and all things on it turn together. At 0 a visitor looks north
 const DESK := Rect2(-1.40, -0.40, 2.60, 0.96)      # the long part from above: x and z in metres
-const DESK_SIDE := Rect2(0.53, -1.13, 0.67, 0.73)  # the side part goes back to the cabinets. The computer stands where the two parts meet
+const DESK_SIDE := Rect2(0.53, -0.93, 0.67, 0.53)  # the side part goes back towards the cabinets. The computer stands where the two parts meet, and the drawers of the cabinets can still open
 const GLB_P01: String = "res://assets/environment/props/prop_vesperin_bottle_p01.glb"
 ## Phone, mug and blotter drawn like target picture 1. Set to false to get the first black dial phone and tea cup back.
 ## Both versions show the same clue facts and use the same clue boxes.
@@ -84,7 +84,7 @@ const FOLDER_TURN: float = -22.0
 const FOLDER_SIZE: float = 1.22
 const COMPUTER := Vector2(0.965, -0.17)           # the computer stands in the corner of the desk: he turns his chair to the left and types
 const COMPUTER_TURN: float = 215.0                # the screen looks to the chair
-const BIN_AT := Vector3(1.68, 0.0, -1.11)         # the waste paper bin, beside the side part of the desk and not before the drawers of the cabinets
+const BIN_AT := Vector3(1.50, 0.0, -0.72)         # the waste paper bin, close to the side part of the desk and not before the drawers of the cabinets
 const CLOCK_CASE_1: float = 7.0 * 60.0 + 50.0     # it is ten to eight when you first come in: Leah brought the tea at 07:35, and Marsh waits until 08:05 the next day
 const CLOCK_CASE_2: float = 11.0 * 60.0 + 25.0    # Thursday, after the plan at 11:20
 

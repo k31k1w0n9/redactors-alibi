@@ -92,6 +92,7 @@ static func flat_light(parent: Node3D, at: Vector3, size: Vector2 = Vector2(0.60
 		var mi := MeshInstance3D.new()
 		var box := BoxMesh.new()
 		box.size = Vector3((part[0] as Vector2).x, part[1], (part[0] as Vector2).y)
+		mi.name = "Glow" if part[3] == pane else "Frame"
 		mi.mesh = box
 		mi.material_override = part[3]
 		mi.position.y = part[2]

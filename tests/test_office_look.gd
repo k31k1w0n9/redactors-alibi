@@ -11,6 +11,7 @@ const DOORWAY_Z := Vector2(-1.49, -0.41)             # the only way out: a door 
 const DETECTIVE_THINGS: Array[String] = ["fedora", "ashtray", "chair_slatted", "glass_cupboard", "brass_lamp", "filing_cabinet", "cassette_recorder", "notebook_pen"]
 const MOST_THINGS_ON_THE_DESK: int = 10              # phone, mug and pad, pills, red lamp, folder, list, recorder, glasses, pencil, computer
 const VICTORS_THINGS: Array[String] = ["VictorsChair", "CoatStand", "RoundGlasses", "TapeRecorder"]
+const Plan := preload("res://tests/plan_view.gd")
 const STEP: float = 0.2                              # how fine the floor is searched
 
 var _errors: Array[String] = []
@@ -30,7 +31,7 @@ func _initialize() -> void:
 	for check: String in [
 		"_check_no_private_detective_things", "_check_nothing_is_written_on_the_glass", "_check_the_room_is_quiet",
 		"_check_you_see_victors_things_first", "_check_the_shadow_stands_behind_the_door", "_check_the_door_opens_and_nobody_is_there", "_check_the_old_lamps_and_their_light_are_back",
-		"_check_it_is_an_office", "_check_the_basic_office_things", "_check_victor_can_use_his_things", "_check_red_tape_and_old_books", "_check_it_is_the_late_1990s", "_check_the_clock_fits_the_story",
+		"_check_it_is_an_office", "_check_the_basic_office_things", "_check_victor_can_use_his_things", "_check_there_is_room_to_open_and_walk", "_check_the_hall_is_painted_like_the_building", "_check_red_tape_and_old_books", "_check_it_is_the_late_1990s", "_check_the_clock_fits_the_story",
 		"_check_every_clue_can_be_reached_on_foot", "_check_there_is_only_one_way_out",
 	]:
 		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
@@ -350,7 +351,64 @@ func _check_victor_can_use_his_things() -> void:
 	var bin: Vector3 = (_office().find_child("WasteBin", true, false) as Node3D).global_position
 	_assert(bin.x - side.end.x > 0.2 and bin.x - side.end.x < 0.7 and bin.z > side.position.y, "The bin does not stand beside the desk")
 	var cabinets: AABB = _box_of(_office().find_child("Model_P04", true, false) as Node3D)
-	_assert(bin.z - cabinets.end.z > 0.48, "The bin stands before the drawers of the cabinets")
+	_assert(bin.z - cabinets.end.z > 0.72, "The bin stands before the drawers of the cabinets")
+
+
+## Keiki, 26 December, on the furniture: "research of basic office setup [...] before any new ideas in furniture placements". Seen from above: his chair rolls
+## back, the two glass doors of the bookcase and the lowest drawers open, and nobody has to squeeze through.
+func _check_there_is_room_to_open_and_walk() -> void:
+	_finished = true
+	var at: Dictionary = {}
+	for thing: String in ["VictorsChair", "Bookcase", "Model_P04", "WasteBin", "CoatStand", "modern_arm_chair_01"]:
+		at[thing] = Plan.covers(_office().find_child(thing, true, false) as Node3D)
+	var desk: Rect2 = _constant("DESK")
+	var side: Rect2 = _constant("DESK_SIDE")
+	var chair: Rect2 = at["VictorsChair"]
+	var books: Rect2 = at["Bookcase"]
+	var cabinets: Rect2 = at["Model_P04"]
+	_assert(desk.position.y - books.end.y > Plan.BEHIND_A_DESK, "Only %.2f m from the desk to the bookcase: his chair can't roll back" % (desk.position.y - books.end.y))
+	_assert(chair.position.y - books.end.y > Plan.SQUEEZE, "Only %.2f m between his chair and the bookcase: its doors can't open" % (chair.position.y - books.end.y))
+	var doors := Rect2(books.position.x, books.end.y, books.size.x, books.size.x * 0.5) # two doors, each half as wide as the bookcase
+	# his own chair has wheels, so it may stand a little before the first drawer
+	var drawers := Rect2(cabinets.position.x, cabinets.end.y, cabinets.size.x, Plan.A_DRAWER)
+	for thing: String in at:
+		_assert(thing == "Bookcase" or not doors.intersects(at[thing]), "%s stands before the doors of the bookcase" % thing)
+		_assert(thing in ["Model_P04", "VictorsChair"] or not drawers.intersects(at[thing]), "%s stands before the drawers of the cabinets" % thing)
+	_assert(Plan.between(side, cabinets) > Plan.SQUEEZE, "Only %.2f m between the side of the desk and the cabinets" % Plan.between(side, cabinets))
+	_assert(chair.end.x < side.position.x and side.position.x - chair.position.x > Plan.WALK, "His chair touches the side of the desk")
+	_assert(desk.position.x - OFFICE.position.x > Plan.WALK, "No way round the left end of the desk")
+	_assert(OFFICE.end.x - side.end.x > Plan.WALK, "No way round the right end of the desk")
+	var visitor: Rect2 = at["modern_arm_chair_01"]
+	_assert(visitor.position.y > desk.end.y and OFFICE.end.y - visitor.end.y > Plan.WALK, "The visitor's chair can't be pushed back")
+
+
+## Keiki's picture 3 of 26 December: the hall has two tones of blue, a thin dark rail between them and a flat light in the ceiling. The rail stops at the
+## door, and the light hangs where the light of the hall comes from.
+func _check_the_hall_is_painted_like_the_building() -> void:
+	_finished = true
+	for wall: String in ["HallWest", "HallNorth", "HallEastRear", "HallEast", "HallSouth"]:
+		var low := _office().find_child("Low" + wall, true, false) as Node3D
+		var rail := _office().find_child("Rail" + wall, true, false) as Node3D
+		_assert(low != null and rail != null, "%s has no lower tone or no rail" % wall)
+		if low == null or rail == null:
+			continue
+		var tone: AABB = low.global_transform * (low as MeshInstance3D).get_aabb()
+		var bar: AABB = rail.global_transform * (rail as MeshInstance3D).get_aabb()
+		_assert(absf(bar.get_center().y - tone.end.y) < 0.04 and bar.get_center().y > 0.85 and bar.get_center().y < 1.05, "The rail of %s runs at %.2f m" % [wall, bar.get_center().y])
+		var over_the_door: bool = bar.end.z > DOORWAY_Z.x + 0.02 and bar.position.z < DOORWAY_Z.y - 0.02
+		_assert(not (wall.begins_with("HallEast") and over_the_door), "The rail of %s crosses the door" % wall)
+	var lights: Array[Node3D] = []
+	for n: Node in _office().get_children():
+		if n is Node3D and (n.scene_file_path.is_empty() and n.find_child("Glow", true, false) != null):
+			lights.append(n as Node3D)
+	_assert(lights.size() == 2, "%d flat lights hang in the hall, it should be 2" % lights.size())
+	for lamp: Node3D in lights:
+		var box: AABB = _box_of(lamp)
+		_assert(box.position.x > -5.2 and box.end.x < -2.74 and box.position.y > 2.85, "A flat light does not hang at the ceiling of the hall: %s" % box)
+		var near: float = INF
+		for l: Node in _office().find_children("*", "SpotLight3D", true, false):
+			near = minf(near, (l as Node3D).global_position.distance_to(box.get_center()))
+		_assert(near < 0.45, "No light comes from the flat light: %.2f m" % near)
 
 
 ## Keiki, on old lawyers' offices: "those also fits the games feeling". Two small things: papers tied with flat red tape, and a short row of old books.

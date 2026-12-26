@@ -5,6 +5,8 @@ extends RefCounted
 ## sofa not next to". The sizes of real offices are in look/furniture-rules.md of the project files.
 
 const WALK: float = 0.75                 # a person can walk between two big pieces
+const SQUEEZE: float = 0.60              # the least: one person, sideways past an open drawer
+const A_DRAWER: float = 0.55             # an open drawer of a file cabinet
 const TO_THE_SOFA := Vector2(0.35, 0.90) # from the seat of a sofa to the low table in front of it
 const BEHIND_A_DESK: float = 1.07        # free floor behind a desk, so that the chair can roll back
 
