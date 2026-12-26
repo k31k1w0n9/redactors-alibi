@@ -562,7 +562,7 @@ func _check_a_save_can_be_loaded_at_the_desk() -> void:
 ## Keiki's picture 4 of 26 December: a white phone, a black lamp with an arm, a wooden stamp, a badge case. And the room is a room of City Hall.
 ## The photo with people and the city map stay out: they belong to later cases.
 func _check_the_desk_is_from_the_late_1990s() -> void:
-	await _wait_for(&"BADGE")
+	await _go_to_desk()
 	var world: Node3D = _desk().world
 	var things: PackedStringArray = []
 	for n: Node in world.find_children("*", "", true, false):
@@ -573,13 +573,14 @@ func _check_the_desk_is_from_the_late_1990s() -> void:
 	for old: String in ["desk_phone", "banker_lamp_red_v2", "glass_cupboard_v2", "bay_door_v2"]:
 		_assert(not old in things, "%s is not from the late 1990s, or it is Victor's" % old)
 	var wall := (world.find_child("RearLeft", true, false) as MeshInstance3D).material_override as StandardMaterial3D
-	_assert(wall.albedo_color.is_equal_approx(CityHallSet.wall().albedo_color) and wall.albedo_texture == CityHallSet.wall().albedo_texture, "Hale's walls should have the paint of City Hall")
+	var paint := (load("res://scenes/world/city_hall_set.gd") as Script).call("wall") as StandardMaterial3D # no class name: it would load before the autoloads
+	_assert(wall.albedo_color.is_equal_approx(paint.albedo_color) and wall.albedo_texture == paint.albedo_texture, "Hale's walls should have the paint of City Hall")
 	_finished = true
 
 
 ## Read the time from the bars that shine, not from the text that the clock was given.
 func _check_the_red_digits_show_the_time() -> void:
-	await _wait_for(&"BADGE")
+	await _go_to_desk()
 	var clock := _desk().world.find_child("LedClock", true, false) as Node3D
 	for time: String in ["07:04", "23:41", "12:58", "06:39"]:
 		clock.set("hours", time.left(2))
@@ -589,7 +590,7 @@ func _check_the_red_digits_show_the_time() -> void:
 			var pattern: String = ""
 			for bar: MeshInstance3D in digit:
 				pattern += "1" if (bar.material_override as StandardMaterial3D).albedo_color.r > 0.5 else "0"
-			read += str(LedClock3D.BARS.find_key(pattern))
+			read += str((clock.get("BARS") as Dictionary).find_key(pattern))
 		_assert(read == time.replace(":", ""), "The clock shows %s, not %s" % [read, time])
 	_finished = true
 
