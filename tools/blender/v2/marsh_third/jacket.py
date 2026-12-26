@@ -48,7 +48,7 @@ def paint():
     p('#8D9899',b_*m([(484,349),(491,352),(497,361),(494,372),(490,386),(484,391),(487,376),(486,362)],.8)); p('#D3D9DB',b_*m([(493,361),(502,362),(510,374),(522,392),(502,386),(494,378)],.9),.9); p('#E2E7E8',b_*stroke_(st,[(501,365),(509,376.4),(519.6,391)],.7),.5)
     r=c.a.copy(); cv.X0,cv.Y0,cv.X1,cv.Y1,cv.K,cv.W,cv.H=ox; return r
 K.paint_canvas=paint
-SHIRT=[(-.036,-.014,1.446),(-.045,.012,1.456),(-.038,.036,1.459),(-.010,.060,1.457),(.030,.067,1.452),(.062,.055,1.444),(.080,.026,1.432),(.081,-.006,1.416),(.066,-.034,1.394)]
+SHIRT=[(-.032,-.010,1.436),(-.038,.014,1.446),(-.030,.038,1.450),(-.010,.060,1.457),(.030,.067,1.452),(.062,.055,1.444),(.080,.026,1.432),(.081,-.006,1.416),(.066,-.034,1.394)]
 JACKET=[(-.056,-.018,1.430),(-.068,.010,1.442),(-.060,.046,1.446),(-.016,.083,1.444),(.032,.092,1.440),(.074,.077,1.431),(.099,.038,1.419),(.100,-.006,1.406),(.080,-.036,1.390)]
 def band(name,path,high,lean,thick,uv,uvw=(.004,.004)):
     """the part of a collar that runs round the back of the neck, with a folded upper edge"""
@@ -64,7 +64,7 @@ def band(name,path,high,lean,thick,uv,uvw=(.004,.004)):
     for l in me.loops: v=me.vertices[l.vertex_index].co; d[l.index].uv=(uv[0],uv[1])
     return o
 def build(skin,hands,tex='/home/user/work/tex/m2_jacket.png'):
-    O,_=K.build(skin,hands,tex); [bpy.data.objects.remove(O.pop('strap'+k)) for k in 'LR']; a=np.asarray(Image.open(tex)).copy(); H,W=a.shape[:2]; a[-30:,:30]=cv.rgb('#33373E'); a[-30:,40:70]=cv.rgb('#1C1F24'); a[-30:,80:110]=cv.rgb('#8F9BA0'); Image.fromarray(a).save(tex)
+    O,_=K.build(skin,hands,tex); [bpy.data.objects.remove(O.pop('strap'+k)) for k in 'LR']; a=np.asarray(Image.open(tex)).copy(); H,W=a.shape[:2]; a[-30:,:30]=cv.rgb('#33373E'); a[-30:,40:70]=cv.rgb('#1C1F24'); a[-30:,80:110]=cv.rgb('#5E6A72'); Image.fromarray(a).save(tex)
     O['backs']=band('MarshShirtCollarBack',SHIRT,.050,.008,.0022,(95/W,15/H)); O['backc']=band('MarshCollarBack',JACKET,.056,.020,.0032,(15/W,15/H)); return O,tex
 def make():
     from parts import fetch,store

@@ -13,7 +13,7 @@ def crop(im,r):
 G={'P-04':1.15,'P-05':1.0,'P-06':1.0,'P-07':1.1,'P-08':1.5,'S-glass':1.25,'S-door':1.8}
 for f in glob.glob(S+'ph_*.png')+glob.glob(S+'pb_*.png'): # the later one wins: the shoe marks are a little model
     n=os.path.basename(f)[3:-4]
-    if n in('marsh','reyes'): im=Image.open(f); w,h=im.size; im=im.crop((int(w*.2),int(h*.12),int(w*.2)+int(h*.88*.78),h)).resize((312,400),Image.LANCZOS); n='face_'+n; im=grade(im,.85,1.12,.3)
+    if n in('marsh','reyes'): im=Image.open(f); w,h=im.size; x0=int(w*(.245 if n=='marsh' else .2)); im=im.crop((x0,int(h*.12),x0+int(h*.88*.78),h)).resize((312,400),Image.LANCZOS); n='face_'+n; im=grade(im,.85,1.12,.3)
     else:
         if n=='S-desk': im=crop(Image.open(f),1.5)
         else: im=Image.open(f)

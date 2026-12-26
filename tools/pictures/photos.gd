@@ -23,9 +23,9 @@ func _run() -> void:
 	for k in L:
 		if W != "" and not W.split(",").has(k): continue
 		await shot(k, L[k][0], L[k][1], L[k][2], 0.0 if k.begins_with("S-") else (1.1 if k in ["P-05", "P-06"] else .35))
-	for who in {"reyes": Vector3(-.167, .034, -1), "marsh": Vector3(-.179, .098, -1)}:
+	for who in {"reyes": Vector3(-.167, .034, -1), "marsh": Vector3(-.176, .080, -1)}:
 		if W != "" and not W.split(",").has(who): continue
 		m._enter_interrogation(StringName(who)); await create_timer(.5).timeout
-		var b: Transform3D = m._bay.bay_camera.global_transform; var d: Vector3 = b.basis * ({"reyes": Vector3(-.167, .034, -1), "marsh": Vector3(-.179, .098, -1)}[who] as Vector3)
-		await shot(who, b.origin, b.origin + d, 12.5, .12)
+		var b: Transform3D = m._bay.bay_camera.global_transform; var d: Vector3 = b.basis * ({"reyes": Vector3(-.167, .034, -1), "marsh": Vector3(-.176, .080, -1)}[who] as Vector3)
+		await shot(who, b.origin, b.origin + d, 14.8 if who == "marsh" else 12.5, .12)
 	quit()
