@@ -79,9 +79,10 @@ const CHAIR_AT := Vector3(-0.05, 0.0, -0.93)      # Victor's chair, behind his w
 const PAD := Vector2(-0.14, 0.015)                # his writing pad on the desk: right, near
 const FOLDER := Vector2(-0.125, 0.015)            # his folder lies on the pad
 const FOLDER_TURN: float = -22.0
-const COMPUTER := Vector2(0.945, -0.20)           # the computer stands in the corner of the desk: he turns his chair to the left and types
-const COMPUTER_TURN: float = 226.0                # the screen looks to the chair
-const BIN_AT := Vector3(1.45, 0.0, -1.10)         # the waste paper bin, beside the side part of the desk and not before the drawers of the cabinets
+const FOLDER_SIZE: float = 1.22
+const COMPUTER := Vector2(0.965, -0.17)           # the computer stands in the corner of the desk: he turns his chair to the left and types
+const COMPUTER_TURN: float = 215.0                # the screen looks to the chair
+const BIN_AT := Vector3(1.68, 0.0, -1.11)         # the waste paper bin, beside the side part of the desk and not before the drawers of the cabinets
 const CLOCK_CASE_1: float = 7.0 * 60.0 + 50.0     # it is ten to eight when you first come in: Leah brought the tea at 07:35, and Marsh waits until 08:05 the next day
 const CLOCK_CASE_2: float = 11.0 * 60.0 + 25.0    # Thursday, after the plan at 11:20
 
@@ -383,15 +384,15 @@ func _build_office_304_props() -> void:
 		_add_collider_box(self, "DeskCollider" if part == DESK else "DeskSideCollider", Vector3(part.get_center().x, 0.37, part.get_center().y), Vector3(part.size.x, 0.75, part.size.y))
 	# a wire bin with crumpled paper in it. No clue is in it
 	var bin: Node3D = _spawn_glb(self, GLB_BIN, "WasteBin", BIN_AT)
-	_spawn_glb(bin, GLB_PAPER_BALLS, "PaperBalls", Vector3(0.0, 0.215, 0.0), Vector3(0.0, 35.0, 0.0))
-	_add_collider_box(self, "BinCollider", BIN_AT + Vector3(0.0, 0.16, 0.0), Vector3(0.30, 0.32, 0.30))
+	_spawn_glb(bin, GLB_PAPER_BALLS, "PaperBalls", Vector3(0.0, 0.300, 0.0), Vector3(0.0, 35.0, 0.0))
+	_add_collider_box(self, "BinCollider", BIN_AT + Vector3(0.0, 0.20, 0.0), Vector3(0.33, 0.40, 0.33))
 	# beside the handle of the door, where a hand looks for it
 	_spawn_glb(self, GLB_SWITCH, "WallSwitch", Vector3(-2.600, 1.20, DOOR_AT.z + DOOR_WIDTH * 0.5 + 0.19), Vector3(0.0, 90.0, 0.0), Vector3.ONE * 1.35)
 	var clock: Node3D = _spawn_glb(self, GLB_CLOCK, "OfficeClock", Vector3(1.32, 1.98, -2.400), Vector3.ZERO, Vector3.ONE * 1.15)
 	# his computer, in the corner of the desk: a grey office computer of the late 1990s. It has a phone line, because it made the call
 	# of 4 seconds. Somebody turned it off at 21:01 (clue D-03), so the screen is dark
 	var pc_at: Vector3 = on_desk(COMPUTER.x, COMPUTER.y)
-	_spawn_glb(self, GLB_COMPUTER, "OldComputer", pc_at, Vector3(0.0, DESK_TURN + COMPUTER_TURN, 0.0))
+	_spawn_glb(self, GLB_COMPUTER, "OldComputer", pc_at, Vector3(0.0, DESK_TURN + COMPUTER_TURN, 0.0), Vector3.ONE * 0.94)
 	_add_collider_box(self, "ComputerCollider", pc_at + Vector3(0.0, 0.25, 0.0), Vector3(0.46, 0.50, 0.46))
 	_spawn_glb(self, GLB_FAX, "FaxMachine", Vector3(1.38, 0.984, -1.98), Vector3(0.0, 6.0, 0.0))
 	_spawn_glb(self, GLB_BOARD, "NoticeBoard", Vector3(-0.55, 1.56, 2.380), Vector3(0.0, 180.0, 0.0))
@@ -404,19 +405,20 @@ func _build_office_304_props() -> void:
 	_add_collider_box(self, "ChairCollider", CHAIR_AT + Vector3(0.0, 0.42, 0.0), Vector3(0.50, 0.84, 0.50))
 	_spawn_glb(self, GLB_COAT_STAND, "CoatStand", Vector3(-1.36, 0.0, -2.08), Vector3(0.0, 20.0, 0.0))
 	_add_collider_box(self, "CoatStandCollider", Vector3(-1.36, 0.90, -2.08), Vector3(0.40, 1.80, 0.40))
-	_spawn_glb(self, GLB_BOOKCASE, "Bookcase", Vector3(-0.56, 0.0, -2.390))
+	var bookcase: Node3D = _spawn_glb(self, GLB_BOOKCASE, "Bookcase", Vector3(-0.56, 0.0, -2.390))
+	(bookcase.find_child("BookcaseGlass", true, false) as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_add_collider_box(self, "BookcaseCollider", Vector3(-0.56, 0.52, -2.22), Vector3(0.83, 1.04, 0.35))
 	_spawn_glb(self, GLB_CERTIFICATE, "Certificate", Vector3(-1.02, 1.33, -2.399))
 	_spawn_glb(self, GLB_GLASSES, "RoundGlasses", on_desk(-0.355, -0.01, 0.0125), Vector3(0.0, DESK_TURN + 18.0, 0.0), Vector3.ONE * 1.08)
 	var tray: Node3D = _spawn_glb(self, GLB_TRAY, "LetterTray", Vector3(2.02, 0.984, -1.98), Vector3(0.0, -4.0, 0.0)) # on the cabinets
 	_spawn_glb(tray, GLB_BUNDLE_THIN, "TapedBundleInTray", Vector3(0.0, 0.0885, 0.004), Vector3(0.0, 2.0, 0.0))
 	_spawn_glb(self, GLB_BUNDLE, "TapedBundle", Vector3(0.84, 0.984, -1.98), Vector3(0.0, 82.0, 0.0)) # on the cabinets
-	_spawn_glb(self, GLB_RECORDER, "TapeRecorder", on_desk(0.53, 0.18), Vector3(0.0, DESK_TURN + 205.0, 0.0)) # its keys look to Victor
-	_spawn_glb(self, GLB_FOLDER, "ManilaFolder", on_desk(FOLDER.x, FOLDER.y, 0.0040), Vector3(0.0, DESK_TURN + FOLDER_TURN, 0.0), Vector3.ONE * ROOM_SCALE)
+	_spawn_glb(self, GLB_RECORDER, "TapeRecorder", on_desk(0.53, 0.17), Vector3(0.0, DESK_TURN + 205.0, 0.0)) # its keys look to Victor
+	_spawn_glb(self, GLB_FOLDER, "ManilaFolder", on_desk(FOLDER.x, FOLDER.y, 0.0040), Vector3(0.0, DESK_TURN + FOLDER_TURN, 0.0), Vector3.ONE * FOLDER_SIZE)
 	# a page that Victor printed looks out of his folder. You can look at it, but it is no clue, has no string and no hint
 	var list: DeskPaper3D = DeskPaper3D.make(&"list", 0.135)
 	list.name = "VictorsList"
-	list.transform = Transform3D(Basis.from_euler(Vector3(0.0, deg_to_rad(DESK_TURN + FOLDER_TURN), 0.0)), on_desk(FOLDER.x, FOLDER.y, 0.0070)) * Transform3D(Basis.from_euler(Vector3(0.0, deg_to_rad(2.5), 0.0)), Vector3(0.006, 0.0, 0.085))
+	list.transform = Transform3D(Basis.from_euler(Vector3(0.0, deg_to_rad(DESK_TURN + FOLDER_TURN), 0.0)), on_desk(FOLDER.x, FOLDER.y, 0.0070)) * Transform3D(Basis.from_euler(Vector3(0.0, deg_to_rad(2.5), 0.0)), Vector3(0.006, 0.0, 0.102))
 	add_child(list)
 	_add_clue_box(LIST, &"LIST_ASK", list.position + Vector3(0.0, 0.010, 0.0), Vector3(0.20, 0.06, 0.18)).rotation = list.rotation
 	_spawn_glb(self, GLB_PENCIL, "RedPencil", on_desk(0.045, -0.035, 0.0040), Vector3(0.0, DESK_TURN + 35.0, 0.0))

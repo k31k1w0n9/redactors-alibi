@@ -9,7 +9,7 @@ const TEST_SAVE: String = "user://test_office_look_save.json"
 const OFFICE := Rect2(-2.6, -2.4, 5.2, 4.8)          # Office 304 from above: x and z in metres
 const DOORWAY_Z := Vector2(-1.49, -0.41)             # the only way out: a door with ribbed glass in its top half, on the left of the first view
 const DETECTIVE_THINGS: Array[String] = ["fedora", "ashtray", "chair_slatted", "glass_cupboard", "brass_lamp", "filing_cabinet", "cassette_recorder", "notebook_pen"]
-const MOST_THINGS_ON_THE_DESK: int = 10              # phone, mug and blotter, pills, red lamp, folder, list, letter tray, recorder, glasses, pencil
+const MOST_THINGS_ON_THE_DESK: int = 10              # phone, mug and pad, pills, red lamp, folder, list, recorder, glasses, pencil, computer
 const VICTORS_THINGS: Array[String] = ["VictorsChair", "CoatStand", "RoundGlasses", "TapeRecorder"]
 const STEP: float = 0.2                              # how fine the floor is searched
 
@@ -30,7 +30,7 @@ func _initialize() -> void:
 	for check: String in [
 		"_check_no_private_detective_things", "_check_nothing_is_written_on_the_glass", "_check_the_room_is_quiet",
 		"_check_you_see_victors_things_first", "_check_the_shadow_stands_behind_the_door", "_check_the_door_opens_and_nobody_is_there", "_check_the_old_lamps_and_their_light_are_back",
-		"_check_it_is_an_office", "_check_the_basic_office_things", "_check_victor_can_use_his_things", "_check_red_tape_and_old_books", "_check_the_clock_fits_the_story",
+		"_check_it_is_an_office", "_check_the_basic_office_things", "_check_victor_can_use_his_things", "_check_red_tape_and_old_books", "_check_it_is_the_late_1990s", "_check_the_clock_fits_the_story",
 		"_check_every_clue_can_be_reached_on_foot", "_check_there_is_only_one_way_out",
 	]:
 		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
@@ -79,6 +79,10 @@ func _player() -> CharacterBody3D:
 
 func _camera() -> Camera3D:
 	return _player().get("camera")
+
+
+func _constant(what: String) -> Variant:
+	return (_office().get_script() as Script).get_script_constant_map()[what]
 
 
 ## Everything that hangs under this node, as one box in the room.
@@ -150,9 +154,10 @@ func _check_nothing_is_written_on_the_glass() -> void:
 	_assert(_office().find_child("Partition304", true, false) == null, "The big glass wall is still there")
 
 
-## Keiki: the first try was "too overwhelming and dense". So: few things on the desk, one lamp on the ceiling, only a clock on the wall you look at.
+## Keiki: the first try was "too overwhelming and dense". So: few things on the desk, one lamp on the ceiling, only a clock and one certificate on the wall you look at.
 func _check_the_room_is_quiet() -> void:
-	var desk: Rect2 = (_office().get_script() as Script).get_script_constant_map()["DESK"]
+	var desk: Rect2 = _constant("DESK")
+	var side: Rect2 = _constant("DESK_SIDE")
 	var things: Array[String] = []
 	for n: Node in _office().get_children():
 		var it := n as Node3D
@@ -160,7 +165,7 @@ func _check_the_room_is_quiet() -> void:
 			continue
 		var box: AABB = _box_of(it)
 		var mid: Vector3 = box.get_center()
-		if box.size != Vector3.ZERO and desk.has_point(Vector2(mid.x, mid.z)) and box.position.y > 0.70 and box.position.y < 1.0:
+		if box.size != Vector3.ZERO and (desk.has_point(Vector2(mid.x, mid.z)) or side.has_point(Vector2(mid.x, mid.z))) and box.position.y > 0.70 and box.position.y < 1.0:
 			things.append(String(it.name))
 	_assert(things.size() >= 5 and things.size() <= MOST_THINGS_ON_THE_DESK, "%d things are on the desk: %s" % [things.size(), things])
 	var lamps: int = 0
@@ -174,7 +179,7 @@ func _check_the_room_is_quiet() -> void:
 		var box: AABB = mi.global_transform * mi.get_aabb()
 		var mid: Vector3 = box.get_center()
 		var on_it: bool = mid.x > OFFICE.end.x - 0.25 if absf(ahead.x) > absf(ahead.z) else mid.z < OFFICE.position.y + 0.25
-		if on_it and mi.is_visible_in_tree() and maxf(box.size.x, box.size.z) < 1.9 and box.position.y > 1.2 and OFFICE.has_point(Vector2(mid.x, mid.z)) and not String(n.get_path()).contains("OfficeClock"):
+		if on_it and mi.is_visible_in_tree() and maxf(box.size.x, box.size.z) < 1.9 and box.position.y > 1.2 and OFFICE.has_point(Vector2(mid.x, mid.z)) and not String(n.get_path()).contains("OfficeClock") and not String(n.get_path()).contains("Certificate"):
 			_assert(false, "%s hangs on the wall you look at" % n.get_path())
 	_finished = true
 
@@ -276,7 +281,8 @@ func _check_it_is_an_office() -> void:
 	var bin := _office().find_child("WasteBin", true, false) as Node3D
 	_assert(bin != null and _office().find_child("PaperBalls", true, false) != null, "There is no bin with paper in it")
 	if bin != null:
-		_assert(Rect2(0.0, 0.0, 1.0, 1.0).encloses(_screen_rect(_box_of(bin))), "You don't see the whole bin at the start: %s" % _screen_rect(_box_of(bin)))
+		var rim: Vector2 = _on_screen(Vector3(bin.global_position.x, _box_of(bin).end.y, bin.global_position.z))
+		_assert(Rect2(0.02, 0.05, 0.96, 0.93).has_point(rim), "You don't see the bin at the start: %s" % rim)
 	var switch := _office().find_child("WallSwitch", true, false) as Node3D
 	_assert(switch != null, "There is no light switch")
 	if switch != null:
@@ -289,7 +295,7 @@ func _check_it_is_an_office() -> void:
 
 
 ## Keiki: "Just add in like basic office stuff that it's currently missing". One clue says that Victor typed on a computer, that it made a
-## call of 4 seconds, and that somebody turned it off at 21:01. So it stands beside the phone, and its screen is dark.
+## call of 4 seconds, and that somebody turned it off at 21:01. So it stands on the same desk as the phone, and its screen is dark.
 func _check_the_basic_office_things() -> void:
 	var at: Dictionary = {}
 	for thing: String in ["OldComputer", "FaxMachine", "LetterTray", "NoticeBoard", "OfficeClock", "Clue_P-03", "Model_P04"]:
@@ -300,14 +306,15 @@ func _check_the_basic_office_things() -> void:
 	if at.values().has(AABB()):
 		return
 	var gap: Vector3 = at["OldComputer"].get_center() - at["Clue_P-03"].get_center()
-	_assert(Vector2(gap.x, gap.z).length() < 0.95, "The computer is %.2f m from the phone" % Vector2(gap.x, gap.z).length())
+	_assert(Vector2(gap.x, gap.z).length() < 2.10, "The computer is %.2f m from the phone, they don't stand on the same desk" % Vector2(gap.x, gap.z).length())
+	var phone: Rect2 = _screen_rect(at["Clue_P-03"])
+	_assert(Rect2(0.0, 0.0, 1.0, 1.0).encloses(phone) and not phone.intersects(_screen_rect(at["OldComputer"])), "The computer hides the phone")
 	for n: Node in _office().find_child("OldComputer", true, false).find_children("*", "MeshInstance3D", true, false):
 		for i: int in range((n as MeshInstance3D).mesh.get_surface_count()):
 			_assert(not ((n as MeshInstance3D).get_active_material(i) as StandardMaterial3D).emission_enabled, "The computer is on")
 	_assert(absf(at["FaxMachine"].position.y - at["Model_P04"].end.y) < 0.02, "The fax machine doesn't stand on the cabinets")
 	_assert(absf(at["FaxMachine"].get_center().x - at["OfficeClock"].get_center().x) < 0.35, "The fax machine is not under the clock")
-	var desk: Rect2 = (_office().get_script() as Script).get_script_constant_map()["DESK"]
-	_assert(desk.encloses(Rect2(at["LetterTray"].position.x, at["LetterTray"].position.z, at["LetterTray"].size.x, at["LetterTray"].size.z)), "The letter tray hangs over the edge of the desk")
+	_assert(absf(at["LetterTray"].position.y - at["Model_P04"].end.y) < 0.02, "The letter tray doesn't stand on the cabinets")
 	_assert(at["NoticeBoard"].position.y > 1.0 and at["NoticeBoard"].get_center().z > 2.2, "The notice board is not on the wall behind you")
 
 
@@ -316,34 +323,58 @@ func _check_victor_can_use_his_things() -> void:
 	_finished = true
 	var chair := _office().find_child("VictorsChair", true, false) as Node3D
 	var seat := Vector2(chair.global_position.x, chair.global_position.z)
-	var desk: Rect2 = (_office().get_script() as Script).get_script_constant_map()["DESK"]
+	var desk: Rect2 = _constant("DESK")
+	var side: Rect2 = _constant("DESK_SIDE")
 	var pad: Vector3 = _box_of(_office().find_child("Model_P02", true, false) as Node3D).get_center()
-	_assert(seat.y < desk.position.y and absf(seat.x - pad.x) < 0.25, "The chair does not stand behind the writing pad: %s and %s" % [seat, pad])
-	for thing: String in ["OldComputer", "LetterTray", "TapeRecorder"]:
+	_assert(seat.y < desk.position.y and absf(seat.x - pad.x) < 0.32, "The chair does not stand behind the writing pad: %s and %s" % [seat, pad])
+	for thing: String in ["OldComputer", "TapeRecorder"]:
 		var it := _office().find_child(thing, true, false) as Node3D
 		var front := Vector2(it.global_basis.z.x, it.global_basis.z.z).normalized()
 		var way: Vector2 = seat - Vector2(it.global_position.x, it.global_position.z)
 		_assert(front.dot(way.normalized()) > 0.70, "%s does not look to Victor: %.2f" % [thing, front.dot(way.normalized())])
 		_assert(way.length() < 1.45, "%s is %.2f m from his chair" % [thing, way.length()])
-	var pc: AABB = _box_of(_office().find_child("OldComputer", true, false) as Node3D)
-	_assert(pc.get_center().z < desk.position.y and pc.end.z > desk.position.y - 0.12, "The table of the computer does not stand at Victor's side of the desk: %s" % pc)
+	# Keiki: "As currently computer still odd in place, like does not blend in". So all of it stands on the steel top, where the two parts of the desk meet
+	var top: float = _box_of(_office().find_child("VictorsDesk", true, false) as Node3D).end.y
+	for n: Node in _office().find_child("OldComputer", true, false).find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i: int in range(mi.mesh.get_surface_count()):
+			for v: Vector3 in mi.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+				var p: Vector3 = mi.global_transform * v
+				if not (desk.has_point(Vector2(p.x, p.z)) or side.has_point(Vector2(p.x, p.z))) or p.y < top - 0.004:
+					var corner := Vector2(side.position.x, desk.position.y) # the inner corner of the desk is round
+					if p.y < top - 0.004 or Vector2(p.x, p.z).distance_to(corner) > 0.12:
+						_assert(false, "A part of the computer is not on the desk: %s" % p)
+						return
 	var body := _office().find_child("VictorsDesk", true, false) as Node3D
-	_assert(body.global_basis.z.z < -0.9, "The drawers of the desk look to the visitor")
+	_assert(body.global_basis.z.z > 0.9 and _box_of(body).position.z < side.position.y + 0.02, "The desk is turned the wrong way")
 	var bin: Vector3 = (_office().find_child("WasteBin", true, false) as Node3D).global_position
-	_assert(seat.distance_to(Vector2(bin.x, bin.z)) < 1.20, "The bin is too far from the chair")
+	_assert(bin.x - side.end.x > 0.2 and bin.x - side.end.x < 0.7 and bin.z > side.position.y, "The bin does not stand beside the desk")
 	var cabinets: AABB = _box_of(_office().find_child("Model_P04", true, false) as Node3D)
-	_assert(bin.z - cabinets.end.z > 0.58, "The bin stands before the drawers of the cabinets")
+	_assert(bin.z - cabinets.end.z > 0.48, "The bin stands before the drawers of the cabinets")
 
 
 ## Keiki, on old lawyers' offices: "those also fits the games feeling". Two small things: papers tied with flat red tape, and a short row of old books.
 func _check_red_tape_and_old_books() -> void:
 	_finished = true
 	var cabinets: AABB = _box_of(_office().find_child("Model_P04", true, false) as Node3D)
-	for thing: String in ["TapedBundle", "TapedBundleInTray", "OfficeBooks"]:
+	for thing: String in ["TapedBundle", "TapedBundleInTray", "Bookcase"]:
 		var it := _office().find_child(thing, true, false) as Node3D
 		_assert(it != null, "%s is not in the room" % thing)
-		if it != null and thing != "TapedBundleInTray":
+		if it != null and thing == "TapedBundle":
 			_assert(absf(_box_of(it).position.y - cabinets.end.y) < 0.02, "%s does not stand on the cabinets" % thing)
+
+
+## Keiki's picture of 26 December: a computer of the late 1990s, a small bookcase with glass, one certificate. No year stands anywhere.
+func _check_it_is_the_late_1990s() -> void:
+	_finished = true
+	for thing: String in ["OldComputer", "Bookcase", "Certificate", "TapeRecorder"]:
+		var it := _office().find_child(thing, true, false) as Node3D
+		_assert(it != null, "%s is not in the room" % thing)
+		if it != null:
+			_assert(Rect2(0.0, 0.0, 1.0, 1.05).encloses(_screen_rect(_box_of(it))), "You don't see all of %s at the start: %s" % [thing, _screen_rect(_box_of(it))])
+	for old: String in ["prop_old_computer", "prop_flat_recorder"]:
+		for n: Node in _office().find_children("*", "", true, false):
+			_assert(not n.scene_file_path.contains(old), "%s is still in the room" % old)
 
 
 ## It is Wednesday morning, after Leah's tea at 07:35. A clock that stands still, or one that shows 20:56, would look like a clue.

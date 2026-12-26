@@ -11,12 +11,12 @@ pi=math.pi
 
 def M():
     d={}
-    d['pc']=mat('PcPlastic',tex=texset('pcplastic','#8C897C',.035,.58,.05,bump=.05,seed=171,mottle=1.7,tintvar='#7C7665'),nstr=.3)
-    d['pc2']=mat('PcPlasticDark',tex=texset('pcplastic2','#737166',.03,.60,.05,bump=.05,seed=174,mottle=1.7),nstr=.3)
-    d['key']=mat('PcKey',color='#A5A294',rough=.62,spec=.35); d['key2']=mat('PcKeyDark',color='#77766D',rough=.62,spec=.35)
+    d['pc']=mat('PcPlastic',tex=texset('pcplastic_c','#7F8582',.035,.58,.05,bump=.05,seed=171,mottle=1.7,tintvar='#7A7A72'),nstr=.3)
+    d['pc2']=mat('PcPlasticDark',tex=texset('pcplastic2_b','#636764',.03,.60,.05,bump=.05,seed=174,mottle=1.7),nstr=.3)
+    d['key']=mat('PcKey',color='#8E918C',rough=.62,spec=.35); d['key2']=mat('PcKeyDark',color='#666A69',rough=.62,spec=.35)
     d['gap']=mat('PcGap',color='#0A0C0E',rough=.9,spec=.2); d['dark']=mat('PcDark',color='#1E2124',rough=.55)
     d['screen']=mat('DeadScreen',color='#0A0E11',rough=.20,spec=.5); d['rear']=mat('PcRearSteel',color='#80837F',rough=.42,metal=.55)
-    d['label']=mat('PcSticker',color='#A9AAA2',rough=.7); d['ink']=mat('PcStickerInk',color='#3A3D3E',rough=.8)
+    d['label']=mat('PcSticker',color='#969A98',rough=.7); d['ink']=mat('PcStickerInk',color='#3A3D3E',rough=.8)
     d['plugb']=mat('PlugBlue',color='#26385C',rough=.5); d['plugv']=mat('PlugViolet',color='#4B3A5A',rough=.5); d['plugg']=mat('PlugGreen',color='#35523E',rough=.5); d['cable']=mat('CableBlack',color='#0E1012',rough=.5); d['cablegrey']=mat('CableGrey',color='#5E5D55',rough=.6)
     d['mat']=mat('MouseMat',tex=texset('mousemat','#1A222B',.06,.95,.02,bump=.25,seed=181,mottle=.8),nstr=.5,spec=.2)
     return d
@@ -190,7 +190,7 @@ def pc(d):
 def ldesk(d,W=2.60,D=.96,HT=.745,SW=.67,SL=.73,R=.085,RI=.24):
     """Victor's desk: a long part before the visitor and a side part for the computer, one steel top. Origin: on the floor, middle of the long part.
     -Y is the visitor, +Y is Victor. The side part goes back along +Y at the right end (+X)."""
-    m=mo.M(); T,B,G,H=m['desk'],m['deskbody'],m['gasket'],m['handle']; P=[]; x0,x1,y0,y1=-W/2,W/2,-D/2,D/2; xs=x1-SW; y2=y1+SL
+    m=mo.M(); m['desk']=mat('DeskBluePaint',tex=texset('desk90b','#3F5672',.08,.50,.06,bump=.10,seed=3,mottle=1.9),nstr=.35); T,B,G,H=m['desk'],m['deskbody'],m['gasket'],m['handle']; P=[]; x0,x1,y0,y1=-W/2,W/2,-D/2,D/2; xs=x1-SW; y2=y1+SL
     arc=lambda cx,cy,r,a0,a1,n=9: [(cx+r*math.cos(math.radians(a0+(a1-a0)*i/n)),cy+r*math.sin(math.radians(a0+(a1-a0)*i/n))) for i in range(n+1)]
     def outline(g=0): return arc(x1-R,y0+R,R-g,-90,0)+arc(x1-R,y2-R,R-g,0,90)+arc(xs+R*.7,y2-R*.7,R*.7-g,90,180)+arc(xs-RI,y1+RI,RI+g,0,-90,16)+arc(x0+R,y1-R,R-g,90,180)+arc(x0+R,y0+R,R-g,180,270)
     P.append(prism('top',outline(),.032,T,'z',.0045,4,uv=1.1,center=(0,0,HT-.016)))
@@ -216,7 +216,7 @@ def ldesk(d,W=2.60,D=.96,HT=.745,SW=.67,SL=.73,R=.085,RI=.24):
 # ---------- small things on the desk ----------
 def recorder(d,W=.330,B=.262,H=.078):
     """a black tape recorder that lies flat, two open steel reels. Its keys look to -Y. Origin: middle, on the desk"""
-    k=mat('RecBlack',tex=texset('recblack','#171B1F',.10,.52,.06,bump=.16,seed=191,mottle=1.0),nstr=.5); p=mat('RecDeck',color='#22282D',rough=.42,metal=.2); s=mat('ReelSteel90',color='#9AA3A8',rough=.36,metal=.65); t=mat('TapeBrown',color='#1E1512',rough=.35); tr=mat('RecTrim',color='#59636A',rough=.38,metal=.6); w=mat('RecMeter',color='#A9A690',rough=.7); g=d['gap']; z=.006; P=[]
+    k=mat('RecBlack',tex=texset('recblack','#171B1F',.10,.52,.06,bump=.16,seed=191,mottle=1.0),nstr=.5); p=mat('RecDeck',color='#2A3138',rough=.42,metal=.2); s=mat('ReelSteel90',color='#9AA3A8',rough=.36,metal=.65); t=mat('TapeBrown',color='#1E1512',rough=.35); tr=mat('RecTrim',color='#59636A',rough=.38,metal=.6); w=mat('RecMeter',color='#A9A690',rough=.7); g=d['gap']; z=.006; P=[]
     for x in(-1,1):
         for y in(-1,1): P.append(off(lathe('f',[(0,0),(.012,0),(.012,z+.002),(0,z+.002)],g,16),x*(W/2-.03),y*(B/2-.03)))
     P.append(prism('case',rrect(W,B,.016,6),H,k,'z',.0050,3,uv=3,center=(0,0,z+H/2))); zt=z+H; P.append(prism('trim',rrect(W+.0012,B+.0012,.0165,6),.0030,tr,'z',0,center=(0,0,z+H*.60)))
@@ -235,8 +235,9 @@ def recorder(d,W=.330,B=.262,H=.078):
     for i in range(5): P.append(off(box('key',(.0215,.024,.0090),(0,0,0),tr if i!=1 else mat('RecRed',color='#7A1416',rough=.5),.0018,2),-.050+.025*i,-.100,zd+.0035,rx=8))
     P.append(box('meter',(.040,.022,.0030),(.112,-.088,zd+.0010),g,.0008,1)); P.append(box('meterf',(.034,.016,.0010),(.112,-.088,zd+.0024),w,0)); P.append(off(box('needle',(.0008,.013,.0006),(0,0,0),g,0),.106,-.0885,zd+.0034,rz=28))
     for x in(-.128,-.100): P.append(off(lathe('knob',[(0,0),(.0095,0),(.0090,.0090),(.0080,.0100),(0,.0100)],tr,28),x,-.092,zd))
-    hy=-B/2; P.append(tube('handle',bez([(-.070,hy+.002,z+.030),(-.072,hy-.016,z+.030),(-.060,hy-.024,z+.030),(.060,hy-.024,z+.030),(.072,hy-.016,z+.030),(.070,hy+.002,z+.030)],6),.0048,tr,10))
-    for x in(-1,1): P.append(box('hinge',(.016,.006,.018),(x*.070,hy-.002,z+.030),tr,.0015,2))
+    hy=B/2; P.append(tube('handle',bez([(-.070,hy-.002,z+.030),(-.072,hy+.016,z+.030),(-.060,hy+.024,z+.030),(.060,hy+.024,z+.030),(.072,hy+.016,z+.030),(.070,hy-.002,z+.030)],6),.0048,tr,10))     # to carry it. It is on the far side of the keys
+    for x in(-1,1): P.append(box('hinge',(.016,.006,.018),(x*.070,hy+.002,z+.030),tr,.0015,2)); P.append(box('corner',(.026,.0030,.026),(x*(W/2-.026),hy+.0006,z+.016),tr,.0010,1))
+    P.append(box('plug',(.024,.004,.018),(.118,hy+.001,z+.052),g,.0015,2)); [P.append(disc('sock',.0050,.0016,(-.130+.018*k,hy+.0004,z+.056),tr,'y+',16)) for k in range(3)]
     return join('prop_reel_recorder_black',P)
 
 def pad(d):
@@ -256,7 +257,7 @@ def pad(d):
         return x,y,z
     P.append(grid('paper',sheet,72,48,pm)); c=.088
     for sx,sy in((-1,-1),(-1,1),(1,1)): P.append(prism('corner',[(sx*(w/2+.003),sy*(l/2+.003)),(sx*(w/2+.003),sy*(l/2-c)),(sx*(w/2-c*1.05),sy*(l/2+.003))],.0052,tri,'z',.0012,2,uv=4,center=(0,0,.0032)))
-    ox,oy=.052,-.022; T=q['tea']; E=q['teaedge']; P+=[cl.blob('teadry',(.262+ox,-.168+oy,.062,.040),.0041,E,seed=4),cl.blob('tea',(.268+ox,-.172+oy,.050,.031),.0044,T,seed=4),cl.blob('teadesk',(.318+ox,-.222+oy,.034,.017),.0006,T,seed=9),cl.blob('teadesk2',(.262+ox,-.232+oy,.018,.007),.0007,T,seed=12)]
+    ox,oy=.052,-.022; T=mat('ClearTea',color='#6E4A22',rough=.10,alpha=.50,spec=.6); E=mat('ClearTeaDried',color='#5A3E22',rough=.5,alpha=.42); P+=[cl.blob('teadry',(.262+ox,-.168+oy,.062,.040),.0041,E,seed=4),cl.blob('tea',(.268+ox,-.172+oy,.050,.031),.0044,T,seed=4),cl.blob('teadesk',(.318+ox,-.222+oy,.034,.017),.0006,T,seed=9),cl.blob('teadesk2',(.262+ox,-.232+oy,.018,.007),.0007,T,seed=12)]
     mug=lathe('m',[(0,.004),(.033,.004),(.0365,.010),(.0372,.096),(.0385,.099),(.0408,.098),(.0410,.094),(.0405,.006),(.038,0),(0,0)],q['ceramic'],56); h=tube('h',[(-.040-.030*math.sin(t),0,.052+.030*math.cos(t)) for t in np.linspace(.05,pi-.05,16)],.0055,q['ceramic'],12)
     s=lathe('slurry',[(0,.0785),(.020,.0790),(.0366,.0780)],q['slurry'],40); ring=lathe('ring',[(.0367,.0790),(.0369,.088)],q['slurry'],40); lumps=[sphere('l',.0035,(x,y,.0790),q['slurry'],8,5,(1.4,1,.5)) for x,y in((.012,.008),(-.015,.012),(.004,-.018),(-.010,-.006),(.022,-.006))]
     P.append(off(join('mug',[mug,h,s,ring]+lumps),-.520,.015,0,rz=8)); return join('prop_pad_tea_mug_p02_v3',P)
@@ -287,7 +288,7 @@ def certificate(d,W=.375,H=.285):
 
 def bookcase(d,W=.80,B=.34,H=1.04):
     """a small old bookcase, two doors with glass. Old office books inside. Front at -Y, origin: on the floor, middle of the back"""
-    w=mat('CaseWood',tex=texset('casewood','#3B271C',.09,.46,.06,grain=(18,1),bump=.10,seed=221,mottle=1.4),nstr=.6); wi=mat('CaseInside',color='#1C1511',rough=.8); gl=mat('CaseGlass',color='#9DB3BD',rough=.06,alpha=.12,spec=.6); br=mat('CaseBrass',color='#8A6F42',rough=.40,metal=.8); P=[]
+    w=mat('CaseWood',tex=texset('casewood','#3B271C',.09,.46,.06,grain=(18,1),bump=.10,seed=221,mottle=1.4),nstr=.6); wi=mat('CaseInside',color='#3A2C22',rough=.8); gl=mat('CaseGlass',color='#9DB3BD',rough=.10,alpha=.05,spec=.5); glass=[]; br=mat('CaseBrass',color='#8A6F42',rough=.40,metal=.8); P=[]
     f=-B; T=.022; P.append(box('back',(W-.02,.010,H-.05),(0,-.006,H/2),wi,0))
     for s in(-1,1): P.append(box('side',(T,B-.024,H-.030),(s*(W/2-T/2),-(B-.024)/2,(H-.030)/2),w,.002,2,uv=2,rot=None))
     P.append(box('top',(W+.030,B+.012,.030),(0,-B/2-.004,H-.015),w,.006,3,uv=2)); P.append(box('plinth',(W-.004,.018,.070),(0,f+.036,.035),w,.002,2,uv=2)); P.append(box('floor',(W-2*T,B-.04,.020),(0,-(B-.04)/2,.080),w,.001,1,uv=2))
@@ -298,15 +299,15 @@ def bookcase(d,W=.80,B=.34,H=1.04):
         cx=s*W/4; dw=W/2-.003
         for q in(-1,1): P.append(box('stile',(st,.022,z1-z0),(cx+q*(dw/2-st/2),fy,(z0+z1)/2),w,.003,3,uv=2))
         for z,h in((z0+st/2+.006,st+.012),(z1-st/2,st)): P.append(box('rail',(dw-2*st,.021,h),(cx,fy,z),w,.003,3,uv=2))
-        P.append(box('bar',(dw-2*st,.014,.016),(cx,fy,.532),w,.0025,2,uv=2)); P.append(box('glass',(dw-2*st+.006,.0025,z1-z0-2*st),(cx,fy+.002,(z0+z1)/2),gl,0))
+        P.append(box('bar',(dw-2*st,.014,.016),(cx,fy,.532),w,.0025,2,uv=2)); glass.append(box('glass',(dw-2*st+.006,.0025,z1-z0-2*st),(cx,fy+.002,(z0+z1)/2),gl,0))
         P.append(off(lathe('knob',[(0,0),(.009,0),(.009,.002),(.004,.004),(.004,.012),(.0095,.017),(.0100,.021),(.007,.025),(0,.026)],br,24),s*.030,fy-.011,.560,rx=90))
     P.append(box('meet',(.010,.012,z1-z0),(0,fy-.010,(z0+z1)/2),w,.002,2,uv=2)); P.append(box('lock',(.013,.002,.026),(.030,fy-.0118,.515),br,.0015,1))
-    cols=['#4A2320','#30241F','#24303A','#3E3326','#2B2B2C','#50302A','#27382F','#443A30']; lea=[mat('Book%d'%k,tex=texset('book90_%d'%k,c,.10,.62,.08,bump=.22,seed=230+k,mottle=2.1),nstr=.6) for k,c in enumerate(cols)]; pg=mat('BookPages',color='#8E8671',rough=.95); band=mat('BookGold',color='#6E5B36',rough=.5,metal=.4); rg=np.random.default_rng(12)
+    cols=['#5A3733','#4B3D33','#3F4B55','#5D5143','#45474A','#614539','#424E47','#625849']; lea=[mat('Book%d'%k,tex=texset('book90d_%d'%k,c,.10,.62,.08,bump=.22,seed=230+k,mottle=2.1),nstr=.6) for k,c in enumerate(cols)]; pg=mat('BookPages',color='#8E8671',rough=.95); band=mat('BookGold',color='#857650',rough=.5,metal=.4); rg=np.random.default_rng(12)
     def book(t,h,dp,k,plain=False):
         Q=[]; m=lea[k]
         for s in(-1,1): Q.append(box('c',(.0032,dp,h),(s*(t/2-.0016),0,h/2),m,.0010,1,uv=3))
         Q.append(grid('sp',lambda u,v:(-math.cos(pi*u)*t/2,-dp/2-.0065*math.sin(pi*u),v*h),10,4,m,uv=3,keepuv=False)); Q.append(box('pg',(t-.0070,dp-.010,h-.008),(0,.001,h/2),pg,0,1))
-        for z in((.14,.18,.80,.84) if not plain else (.82,)): Q.append(grid('gold',lambda u,v,z=z:(-math.cos(.1+(pi-.2)*u)*(t/2+.0003),-dp/2-.0070*math.sin(.1+(pi-.2)*u),(z+.008*v)*h),8,1,band,keepuv=False))
+        for z in((.16,.82) if not plain else ()): Q.append(grid('gold',lambda u,v,z=z:(-math.cos(.1+(pi-.2)*u)*(t/2+.0003),-dp/2-.0070*math.sin(.1+(pi-.2)*u),(z+.008*v)*h),8,1,band,keepuv=False))
         return join('book',Q)
     front=f+.075
     def row(xa,xb,z,hh,seeds):                                                                                      # books that stand, the last one leans
@@ -314,17 +315,17 @@ def bookcase(d,W=.80,B=.34,H=1.04):
         for k in seeds:
             t=.030+.020*rg.random(); h=hh*(.86+.14*rg.random()); dp=.165+.03*rg.random()
             if x+t>xb: break
-            P.append(off(book(t,h,dp,k,rg.random()<.35),x+t/2,front+dp/2+.012*rg.random(),z)); x+=t+.0012
+            P.append(off(book(t,h,dp,k,rg.random()<.62),x+t/2,front+dp/2+.012*rg.random(),z)); x+=t+.0012
         return x
     def lie(xc,z,ks):
         for k in ks: t=.028+.016*rg.random(); o=book(t,.215+.02*rg.random(),.160,k); off(o,0,0,0,ry=90); off(o,xc-.11,front+.085,z+t/2,rz=float(rg.normal(0,3))); P.append(o); z+=t+.0006
     L_,R_=-W/2+T+.030,W/2-T-.030
     x=row(L_,-.045,sh[2],.225,[0,0,2,1,5,0,3,2]); lie(.215,sh[2],[5,1,0]); x=row(L_,-.030,sh[1],.235,[2,2,6,1,4,2,7,6]); o=book(.036,.225,.17,3); off(o,x+.052,front+.085,sh[1]+.002,ry=-14); P.append(o)
-    row(.040,R_-.05,sh[1],.232,[1,4,4,0,5,1,2]); lie(-.185,sh[0],[4,3,1,6]); row(.050,R_,sh[0],.240,[3,3,7,1,3,4,0,1]); return join('prop_bookcase_glass',P)
+    row(.040,R_-.05,sh[1],.232,[1,4,4,0,5,1,2]); lie(-.185,sh[0],[4,3,1,6]); row(.050,R_,sh[0],.240,[3,3,7,1,3,4,0,1]); return [join('prop_bookcase_glass',P),join('BookcaseGlass',glass)]
 
-def wirebin(d,r0=.112,r1=.148,H=.305):
+def wirebin(d,r0=.122,r1=.165,H=.400):
     """a round bin of wire mesh, for paper. Origin: on the floor"""
-    m=mat('BinWire',color='#4A5056',rough=.42,metal=.7); P=[]; n=46; R=lambda t: r0+(r1-r0)*t
+    m=mat('BinWire',color='#828B91',rough=.45,metal=.45); P=[]; n=46; R=lambda t: r0+(r1-r0)*t
     for s in(-1,1):
         for k in range(n):
             a0=2*pi*k/n; P.append(tube('w',[(R(t)*math.cos(a0+s*1.05*t),R(t)*math.sin(a0+s*1.05*t),.012+(H-.016)*t) for t in np.linspace(0,1,11)],.0011,m,4,caps=False))
@@ -335,6 +336,6 @@ L={'pc':pc,'ldesk':ldesk,'recorder':recorder,'pad':pad,'certificate':certificate
 if __name__=='__main__':
     for n,f in L.items():
         if only and n not in only: continue
-        reset(); r=f(M()); fn=r.name+'.glb'
+        reset(); r=f(M()); rs=r if isinstance(r,list) else [r]; r=rs[0]; fn=r.name+'.glb'
         bpy.ops.export_scene.gltf(filepath=f'{OUT}/{fn}',export_format='GLB',export_yup=True,export_apply=True,export_tangents=False,export_image_format='AUTO',export_animations=False)
-        print('OK',fn,dict(tris=tris(r),size=[round(x,3) for x in r.dimensions],kb=os.path.getsize(f'{OUT}/{fn}')//1024),flush=True)
+        print('OK',fn,dict(tris=sum(tris(o) for o in rs),size=[round(x,3) for x in r.dimensions],kb=os.path.getsize(f'{OUT}/{fn}')//1024),flush=True)
