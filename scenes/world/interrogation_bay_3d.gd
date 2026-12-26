@@ -1,8 +1,9 @@
 class_name InterrogationBay3D
 extends Node3D
 
-## Glass bay for the interviews, built like target picture 3: long slate desk, one cone lamp, fluted pane in a
-## steel frame on the left that slides along the desk with the suspect's state.
+## Two rooms for the interviews, at the same place, only one is shown. Reyes sits in the plain grey room of target picture 3: long
+## slate desk, one cone lamp, fluted pane in a steel frame on the left that slides along the desk with his state. Marsh sits in her own
+## rich office (marsh_office_3d.gd), there the glass of a framed honour breaks.
 
 const FLUTED_3D_SHADER_PATH: String = "res://fx/fluted_glass_3d.gdshader"
 const GLB_MARSH: String = "res://assets/characters/char_marsh_1968_v2.glb"
@@ -19,11 +20,15 @@ const LAMP_POS: Vector3 = Vector3(0.54, 1.775, 0.08)
 const LAYER_PENDANT: int = 2
 const LAYER_PEOPLE: int = 8               # suspect, folder and glass frame also get the face light
 const DESK_TOP: float = 0.86
+const CAMERA_AT := Vector3(-1.09, 1.32, 2.07)
+const CAMERA_TURN := Vector3(-2.156, -36.87, 0.0)
 const PANE_WIDTH: float = 1.02
 const RIG_HOME_Z_MARSH: float = -0.04
 const RIG_HOME_Z_REYES: float = -0.10
 
 var bay_camera: Camera3D
+var _plain_room: Node3D
+var _marsh_office: MarshOffice3D
 var _bay_glass_pane: MeshInstance3D
 var _glass_mat: ShaderMaterial
 var _marsh_rig: Node3D
@@ -44,6 +49,13 @@ var _shown_crack: float = 0.0
 
 
 func _ready() -> void:
+	_plain_room = Node3D.new()
+	_plain_room.name = "PlainRoom"
+	add_child(_plain_room)
+	_marsh_office = MarshOffice3D.new()
+	_marsh_office.name = "MarshOffice"
+	add_child(_marsh_office)
+	_marsh_office.build()
 	_build_booth()
 	_build_suspect_rigs()
 	_build_sliding_glass()
@@ -56,6 +68,7 @@ func _ready() -> void:
 
 func set_suspect(suspect_id: StringName) -> void:
 	var is_reyes: bool = suspect_id == &"reyes"
+	_show_room(is_reyes)
 	if _reyes_rig != null:
 		_reyes_rig.visible = is_reyes
 	if _marsh_rig != null:
@@ -71,6 +84,17 @@ func set_suspect(suspect_id: StringName) -> void:
 		_head_idx = -1
 		_neck_idx = -1
 		_eye_idx = PackedInt32Array()
+
+
+## Every room has its own place for the visitor's eyes and its own weak light from all sides.
+func _show_room(plain: bool) -> void:
+	_plain_room.visible = plain
+	_marsh_office.visible = not plain
+	if bay_camera != null:
+		bay_camera.position = CAMERA_AT if plain else MarshOffice3D.CAMERA_AT
+		bay_camera.rotation_degrees = CAMERA_TURN if plain else MarshOffice3D.CAMERA_TURN
+		if bay_camera.environment != null:
+			bay_camera.environment.ambient_light_energy = float(InterrogationBayLook.LOOK["ambient"] if plain else MarshOffice3D.LOOK["ambient"])
 
 
 func _find_bone_any(skel: Skeleton3D, candidates: PackedStringArray) -> int:
@@ -191,6 +215,7 @@ func _set_blur(v: float) -> void:
 func _set_crack(v: float) -> void:
 	_shown_crack = v
 	_glass_mat.set_shader_parameter("crack_amount", v)
+	_marsh_office.set_crack(v)
 
 
 func _build_booth() -> void:
@@ -199,17 +224,17 @@ func _build_booth() -> void:
 	var trim_mat: StandardMaterial3D = _mat(Color(0.165, 0.227, 0.286), 0.5)
 
 	# Room measured from target picture 3: detective's side is +z, Marsh sits behind the long desk
-	_add_box(self, "BayFloor", Vector3(0.2, -0.05, 0.2), Vector3(5.4, 0.1, 6.4), floor_mat)
-	_add_box(self, "BayCeiling", Vector3(0.2, 2.60, 0.2), Vector3(5.4, 0.12, 6.4), plaster)
-	_add_box(self, "BayBackWall", Vector3(0.2, 1.3, -2.85), Vector3(5.4, 2.7, 0.18), plaster)
-	_add_box(self, "BayFrontWall", Vector3(0.2, 1.3, 3.25), Vector3(5.4, 2.7, 0.18), plaster)
-	_add_box(self, "BayLeftWall", Vector3(-2.34, 1.3, 0.2), Vector3(0.18, 2.7, 6.4), plaster)
-	_add_box(self, "BayRightWall", Vector3(2.764, 1.3, 0.2), Vector3(0.18, 2.7, 6.4), plaster)
-	_add_box(self, "BayPillar", Vector3(2.45, 1.3, -0.567), Vector3(0.472, 2.7, 0.499), plaster)
-	_add_box(self, "SkirtBack", Vector3(0.2, 0.065, -2.75), Vector3(5.0, 0.13, 0.024), trim_mat)
-	_add_box(self, "SkirtRight", Vector3(2.664, 0.065, 0.2), Vector3(0.024, 0.13, 6.0), trim_mat)
-	_add_box(self, "SkirtLeft", Vector3(-2.24, 0.065, 0.2), Vector3(0.024, 0.13, 6.0), trim_mat)
-	_add_box(self, "SkirtPillar", Vector3(2.44, 0.065, -0.567), Vector3(0.476, 0.13, 0.523), trim_mat)
+	_add_box(_plain_room, "BayFloor", Vector3(0.2, -0.05, 0.2), Vector3(5.4, 0.1, 6.4), floor_mat)
+	_add_box(_plain_room, "BayCeiling", Vector3(0.2, 2.60, 0.2), Vector3(5.4, 0.12, 6.4), plaster)
+	_add_box(_plain_room, "BayBackWall", Vector3(0.2, 1.3, -2.85), Vector3(5.4, 2.7, 0.18), plaster)
+	_add_box(_plain_room, "BayFrontWall", Vector3(0.2, 1.3, 3.25), Vector3(5.4, 2.7, 0.18), plaster)
+	_add_box(_plain_room, "BayLeftWall", Vector3(-2.34, 1.3, 0.2), Vector3(0.18, 2.7, 6.4), plaster)
+	_add_box(_plain_room, "BayRightWall", Vector3(2.764, 1.3, 0.2), Vector3(0.18, 2.7, 6.4), plaster)
+	_add_box(_plain_room, "BayPillar", Vector3(2.45, 1.3, -0.567), Vector3(0.472, 2.7, 0.499), plaster)
+	_add_box(_plain_room, "SkirtBack", Vector3(0.2, 0.065, -2.75), Vector3(5.0, 0.13, 0.024), trim_mat)
+	_add_box(_plain_room, "SkirtRight", Vector3(2.664, 0.065, 0.2), Vector3(0.024, 0.13, 6.0), trim_mat)
+	_add_box(_plain_room, "SkirtLeft", Vector3(-2.24, 0.065, 0.2), Vector3(0.024, 0.13, 6.0), trim_mat)
+	_add_box(_plain_room, "SkirtPillar", Vector3(2.44, 0.065, -0.567), Vector3(0.476, 0.13, 0.523), trim_mat)
 
 	_tint(_spawn(GLB_BAY_DESK, "InterviewDesk", Vector3.ZERO), "DeskSlatePaint", Color(1.22, 1.15, 1.06))
 	_tint(_spawn(GLB_BAY_DOOR, "BayDoor", Vector3(1.43, 0.0, -2.76)), "", Color(1.45, 1.5, 1.5))
@@ -231,7 +256,7 @@ func _spawn(path: String, node_name: String, pos: Vector3, yaw_deg: float = 0.0,
 	n.position = pos
 	n.rotation_degrees.y = yaw_deg
 	n.scale = scl
-	add_child(n)
+	_plain_room.add_child(n)
 	return n
 
 
@@ -403,7 +428,7 @@ func _build_sliding_glass() -> void:
 	_glass_mat.set_shader_parameter("optical_clarity", CaseState.optical_clarity)
 	_bay_glass_pane.material_override = _glass_mat
 	_bay_glass_pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_bay_glass_pane)
+	_plain_room.add_child(_bay_glass_pane)
 
 	# Steel frame, moves with the pane (its origin is the right end at desk height)
 	var frame_scene := load(GLB_BAY_FRAME) as PackedScene
@@ -420,9 +445,9 @@ func _build_camera_and_lights() -> void:
 	var look: Dictionary = InterrogationBayLook.LOOK
 	bay_camera = Camera3D.new()
 	bay_camera.name = "BayCamera"
-	bay_camera.position = Vector3(-1.09, 1.32, 2.07)
+	bay_camera.position = CAMERA_AT
 	bay_camera.fov = 36.617
-	bay_camera.rotation_degrees = Vector3(-2.156, -36.87, 0.0)
+	bay_camera.rotation_degrees = CAMERA_TURN
 	add_child(bay_camera)
 	_set_bay_environment.call_deferred()
 
@@ -436,7 +461,10 @@ func _build_camera_and_lights() -> void:
 	lamp.light_cull_mask = 0xFFFFF & ~LAYER_PENDANT
 	lamp.light_projector = Office304Look.shade_map(look)
 	# Light that comes back from the desk, the folder and the detective's side
-	_omni("BayDeskBounce", look["bounce_pos"], look["bounce_color"], look["bounce_energy"], 4.0, 0.9).light_specular = 0.0
+	var bounce: OmniLight3D = _omni("BayDeskBounce", look["bounce_pos"], look["bounce_color"], look["bounce_energy"], 4.0, 0.9)
+	bounce.light_specular = 0.0
+	for of_the_room: OmniLight3D in [lamp, bounce] as Array[OmniLight3D]:
+		of_the_room.reparent(_plain_room)
 	# Lamp light that reaches the suspect's face from the detective's side (suspect, folder and glass frame only)
 	var face: OmniLight3D = _omni("BayFaceLight", look["face_pos"], look["face_color"], look["face_energy"], 3.2, 1.0)
 	face.light_specular = 0.2
@@ -456,9 +484,8 @@ func _set_bay_environment() -> void:
 	var world: World3D = get_world_3d()
 	if world == null or world.environment == null:
 		return
-	var env := world.environment.duplicate() as Environment
-	env.ambient_light_energy = float(InterrogationBayLook.LOOK["ambient"])
-	bay_camera.environment = env
+	bay_camera.environment = world.environment.duplicate() as Environment
+	_show_room(_plain_room.visible)
 
 
 func _omni(node_name: String, pos: Vector3, color: Color, energy: float, reach: float, attenuation: float) -> OmniLight3D:
@@ -473,19 +500,26 @@ func _omni(node_name: String, pos: Vector3, color: Color, energy: float, reach: 
 	return l
 
 
-## Soft light bouncing between the walls, baked once when the room is built (tests have no renderer and skip it).
+## Soft light bouncing between the walls, baked once when the rooms are built (tests have no renderer and skip it).
 func _bake_bay_light() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	_show_room(true)
+	_bake_room(_plain_room, Vector3(0.21, 1.28, 0.2), Vector3(5.6, 2.9, 6.5), float(InterrogationBayLook.LOOK["gi_energy"]))
+	_show_room(false)
+	_bake_room(_marsh_office, Vector3(0.70, 1.52, -0.20), Vector3(7.0, 3.3, 6.8), float(MarshOffice3D.LOOK["gi_energy"]))
+
+
+func _bake_room(room: Node3D, middle: Vector3, size: Vector3, energy: float) -> void:
 	var gi := VoxelGI.new()
 	gi.name = "BayGI"
-	gi.position = Vector3(0.21, 1.28, 0.2)
-	gi.size = Vector3(5.6, 2.9, 6.5)
+	gi.position = middle
+	gi.size = size
 	gi.subdiv = VoxelGI.SUBDIV_128
-	add_child(gi)
-	gi.bake(self)
+	room.add_child(gi)
+	gi.bake(room)
 	if gi.data != null:
-		gi.data.energy = float(InterrogationBayLook.LOOK["gi_energy"])
+		gi.data.energy = energy
 		gi.data.use_two_bounces = true
 		gi.data.propagation = 0.75
 
