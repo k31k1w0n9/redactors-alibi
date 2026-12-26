@@ -70,7 +70,7 @@ godot --headless --path . --script res://tests/test_core_loop_fixes.gd -- _check
 | `test_text_size` | Nothing on any screen is smaller than 18 px |
 | `test_first_minute`, `test_morning_desk`, `test_title_page` | The start of the game |
 | `test_people_board`, `test_case_book_and_board`, `test_questioning` | These three screens |
-| `test_office_look` | Office 304: the door opens and shuts, every clue can be reached, the things of the room are there. When a thing moves, change this check too |
+| `test_office_look` | Office 304 and the hall: the door opens and shuts, every clue can be reached, the things of the room are there, drawers and the bookcase can open. When a thing moves, change this check too |
 | `test_ui_layout` | Three window sizes, and the keyboard stays inside an open window |
 
 ### Play both cases by itself
@@ -273,12 +273,27 @@ Take these from `scenes/world/city_hall_set.gd`, and don't make your own:
 - **Lamp:** `hang_lamp()`, the old metal lamp with its cold light. It lights nothing above its edge, so the ceiling stays dark
 - **Window:** `prop_window_grey_blinds`, one in a room is enough
 - **Door:** `prop_door_304`, with ribbed glass in its top half
+- **Hall:** `dress_hall_wall()` paints a wall in two tones of blue with a thin dark rail, and `flat_light()` hangs a flat light in the ceiling. Offices don't get the rail
 
 Then add at most 5 or 6 pieces that belong to the person. Marsh has a wooden desk, a red sofa, a taller bookcase of Victor's kind, a tea set and her framed honour. That is the whole list.
 Then put a picture of the room beside a picture of Office 304. Would a new player believe that it is one building? If not, take one thing out.
 The room behind door 303 is the only warm room, on purpose.
 
-Check: `test_questioning_rooms` compares her room with Victor's.
+**Where the furniture stands.** Keiki, 26 December: "The sofa shouldnt be sticking close to the book shelves seems odd, and the coffee table should be in front of sofa not next to". Look at how a real office is set up first, draw the room from above, show it, then build. In metres:
+
+| What | Free floor |
+|---|---|
+| Behind a desk, so that the chair can roll back | 1.07 or more |
+| Between two big pieces, to walk | 0.75, never less than 0.60 |
+| Sofa to the low table **in front of it**, long side along the sofa | 0.35 to 0.45 |
+| Sofa to a bookcase | 0.90 or more. They have a wall each |
+| Before the drawers of a file cabinet | 0.55 or more |
+| Where a door swings | all of it |
+
+Books stand behind the chair of the person who works there.
+`tests/plan_view.gd` measures all this from above: `covers(piece)` is the floor under a piece, `between(a, b)` is the free floor between two.
+
+Checks: `test_questioning_rooms` compares her room with Victor's and measures where each piece stands. `test_office_look` does the same for Office 304 and looks at the hall.
 
 ### Add something to the saved game
 
