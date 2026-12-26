@@ -210,8 +210,11 @@ func _look_at_clue(id: StringName) -> void:
 			await physics_frame
 			await physics_frame
 			if p.get("_last_clue_id") == id:
-				await _frames(3)
-				return
+				for i: int in range(8): # inside the desk or a chair he is pushed away, so wait and look again
+					await physics_frame
+				if p.get("_last_clue_id") == id:
+					await _frames(3)
+					return
 	_assert(false, "No free place to look at %s" % id)
 
 
