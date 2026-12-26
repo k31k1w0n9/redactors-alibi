@@ -88,10 +88,12 @@ A pass ends with `PLAY DONE problems=0`. Every problem is a line with `!!`. It d
 
 ```bash
 mkdir -p ../build
+python3 tools/build/not_in_the_zip.py          # or: ... not_in_the_zip.py <path of godot>
 godot --headless --path . --export-release "Windows" ../build/TheRedactorsAlibi.exe
 ```
 
-- You get an `.exe` and a `.pck` (about 250 MB). Both must stay in one folder.
+- You get an `.exe` and a `.pck` (about 260 MB). Both must stay in one folder.
+- **Always run `not_in_the_zip.py` first.** It leaves out the files that nothing in the game uses (about 500 files, 210 MB), and writes them into `export_presets.cfg`. It deletes nothing. If you forget it after you added something old, that thing is missing in the build. So play the packed game to the end, see below.
 - `tests/`, `tools/`, `docs/` and `art_source/` are left out (see `export_presets.cfg`).
 - `.md` files are not packed. STORY.md tells the ending, so check it after every change to the export settings: search the `.pck` for a sentence from STORY.md. You must find nothing.
 - The `.exe` is not signed, so Windows may show a warning.
@@ -347,9 +349,9 @@ Saves since test-1 must open. `load_from_disk()` fills in what an old save doesn
 
 ### Sizes
 
-- `assets/` is 359 MB, the `.pck` about 250 MB. The biggest file is `char_marsh_1968.glb` (47 MB).
+- `assets/` is bigger than the `.pck` (about 260 MB), because old files stay in the repo but not in the build. The biggest file is `char_marsh_1968.glb` (47 MB).
 - GitHub takes no file over 100 MB.
-- 82 old files (78 MB) are not used by the game any more. The list is in `docs/unused-files-list.txt`. **Don't delete them until Keiki asks.** One check (`test_glb_assets`) still opens some of them.
+- 82 old files (78 MB) from before test-11 are not used by the game any more, and more since the new look. The list is in `docs/unused-files-list.txt`. **Don't delete them until Keiki asks.** One check (`test_glb_assets`) still opens some of them.
 - `char_marsh_1968.glb` looks unused, but it isn't: it is the shadow behind the glass in Office 304. The code hides its long hair and puts a round head with a knot there, because Marsh wears her hair up now.
 
 ---
