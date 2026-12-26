@@ -26,6 +26,7 @@ const TARGETS: Array[Vector3] = [Vector3(0.16, 1.22, 0.10), Vector3(0.13, 1.08, 
 var rest_only: bool = false # only for tools/club/pose_out.gd: the simple parts, without the suit
 var is_you: bool = false # then your own head and chest are hidden from your own eyes
 var stocking := Color(0.20, 0.27, 0.42)
+var stand: float = 0.0 # 0..1: stands upright and waits, the sword points to the floor
 var salute: float = 0.0 # 0..1: the sword goes up to the mask
 var flinch: float = 0.0 # 1 = just hit: the body gives way a little
 
@@ -107,17 +108,20 @@ func show_fencer(f: Bout.Fencer, delta: float, fencing: bool, aim: Vector3, touc
 			front.x += 0.86 * p
 			front.y = 0.03 * sin(PI * clampf(p, 0.0, 1.0))
 	rear.x += 0.15 * smoothstep(0.4, 1.0, p)
+	front = front.lerp(Vector3(0.10, 0.0, 0.10), stand)
+	rear = rear.lerp(Vector3(-0.03, 0.0, -0.11), stand)
 	_front = _front.lerp(front, quick)
 	_rear = _rear.lerp(rear, quick)
 	_toe = lerpf(_toe, toe, quick)
 
 	# --- body ---
-	var bounce: float = 0.012 * sin(_time * 7.0) * (1.0 - p) if f.foot == Bout.Foot.STILL and f.arm == Bout.Arm.GUARD else 0.0
-	var hips := Vector3(p * 0.60, 0.80 - 0.25 * p + bounce, -0.03)
+	var bounce: float = 0.012 * sin(_time * 7.0) * (1.0 - p) * (1.0 - stand) if f.foot == Bout.Foot.STILL and f.arm == Bout.Arm.GUARD else 0.0
+	var hips := Vector3(p * 0.60, 0.80 - 0.25 * p + bounce, -0.03).lerp(Vector3(0.02, 0.945 + 0.003 * sin(_time * 1.7), 0.0), stand)
 	flinch = move_toward(flinch, 0.0, delta * 2.2)
 	var lean: float = 0.05 + 0.30 * p + 0.05 * f.ext - 0.17 * sin(PI * flinch)
+	lean = lerpf(lean, 0.0, stand)
 	var spine := Vector3(sin(lean), cos(lean), 0.0)
-	var turn: float = deg_to_rad(lerpf(48.0, 64.0, maxf(f.ext, p)))
+	var turn: float = deg_to_rad(lerpf(lerpf(48.0, 64.0, maxf(f.ext, p)), 14.0, stand))
 	var chest := Vector3(cos(turn), 0.0, -sin(turn))
 	var right: Vector3 = chest.cross(spine).normalized()
 	chest = spine.cross(right).normalized()
@@ -135,8 +139,8 @@ func show_fencer(f: Bout.Fencer, delta: float, fencing: bool, aim: Vector3, touc
 	var hip_l: Vector3 = hips - right * 0.085
 	var ankle_r: Vector3 = _front + Vector3(-0.07, 0.085 + 0.02 * _toe, 0.0)
 	var ankle_l: Vector3 = _rear + Vector3(0.0, 0.085, 0.06)
-	_leg(&"r", hip_r, ankle_r, Vector3(1.0, 0.25, 0.10), Vector3(1, 0, 0), _toe)
-	_leg(&"l", hip_l, ankle_l, Vector3(lerpf(0.35, 0.15, p), 0.2, -1.0), Vector3(0.18, 0, -0.98).normalized(), 0.0)
+	_leg(&"r", hip_r, ankle_r, Vector3(1.0, 0.25, 0.10), Vector3(1, 0, 0.16 * stand).normalized(), _toe)
+	_leg(&"l", hip_l, ankle_l, Vector3(lerpf(0.35, 0.15, p), 0.2, -1.0).lerp(Vector3(1.0, 0.2, -0.25), stand), Vector3(0.18, 0, -0.98).lerp(Vector3(0.94, 0, -0.34), stand).normalized(), 0.0)
 
 	# --- sword arm ---
 	_block = lerpf(_block, 1.0 if f.arm == Bout.Arm.BLOCK and f.arm_t < Num.BLOCK_START + Num.BLOCK_WORKS + 0.06 else 0.0, 1.0 - exp(-delta * (42.0 if f.arm == Bout.Arm.BLOCK else 12.0)))
@@ -146,12 +150,14 @@ func show_fencer(f: Bout.Fencer, delta: float, fencing: bool, aim: Vector3, touc
 	var hand: Vector3 = bent.lerp(straight, f.ext)
 	hand = hand.lerp(shoulder_r + Vector3(0.36, -0.04, -0.13), _block)
 	hand = hand.lerp(shoulder_r + Vector3(0.40, 0.06, 0.13), _caught)
-	hand = hand.lerp(shoulder_r + Vector3(0.20, 0.06, -0.06), salute)
+	hand = hand.lerp(shoulder_r + Vector3(0.13, -0.49, 0.10), stand)
+	hand = hand.lerp(shoulder_r + Vector3(0.235, 0.0, -0.10) if stand > 0.5 else shoulder_r + Vector3(0.20, 0.06, -0.06), salute)
 	_hand = _hand.lerp(hand, quick if f.ext < 0.99 else 1.0 - exp(-delta * 60.0))
 	var aim_local: Vector3 = to_local(aim)
 	var dir: Vector3 = (aim_local - _hand).normalized()
 	dir = dir.lerp(Vector3(0.90, 0.36, -0.42), _block * 0.85).normalized()
 	dir = dir.lerp(Vector3(0.72, 0.30, 0.62), _caught).normalized()
+	dir = dir.lerp(Vector3(0.62, -0.78, 0.06), stand * (1.0 - salute)).normalized()
 	dir = dir.lerp(Vector3(0.10, 1.0, 0.0), salute).normalized()
 	_dir = _dir.lerp(dir, quick).normalized()
 	if touching and _hand.distance_to(aim_local) < 0.86: # the arm gives way, or the blade would break
@@ -165,6 +171,7 @@ func show_fencer(f: Bout.Fencer, delta: float, fencing: bool, aim: Vector3, touc
 
 	# --- the other arm: bent behind, long in the lunge ---
 	var back_hand: Vector3 = shoulder_l + Vector3(-0.27, -0.16, -0.10).lerp(Vector3(-0.47, -0.16, -0.10), smoothstep(0.1, 0.9, p))
+	back_hand = back_hand.lerp(shoulder_l + Vector3(0.05, -0.525, -0.075), stand)
 	var back_elbow: Vector3 = Shapes.bend(shoulder_l, back_hand, UPPER_ARM, FOREARM, Vector3(-0.2, -1.0, -0.5))
 	_place(&"arm_l", Shapes.between(shoulder_l, back_elbow, Vector3.BACK))
 	_place(&"fore_l", Shapes.between(back_elbow, back_hand, Vector3.BACK))

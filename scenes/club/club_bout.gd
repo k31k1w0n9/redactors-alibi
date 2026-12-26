@@ -13,6 +13,7 @@ const Person := preload("res://scenes/fencing/fencing_person.gd")
 const Figure := preload("res://scenes/fencing/fencing_figure.gd")
 const Sounds := preload("res://scenes/fencing/fencing_sounds.gd")
 
+const FAR_AWAY: float = 7.0 # metres: this far away you hear the two people only a little
 const END_WAIT: float = 1.6 # both stand still after the last hit, before the result
 
 const DARK := Color(0.055, 0.075, 0.10, 0.92)
@@ -27,7 +28,11 @@ var running: bool = false
 var own_eyes: bool = false # V changes it. false = the view of Keiki's picture 01
 var other_attacks: int = 0
 var other_hits_taken: int = 0
+var practice: bool = false # two members fence for themselves, and you only look
+var is_waiting: bool = false # both stand upright: for the salute and for the result
 
+var _second: Person = null # who fences in your place while you only look
+var _ears: Node3D = null # where you stand then
 var _you: Figure
 var _other: Figure
 var _camera: Camera3D
@@ -79,6 +84,9 @@ func start(style: StringName, random_seed: int = 0) -> void:
 	bout = Bout.new(random_seed)
 	person = Person.new(bout, 1, style)
 	helper = null
+	_second = null
+	practice = false
+	is_waiting = false
 	_read = 0
 	_rest = 0.0
 	_freeze = 0.0
@@ -98,7 +106,41 @@ func start(style: StringName, random_seed: int = 0) -> void:
 	_camera.make_current()
 
 
+## Two members fence for themselves: Marsh (always attacks) and somebody who only waits. No words, no score. ears = who listens.
+func start_practice(ears: Node3D, random_seed: int = 0) -> void:
+	start(&"A", random_seed)
+	practice = true
+	_ears = ears
+	_second = Person.new(bout, 0, &"B")
+	_screen.visible = false
+	_camera.current = false
+
+
+## Both stand upright at their start lines and look at each other.
+func stand_still() -> void:
+	stop()
+	is_waiting = true
+	bout = Bout.new(1)
+	person = null
+	_you.visible = true
+
+
+## 0..1: how high somebody holds the sword for the salute. who: 0 = you, 1 = Marsh
+func salute(who: int, amount: float) -> void:
+	(_you if who == 0 else _other).salute = amount
+
+
+func figure(who: int) -> Node3D:
+	return _you if who == 0 else _other
+
+
+func camera() -> Camera3D:
+	return _camera
+
+
 func stop() -> void:
+	practice = false
+	is_waiting = false
 	running = false
 	_you.visible = false
 	_screen.visible = false
@@ -108,11 +150,11 @@ func stop() -> void:
 
 func _process(delta: float) -> void:
 	delta = minf(delta, 0.05)
-	_you.visible = running # while you walk around, you are not on the strip
+	_you.visible = running or is_waiting # while you walk around, you are not on the strip
 	if running:
 		_run(delta)
 	_draw_fencers(delta)
-	if running:
+	if running and not practice:
 		_move_camera(delta)
 		_move_referee(delta)
 		_draw_words(delta)
@@ -122,7 +164,9 @@ func _run(delta: float) -> void:
 	if _end_left >= 0.0:
 		_end_left -= delta
 		bout.phase_t += delta
-		if _end_left < 0.0:
+		if _end_left < 0.0 and practice:
+			start_practice(_ears, randi())
+		elif _end_left < 0.0:
 			running = false
 			finished.emit(result())
 		return
@@ -135,13 +179,15 @@ func _run(delta: float) -> void:
 		bout.tick()
 		if person != null:
 			person.think()
+		if _second != null:
+			_second.think()
 		if helper != null:
 			helper.think()
 		_read_events()
 	for i: int in range(_lands.size() - 1, -1, -1):
 		if bout.now >= float(_lands[i].at):
 			if bout.fencer(_lands[i].who).foot == Bout.Foot.LUNGE:
-				_sounds.play(&"land", -5.0)
+				_sounds.play(&"land", -5.0 - _quiet())
 			_lands.remove_at(i)
 
 
@@ -157,7 +203,17 @@ func result() -> Dictionary:
 	}
 
 
+## The other two are quieter when you are far away.
+func _quiet() -> float:
+	if not practice or _ears == null:
+		return 0.0
+	return 8.0 + 14.0 * clampf(_ears.global_position.distance_to(global_position) / FAR_AWAY, 0.0, 1.6)
+
+
 func _read_events() -> void:
+	if practice:
+		_hear_practice()
+		return
 	while _read < bout.events.size():
 		var e: Dictionary = bout.events[_read]
 		_read += 1
@@ -208,6 +264,24 @@ func _read_events() -> void:
 				_end_left = END_WAIT
 
 
+func _hear_practice() -> void:
+	while _read < bout.events.size():
+		var e: Dictionary = bout.events[_read]
+		_read += 1
+		match e.what:
+			&"step_forward", &"step_back":
+				_sounds.play(&"step", -13.0 - _quiet(), 1.0 if e.who == 0 else 0.88)
+			&"foot_goes":
+				_sounds.play(&"push", -5.0 - _quiet(), 0.92)
+				_lands.append({"at": bout.now + bout.fencer(e.who).lunge_time * 0.92, "who": e.who})
+			&"blocked":
+				_sounds.play(&"clash", -1.0 - _quiet())
+			&"hit":
+				_sounds.play(&"cloth", -4.0 - _quiet())
+			&"over":
+				_end_left = END_WAIT
+
+
 ## The referee puts one arm up, on the side of the person who hit.
 func _award() -> void:
 	var off: bool = _was_off_strip()
@@ -251,7 +325,7 @@ func _say_call(key: StringName, time: float, small: StringName = &"", always: bo
 # --- keys -----------------------------------------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not running or _end_left >= 0.0:
+	if not running or practice or _end_left >= 0.0 or not is_processing():
 		return
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
@@ -313,6 +387,10 @@ func _draw_one(who: int, me: Figure, foe: Figure, delta: float, fencing: bool) -
 		if g.ext > 0.5 and g.arm != Bout.Arm.CAUGHT:
 			place = foe.arm_place()
 		aim = aim.lerp(place, smoothstep(0.3, 0.9, f.ext))
+	me.stand = move_toward(me.stand, 1.0 if is_waiting else 0.0, delta * 2.4)
+	if is_waiting:
+		me.show_fencer(f, delta, false, aim, false)
+		return
 	me.salute = move_toward(me.salute, 1.0 if who == 1 and _said_left > 0.35 and bout.phase_t > 0.62 else 0.0, delta * 4.0)
 	me.show_fencer(f, delta, fencing, aim, touching)
 
