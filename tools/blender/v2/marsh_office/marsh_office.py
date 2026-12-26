@@ -13,12 +13,12 @@ def M():
     d['wood']=mat('OfficeWood',tex=texset('mo_wood2','#5E3F32',.10,.42,.07,grain=(16,1),bump=.10,seed=301,mottle=1.3),nstr=.5)
     d['woodv']=mat('OfficeWoodUp',tex=texset('mo_woodv2','#573A2F',.10,.46,.07,grain=(1,16),bump=.10,seed=303,mottle=1.3),nstr=.5)
     d['in']=mat('OfficeWoodInside',color='#1E1512',rough=.85); d['gap']=mat('OfficeGap',color='#070607',rough=.9)
-    d['red']=mat('SofaLeather',tex=texset('mo_red2','#741B1F',.10,.40,.08,bump=.16,seed=311,mottle=1.5),nstr=.5); d['redb']=mat('SofaButton',color='#541417',rough=.42)
-    d['brown']=mat('ChairLeatherBrown',tex=texset('mo_brown2','#50372A',.10,.40,.07,bump=.16,seed=315,mottle=1.5),nstr=.5); d['brownb']=mat('ChairButton',color='#382519',rough=.42)
+    d['red']=mat('SofaLeather',tex=texset('mo_red3','#6B2226',.10,.31,.07,bump=.16,seed=311,mottle=1.5),nstr=.5); d['redb']=mat('SofaButton',color='#541417',rough=.42)
+    d['brown']=mat('ChairLeatherBrown',tex=texset('mo_brown3','#4B382E',.10,.33,.07,bump=.16,seed=315,mottle=1.5),nstr=.5); d['brownb']=mat('ChairButton',color='#382519',rough=.42)
     d['brass']=mat('OfficeBrass',color='#8C7140',rough=.36,metal=.85); d['nail']=mat('SofaNail',color='#6E5A34',rough=.38,metal=.8)
     d['china']=mat('China',color='#C9CFD2',rough=.22,spec=.55); d['chinab']=mat('ChinaLine',color='#5C6E86',rough=.3); d['tea']=mat('TeaInCup',color='#3A2010',rough=.15)
     d['shade']=mat('LampShade',color='#A9ACA4',rough=.9,double=True); d['paper']=mat('OfficePaper',color='#BFC4C6',rough=.9); d['ink']=mat('OfficeInk',color='#4A5056',rough=.9)
-    d['slat']=mat('BlindSlat',color='#8595A2',rough=.55,emis='#3A5468',estr=.30); d['cord']=mat('BlindCord',color='#4A555E',rough=.8)
+    d['slat']=mat('BlindSlat',color='#75858F',rough=.55,emis='#3A5468',estr=.22); d['cord']=mat('BlindCord',color='#4A555E',rough=.8)
     return d
 
 # ---------- the sofa ----------
@@ -140,7 +140,7 @@ def window(d,W=1.06,H=1.72):
     for s in(-1,1): P.append(box('sash',(.045,.030,H-.02),(s*(W/2-.044),.075,H/2),wv,.003,2,uv=2))
     for z in(.030,H/2,H-.04): P.append(box('sashr',(W-.05,.030,.050),(0,.075,z),w,.003,2,uv=2))
     P.append(box('sashm',(.026,.024,H-.05),(0,.078,H/2),wv,.002,1,uv=2))
-    n=int((H-.10)/.0405); a=math.radians(40); y=.020                                                   # the blinds
+    n=int((H-.10)/.0405); a=math.radians(31); y=.020                                                   # the blinds
     P.append(box('rail',(W-.030,.056,.046),(0,y,H-.035),d['slat'],.006,2))
     for k in range(n):
         z=.045+.0405*k; o=box('slat',(W-.036,.0480,.0026),(0,0,0),d['slat'],0,1); P.append(off(o,0,y,z,rx=-math.degrees(a)))

@@ -29,12 +29,12 @@ const CAMERA_TURN := Vector3(-4.0, -36.87, 0.0)
 
 ## Every light of this room in one table
 const LOOK: Dictionary = {
-	"wall": Color(0.72, 0.76, 0.80), "ceiling": Color(0.55, 0.60, 0.64), "floor": Color(1.0, 1.0, 1.0),
+	"wall": Color(0.90, 0.80, 0.74), "ceiling": Color(0.66, 0.62, 0.60), "floor": Color(1.0, 1.0, 1.0),
 	"outside": 1.0,
-	"window_color": Color(0.72, 0.83, 0.94), "window_energy": 28.0, "window_range": 7.5, "window_angle": 58.0, "window_size": 0.25,
-	"back_window_energy": 6.0,
-	"room_color": Color(0.66, 0.77, 0.88), "room_energy": 3.0, "room_range": 7.0,
-	"gi_energy": 0.45, "ambient": 2.0,
+	"window_color": Color(0.72, 0.83, 0.94), "window_energy": 2.0, "window_shine": 0.08, "sofa_window_energy": 1.8, "sofa_window_shine": 0.35, "window_range": 7.5, "window_angle": 58.0, "window_size": 0.25,
+	"back_window_energy": 1.0, "haze": 0.15,
+	"room_color": Color(0.66, 0.77, 0.88), "room_energy": 1.5, "room_range": 7.0,
+	"gi_energy": 0.45, "ambient": 1.3,
 }
 
 var _honour_glass: ShaderMaterial
@@ -138,10 +138,9 @@ func _build_furniture() -> void:
 
 func _build_lights() -> void:
 	# Cold morning light through the two windows on the right, and a little through the one behind her
-	for z: float in RIGHT_WINDOWS:
-		_window_light(Vector3(RIGHT - 0.12, SILL + 1.15, z), Vector3(-0.1, 0.75, z * 0.4), LOOK["window_energy"])
-	for x: float in BACK_WINDOWS:
-		_window_light(Vector3(x, SILL + 1.15, BACK + 0.12), Vector3(x * 0.6, 0.6, 0.0), LOOK["back_window_energy"])
+	_window_light("SofaWindow", Vector3(RIGHT - 0.12, SILL + 1.05, RIGHT_WINDOWS[0]), Vector3(0.6, 0.55, -1.2), LOOK["sofa_window_energy"], LOOK["sofa_window_shine"], false)
+	_window_light("DeskWindow", Vector3(RIGHT - 0.12, SILL + 1.15, RIGHT_WINDOWS[1]), Vector3(-0.1, 0.75, -0.14), LOOK["window_energy"], LOOK["window_shine"], true)
+	_window_light("BackWindow", Vector3(BACK_WINDOWS[0], SILL + 1.15, BACK + 0.12), Vector3(0.6, 0.6, 0.0), LOOK["back_window_energy"], 0.3, true)
 	# What comes back from the walls behind the visitor
 	var room := OmniLight3D.new()
 	room.name = "RoomLight"
@@ -154,9 +153,9 @@ func _build_lights() -> void:
 	add_child(room)
 
 
-func _window_light(from: Vector3, to: Vector3, energy: float) -> void:
+func _window_light(light_name: String, from: Vector3, to: Vector3, energy: float, shine: float, shadows: bool) -> void:
 	var l := SpotLight3D.new()
-	l.name = "WindowLight"
+	l.name = light_name
 	l.light_color = LOOK["window_color"]
 	l.light_energy = energy
 	l.spot_range = LOOK["window_range"]
@@ -164,12 +163,13 @@ func _window_light(from: Vector3, to: Vector3, energy: float) -> void:
 	l.spot_attenuation = 0.9
 	l.spot_angle_attenuation = 0.8
 	l.light_size = LOOK["window_size"]
-	l.light_specular = 0.6
-	l.shadow_enabled = true
+	l.light_specular = shine
+	l.light_volumetric_fog_energy = LOOK["haze"]
+	l.shadow_enabled = shadows
 	l.shadow_blur = 1.6
 	l.shadow_bias = 0.04
 	add_child(l)
-	l.look_at_from_position(from, to)
+	l.transform = Transform3D(Basis.looking_at(to - from), from) # look_at would use the place in the whole world
 
 
 func _put(prop: String, at: Vector3, yaw: float = 0.0) -> Node3D:
