@@ -83,7 +83,8 @@ const DOOR_SECONDS: float = 0.85
 const DOOR_NEAR: float = 1.75                     # it opens when you come this close and look at it ...
 const DOOR_FAR: float = 3.05                      # ... and falls shut when you are this far away again
 const HALL_CEILING: float = 2.985
-const HALL_LIGHTS: Array[float] = [0.10, 3.20]    # the flat lights in the ceiling of the hall, along its length
+const HALL_NORTH: float = -6.4                    # the hall goes on for 4 m beside Office 304. There is room for one more door, and nobody says why
+const HALL_LIGHTS: Array[float] = [0.10, 3.20, -3.00] # the flat lights in the ceiling of the hall, along its length
 const WALKER_AT := Vector3(-3.05, 0.0, -1.20)     # somebody stands right behind the glass of the door, in the hall
 const WALKER_GONE: float = 4.6                    # and walks off that far to the south
 const WALKER_FLEES: float = 2.35                  # when you come this close to the door, he goes. From his chair Victor still sees him
@@ -96,6 +97,18 @@ const FOLDER_SIZE: float = 1.22
 const COMPUTER := Vector2(0.965, -0.17)           # the computer stands in the corner of the desk: he turns his chair to the left and types
 const COMPUTER_TURN: float = 215.0                # the screen looks to the chair
 const BIN_AT := Vector3(1.50, 0.0, -0.72)         # the waste paper bin, close to the side part of the desk and not before the drawers of the cabinets
+# the standard pieces of a City Hall office. Hale has the same rank as Victor, so MorningDesk3D puts them into the same places (like_victors)
+const BOOKCASE_AT := Vector3(-0.56, 0.0, -2.390)
+const COAT_STAND_AT := Vector3(-1.36, 0.0, -2.08)
+const CABINETS_AT := Vector3(1.31, 0.0, -1.96)
+const CABINETS_TOP: float = 0.984
+const FAX_AT := Vector3(1.38, CABINETS_TOP, -1.98)
+const PAPERS_AT := Vector3(0.84, CABINETS_TOP, -1.98) # his papers with red tape. Hale's are white and lie in the same place
+const WALL_CLOCK_AT := Vector3(1.32, 1.98, -2.400)
+const NOTICE_BOARD_AT := Vector3(1.28, 1.56, 2.380) # on the wall behind the visitor, so far to the side that in Hale's room it is not behind Leah's head
+const SWITCH_AT := Vector3(-2.600, 1.20, DOOR_AT.z + DOOR_WIDTH * 0.5 + 0.19)
+const VISITOR_AT := Vector3(0.25, 0.0, 1.05)      # the chair for a visitor, on its piece of carpet
+const RUNNER := Rect2(-2.03, -1.55, 0.96, 3.8)    # the red carpet from the door past the desk
 const CLOCK_CASE_1: float = 7.0 * 60.0 + 50.0     # it is ten to eight when you first come in: Leah brought the tea at 07:35, and Marsh waits until 08:05 the next day
 const CLOCK_CASE_2: float = 11.0 * 60.0 + 25.0    # Thursday, after the plan at 11:20
 
@@ -306,6 +319,11 @@ static func painted_mat(dir: String, tint: Color, uv_scale: float, normal_str: f
 	return m
 
 
+## The red carpet of the offices
+static func red_carpet() -> StandardMaterial3D:
+	return pbr_mat("dirty_carpet", Color(0.76, 0.07, 0.09), Vector3(1.15, 1.15, 1.15), 1.0, 0.0)
+
+
 static func matte_mat(color: Color, roughness: float = 0.9, metallic: float = 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
@@ -316,31 +334,35 @@ static func matte_mat(color: Color, roughness: float = 0.9, metallic: float = 0.
 
 func _build_architecture() -> void:
 	var mat_terrazzo: StandardMaterial3D = pbr_mat("terrazzo_tiles", Color(0.32, 0.48, 0.66), Vector3(0.75, 0.75, 0.75), 0.62, 0.05, 0.50)
-	var mat_runner: StandardMaterial3D = pbr_mat("dirty_carpet", Color(0.76, 0.07, 0.09), Vector3(1.15, 1.15, 1.15), 1.0, 0.0)
+	var hall_long: float = 5.2 - HALL_NORTH
+	var hall_mid: float = (5.2 + HALL_NORTH) * 0.5
 
 	_add_solid_box(self, "MainFloor", Vector3(-0.05, -0.1, 1.4), Vector3(5.3, 0.2, 7.6), _mat_floor)
-	_add_solid_box(self, "CorridorFloor", Vector3(-3.95, -0.1, 1.4), Vector3(2.7, 0.2, 7.6), mat_terrazzo)
-	_add_visual_box(self, "OfficeCrimsonRunner", Vector3(-1.55, 0.006, 0.35), Vector3(0.96, 0.012, 3.8), mat_runner)
+	_add_solid_box(self, "CorridorFloor", Vector3(-3.95, -0.1, hall_mid), Vector3(2.7, 0.2, hall_long), mat_terrazzo)
+	_add_visual_box(self, "OfficeCrimsonRunner", Vector3(RUNNER.get_center().x, 0.006, RUNNER.get_center().y), Vector3(RUNNER.size.x, 0.012, RUNNER.size.y), red_carpet())
 	_add_solid_box(self, "MainCeiling", Vector3(-1.3, 3.3, 1.4), Vector3(7.8, 0.2, 7.6), _mat_ceiling)
 
-	_add_solid_box(self, "NorthWall", Vector3(-1.3, 1.6, -2.5), Vector3(7.8, 3.2, 0.2), _mat_plaster)
+	_add_solid_box(self, "HallNorthCeiling", Vector3(-3.95, 3.3, (HALL_NORTH - 2.4) * 0.5), Vector3(2.7, 0.2, -2.4 - HALL_NORTH), _mat_ceiling)
+
+	_add_solid_box(self, "NorthWall", Vector3(0.0, 1.6, -2.5), Vector3(5.2, 3.2, 0.2), _mat_plaster)
+	_add_solid_box(self, "HallNorthWall", Vector3(-3.95, 1.6, HALL_NORTH - 0.1), Vector3(2.7, 3.2, 0.2), _mat_plaster)
 	_add_solid_box(self, "EastWall", Vector3(2.7, 1.6, 1.4), Vector3(0.2, 3.2, 7.6), _mat_plaster)
 	var closet_gap := Vector2(CLOSET_DOOR_AT.x - DOOR_WIDTH * 0.5, CLOSET_DOOR_AT.x + DOOR_WIDTH * 0.5)
 	_add_solid_box(self, "SouthWallWest", Vector3((-5.4 + closet_gap.x) * 0.5, 1.6, 5.3), Vector3(closet_gap.x + 5.4, 3.2, 0.2), _mat_plaster)
 	_add_solid_box(self, "SouthWallEast", Vector3((closet_gap.y + 2.6) * 0.5, 1.6, 5.3), Vector3(2.6 - closet_gap.y, 3.2, 0.2), _mat_plaster)
 	_add_solid_box(self, "SouthWallHead", Vector3(CLOSET_DOOR_AT.x, (DOOR_TOP + 3.2) * 0.5, 5.3), Vector3(DOOR_WIDTH, 3.2 - DOOR_TOP, 0.2), _mat_plaster)
-	_add_solid_box(self, "WestCorridorWall", Vector3(-5.3, 1.6, 1.4), Vector3(0.2, 3.2, 7.6), _mat_plaster)
+	_add_solid_box(self, "WestCorridorWall", Vector3(-5.3, 1.6, hall_mid), Vector3(0.2, 3.2, hall_long), _mat_plaster)
 
 	_build_hall()
 
 	# Plain painted walls with a low skirting board, and a lower plaster ceiling inside Office 304
-	_add_visual_box(self, "BaseboardNorth", Vector3(-1.3, 0.056, -2.392), Vector3(7.8, 0.112, 0.017), _mat_trim)
+	_add_visual_box(self, "BaseboardNorth", Vector3(0.0, 0.056, -2.392), Vector3(5.2, 0.112, 0.017), _mat_trim)
 	_add_visual_box(self, "BaseboardEast", Vector3(2.592, 0.056, 1.4), Vector3(0.017, 0.112, 7.6), _mat_trim)
 	_add_visual_box(self, "Office304Ceiling", Vector3(-0.05, OFFICE_CEILING_Y + 0.05, -0.03), Vector3(5.3, 0.10, 4.74), _mat_plaster)
 
-	# West wall of Office 304: plain plaster, and the only door
+	# West wall of Office 304: plain plaster, and the only door. In the hall this wall goes on to the north, long enough for one more door
 	var gap := Vector2(DOOR_AT.z - DOOR_WIDTH * 0.5, DOOR_AT.z + DOOR_WIDTH * 0.5)
-	_add_solid_box(self, "WestWallRear", Vector3(-2.67, 1.6, (gap.x - 2.4) * 0.5), Vector3(0.14, 3.2, gap.x + 2.4), _mat_plaster)
+	_add_solid_box(self, "WestWallRear", Vector3(-2.67, 1.6, (gap.x + HALL_NORTH) * 0.5), Vector3(0.14, 3.2, gap.x - HALL_NORTH), _mat_plaster)
 	_add_solid_box(self, "WestWallFront", Vector3(-2.67, 1.6, (gap.y + 2.4) * 0.5), Vector3(0.14, 3.2, 2.4 - gap.y), _mat_plaster)
 	_add_visual_box(self, "WestWallHead", Vector3(-2.67, (DOOR_TOP + 3.2) * 0.5, DOOR_AT.z), Vector3(0.14, 3.2 - DOOR_TOP, DOOR_WIDTH), _mat_plaster)
 	_add_visual_box(self, "BaseboardWestRear", Vector3(-2.592, 0.056, (gap.x - 2.4) * 0.5), Vector3(0.017, 0.112, gap.x + 2.4), _mat_trim)
@@ -359,16 +381,16 @@ func _build_hall() -> void:
 	var west: float = -5.2
 	var east: float = -2.74
 	for part: Array in [
-		["HallWest", Vector3(west, 0.0, -2.4), Vector3(west, 0.0, 5.2), Vector3.RIGHT],
-		["HallNorth", Vector3(west, 0.0, -2.4), Vector3(east, 0.0, -2.4), Vector3.BACK],
-		["HallEastRear", Vector3(east, 0.0, -2.4), Vector3(east, 0.0, gap.x), Vector3.LEFT],
+		["HallWest", Vector3(west, 0.0, HALL_NORTH), Vector3(west, 0.0, 5.2), Vector3.RIGHT],
+		["HallNorth", Vector3(west, 0.0, HALL_NORTH), Vector3(east, 0.0, HALL_NORTH), Vector3.BACK],
+		["HallEastRear", Vector3(east, 0.0, HALL_NORTH), Vector3(east, 0.0, gap.x), Vector3.LEFT],
 		["HallEast", Vector3(east, 0.0, gap.y), Vector3(east, 0.0, DOOR_305_Z - DOOR_WIDTH * 0.5), Vector3.LEFT],
 		["HallEastFar", Vector3(east, 0.0, DOOR_305_Z + DOOR_WIDTH * 0.5), Vector3(east, 0.0, 5.2), Vector3.LEFT],
 		["HallSouth", Vector3(west, 0.0, 5.2), Vector3(CLOSET_DOOR_AT.x - DOOR_WIDTH * 0.5, 0.0, 5.2), Vector3.FORWARD],
 		["HallSouthEast", Vector3(CLOSET_DOOR_AT.x + DOOR_WIDTH * 0.5, 0.0, 5.2), Vector3(east, 0.0, 5.2), Vector3.FORWARD],
 	]:
 		CityHallSet.dress_hall_wall(self, part[0], part[1], part[2], part[3])
-	_add_visual_box(self, "HallCeiling", Vector3((west + east) * 0.5, HALL_CEILING + 0.02, 1.4), Vector3(east - west + 0.02, 0.04, 7.6), matte_mat(Color(0.60, 0.63, 0.64), 0.95))
+	_add_visual_box(self, "HallCeiling", Vector3((west + east) * 0.5, HALL_CEILING + 0.02, (5.2 + HALL_NORTH) * 0.5), Vector3(east - west + 0.02, 0.04, 5.2 - HALL_NORTH), matte_mat(Color(0.60, 0.63, 0.64), 0.95))
 	for z: float in HALL_LIGHTS:
 		CityHallSet.flat_light(self, Vector3(-3.97, HALL_CEILING, z))
 
@@ -446,15 +468,15 @@ func _build_office_304_props() -> void:
 	_spawn_glb(bin, GLB_PAPER_BALLS, "PaperBalls", Vector3(0.0, 0.300, 0.0), Vector3(0.0, 35.0, 0.0))
 	_add_collider_box(self, "BinCollider", BIN_AT + Vector3(0.0, 0.20, 0.0), Vector3(0.33, 0.40, 0.33))
 	# beside the handle of the door, where a hand looks for it
-	_spawn_glb(self, GLB_SWITCH, "WallSwitch", Vector3(-2.600, 1.20, DOOR_AT.z + DOOR_WIDTH * 0.5 + 0.19), Vector3(0.0, 90.0, 0.0), Vector3.ONE * 1.35)
-	var clock: Node3D = _spawn_glb(self, GLB_CLOCK, "OfficeClock", Vector3(1.32, 1.98, -2.400), Vector3.ZERO, Vector3.ONE * 1.15)
+	_spawn_glb(self, GLB_SWITCH, "WallSwitch", SWITCH_AT, Vector3(0.0, 90.0, 0.0), Vector3.ONE * 1.35)
+	var clock: Node3D = _spawn_glb(self, GLB_CLOCK, "OfficeClock", WALL_CLOCK_AT, Vector3.ZERO, Vector3.ONE * 1.15)
 	# his computer, in the corner of the desk: a grey office computer of the late 1990s. It has a phone line, because it made the call
 	# of 4 seconds. Somebody turned it off at 21:01 (clue D-03), so the screen is dark
 	var pc_at: Vector3 = on_desk(COMPUTER.x, COMPUTER.y)
 	_spawn_glb(self, GLB_COMPUTER, "OldComputer", pc_at, Vector3(0.0, DESK_TURN + COMPUTER_TURN, 0.0), Vector3.ONE * 0.94)
 	_add_collider_box(self, "ComputerCollider", pc_at + Vector3(0.0, 0.25, 0.0), Vector3(0.46, 0.50, 0.46))
-	_spawn_glb(self, GLB_FAX, "FaxMachine", Vector3(1.38, 0.984, -1.98), Vector3(0.0, 6.0, 0.0))
-	_spawn_glb(self, GLB_BOARD, "NoticeBoard", Vector3(-0.55, 1.56, 2.380), Vector3(0.0, 180.0, 0.0))
+	_spawn_glb(self, GLB_FAX, "FaxMachine", FAX_AT, Vector3(0.0, 6.0, 0.0))
+	_spawn_glb(self, GLB_BOARD, "NoticeBoard", NOTICE_BOARD_AT, Vector3(0.0, 180.0, 0.0))
 	for hand: String in ["HourHand", "MinuteHand", "SecondHand"]:
 		_clock_hands.append(clock.find_child(hand, true, false) as Node3D)
 	_turn_clock(0.0)
@@ -462,16 +484,16 @@ func _build_office_304_props() -> void:
 	# What Victor left here. Not clues, they cannot be inspected
 	_spawn_glb(self, GLB_CHAIR, "VictorsChair", CHAIR_AT, Vector3(0.0, -24.0, 0.0))
 	_add_collider_box(self, "ChairCollider", CHAIR_AT + Vector3(0.0, 0.42, 0.0), Vector3(0.50, 0.84, 0.50))
-	_spawn_glb(self, GLB_COAT_STAND, "CoatStand", Vector3(-1.36, 0.0, -2.08), Vector3(0.0, 20.0, 0.0))
-	_add_collider_box(self, "CoatStandCollider", Vector3(-1.36, 0.90, -2.08), Vector3(0.40, 1.80, 0.40))
-	var bookcase: Node3D = _spawn_glb(self, GLB_BOOKCASE, "Bookcase", Vector3(-0.56, 0.0, -2.390))
+	_spawn_glb(self, GLB_COAT_STAND, "CoatStand", COAT_STAND_AT, Vector3(0.0, 20.0, 0.0))
+	_add_collider_box(self, "CoatStandCollider", COAT_STAND_AT + Vector3(0.0, 0.90, 0.0), Vector3(0.40, 1.80, 0.40))
+	var bookcase: Node3D = _spawn_glb(self, GLB_BOOKCASE, "Bookcase", BOOKCASE_AT)
 	(bookcase.find_child("BookcaseGlass", true, false) as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_add_collider_box(self, "BookcaseCollider", Vector3(-0.56, 0.52, -2.22), Vector3(0.83, 1.04, 0.35))
+	_add_collider_box(self, "BookcaseCollider", BOOKCASE_AT + Vector3(0.0, 0.52, 0.17), Vector3(0.83, 1.04, 0.35))
 	_spawn_glb(self, GLB_CERTIFICATE, "Certificate", Vector3(-1.02, 1.33, -2.399))
 	_spawn_glb(self, GLB_GLASSES, "RoundGlasses", on_desk(-0.355, -0.01, 0.0125), Vector3(0.0, DESK_TURN + 18.0, 0.0), Vector3.ONE * 1.08)
-	var tray: Node3D = _spawn_glb(self, GLB_TRAY, "LetterTray", Vector3(2.02, 0.984, -1.98), Vector3(0.0, -4.0, 0.0)) # on the cabinets
+	var tray: Node3D = _spawn_glb(self, GLB_TRAY, "LetterTray", Vector3(2.02, CABINETS_TOP, -1.98), Vector3(0.0, -4.0, 0.0)) # on the cabinets
 	_spawn_glb(tray, GLB_BUNDLE_THIN, "TapedBundleInTray", Vector3(0.0, 0.0885, 0.004), Vector3(0.0, 2.0, 0.0))
-	_spawn_glb(self, GLB_BUNDLE, "TapedBundle", Vector3(0.84, 0.984, -1.98), Vector3(0.0, 82.0, 0.0)) # on the cabinets
+	_spawn_glb(self, GLB_BUNDLE, "TapedBundle", PAPERS_AT, Vector3(0.0, 82.0, 0.0)) # on the cabinets
 	_spawn_glb(self, GLB_RECORDER, "TapeRecorder", on_desk(0.53, 0.17), Vector3(0.0, DESK_TURN + 205.0, 0.0)) # its keys look to Victor
 	_spawn_glb(self, GLB_FOLDER, "ManilaFolder", on_desk(FOLDER.x, FOLDER.y, 0.0040), Vector3(0.0, DESK_TURN + FOLDER_TURN, 0.0), Vector3.ONE * FOLDER_SIZE)
 	# a page that Victor printed looks out of his folder. You can look at it, but it is no clue, has no string and no hint
@@ -521,12 +543,12 @@ func _build_office_304_props() -> void:
 	_spawn_glb(p03, GLB_P03 if CLUE_PROPS_LIKE_PICTURE else GLB_P03_FIRST, "Model_P03", Vector3(0.026, -0.08, -0.024), Vector3(0.0, 24.0, 0.0), Vector3.ONE * (0.936 if CLUE_PROPS_LIKE_PICTURE else 1.0))
 
 	# P-04: a row of low steel file cabinets, all drawers shut. The corner next to Victor's chair has the trace
-	var p04 := _add_clue_box(&"P-04", &"PROMPT_INSPECT_P04", Vector3(1.31, 0.49, -1.96), Vector3(2.22, 0.99, 0.65))
+	var p04 := _add_clue_box(&"P-04", &"PROMPT_INSPECT_P04", CABINETS_AT + Vector3(0.0, 0.49, 0.0), Vector3(2.22, 0.99, 0.65))
 	_spawn_glb(p04, GLB_P04, "Model_P04", Vector3(0.0, -0.49, 0.0))
-	_add_collider_box(self, "CabinetCollider", Vector3(1.31, 0.49, -1.96), Vector3(2.06, 0.984, 0.62))
+	_add_collider_box(self, "CabinetCollider", CABINETS_AT + Vector3(0.0, 0.49, 0.0), Vector3(2.06, 0.984, 0.62))
 
 	# P-05: Mid-century tubular visitor chair + floor runner with pale limestone heel marks
-	var p05 := _add_clue_box(&"P-05", &"PROMPT_INSPECT_P05", Vector3(0.25, 0.43, 1.05), Vector3(1.22, 0.86, 0.98))
+	var p05 := _add_clue_box(&"P-05", &"PROMPT_INSPECT_P05", VISITOR_AT + Vector3(0.0, 0.43, 0.0), Vector3(1.22, 0.86, 0.98))
 	var chair: Node3D = _spawn_glb(p05, GLB_P05, "Model_P05", Vector3(0.0, -0.43, 0.0), Vector3(0.0, 180.0, 0.0))
 	for disc: String in ["HeelPrintA", "HeelPrintB"]: # the first marks were two white discs
 		(chair.find_child(disc, true, false) as Node3D).visible = false
@@ -760,6 +782,17 @@ func _build_lighting() -> void:
 	spot_corridor_s.shadow_enabled = true
 	add_child(spot_corridor_s)
 
+	var spot_corridor_n := SpotLight3D.new()
+	spot_corridor_n.name = "CorridorSpotNorth"
+	spot_corridor_n.position = Vector3(-3.85, 2.95, HALL_LIGHTS[2])
+	spot_corridor_n.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	spot_corridor_n.light_color = look["hall_color"]
+	spot_corridor_n.light_energy = float(look["hall_energy"])
+	spot_corridor_n.spot_range = 7.5
+	spot_corridor_n.spot_angle = 68.0
+	spot_corridor_n.shadow_enabled = true
+	add_child(spot_corridor_n)
+
 	# Novak's closet: the hanging lamp of the house, and a little light that comes back from its pale walls
 	var lamp: OmniLight3D = CityHallSet.hang_lamp(self, CLOSET_LAMP, look["closet_energy"])
 	lamp.name = "ClosetLampLight"
@@ -786,11 +819,17 @@ func _omni(node_name: String, pos: Vector3, color: Color, energy: float, reach: 
 func _bake_global_light() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	_bake_box("OfficeWingGI", Vector3(-1.35, 1.6, 1.4), Vector3(8.6, 3.7, 8.4), VoxelGI.SUBDIV_128)
+	# the north end of the hall. It goes 1.4 m into the first box, so there is no line on the wall where one ends, and it stops in the wall of Office 304
+	_bake_box("HallNorthGI", Vector3(-4.135, 1.6, -4.1), Vector3(3.03, 3.7, 5.4), VoxelGI.SUBDIV_64)
+
+
+func _bake_box(id: String, at: Vector3, box_size: Vector3, fine: VoxelGI.Subdiv) -> void:
 	var gi := VoxelGI.new()
-	gi.name = "OfficeWingGI"
-	gi.position = Vector3(-1.35, 1.6, 1.4)
-	gi.size = Vector3(8.6, 3.7, 8.4)
-	gi.subdiv = VoxelGI.SUBDIV_128
+	gi.name = id
+	gi.position = at
+	gi.size = box_size
+	gi.subdiv = fine
 	add_child(gi)
 	gi.bake(self)
 	if gi.data != null:

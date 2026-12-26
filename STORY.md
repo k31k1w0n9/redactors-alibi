@@ -71,13 +71,13 @@ The first six are on your people board. Later they are also in the photo on your
 
 | Person | Who they seem to be | What they really know, want or hide |
 | --- | --- | --- |
-| **M. Hale**, you, worker 2217 | The Investigator in the Department of Investigation, who works for the Review Board and has a secret about a pen | Knows everything about 3 March, but not who killed Victor. In every case, Hale wants to find out who else knows about the day |
+| **M. Hale**, you, worker 2217 | The Investigator in the Department of Investigation, who works for the Review Board and has a secret about a pen. Has the same rank as Victor, an office of the same size, and one assistant: Leah | Knows everything about 3 March, but not who killed Victor. In every case, Hale wants to find out who else knows about the day |
 | **Leah Moss (new name)** | Your kind assistant. She answers the phone and types the notes you see on the screen | She is behind the glass. She collects proof against Hale. She also gives Hale’s reports to Marsh, so that Marsh gets afraid and empties her safe **(new)**. As a child she learned to fence in the Civic Club, with her left hand, but she can’t remember who taught her **(new)**. “Leah” has the same letters as “Hale”, because her parent was a Hale |
-| **Victor Lindholm** | Kept the city’s papers. Killed in Case 1 | Found the 300 people and the other M. Hale. He never knew that Hale did it. He only wanted to warn Hale |
-| **Corinne Marsh** | Deputy Director of the police, and a member of the Civic Club. Killed Victor for money | True, but only half. Victor was calling Hale. She was more afraid of Hale than of prison. And she knows that she didn’t cut the hall tape, so somebody else was there |
+| **Victor Lindholm** | Kept the city’s papers. Has the same rank as Hale, and one assistant: Reyes. Killed in Case 1 | Found the 300 people and the other M. Hale. He never knew that Hale did it. He only wanted to warn Hale |
+| **Corinne Marsh** | Deputy Director of the police, one step above Hale and Victor **(new)**, and a member of the Civic Club. Killed Victor for money | True, but only half. Victor was calling Hale. She was more afraid of Hale than of prison. And she knows that she didn’t cut the hall tape, so somebody else was there |
 | **Bram Novak** | The caretaker. He has the keys. He found Victor, and he asked you for help | Has one key that fits no door. It is the key to Room 303 **(new)**. And he has one tape too few: number 062 **(new)** |
-| **Tomas Reyes** | Records clerk. Copied pay papers at night | Saw that 300 people get paid, and that nobody has ever met them. On Tuesday he also heard two different people in the hall, but he thinks that it was one **(new)** |
-| **The other M. Hale, the head of your department, worker 2211** | Nobody. There is only an empty chair, and a pin hole next to your own photo | Hale’s boss, and Leah’s parent. Fenced with the left hand in the Civic Club. Died in Hale’s place |
+| **Tomas Reyes** | Records clerk, and Victor’s assistant. Copied pay papers at night | Saw that 300 people get paid, and that nobody has ever met them. He was too afraid to tell Victor, his own boss **(new)**. On Tuesday he also heard two different people in the hall, but he thinks that it was one **(new)** |
+| **The other M. Hale, the head of your department, worker 2211** | Nobody. There is only an empty chair, and a pin hole next to your own photo | Hale’s boss, and Leah’s parent. At least as high as Marsh, so Room 303 is the biggest office on the floor. Fenced with the left hand in the Civic Club. Died in Hale’s place |
 | **Agnes Rowe** | Head of the train station. A quiet, friendly member of the club | The killer in Case 3. On Tuesday she wore Marsh’s mask, because Marsh knows about her 300 tickets **(new)** |
 | **Paul Renn** | Head of the computer centre. A funny member of the club, and very proud of his new machine | The killer in Case 4. His computer mixed up the two lists, and he hides it |
 | **Ada Finch** | In Case 1, only a name on a fax. She repairs the computers. Killed in Case 4 | Found the deleted files for Victor. She doesn’t know that he is dead when she sends the fax |
@@ -425,8 +425,8 @@ The small clues should not be real clues on your board. They are only things in 
 | Typed lines tell you which key to press. **In the game** | Office 304 | A normal lesson | Hale can’t press keys. Leah is talking to you, the player | Case 5 |
 | The calendar goes 2 March, 4 March. **Add** | Wall of Office 304 | A printing mistake | The missing day | Case 3 |
 | Rooms 302, 304 and 305. **In the game**. Nobody names 303. Add a sign for 301 | Texts and signs | Nobody notices | The pen took Room 303 | Case 5 |
-| Next to Office 304 the wall is too long. There is room for one more door. **Add** | The hall | An old building | The door of Room 303 was there | Case 5 |
-| A post box with no name, full of letters. **Add** | The hall, right beside your own box | A box for lost letters | The box of the other M. Hale. Computers still write to it | Case 5 |
+| Next to Office 304 the wall is too long. There is room for one more door. **In the game from test-13** | The hall | An old building | The door of Room 303 was there | Case 5 |
+| A post box with no name, full of letters. **In the game from test-12** | The hall, right beside your own box | A box for lost letters | The box of the other M. Hale. Computers still write to it | Case 5 |
 | One house has no name. **Add** | The city map on your desk | Nobody lives there | The other M. Hale lived there | Case 5 |
 | “Your boss is the city’s Review Board.” **In the game** | People board, your own card | My job | Every department has a head. Yours is gone, and nobody asks | Case 5 |
 | A small pin hole next to your own photo. **Add** | People board | An old board | The photo of your boss was there | Case 5 |
@@ -443,9 +443,9 @@ The small clues should not be real clues on your board. They are only things in 
 | A small black fingerprint on Victor’s note. **Add** | Your desk, start of Case 1 | Victor had ink on his hand | You black out names all day. You read this note on Tuesday | Case 5 |
 | 42 copied pay pages, with the staff code of Reyes. **In the game** | Copy machine | Reyes is a thief | 7 months, 6 pages a month, 50 names a page: 300 people | Case 3 |
 | Voucher 409. **In the game** | Victor’s computer | Marsh steals city money | It is the pay of the 300 dead | Cases 2 and 3 |
-| A key that fits no door. **Add** | Novak’s closet | An old key | The key to Room 303 | Case 5 |
-| The hall tape is cut: 20:48 to 21:08 is missing. **Add** | Novak’s closet, and one line on the door log | The killer cut it | You cut it, because you stood in the hall | Case 2: Marsh says no. Case 5 |
-| One tape is missing on the shelf: 062. **Add** | Novak’s closet | A lost tape | 3 March is day 62 of the year. Hale took it | Case 5, and the ending |
+| A key that fits no door. **In the game from test-12** | Novak’s closet | An old key | The key to Room 303 | Case 5 |
+| The hall tape is cut: 20:48 to 21:08 is missing. **In the game from test-12** | Novak’s closet, and one line on the door log | The killer cut it | You cut it, because you stood in the hall | Case 2: Marsh says no. Case 5 |
+| One tape is missing on the shelf: 062. **In the game from test-12** | Novak’s closet | A lost tape | 3 March is day 62 of the year. Hale took it | Case 5, and the ending |
 | “First soft steps.” Later: “sharp heels.” **The heels are in the game. Add the soft steps** | Reyes | One person, who first walked quietly | Two people. The soft steps are yours | Case 5 |
 | The door log never says that you went home. **In the game** | The door log | Nobody notices | You were in City Hall all night | Case 5 |
 | “Careful, Investigator.” **In the game** | Marsh, after a wrong answer | A threat | She is afraid of you. And she knows that somebody else cut the hall tape | Case 5 |

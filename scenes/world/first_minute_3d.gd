@@ -11,7 +11,7 @@ const PAPER := Vector2(0.210, 0.254)        # metres, the same shape as FirstMin
 
 ## One table for the light. Change a number here, nothing else.
 const LOOK: Dictionary = {
-	"room_energy": 8.2, "room_color": Color(1.0, 0.800, 0.560), "room_fill": 2.7, "spill": 14.0, "desk_lamp": 0.9,
+	"room_energy": 8.2, "room_color": Color(1.0, 0.800, 0.560), "room_fill": 2.7, "spill": 14.0, "desk_lamp": 0.9, "talk_energy": 10.0,
 	"glass": 1.15, "glass_color": Color(1.0, 0.800, 0.560), "glass_light": 0.42,
 	"corridor_energy": 1.9, "corridor_color": Color(0.60, 0.75, 0.88), "corridor_back": 0.55,
 	"page_energy": 0.62, "page_color": Color(0.80, 0.89, 0.98),
@@ -19,8 +19,13 @@ const LOOK: Dictionary = {
 	"ambient": 0.13, "ambient_color": Color(0.40, 0.52, 0.64), "exposure": 1.0, "contrast": 1.12, "saturation": 0.95, "fog": 0.020,
 }
 
-const REAR: float = -5.20                                # the wall behind the books of room 303
-const DESK := Vector3(0.46, 0.0, -3.28)                  # its old desk: 1.1 m free behind it, for the chair and the doors of the books
+## Room 303 from above: x and z in metres. It is the room of the head of the department, so it is bigger than Marsh's. Its rear wall stands in one line
+## with the outer wall of Office 304. The left half, with the sofa, cannot be seen from the hall. It waits for Case 5.
+const ROOM := Rect2(-6.22, -5.34, 8.60, 5.20)
+const REAR: float = ROOM.position.y
+const DESK := Vector3(0.46, 0.0, -3.28)                  # its old desk: 1.2 m free behind it, for the chair and the doors of the books
+const TALK := Vector3(-4.50, 0.0, -2.75)                 # the low table. The sofa stands at the wall behind it, two soft chairs before it
+const TALK_LAMP := Vector3(-4.50, 1.90, -2.75)
 const HANGING_LAMP := Vector3(0.36, 1.90, -3.28)
 const GREEN_LAMP := Vector3(0.70, 0.78, -3.18)
 ## What shines when the light is on, and how much
@@ -209,13 +214,18 @@ func _build_walls() -> void:
 	_model("prop_light_switch_v2.glb", Vector3(-0.74, 1.18, 0.0), Vector3.ZERO, Vector3.ONE * 1.35)
 	# the room
 	var warm: StandardMaterial3D = Office304Builder.painted_mat("res://assets/environment/textures/plaster_office304/", Color(1.42, 1.06, 0.80), 0.52, 0.32)
-	var deep: float = -0.09 - REAR + 0.14
-	_box("RoomFloor", Vector3(0.2, -0.05, -0.09 - deep * 0.5), Vector3(4.6, 0.10, deep), room_floor)
-	_box("RoomCeiling", Vector3(0.2, 2.70, -0.14 - deep * 0.5), Vector3(4.6, 0.10, deep), warm)
-	_box("RoomRear", Vector3(0.2, 1.33, REAR - 0.07), Vector3(4.6, 2.66, 0.14), warm)
-	_box("RoomLeft", Vector3(-1.95, 1.33, -0.15 - deep * 0.5), Vector3(0.14, 2.66, deep), warm)
-	_box("RoomRight", Vector3(2.45, 1.33, -0.15 - deep * 0.5), Vector3(0.14, 2.66, deep), warm)
-	_box("RoomSkirting", Vector3(0.2, 0.056, REAR + 0.0085), Vector3(4.6, 0.112, 0.017), trim)
+	var mid: Vector2 = ROOM.get_center()
+	var wide: float = ROOM.size.x + 0.28
+	var deep: float = ROOM.size.y + 0.19
+	_box("RoomFloor", Vector3(mid.x, -0.05, -0.09 - deep * 0.5), Vector3(wide, 0.10, deep), room_floor)
+	_box("RoomCeiling", Vector3(mid.x, 2.70, -0.14 - deep * 0.5), Vector3(wide, 0.10, deep), warm)
+	_box("RoomRear", Vector3(mid.x, 1.33, REAR - 0.07), Vector3(wide, 2.66, 0.14), warm)
+	_box("RoomLeft", Vector3(ROOM.position.x - 0.07, 1.33, -0.15 - deep * 0.5), Vector3(0.14, 2.66, deep), warm)
+	_box("RoomRight", Vector3(ROOM.end.x + 0.07, 1.33, -0.15 - deep * 0.5), Vector3(0.14, 2.66, deep), warm)
+	_box("RoomFront", Vector3((ROOM.position.x - 0.62) * 0.5, 1.33, ROOM.end.y - 0.01), Vector3(-0.62 - ROOM.position.x, 2.66, 0.02), warm)
+	_box("RoomFrontRight", Vector3((ROOM.end.x + 0.62) * 0.5, 1.33, ROOM.end.y - 0.01), Vector3(ROOM.end.x - 0.62, 2.66, 0.02), warm)
+	_box("RoomFrontTop", Vector3(0.0, 2.42, ROOM.end.y - 0.01), Vector3(1.24, 0.48, 0.02), warm)
+	_box("RoomSkirting", Vector3(mid.x, 0.056, REAR + 0.0085), Vector3(ROOM.size.x, 0.112, 0.017), trim)
 
 
 func _build_door() -> void:
@@ -271,9 +281,11 @@ func _build_room() -> void:
 	_model("prop_old_desk_things.glb", DESK + Vector3(-0.14, 0.78, 0.0))
 	_model("prop_arm_chair_leather.glb", DESK + Vector3(-0.16, 0.0, -0.64), Vector3(0.0, 10.0, 0.0), Vector3.ONE * 1.10)
 	_model("prop_club_chair_tan.glb", Vector3(-0.57, 0.0, -1.84), Vector3(0.0, 106.0, 0.0))
+	_build_talk_corner()
 	var lamps: Array[Node3D] = [
 		_model("prop_banker_lamp_green.glb", GREEN_LAMP, Vector3(0.0, -12.0, 0.0), Vector3.ONE * 1.08),
 		_model("prop_pendant_cone_v2.glb", HANGING_LAMP - Vector3(0.0, 0.02, 0.0), Vector3.ZERO, Vector3.ONE * CityHallSet.LAMP_SIZE),
+		_model("prop_pendant_cone_v2.glb", TALK_LAMP - Vector3(0.0, 0.02, 0.0), Vector3.ZERO, Vector3.ONE * CityHallSet.LAMP_SIZE),
 	]
 	for lamp: Node3D in lamps:
 		for n: Node in lamp.find_children("*", "MeshInstance3D", true, false):
@@ -290,6 +302,36 @@ func _build_room() -> void:
 				mi.set_surface_override_material(i, m)
 				_bulb_mats.append(m)
 				_bulb_full.append(float(SHINING[src.resource_name]))
+
+
+## Where the head of the department sat with visitors: the sofa and the low table of Marsh's room, in the leather of this room, and two more soft chairs.
+## The way to sit there is wide enough on every side (look/furniture-rules.md). Nobody sees it in Case 1.
+func _build_talk_corner() -> void:
+	var tan_: Node3D = _model("prop_club_chair_tan.glb", TALK + Vector3(1.17, 0.0, -0.67), Vector3(0.0, -90.0, 0.0))
+	tan_.name = "TalkChair1"
+	_model("prop_club_chair_tan.glb", TALK + Vector3(1.17, 0.0, 0.67), Vector3(0.0, -90.0, 0.0)).name = "TalkChair2"
+	var leather: Dictionary = {}
+	for n: Node in tan_.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i: int in range(mi.mesh.get_surface_count()):
+			leather[mi.mesh.surface_get_material(i).resource_name.trim_prefix("Tan")] = mi.mesh.surface_get_material(i)
+	var sofa: Node3D = _model("prop_club_sofa_red.glb", Vector3(ROOM.position.x + 0.52, 0.0, TALK.z), Vector3(0.0, 90.0, 0.0))
+	sofa.name = "TalkSofa"
+	var table: Node3D = _model("prop_tea_table.glb", TALK, Vector3(0.0, 90.0, 0.0))
+	table.name = "TalkTable"
+	var nothing := StandardMaterial3D.new() # no tea set: nobody was here for months
+	nothing.albedo_color = Color(0.0, 0.0, 0.0, 0.0)
+	nothing.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	for piece: Node3D in [sofa, table]:
+		for n: Node in piece.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			for i: int in range(mi.mesh.get_surface_count()):
+				var is_: String = mi.mesh.surface_get_material(i).resource_name
+				if leather.has(is_.trim_prefix("Sofa")) and is_ != "SofaNail" and is_.begins_with("Sofa"):
+					mi.set_surface_override_material(i, leather[is_.trim_prefix("Sofa")])
+				elif is_ in ["China", "ChinaLine", "TeaInCup"]:
+					mi.set_surface_override_material(i, nothing)
+	_model("prop_curtain_shut.glb", Vector3(TALK.x, 0.0, REAR + 0.01), Vector3.ZERO, Vector3(1.18, 1.02, 1.0)).name = "SecondCurtain"
 
 
 func _build_light() -> void:
@@ -319,7 +361,11 @@ func _build_light() -> void:
 	spill.basis = Basis.looking_at(Vector3(0.0, 0.62, 0.0) - spill.position)
 	var desk := _omni(GREEN_LAMP + Vector3(0.0, 0.29, 0.04), LOOK["room_color"], LOOK["desk_lamp"], 1.5, 1.4) # the green lamp
 	desk.light_specular = 0.05
-	for l: Light3D in [lamp, fill, spill, desk]:
+	var talk := _omni(TALK_LAMP, LOOK["room_color"], LOOK["talk_energy"], 2.9, 1.1) # it ends before the part that you see from the hall
+	talk.light_projector = Office304Look.shade_map()
+	talk.shadow_enabled = true
+	talk.light_specular = 0.008
+	for l: Light3D in [lamp, fill, spill, desk, talk]:
 		_room_lights.append(l)
 		_room_full.append(l.light_energy)
 	# what comes through the frosted glass while the door is shut

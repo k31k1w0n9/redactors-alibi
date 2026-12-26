@@ -9,7 +9,7 @@ const TEST_PROGRESS: String = "user://test_hall_and_closet.cfg"
 const TEST_SAVE: String = "user://test_hall_and_closet_save.json"
 const Plan := preload("res://tests/plan_view.gd")
 const STEP: float = 0.2
-const HALL := Rect2(-5.2, -2.4, 2.46, 7.6)            # from above: x and z in metres
+const HALL := Rect2(-5.2, -6.4, 2.46, 11.6)           # from above: x and z in metres. North of Office 304 it goes on for 4 m
 const BOXES: Array[String] = ["", "Hale", "Leah", "Marsh", "Novak", "Reyes", "Victor"] # from left to right, as you stand before them
 const CLUES: Array[String] = ["P-01", "P-02", "P-03", "P-04", "P-05", "P-06", "P-07", "P-08"]
 
@@ -31,7 +31,7 @@ func _initialize() -> void:
 		"_check_one_camera_and_what_it_sees", "_check_seven_post_boxes", "_check_the_full_box", "_check_one_tape_is_missing", "_check_the_recorder_is_broken",
 		"_check_the_key_board", "_check_nothing_new_is_a_clue", "_check_the_closet_is_a_room_of_city_hall", "_check_a_person_can_use_everything",
 		"_check_you_can_walk_to_everything", "_check_office_305_has_the_same_door", "_check_every_letter_can_be_written", "_check_the_door_log_and_the_tape",
-		"_check_the_bar_says_where_you_are", "_check_the_empty_hook_says_nothing_new",
+		"_check_the_bar_says_where_you_are", "_check_the_wall_beside_304_is_too_long", "_check_the_empty_hook_says_nothing_new",
 	]:
 		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
 			continue
@@ -344,6 +344,48 @@ func _check_you_can_walk_to_everything() -> void:
 		for p: Vector3 in places:
 			near = minf(near, Vector2(p.x - at.x, p.z - at.z).length())
 		_assert(near < float(thing[1]), "You can't come closer than %.2f m to %s" % [near, thing[0]])
+	_finished = true
+
+
+## Beside Office 304 the wall is too long, with room for one more door. Nothing hangs there, and nobody says why (Keiki, 26 December: "Build both").
+func _check_the_wall_beside_304_is_too_long() -> void:
+	var north := AABB(Vector3(-5.35, 0.02, -6.55), Vector3(2.72, 2.90, 4.10))
+	var wall: Dictionary = {}
+	for n: Node in _office().find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		var box: AABB = _office().global_transform.affine_inverse() * mi.global_transform * mi.get_aabb()
+		if not north.has_point(box.get_center()):
+			continue
+		var flat: bool = minf(box.size.x, box.size.z) < 0.22 and maxf(box.size.x, box.size.z) > 0.9 # a wall, its low paint, its rail, its skirting
+		_assert(flat or box.position.y > 2.7, "%s is in the empty part of the hall: %s" % [mi.get_path().get_concatenated_names().get_slice("/Office", 1), box])
+		if flat and absf(box.end.x - box.position.x) < 0.22 and absf(box.get_center().x + 2.7) < 0.12:
+			wall[mi.name] = box
+	_assert(not wall.is_empty(), "There is no wall north of Office 304")
+	for n: Node in _office().find_children("*", "", true, false):
+		if n is Label3D or n.has_meta(&"words"):
+			_assert(not north.has_point(_office().to_local((n as Node3D).global_position)), "Something is written in the empty part of the hall")
+	var free: float = -1.48 - HALL.position.y
+	_assert(free > 4.0, "Only %.1f m of wall beside door 304, no room for one more door" % free)
+	# you can walk there, up to the end
+	var last: float = INF
+	for p: Vector3 in _walk().values():
+		if p.x < -2.8:
+			last = minf(last, p.z)
+	_office().call("hold_door_open", true)
+	await physics_frame
+	await physics_frame
+	for p: Vector3 in _walk().values():
+		if p.x < -2.8:
+			last = minf(last, p.z)
+	_assert(last < HALL.position.y + 0.6, "You can only walk to %.1f" % last)
+	# the lights hang in equal steps
+	var lights: Array = (_constant("HALL_LIGHTS") as Array).duplicate()
+	lights.sort()
+	_assert(lights.size() == 3 and lights[0] > HALL.position.y + 0.8, "The lights hang at %s" % [lights])
+	for i: int in range(1, lights.size() - 1):
+		_assert(absf((lights[i] - lights[i - 1]) - (lights[i + 1] - lights[i])) < 0.12, "The lights do not hang in equal steps: %s" % [lights])
 	_finished = true
 
 

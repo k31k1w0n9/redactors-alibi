@@ -154,7 +154,7 @@ Hale's thoughts in Office 304 are not in a file of their own: `_think()` in `sce
 | File | Builds |
 |---|---|
 | `main.gd`, `main.tscn` | **The conductor:** keys, which screen opens when, what follows what. The bar at the top says where you stand (`place_name` in the builder) |
-| `world/office_304_builder.gd` | Office 304, the hall (`_build_hall_things`), the door of 305, Novak's closet (`_build_closet`), and the boxes around the clues |
+| `world/office_304_builder.gd` | Office 304 and the places of all standard office pieces, the hall (`_build_hall_things`), the door of 305, Novak's closet (`_build_closet`), and the boxes around the clues |
 | `world/office_304_look.gd` | **All light numbers** of Office 304 |
 | `world/city_hall_set.gd` | **What every room of the building shares:** wall, floor, skirting, ceiling height, hanging lamp, window, door |
 | `world/written_cards.gd` | Words on small cards in a room: name cards, tape labels, key labels. The blank cards are parts of the model with the names `Card0`, `Card1` ... |
@@ -283,6 +283,17 @@ Take these from `scenes/world/city_hall_set.gd`, and don't make your own:
 Then add at most 5 or 6 pieces that belong to the person. Marsh has a wooden desk, a red sofa, a taller bookcase of Victor's kind, a tea set and her framed honour. That is the whole list.
 Then put a picture of the room beside a picture of Office 304. Would a new player believe that it is one building? If not, take one thing out.
 The room behind door 303 is the only warm room, on purpose.
+
+**Same rank, same office.** Keiki, 26 December: "If they are the same rank they should hv similar layout rooms right?" Hale and Victor have the same rank, so Hale's room is Office 304 turned round: 5.2 x 4.8 m, and every standard piece is the same model in the same place. The places are constants at the top of `office_304_builder.gd` (`BOOKCASE_AT`, `CABINETS_AT`, `FAX_AT`, `NOTICE_BOARD_AT` and so on). `MorningDesk3D` reads them through `like_victors()`. Move a piece there, and it moves in both rooms.
+
+- Only personal things differ: papers, lamp on the desk, phone, stamp, badge, clock with red digits, tape recorder, framed certificate, jacket
+- Two things stand in another place in Hale's room, because Leah stands before the desk: the visitor's chair is 0.77 m more to the side, and the window has its own place, for her light
+- Never put a thing on the wall right behind Leah's head. `test_morning_desk` measures it
+- The higher the rank, the bigger the room: Hale and Victor 25 m2, Marsh 42 m2, Room 303 45 m2
+
+**Room 303** (`first_minute_3d.gd`, `ROOM`): only the right part can be seen through the door in the first minute. The left part, with the sofa, two soft chairs and a low table, waits for Case 5. `test_first_minute` measures that nobody sees it from the hall.
+
+**The hall** goes on for 4 m beside Office 304 (`HALL_NORTH`). The wall there is empty, with room for one more door. No door, no sign, no number and no word about it. The bounced light comes from two boxes (`_bake_box`) that go into each other by 1.4 m, or you see a line on the wall where one ends.
 
 **The hall and Novak's closet** have small things that belong to the big story: the camera, the post box with an empty card, the gap where tape 062 is missing, and the key with no label. They are no clue cards. Nobody in the game talks about them, except one line in the door log and Novak's note on the full box. Never write 303, a date or a month on them. The recorder has a dark screen because it has been broken since the tape was cut (STORY.md).
 

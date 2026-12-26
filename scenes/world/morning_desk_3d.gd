@@ -4,6 +4,8 @@ extends Node3D
 ## Your own desk on Wednesday morning, seen from your chair: your badge and the black pen, a police report, the stamp,
 ## phone, clock and lamp, and Leah on the other side.
 ## Built after the first minute and removed before Office 304 starts.
+## Hale has the same rank as Victor, so this is Office 304 turned round: Hale sits where Victor sat (like_victors). Only personal things differ, and the
+## window, which gives Leah her light.
 
 const PROPS: String = "res://assets/environment/props/"
 const TOP: float = 0.7465                   # the top of the desk
@@ -18,9 +20,9 @@ const NOTE_AT := Vector3(0.105, TOP + 0.0060, 0.118)
 
 ## One table for the light. Change a number here, nothing else.
 const LOOK: Dictionary = {
-	"window_energy": 3.4, "window_color": Color(0.78, 0.87, 0.93), "pane": 1.4,
-	"face_energy": 3.3, "face_color": Color(0.96, 0.95, 0.92), "desk_energy": 0.65, "desk_color": Color(0.86, 0.92, 0.97),
-	"back_energy": 0.5, "back_color": Color(0.80, 0.87, 0.92), "rim_energy": 2.4, "hanging_lamp": 0.62, "door_glass": 0.42,
+	"window_energy": 3.4, "window_color": Color(0.78, 0.87, 0.93), "pane": 0.9,
+	"face_energy": 1.4, "face_color": Color(0.96, 0.95, 0.92), "desk_energy": 0.65, "desk_color": Color(0.86, 0.92, 0.97),
+	"back_energy": 0.7, "back_color": Color(0.80, 0.87, 0.92), "rim_energy": 2.4, "hanging_lamp": 0.26, "door_glass": 0.42,
 	"lamp_energy": 0.62, "lamp_color": Color(0.93, 0.96, 1.0), "lamp_glow": 2.4, "digits": 1.4, "digits_light": 0.03,
 	"ambient": 0.38, "ambient_color": Color(0.62, 0.69, 0.75), "exposure": 1.0, "contrast": 1.10, "saturation": 0.90,
 }
@@ -39,7 +41,9 @@ const EYE: Dictionary = {
 	&"book": [Vector3(0.00, 1.20, 0.455), Vector3(-55.0, 0.0, 0.0)],
 }
 
-const BEHIND_YOU: float = 2.15              # the wall behind your chair
+const ROOM := Rect2(-2.60, -2.38, 5.20, 4.78) # from above: x and z in metres, the same size as Office 304
+const WINDOW := Rect2(0.80, 0.98, 1.06, 1.36) # left, sill, width, height
+const VISITOR_ASIDE: float = -0.77          # the visitor's chair stands that much more to the side than Victor's: Leah stands before the desk
 
 var look: Dictionary = LOOK                 # TitleDesk3D brings its own light
 var camera: Camera3D
@@ -292,24 +296,42 @@ func _shape(shape: String, value: float) -> void:
 
 # --- building ----------------------------------------------------------------------------------------------
 
+## The place in this room of a thing that stands at `at` in Office 304
+static func like_victors(at: Vector3) -> Vector3:
+	return Vector3(-at.x, at.y, -at.z)
+
+
+## The same piece as in Office 304, in the same place, turned round with the room
+func _same(path: String, id: String, at: Vector3, turn: float = 0.0, size: float = 1.0) -> Node3D:
+	var n: Node3D = _model(path.get_file(), like_victors(at), Vector3(0.0, turn + 180.0, 0.0), Vector3.ONE * size)
+	n.name = id
+	return n
+
+
 ## Hale's office is a room of City Hall, like Victor's and Marsh's
 func _build_room() -> void:
 	var paint: StandardMaterial3D = CityHallSet.wall()
 	var top: float = CityHallSet.CEILING
-	var deep: float = BEHIND_YOU + 3.60
-	_box("Floor", Vector3(0.0, -0.05, BEHIND_YOU + 0.1 - deep * 0.5), Vector3(6.4, 0.10, deep), CityHallSet.floor_tiles())
-	_box("Ceiling", Vector3(0.0, top + 0.05, BEHIND_YOU + 0.1 - deep * 0.5), Vector3(6.4, 0.10, deep), paint)
-	_box("WallLeft", Vector3(-3.07, top * 0.5, BEHIND_YOU + 0.1 - deep * 0.5), Vector3(0.14, top, deep), paint)
-	_box("WallRight", Vector3(3.07, top * 0.5, BEHIND_YOU + 0.1 - deep * 0.5), Vector3(0.14, top, deep), paint)
-	_box("WallBehindYou", Vector3(0.0, top * 0.5, BEHIND_YOU + 0.07), Vector3(6.4, top, 0.14), paint)
-	# the rear wall goes round the window
-	var w := Rect2(0.80, 0.98, 1.06, 1.36) # left, sill, width, height
-	_box("RearLeft", Vector3((-3.1 + w.position.x) * 0.5, top * 0.5, -2.87), Vector3(w.position.x + 3.1, top, 0.14), paint)
-	_box("RearRight", Vector3((w.end.x + 3.1) * 0.5, top * 0.5, -2.87), Vector3(3.1 - w.end.x, top, 0.14), paint)
-	_box("RearBelow", Vector3(w.get_center().x, w.position.y * 0.5, -2.87), Vector3(w.size.x, w.position.y, 0.14), paint)
-	_box("RearAbove", Vector3(w.get_center().x, (w.end.y + top) * 0.5, -2.87), Vector3(w.size.x, top - w.end.y, 0.14), paint)
-	_box("Skirting", Vector3(0.0, CityHallSet.SKIRTING.x * 0.5, -2.792), Vector3(6.2, CityHallSet.SKIRTING.x, CityHallSet.SKIRTING.y), CityHallSet.skirting())
-	var window: Node3D = _model("prop_%s.glb" % CityHallSet.WINDOW, Vector3(w.get_center().x, w.position.y, -2.80))
+	var mid: Vector2 = ROOM.get_center()
+	var wide: float = ROOM.size.x + 0.28
+	_box("Floor", Vector3(mid.x, -0.05, mid.y), Vector3(wide, 0.10, ROOM.size.y + 0.28), CityHallSet.floor_tiles())
+	_box("Ceiling", Vector3(mid.x, top + 0.05, mid.y), Vector3(wide, 0.10, ROOM.size.y + 0.28), paint)
+	_box("WallLeft", Vector3(ROOM.position.x - 0.07, top * 0.5, mid.y), Vector3(0.14, top, ROOM.size.y + 0.28), paint)
+	_box("WallRight", Vector3(ROOM.end.x + 0.07, top * 0.5, mid.y), Vector3(0.14, top, ROOM.size.y + 0.28), paint)
+	_box("WallBehindYou", Vector3(mid.x, top * 0.5, ROOM.end.y + 0.07), Vector3(ROOM.size.x, top, 0.14), paint)
+	# the wall behind Leah goes round the window
+	var w: Rect2 = WINDOW
+	var face: float = ROOM.position.y
+	_box("RearLeft", Vector3((ROOM.position.x + w.position.x) * 0.5, top * 0.5, face - 0.07), Vector3(w.position.x - ROOM.position.x, top, 0.14), paint)
+	_box("RearRight", Vector3((w.end.x + ROOM.end.x) * 0.5, top * 0.5, face - 0.07), Vector3(ROOM.end.x - w.end.x, top, 0.14), paint)
+	_box("RearBelow", Vector3(w.get_center().x, w.position.y * 0.5, face - 0.07), Vector3(w.size.x, w.position.y, 0.14), paint)
+	_box("RearAbove", Vector3(w.get_center().x, (w.end.y + top) * 0.5, face - 0.07), Vector3(w.size.x, top - w.end.y, 0.14), paint)
+	var skirting: StandardMaterial3D = CityHallSet.skirting()
+	var low: Vector2 = CityHallSet.SKIRTING
+	_box("Skirting", Vector3(mid.x, low.x * 0.5, face + low.y * 0.5), Vector3(ROOM.size.x, low.x, low.y), skirting)
+	_box("SkirtingBehindYou", Vector3(mid.x, low.x * 0.5, ROOM.end.y - low.y * 0.5), Vector3(ROOM.size.x, low.x, low.y), skirting)
+	_box("SkirtingLeft", Vector3(ROOM.position.x + low.y * 0.5, low.x * 0.5, mid.y), Vector3(low.y, low.x, ROOM.size.y), skirting)
+	var window: Node3D = _model("prop_%s.glb" % CityHallSet.WINDOW, Vector3(w.get_center().x, w.position.y, face))
 	var sky := StandardMaterial3D.new()
 	sky.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sky.albedo_texture = _sky()
@@ -320,25 +342,39 @@ func _build_room() -> void:
 	quad.size = w.size
 	pane.mesh = quad
 	pane.material_override = sky
-	pane.position = Vector3(w.get_center().x, w.get_center().y, -2.90)
+	pane.position = Vector3(w.get_center().x, w.get_center().y, face - 0.10)
 	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(pane)
-	CityHallSet.shut_door(self, Vector3(-1.28, 0.0, -2.80), 0.0, look["door_glass"], Color(0.725, 0.816, 0.871))
-	_model("prop_light_switch_v2.glb", Vector3(-0.60, 1.22, -2.80), Vector3.ZERO, Vector3.ONE * 1.4)
-	_model("prop_filing_cabinet_closed_v2.glb", Vector3(2.45, 0.0, -2.45), Vector3.ZERO, Vector3(1.06, 1.02, 1.06))
+	# the door is on your right, like Victor's. Leah comes in from there
+	var door: Vector3 = like_victors(Office304Builder.DOOR_AT)
+	CityHallSet.shut_door(self, Vector3(ROOM.end.x, 0.0, door.z), -90.0, look["door_glass"], Color(0.725, 0.816, 0.871))
 	if float(look["hanging_lamp"]) > 0.0: # not at night on the title page, where you see only the desk
 		_build_furniture()
-		CityHallSet.hang_lamp(self, Vector3(-0.72, 1.95, -1.55), look["hanging_lamp"])
+		CityHallSet.hang_lamp(self, like_victors(Office304Builder.LAMP_AT), look["hanging_lamp"])
 
 
-## The same pieces as in Victor's room. Keiki saw where they stand on a drawing from above, and said: "Build both". You sit in the chair, so you
-## never see it, and the bookcase stands behind you. In the picture are the visitor's chair and the coat stand.
+## The standard pieces of a City Hall office. You sit in the chair and never look behind you, so only Leah, the board, the window and the
+## visitor's chair are in the picture. Keiki saw it on a drawing from above, and said: "Build both".
 func _build_furniture() -> void:
-	_model("prop_arm_chair_leather.glb", Vector3(0.20, 0.0, 0.86), Vector3(0.0, 180.0, 0.0), Vector3.ONE * 1.10).name = "HalesChair"
-	_model("prop_bookcase_glass.glb", Vector3(-0.44, 0.0, BEHIND_YOU - 0.01), Vector3(0.0, 180.0, 0.0))
-	_model("prop_round_back_chair.glb", Vector3(0.86, 0.0, -1.30), Vector3(0.0, 8.0, 0.0))
-	_model("prop_coat_stand.glb", Vector3(-2.62, 0.0, -2.42), Vector3(0.0, 20.0, 0.0))
-	_model("prop_wire_bin.glb", Vector3(1.38, 0.0, 0.18))
+	var pc: Vector2 = Office304Builder.COMPUTER
+	_same(Office304Builder.GLB_COMPUTER, "HalesComputer", Office304Builder.DESK_AT + Vector3(pc.x, 0.0, pc.y), Office304Builder.COMPUTER_TURN, 0.94)
+	_same("prop_arm_chair_leather.glb", "HalesChair", Office304Builder.CHAIR_AT + Vector3(-0.10, 0.0, 0.0), 0.0, 1.10)
+	_same(Office304Builder.GLB_BOOKCASE, "prop_bookcase_glass", Office304Builder.BOOKCASE_AT)
+	_same(Office304Builder.GLB_P04, "prop_steel_credenza_p04_v2", Office304Builder.CABINETS_AT)
+	_same(Office304Builder.GLB_COAT_STAND, "prop_coat_stand", Office304Builder.COAT_STAND_AT, 20.0)
+	_same(Office304Builder.GLB_BIN, "prop_wire_bin", Office304Builder.BIN_AT)
+	_same(Office304Builder.GLB_FAX, "prop_fax_machine", Office304Builder.FAX_AT, 6.0) # it only stands there. The fax that starts by itself is Victor's
+	_same("prop_paper_stack_v2.glb", "prop_paper_stack_v2", Office304Builder.PAPERS_AT, 9.0)
+	_same(Office304Builder.GLB_SWITCH, "prop_light_switch_v2", Office304Builder.SWITCH_AT, 90.0, 1.35)
+	_same(Office304Builder.GLB_BOARD, "prop_notice_board", Office304Builder.NOTICE_BOARD_AT, 180.0)
+	var clock: Node3D = _same(Office304Builder.GLB_CLOCK, "prop_office_clock", Office304Builder.WALL_CLOCK_AT, 0.0, 1.15)
+	(clock.find_child("HourHand", true, false) as Node3D).rotation.z = -TAU * (7.0 + 4.0 / 60.0) / 12.0 # like the red digits on the desk
+	(clock.find_child("MinuteHand", true, false) as Node3D).rotation.z = -TAU * 4.0 / 60.0
+	var chair: Node3D = _same(Office304Builder.GLB_P05, "VisitorsChair", Office304Builder.VISITOR_AT - Vector3(VISITOR_ASIDE, 0.0, 0.0), 180.0)
+	for print_: String in ["HeelPrintA", "HeelPrintB"]: # nobody with stone dust on the shoes was here
+		(chair.find_child(print_, true, false) as Node3D).visible = false
+	var carpet: Vector3 = like_victors(Vector3(Office304Builder.RUNNER.get_center().x, 0.006, Office304Builder.RUNNER.get_center().y))
+	_box("RedCarpet", carpet, Vector3(Office304Builder.RUNNER.size.x, 0.012, Office304Builder.RUNNER.size.y), Office304Builder.red_carpet())
 
 
 ## Early light behind the houses.
@@ -360,12 +396,12 @@ func _sky() -> GradientTexture2D:
 
 ## The things of a desk in the late 1990s (Keiki's picture 4 of 26 December)
 func _build_desk() -> void:
-	_model("prop_desk_slate_v2.glb", Vector3.ZERO)
+	var desk: Vector3 = Office304Builder.DESK_AT
+	_same(Office304Builder.GLB_DESK, "HalesDesk", Vector3(desk.x, 0.0, desk.z)) # the same desk as Victor's
 	_lamp = _model("prop_arm_lamp_black.glb", Vector3(-0.60, TOP, -0.19), Vector3(0.0, -24.0, 0.0), Vector3.ONE * 1.06)
 	_glow(_lamp, "ArmLampInside", float(look["lamp_glow"]) * 0.30, look["lamp_color"])
 	_glow(_lamp, "ArmLampBulb", look["lamp_glow"], look["lamp_color"])
 	_dark_foot(_lamp, Vector2(0.10, 0.10), 0.060)
-	_model("prop_paper_stack_v2.glb", Vector3(-0.72, TOP, 0.24), Vector3(0.0, 9.0, 0.0))
 	var tray: Node3D = _model("prop_letter_tray.glb", Vector3(0.82, TOP, -0.22), Vector3(0.0, -14.0, 0.0), Vector3.ONE * 1.08)
 	_dark_foot(tray, Vector2(0.24, 0.30), 0.030)
 	_phone = _model("prop_office_phone_90s.glb", Vector3(0.505, TOP, -0.080), Vector3(0.0, -13.0, 0.0), Vector3.ONE * 1.06)
@@ -569,9 +605,9 @@ func _dark_foot(under: Node3D, size: Vector2, soft: float) -> void:
 
 
 func _build_light() -> void:
-	var window := _spot(Vector3(1.9, 2.35, -2.55), Vector3(-0.35, 0.75, -0.2), look["window_color"], look["window_energy"], 7.0, 40.0)
+	var window := _spot(Vector3(1.9, 2.35, -2.13), Vector3(-0.35, 0.75, -0.2), look["window_color"], look["window_energy"], 7.0, 40.0)
 	window.light_specular = 0.35
-	var rim := _spot(Vector3(1.25, 1.95, -2.55), LEAH_AT + Vector3(0.0, 1.45, 0.0), look["window_color"], look["rim_energy"], 4.0, 24.0)
+	var rim := _spot(Vector3(1.25, 1.95, -2.13), LEAH_AT + Vector3(0.0, 1.45, 0.0), look["window_color"], look["rim_energy"], 4.0, 24.0)
 	rim.shadow_enabled = false
 	var face := _spot(Vector3(-1.05, 2.15, 0.95), LEAH_AT + Vector3(0.0, 1.35, 0.0), look["face_color"], look["face_energy"], 4.4, 23.0)
 	face.light_size = 0.12

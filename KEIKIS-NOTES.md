@@ -13,6 +13,7 @@ They are only a target for the setup and the mood. No word, number or sign from 
 | On Marsh's first new room with dark wooden walls: "But aren't her room looks quite different from victor and hales room won't that be odd?" and "Like she is better paid but won't that be too inconsistent" | **The building is the same everywhere. Only a few pieces of furniture tell who is better paid.** See CODE-GUIDE.md, "Build a room in City Hall" |
 | "The sofa shouldnt be sticking close to the book shelves seems odd, and the coffee table should be in front of sofa not next to, research of basic office setup and lawyers office or chamber setup in game before any new ideas in furniture placements" | **Look at real rooms first, draw the room from above, show it, then build.** The free floor in metres is in CODE-GUIDE.md |
 | "Build both", about Room 303 and Hale's room | Built. Room 303 is the only warm room |
+| "Hale and victors are same rank or not? like their occupation role? As if they are the same rank they should hv similar layout rooms right? And why 303 is especially small", and "Fax and notice board should be consistent too right?" | **Same rank, same office.** Hale's room is Victor's room turned round, with the same standard pieces in the same places, also the fax and the notice board. Room 303 is the biggest room now. After "Build both" it is in test-13. See CODE-GUIDE.md |
 | "Yes, add them", about the hall camera, the missing tape, the post boxes and the extra key in Case 1 | Built. They are no clue cards, and nobody explains them |
 
 The computer in Office 304 was "still odd in place, like does not blend in". It is a late 1990s computer now, on the side part of Victor's desk, darker, and switched off.
@@ -37,7 +38,7 @@ The computer in Office 304 was "still odd in place, like does not blend in". It 
 | "Computer place looks weird", "still odd in place, like does not blend in" | Done, see part 1. Keiki has seen it and said nothing against it |
 | Refine it from the new references, and the time is 1990s to 2000s | Done: a framed certificate, a small bookcase of wood and glass, a late 1990s computer |
 
-**Done on 26 December, after Keiki's 13 preview pictures:** the clue is "Door glass and map" now, Office 305 has the same door, the clue photos are new, and "Cabinet corner" is from close up. Hale's desk and Marsh's room are built too. All of it is in test-12.
+**Done on 26 December, after Keiki's 13 preview pictures:** the clue is "Door glass and map" now, Office 305 has the same door, the clue photos are new, and "Cabinet corner" is from close up. Hale's desk and Marsh's room are built too. All of it is in test-12, and the rooms by rank are in test-13.
 
 **Open story question for Keiki:** with a window in the door, Hale could see two shapes, and one of them falls, but not who it is. Now Hale only hears it. Don't change it before Keiki answers.
 

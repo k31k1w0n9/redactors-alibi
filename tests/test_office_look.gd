@@ -411,7 +411,7 @@ func _check_the_hall_is_painted_like_the_building() -> void:
 	for n: Node in _office().get_children():
 		if n is Node3D and (n.scene_file_path.is_empty() and n.find_child("Glow", true, false) != null):
 			lights.append(n as Node3D)
-	_assert(lights.size() == 2, "%d flat lights hang in the hall, it should be 2" % lights.size())
+	_assert(lights.size() == 3, "%d flat lights hang in the hall, it should be 3" % lights.size())
 	for lamp: Node3D in lights:
 		var box: AABB = _box_of(lamp)
 		_assert(box.position.x > -5.2 and box.end.x < -2.74 and box.position.y > 2.85, "A flat light does not hang at the ceiling of the hall: %s" % box)

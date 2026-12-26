@@ -1,6 +1,6 @@
 # Handoff to Antigravity: keep building The Redactor's Alibi
 
-Claude built test-6 to test-11, and then a new look for all rooms, made after 13 preview pictures that I sent on 26 December. That is **test-12**. **If I give you this file, you are the builder now.** Do Step 0 first, then Step 0B. Only one of you changes the game at a time. I am Keiki, and it is my game.
+Claude built test-6 to test-11, and then a new look for all rooms, made after 13 preview pictures that I sent on 26 December. That is **test-13**. **If I give you this file, you are the builder now.** Do Step 0 first, then Step 0B. Only one of you changes the game at a time. I am Keiki, and it is my game.
 
 Four files belong together. Read them in this order:
 
@@ -15,9 +15,9 @@ If I say something else in chat, I win. If a file and the game differ, the game 
 
 ## 1. Get the right version first
 
-- Private repo `k31k1w0n9/redactors-alibi`, branch `look/keiki-pictures`, the newest commit. It is test-12. If you can't see this branch on GitHub, it isn't pushed yet: ask me. The branch `gameplay/core-loop-fixes` is older (test-11 and an unfinished Office 304).
+- Private repo `k31k1w0n9/redactors-alibi`, branch `look/keiki-pictures`, the newest commit. It is test-13. If you can't see this branch on GitHub, it isn't pushed yet: ask me. The branch `gameplay/core-loop-fixes` is older (test-11 and an unfinished Office 304).
 - `main` and your own older copy are out of date. Don't mix them into this branch.
-- **How to see that you have the right one:** the title page says "Nobody started the game." If it says "Start game" or "Do not start the game", you have an old version. In the hall of City Hall hangs a camera, and a shelf with seven post boxes. If they are missing, you have test-11 or older.
+- **How to see that you have the right one:** the title page says "Nobody started the game." If it says "Start game" or "Do not start the game", you have an old version. In the hall of City Hall hangs a camera, and a shelf with seven post boxes. If they are missing, you have test-11 or older. If the hall ends right beside the door of Office 304, you have test-12.
 - If your folder has changes that are not saved in git, stop and show me. Don't throw them away.
 
 ## 2. Step 0: look, don't touch
@@ -32,7 +32,7 @@ Do only this first. Change nothing.
 
 ## Step 0B: my answer to the new rooms (the next job)
 
-All rooms of City Hall are built after my preview pictures: Office 304, Marsh's room, Hale's room, the hall, Novak's closet, and Room 303 in the first minute.
+All rooms of City Hall are built after my preview pictures: Office 304, Marsh's room, Hale's room, the hall, Novak's closet, and Room 303 in the first minute. New in test-13: Hale has the same rank as Victor, so both offices have the same size and the same standard furniture. Room 303 is the biggest room (45 m2), and the hall is 4 m longer.
 
 1. Read my rules for rooms: CODE-GUIDE.md, "Build a room in City Hall", and KEIKIS-NOTES.md, part 2.
 2. Ask me which room I want to change. Change only this room.
@@ -208,7 +208,7 @@ The new words need a little room: Case 1 has a limit of 680 words now. Tell me t
 
 - A paper map on Hale's desk. The player picks a place on it. First there are only two places: City Hall and the Civic Club
 - In City Hall, the player walks through the hall from room to room
-- Next to Office 304 the wall is a bit too long. Never say why, and never write a number there
+- **Done in test-13:** next to Office 304 the wall is too long, with room for one more door. Never say why, and never write a number there
 - **Post boxes in the hall, done in test-12:** a shelf with seven small boxes for letters. Six have a name card: Hale, Leah, Marsh, Novak, Reyes and Victor. The card on the last box is empty, but the box is full of letters. It is right beside Hale's box, and the player sees only the backs of the letters. A small note from Novak hangs on the front of it: "This box is always full. Whose is it?" Hale writes nothing about it
 - The people of the story have a small house with their name on the map. One house has no name
 

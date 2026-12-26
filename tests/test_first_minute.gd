@@ -25,7 +25,7 @@ func _initialize() -> void:
 		"_check_a_new_game_opens_with_the_page", "_check_ink_follows_the_hand", "_check_a_click_is_not_enough",
 		"_check_ink_beside_the_line_goes_away", "_check_the_whole_minute", "_check_the_dark_says_what_the_pen_does", "_check_the_moment_is_stored_once",
 		"_check_nothing_else_is_stored", "_check_case2_stays_closed", "_check_first_time_has_no_skip",
-		"_check_lamps_hit_their_target", "_check_no_light_beside_the_frame", "_check_the_room_is_warm_and_nobody_is_in_it", "_check_somebody_could_work_in_the_room", "_check_seen_before_can_skip", "_check_other_keys_do_nothing", "_check_menu_stops_the_scene",
+		"_check_lamps_hit_their_target", "_check_no_light_beside_the_frame", "_check_the_room_is_warm_and_nobody_is_in_it", "_check_somebody_could_work_in_the_room", "_check_room_303_is_the_room_of_the_boss", "_check_seen_before_can_skip", "_check_other_keys_do_nothing", "_check_menu_stops_the_scene",
 		"_check_an_old_save_can_be_loaded", "_check_restart_goes_to_the_case", "_check_room_number_is_only_here",
 	]:
 		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
@@ -312,6 +312,47 @@ func _check_somebody_could_work_in_the_room() -> void:
 		for x: float in [-0.46, 0.46]:
 			way.append(world.camera.unproject_position(world.global_position + Vector3(x, 1.0, 0.0)))
 		_assert(seen.x > way[0].x and seen.x < way[1].x, "%s hides behind the door frame: %.0f, the door goes from %.0f to %.0f" % [piece, seen.x, way[0].x, way[1].x])
+	_finished = true
+
+
+## Keiki, 26 December: "And why 303 is especially small". It is the room of the head of the department, so it is at least as big as Marsh's.
+## The new part is only for Case 5: from the hall you still see the same quiet picture.
+func _check_room_303_is_the_room_of_the_boss() -> void:
+	if not await _wait_for(&"LINE_1"):
+		return
+	var world: Node3D = _minute().world
+	var zero := Vector2(world.global_position.x, world.global_position.z)
+	var at: Dictionary = {}
+	for piece: String in ["RoomRear", "RoomLeft", "RoomRight", "TalkSofa", "TalkTable", "TalkChair1", "TalkChair2", "SecondCurtain", "prop_old_wood_desk", "prop_club_chair_tan"]:
+		var it := world.find_child(piece, true, false) as Node3D
+		_assert(it != null, "Room 303 has no %s" % piece)
+		if it == null:
+			return
+		at[piece] = Plan.covers(it)
+	var room := Rect2(at["RoomLeft"].end.x, at["RoomRear"].end.y, at["RoomRight"].position.x - at["RoomLeft"].end.x, zero.y - 0.14 - at["RoomRear"].end.y)
+	var marsh: Dictionary = (load("res://scenes/world/marsh_office_3d.gd") as Script).get_script_constant_map()
+	var hers: float = (float(marsh["RIGHT"]) - float(marsh["LEFT"])) * (float(marsh["FRONT"]) - float(marsh["BACK"]))
+	_assert(room.get_area() > hers, "Room 303 has %.1f m2, Marsh's room has %.1f" % [room.get_area(), hers])
+	_assert(absf(room.size.y - 5.2) < 0.02, "Room 303 is %.2f m deep, not in line with Office 304" % room.size.y)
+	# the sofa has a corner of its own, with the table before it
+	_assert(at["TalkSofa"].position.x - room.position.x < 0.12, "The sofa does not stand at the wall")
+	var gap: float = Plan.between(at["TalkSofa"], at["TalkTable"])
+	_assert(gap > Plan.TO_THE_SOFA.x and gap < Plan.TO_THE_SOFA.y, "%.2f m from the sofa to the table" % gap)
+	for chair: String in ["TalkChair1", "TalkChair2"]:
+		_assert(Plan.between(at[chair], at["TalkTable"]) > Plan.TO_THE_SOFA.x, "%s touches the table" % chair)
+		_assert(minf(Plan.between(at[chair], at["prop_old_wood_desk"]), Plan.between(at[chair], at["prop_club_chair_tan"])) > Plan.WALK, "Nobody can walk between %s and the desk" % chair)
+	_assert(Plan.between(at["TalkChair1"], at["TalkChair2"]) > 0.25, "The two soft chairs touch")
+	# from the hall you see nothing of it: the line from your eye to every corner of a piece goes through the wall
+	for eye: StringName in (world.get_script() as Script).get_script_constant_map()["EYE"]:
+		world.call("set_eye", eye)
+		await _frames(2)
+		var from: Vector3 = world.to_local(world.camera.global_position)
+		for piece: String in ["TalkSofa", "TalkTable", "TalkChair1", "TalkChair2", "SecondCurtain", "RoomLeft"]:
+			var r: Rect2 = at[piece]
+			for corner: Vector2 in [r.position, r.end, Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.position.y)]:
+				var p: Vector2 = corner - zero
+				var x: float = from.x + (p.x - from.x) * from.z / (from.z - p.y)
+				_assert(x < -0.47 or p.y > -0.1, "%s: you see %s through the door" % [eye, piece])
 	_finished = true
 
 

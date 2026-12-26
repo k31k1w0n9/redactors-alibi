@@ -15,7 +15,7 @@ const NIGHT: Dictionary = {
 	"ambient": 0.18, "ambient_color": Color(0.46, 0.57, 0.70), "exposure": 1.0, "contrast": 1.14, "saturation": 0.92,
 }
 const LOOK_AT_PAGE: Array = [Vector3(0.060, 1.180, 0.418), Vector3(-52.5, 0.0, 0.0)]
-const LOOK_FROM_AFAR: Array = [Vector3(0.110, 1.300, 0.860), Vector3(-33.0, 0.0, 0.0)]
+const LOOK_FROM_AFAR: Array = [Vector3(0.110, 1.300, 0.860), Vector3(-27.0, 0.0, 0.0)]
 
 var page: TitlePage
 
