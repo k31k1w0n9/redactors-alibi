@@ -93,7 +93,9 @@ func _ready() -> void:
 		var m: MeshInstance3D = _drawn(_bones, id, "new_skin" if id == "new_face" else "", 0.7, 0.4)
 		m.skin = skin
 		m.skeleton = NodePath("..")
-	(_drawn(_head, "new_hair", "new_hair", 0.6, 0.4).material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.955, 0.89) # the hall is blue, his hair is grey
+	var hair: MeshInstance3D = _drawn(_head, "new_hair", "new_hair", 0.6, 0.4)
+	(hair.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.955, 0.89) # the hall is blue, his hair is grey
+	hair.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # the shadow of the head is enough
 	for id: String in ["new_eye_r", "new_eye_l"]:
 		_drawn(_head, id, "new_eye", 0.12, 0.5)
 	var leather: ShaderMaterial = Clothes.cloth(Color(0.125, 0.088, 0.066), 0.0, 0.0, 0.72, 0.10)
