@@ -120,6 +120,7 @@ func move(frames: Dictionary[StringName, Transform3D], lunge: float, stand: floa
 	var sleeve := Vector3((1.0 - arm) * (1.0 - stand), arm * (1.0 - stand), stand)
 	for id: StringName in parts:
 		parts[id].set_instance_shader_parameter(&"pose", whole)
+		parts[id].set_instance_shader_parameter(&"pose_arm", sleeve)
 	for id: StringName in [&"jacket", &"breeches", &"strap", &"patch_name", &"patch_arm", &"patch_thigh_r", &"patch_thigh_l"]:
 		var m: MeshInstance3D = parts[id]
 		for i: int in 3: # guard, guard_arm, lunge, lunge_arm, stand, stand_arm

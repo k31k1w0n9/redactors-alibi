@@ -2,6 +2,7 @@
 // every point carries four numbers for each pose (tools/club/people/py/light.py), so the soft shadows under an arm,
 // between the legs or under the mask cost nothing and never make spots.
 instance uniform vec3 pose = vec3(1.0, 0.0, 0.0); // guard, lunge, stand
+instance uniform vec3 pose_arm = vec3(1.0, 0.0, 0.0); // the same for the sword arm: it can be out while the body still waits
 varying vec4 open_to; // light from the direction d: open_to.x + dot(open_to.yzw, d)
 
 const vec3 TO_TOP = vec3(-0.12, 0.945, 0.30); // the big soft light under the ceiling
@@ -27,7 +28,8 @@ vec4 opening(vec4 a, vec4 b, float plain) {
 	if (a.x < 0.5) {
 		return vec4(plain, 0.0, 0.0, 0.0); // this piece has no numbers
 	}
-	return vec4(two(a.x), two(a.y)) * pose.x + vec4(two(a.z), two(a.w)) * pose.y + vec4(two(b.x), two(b.y)) * pose.z;
+	vec3 now = mix(pose, pose_arm, b.z); // b.z = how much this point goes with the sword arm
+	return vec4(two(a.x), two(a.y)) * now.x + vec4(two(a.z), two(a.w)) * now.y + vec4(two(b.x), two(b.y)) * now.z;
 }
 
 float reaches(vec3 d, mat3 to_own) {

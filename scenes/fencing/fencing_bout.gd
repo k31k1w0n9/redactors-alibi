@@ -65,6 +65,7 @@ var can_say: bool = false
 var events: Array[Dictionary] = [] # everything that happened: {t, who, what}
 var rng := RandomNumberGenerator.new()
 
+var walk_time: float = 1.1 # how long both walk back to their lines now
 var _stay: bool = false # after a double hit at 4:4 both stay where they are
 var _walk_to: Array[float] = [0.0, 0.0]
 
@@ -75,6 +76,7 @@ func _init(random_seed: int = 0) -> void:
 	else:
 		rng.seed = random_seed
 	clock = Num.BOUT_TIME
+	walk_time = Num.WALK_BACK_TIME
 	a.lunge_time = Num.YOUR_LUNGE_TIME
 	b.lunge_time = Num.YOUR_LUNGE_TIME
 	for f: Fencer in [a, b]:
@@ -457,19 +459,20 @@ func _halt() -> void:
 		_walk_to = [-half, -half]
 	a.walk_from = a.own
 	b.walk_from = b.own
+	walk_time = clampf(maxf(absf(a.own - _walk_to[0]), absf(b.own - _walk_to[1])) * Num.WALK_BACK_PER_METRE, Num.WALK_BACK_TIME, Num.WALK_BACK_MAX)
 	_go(Phase.WALK)
 
 
 func _walk() -> void:
-	var call_at: float = Num.WALK_BACK_TIME - Num.EN_GARDE_EARLY
+	var call_at: float = walk_time - Num.EN_GARDE_EARLY
 	if phase_t >= call_at and phase_t - TICK < call_at:
 		_note(-1, &"en_garde")
-	var u: float = _ease(phase_t / Num.WALK_BACK_TIME)
+	var u: float = _ease(phase_t / walk_time)
 	a.own = lerpf(a.walk_from, _walk_to[0], u)
 	b.own = lerpf(b.walk_from, _walk_to[1], u)
 	_calm(a)
 	_calm(b)
-	if phase_t >= Num.WALK_BACK_TIME:
+	if phase_t >= walk_time:
 		for f: Fencer in [a, b]:
 			f.foot = Foot.STILL
 			f.arm = Arm.GUARD

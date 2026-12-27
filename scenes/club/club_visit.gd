@@ -516,7 +516,7 @@ func _on_bout_finished(r: Dictionary) -> void:
 	_eye.global_transform = bout.camera().global_transform
 	_eye.fov = bout.camera().fov
 	_eye.make_current()
-	bout.stand_still()
+	bout.stand_still(true)
 	referee.show_sign(&"rest")
 	_look(Vector3(-3.55, 1.52, 1.35), Vector3(0.4, 1.05, 0.25), 46.0, 0.9)
 	var words: String = tr("CLUB_RESULT") % ([tr("CLUB_BOOK_HALE"), r.you, r.other] if r.won else [tr("CLUB_BOOK_MARSH"), r.other, r.you])

@@ -85,7 +85,9 @@ static var B_TOO_CLOSE := 2.36 # nearer than this is a mistake
 
 # --- after a touch ---
 static var HALT_TIME := 1.7 # from "Halte!" until the referee puts one arm up. This long you can say "Touché"
-static var WALK_BACK_TIME := 1.1
+static var WALK_BACK_TIME := 1.1 # the way back to the start lines after a touch, when it is short
+static var WALK_BACK_PER_METRE := 0.85 # a longer way takes so much for each metre, so nobody has to run
+static var WALK_BACK_MAX := 2.6
 static var EN_GARDE_EARLY := 0.35 # "En garde!" comes this long before both stand at their lines again
 static var READY_TIME := 1.1 # from "Prêts?" to "Allez!"
 

@@ -16,6 +16,7 @@ const Sounds := preload("res://scenes/fencing/fencing_sounds.gd")
 
 const FAR_AWAY: float = 7.0 # metres: this far away you hear the two people only a little
 const END_WAIT: float = 1.6 # both stand still after the last hit, before the result
+const WALK_HOME: float = 1.6 # then they walk back to their lines
 
 ## The view of Keiki's picture 01, measured in the picture: how far behind you, how high, how far beside the strip, and how it looks.
 const VIEW_AT := Vector3(-2.25, 1.25, 2.62)
@@ -70,6 +71,8 @@ var _eye := Vector3.ZERO
 var _look := Vector3.ZERO
 var _was_own: bool = false
 var _seen_calls: Dictionary[StringName, bool] = {} # the small English word comes only the first time
+var _home: float = 1.0 # 0..1: the way back to the lines after the last touch
+var _home_from: Array[float] = [0.0, 0.0]
 var _forward: bool = false
 var _back: bool = false
 var _back_key_3: bool = false
@@ -140,10 +143,18 @@ func start_practice(ears: Node3D, random_seed: int = 0) -> void:
 
 
 ## Both stand upright at their start lines and look at each other. The lamp of the last hit stays on.
-func stand_still() -> void:
+## walk = you see how they go back to their lines.
+func stand_still(walk: bool = false) -> void:
 	stop()
 	is_waiting = true
+	var from: Array[float] = [bout.a.own, bout.b.own]
 	bout = Bout.new(1)
+	_home = 1.0
+	if walk:
+		_home = 0.0
+		_home_from = from
+		bout.a.own = from[0]
+		bout.b.own = from[1]
 	person = null
 	_you.wears = &"hale"
 	_you.visible = true
@@ -186,6 +197,10 @@ func _process(delta: float) -> void:
 		_member.show_fencer(_standing.a, delta, false, _member.to_global(Vector3(2.0, 1.1, 0.0)), false)
 	if running:
 		_run(delta)
+	elif is_waiting and _home < 1.0:
+		_home = minf(1.0, _home + delta / WALK_HOME)
+		bout.a.own = lerpf(_home_from[0], -Num.START_GAP * 0.5, smoothstep(0.0, 1.0, _home))
+		bout.b.own = lerpf(_home_from[1], -Num.START_GAP * 0.5, smoothstep(0.0, 1.0, _home))
 	_draw_fencers(delta)
 	_hold_cords()
 	if running and not practice:
@@ -429,11 +444,22 @@ func _draw_one(who: int, me: Figure, foe: Figure, delta: float, fencing: bool) -
 		if g.arm == Bout.Arm.BLOCK and g.arm_t > Num.BLOCK_START and not touching: # the block pushes the blade up and to the side, so that the two blades cross
 			aim += Vector3(0.0, 0.42, 0.40)
 	me.stand = move_toward(me.stand, 1.0 if is_waiting else 0.0, delta * 2.4)
+	me.rest = move_toward(me.rest, 1.0 if _is_between_touches() else 0.0, delta * 3.4)
 	if is_waiting:
 		me.show_fencer(f, delta, false, aim, false)
 		return
 	me.salute = move_toward(me.salute, 1.0 if who == 1 and _said_left > 0.35 and bout.phase_t > 0.62 else 0.0, delta * 4.0)
 	me.show_fencer(f, delta, fencing, aim, touching)
+
+
+## After "Halte!" both stand up and walk back to their lines. At "En garde!" they are ready again.
+func _is_between_touches() -> bool:
+	match bout.phase:
+		Bout.Phase.HALT:
+			return bout.phase_t > 0.85
+		Bout.Phase.WALK:
+			return bout.phase_t < bout.walk_time - Num.EN_GARDE_EARLY
+	return bout.phase == Bout.Phase.OVER
 
 
 func _move_camera(delta: float) -> void:
