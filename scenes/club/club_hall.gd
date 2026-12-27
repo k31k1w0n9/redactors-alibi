@@ -21,9 +21,10 @@ const WINDOW_WIDE: float = 1.25
 const WINDOW_FROM: float = 1.15
 const ARCH_FROM: float = 3.0
 
-const BENCH := Rect2(-1.90, 2.64, 1.95, 0.42) # x, z, long, deep. It stands a little away from the wall, as in picture 01
-const TABLE := Rect2(0.08, 2.00, 0.58, 0.44) # with the light box (club_box.gd)
-const REFEREE_PLACE := Vector3(-0.42, FLOOR, 2.36)
+const BENCH := Rect2(-1.32, 2.54, 1.72, 0.46) # x, z, long, deep. It stands a little away from the wall, as in picture 01
+const BENCH_HIGH: float = 0.499
+const TABLE := Rect2(0.26, 2.00, 0.58, 0.44) # with the light box (club_box.gd)
+const REFEREE_PLACE := Vector3(-0.30, FLOOR, 2.36)
 const COME_IN := Vector3(4.0, FLOOR, 2.75) # just inside the door
 
 const OPEN := Vector3(0.30, 0.23, 0.052) # a window: how deep the hole is, where the frame stands, how wide its wood is
@@ -388,20 +389,20 @@ func _build_bench() -> void:
 	var c: Vector2 = BENCH.get_center()
 	var deep: float = (BENCH.size.y - 0.032) / 3.0
 	for i: int in 3:
-		w.box(Vector3(c.x, FLOOR + 0.4345, BENCH.position.y + deep * (float(i) + 0.5) + 0.016 * float(i)), Vector3(BENCH.size.x, 0.056, deep)) # thick boards with a gap between them
-	w.box(Vector3(c.x, FLOOR + 0.350, c.y), Vector3(BENCH.size.x - 0.30, 0.085, BENCH.size.y - 0.13)) # what holds the boards: it keeps the gaps dark
+		w.box(Vector3(c.x, FLOOR + BENCH_HIGH - 0.028, BENCH.position.y + deep * (float(i) + 0.5) + 0.016 * float(i)), Vector3(BENCH.size.x, 0.056, deep)) # thick boards with a gap between them
+	w.box(Vector3(c.x, FLOOR + BENCH_HIGH - 0.112, c.y), Vector3(BENCH.size.x - 0.30, 0.085, BENCH.size.y - 0.13)) # what holds the boards: it keeps the gaps dark
 	var legs := ClubShapes.new()
 	for side: float in [-1.0, 1.0]:
 		var x: float = c.x + side * (BENCH.size.x * 0.5 - 0.17)
-		legs.box(Vector3(x, FLOOR + 0.372, c.y), Vector3(0.070, 0.070, BENCH.size.y - 0.05))
+		legs.box(Vector3(x, FLOOR + BENCH_HIGH - 0.090, c.y), Vector3(0.070, 0.070, BENCH.size.y - 0.05))
 		for z: float in [-1.0, 1.0]:
-			legs.box(Vector3(x, FLOOR + 0.19, c.y + z * (BENCH.size.y * 0.5 - 0.065)), Vector3(0.070, 0.38, 0.070))
+			legs.box(Vector3(x, FLOOR + (BENCH_HIGH - 0.082) * 0.5, c.y + z * (BENCH.size.y * 0.5 - 0.065)), Vector3(0.070, BENCH_HIGH - 0.082, 0.070))
 		legs.box(Vector3(x, FLOOR + 0.12, c.y), Vector3(0.035, 0.045, BENCH.size.y - 0.12))
 	var bench: StandardMaterial3D = ClubParts.wood(false, Color(0.63, 0.68, 0.64))
 	w.add_to(self, "Bench", bench)
 	legs.add_to(self, "BenchLegs", bench)
-	ClubParts.stop(self, Vector3(BENCH.size.x, 0.46, BENCH.size.y), Vector3(c.x, FLOOR + 0.23, c.y))
-	_build_book(Vector3(-0.98, FLOOR + 0.464, c.y - 0.03), deg_to_rad(-80.0))
+	ClubParts.stop(self, Vector3(BENCH.size.x, BENCH_HIGH, BENCH.size.y), Vector3(c.x, FLOOR + BENCH_HIGH * 0.5, c.y))
+	_build_book(Vector3(-0.60, FLOOR + BENCH_HIGH + 0.002, c.y - 0.03), deg_to_rad(-80.0))
 
 
 func _build_book(at: Vector3, turn: float) -> void:

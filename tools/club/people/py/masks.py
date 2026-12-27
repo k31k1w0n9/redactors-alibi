@@ -40,7 +40,7 @@ class Mask:
         # rows of soft folds that run around the neck
         h=P[...,1]-.16*(P[...,2]+.08)*sm(.05,.6,m)+.0030*np.sin(a*4.1+1.3)+.0020*np.sin(a*9.7+k[...,0]*2.); kk=k[...,0]; pitch=.0250; f=np.abs(np.sin(np.pi*h/pitch))**.95; side=sm(.50,.72,m)
         free=np.clip(np.minimum(kk/.10,(1-kk)/.12),0,1); size=(.0021*(1-.30*side) if s.own else .0024*(1-side)); up=size*(f-.35)*free*sm(1.,.94,m)
-        up=up+.0026*np.exp(-((kk-.95)/.040)**2)-.0016*np.exp(-((kk-.885)/.012)**2)     # the rolled edge and its row of stitches
+        up=up+(.0012 if s.own else .0026)*np.exp(-((kk-.95)/.040)**2)-(.0008 if s.own else .0016)*np.exp(-((kk-.885)/.012)**2)     # the rolled edge and its row of stitches
         if not s.own: # the smooth white piece at the side, with a line of stitches inside its edge
             y=P[...,1]; inside=np.minimum(np.minimum((EAR-y)/.0095,(kk-.10)/.10),(.80-kk)/.10); up=up-.0013*np.exp(-((inside-1)/.22)**2)*side+.0010*sm(1.05,1.6,inside)*side
         ou=P+out*(.0035+up)[...,None]; inn=P-out*.0035; rows=[inn[0]]+list(ou)+[(ou[-1]+inn[-1])/2+(E-T)*.02]+list(inn[::-1][:-1])

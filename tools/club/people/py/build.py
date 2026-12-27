@@ -28,7 +28,7 @@ def shade(pieces,rays=28,far=.35,seed=1):
     return out
 class Out:
     def __init__(s,path): s.f=open(path,'wb'); s.sum={}
-    def put(s,name,V,F,N=None,W=None,seam=None,ao=None,uv=None,col=None,shapes=None,light=None):
+    def put(s,name,V,F,N=None,W=None,seam=None,ao=None,uv=None,col=None,shapes=None,light=None,arm=None):
         if light is not None and seam is None: seam=np.full((len(V),8),.06)
         n=len(V); N=normals(V,F) if N is None else N; f=np.float32; nb=0 if W is None else 1; ns=0 if shapes is None else len(shapes); s.f.write(name.encode().ljust(24,b'\0')+struct.pack('<5I',n,len(F),nb,ns,0 if seam is None else 1 if light is None else 2))
         for a,k in ((V,3),(N,3)): s.f.write(a.astype(f).tobytes())
@@ -37,7 +37,7 @@ class Out:
         if ao is not None: c[:,3]=ao
         s.f.write(c.astype(f).tobytes()); s.f.write((np.zeros((n,2)) if uv is None else uv).astype(f).tobytes())
         if seam is not None: s.f.write(np.clip(seam,-.06,.06).astype(f).tobytes())
-        if light is not None: o7=np.zeros((n,2),f); o7[:,0]=0 if W is None else sm(.15,.75,sum(W[:,ix(b)] for b in ('upperarm_r','lowerarm_r','hand_r'))); s.f.write(np.concatenate([light,o7],1).astype(f).tobytes()) # the 7th number: how much this point goes with the sword arm
+        if light is not None: o7=np.zeros((n,2),f); o7[:,0]=arm if arm is not None else 0 if W is None else sm(.15,.75,sum(W[:,ix(b)] for b in ('upperarm_r','lowerarm_r','hand_r'))); s.f.write(np.concatenate([light,o7],1).astype(f).tobytes()) # the 7th number: how much this point goes with the sword arm
         if W is not None: o,w,_=four(W); s.f.write(o.astype(np.int32).tobytes()); s.f.write(w.astype(f).tobytes())
         s.f.write(F.astype(np.int32).tobytes())
         for k,(v,m) in (shapes or {}).items(): s.f.write(k.encode().ljust(16,b'\0')); s.f.write(v.astype(f).tobytes()); s.f.write(m.astype(f).tobytes())

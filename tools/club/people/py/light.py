@@ -4,6 +4,7 @@ import numpy as np; from mathutils.bvhtree import BVHTree; from mathutils import
 def ball(n=72):
     i=np.arange(n)+.5; p=np.arccos(1-2*i/n); t=np.pi*(1+5**.5)*i; return np.stack([np.cos(t)*np.sin(p),np.cos(p),np.sin(t)*np.sin(p)],1)
 def bake(V,N,block,far=.75,n=72,eps=.0035):
+    n=max(8,int(n*float(__import__('os').environ.get('RAYS','1'))))
     """block: list of (V,F) that stop light"""
     P=np.concatenate([b[0] for b in block]); k=0; F=[]
     for v,f in block: F.append(np.asarray(f)+k); k+=len(v)

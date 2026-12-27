@@ -64,4 +64,41 @@ def combed(H,seed=3):
             if len(P)<5: continue
             P=np.array(P); m=len(P); kind=r.choice((0,0,0,1) if k>1 else (0,0,1)) if thin[i]<.4 else 3; L.append((strip(P,np.array(M),r.uniform(.019,.028)*(1-.40*thin[i])*np.interp(np.linspace(0,1,m),[0,.2,.7,1],[.85,1,.95,.60]),kind,curve=.03,flip=r.random()<.5),np.clip(r.normal(1,.030),.92,1.08)))
     return base,pile(L)
+def swept(H,seed=3):
+    """thick white-grey hair, combed back from a high forehead, with a soft wave at the front. The hairline and the outline come from Keiki's picture 01 (likeness.py)"""
+    from scipy.spatial import cKDTree; import os; from likeness import proj; V,Nn=H.V,H.N; r=np.random.default_rng(seed); x,y,z=V.T; ax_=np.abs(x); D=np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'varga_face.npz')); R,T=D['turn'],D['at_']
+    q=D['hairline'][1:].copy(); q[:,0]=-np.abs(q[:,0]); q=q[::-1]; far=q[:-1][::-1]*[-1,1,1]; q=np.concatenate([q[:-1],[[0,.1312,-.0725],[.016,.1280,-.0745],D['hairline'][0],[.044,.1165,-.060],[.0535,.1085,-.044]],far[far[:,0]>.058]]); L_=spline(q,240); L_=np.array([np.convolve(np.r_[[a[0]]*4,a,[a[-1]]*4],np.ones(9)/9,'valid') for a in L_.T]).T; tn=norm3(np.gradient(L_,axis=0)); dd,i=cKDTree(L_).query(V)
+    side_=np.sign((np.cross(tn[i],Nn)*(V-L_[i])).sum(1)); top_i=np.argmax(V[:,1]); side_*=side_[top_i]; line=dd*side_; line=np.where((z>.015)|((y>.1)&(z>-.01)),np.abs(line),line); line+=.0011*np.sin(y*520+3*np.sin(x*200))+.0009*np.sin(x*620+1.)
+    low=y-np.interp(z,[-.060,-.034,-.016,-.006,.018,.026,.045,.07,.10],[.034,.027,.031,.050,.040,-.004,-.014,-.022,-.026]); ear=np.hypot((z-.002-.20*(y-.02))/.0235,(y-.020)/.0365)-1; ear=np.where(ax_>.056,ear*.030,1.); burn=sm(-.006,-.018,z)*sm(.056,.040,y); d=np.minimum(np.minimum(line,low),ear); d=np.minimum(d,np.min([np.linalg.norm(H.V-e,axis=1)-k*2. for e,k in H.eye],0)); # no hair on what lies behind the eyelids
+    H.hairy=d; H.burn=burn
+    ok=d>-.004; u=np.unique(H.F[np.all(ok[H.F],1)]); new=-np.ones(len(V),int); new[u]=np.arange(len(u)); f=new[H.F[np.all(ok[H.F],1)]]; v,n,de=V[u],Nn[u],d[u]; v=smooth(v,f,4,.5); n=normals(v,f); vx=np.abs(v[:,0]); bu=burn[u]; ln=line[u]
+    psi=np.arctan2(v[:,1]-.045,v[:,2]); K=np.linspace(-.9,2.45,15); up=np.full(15,.020); mid=sm(.078,.018,vx)*sm(-.030,.012,v[:,1]); tuft=sm(.030,.0,ln)*sm(.056,.030,vx)*sm(.09,.115,v[:,1]); wayf=norm3(n*(1-.6*tuft[:,None])+np.array([0,.45,-.75])*(.6*tuft)[:,None]); edge=np.maximum(sm(-.004,.019,de),sm(-.004,.011,de)*tuft)
+    kk=np.clip((v[:,1]-.085)/.045,0,1); wv=lambda a,b:.55*np.sin(a*330+1.1*np.sin(b*38))+.45*np.sin(a*560+2.+1.7*np.sin(b*30)); wave=wv(v[:,0]+.12*v[:,2]*np.sign(v[:,0]),v[:,2])*kk+wv(v[:,1]+.50*v[:,2]+1.6*np.clip(v[:,2]-.03,0,1)**1.3,v[:,2])*(1-kk)
+    aim=D['hair']; c0=np.array([1119.,376.]); at_=np.arctan2(-(aim[:,1]-c0[1]),aim[:,0]-c0[0]); ar=np.linalg.norm(aim-c0,axis=1); o_=np.argsort(at_); cam=proj
+    for it in range(9):
+        lift=(.0085+(np.interp(psi,K,up)-.0085)*mid+.0011*wave*sm(.004,.022,de))*edge*(1-.70*bu); hull=smooth(v+wayf*lift[:,None],f,4,.5); P=cam(hull@R.T+T); a=np.arctan2(-(P[:,1]-c0[1]),P[:,0]-c0[0]); rr=np.linalg.norm(P-c0,axis=1); miss=[]
+        for k in range(15):
+            m=np.abs(psi-K[k])<.16
+            if not m.any(): miss.append(0); continue
+            j=np.nonzero(m)[0]; j=j[np.argmax(rr[j]-np.interp(a[j],at_[o_],ar[o_],left=1e3,right=1e3))]; g=rr[j]-np.interp(a[j],at_[o_],ar[o_],left=1e3,right=1e3); g=np.clip(g,-6,6) if abs(g)<200 else 0; miss.append(g); up[k]=np.clip(up[k]-g*.0039*.8,.004,.036)
+    print('outline of the hair, miss in points',np.round(miss,1).tolist(),'how thick mm',(up*1000).round(0).tolist())
+    hn=normals(hull,f); base=(v+wayf*(lift*.62-.0016)[:,None],f); T1=cKDTree(hull); T0=cKDTree(V); g=lambda q:np.clip((q[1]-.085)/.045,0,1)
+    def on(q):
+        dd,i=T1.query(q,k=6); w=1/(dd+1e-4); w/=w.sum(); a=(hull[i]*w[:,None]).sum(0); m=norm((hn[i]*w[:,None]).sum(0)); return q-m*np.dot(q-a,m),m,(de[i]*w).sum()
+    def comb(q):
+        k=g(q); s=np.sign(q[0]) if abs(q[0])>1e-3 else 0.; return norm(np.array([.13*np.clip((q[0]-.030)/.05,-1.,.8),.0,1.])*k+np.array([.02*s,-.42-.62*sm(.02,.075,q[2]),.90-.50*sm(.03,.09,q[2])])*(1-k))
+    L=[]; rows=((-.0035,.0030),(.004,.0028),(.016,.0025),(.032,.0022),(.052,.0019),(.075,.0016),(.100,.0014),(.128,.0011),(.156,.0009),(.184,.0007))
+    for k,(dist,off) in list(enumerate(rows))[::-1]:            # what lies further back is under what comes from the front
+        c=np.nonzero(np.abs(de-dist)<.0038)[0]; pts=hull[c]; keep=[]; thin=bu[c]
+        for i in r.permutation(len(c)):
+            if all(np.linalg.norm(pts[i]-pts[j])>.0090 for j in keep): keep.append(i)
+        for i in keep:
+            q=pts[i].copy(); t_=g(q); long=r.uniform(.135,.175)*t_+r.uniform(.090,.120)*(1-t_); long=long*(1-thin[i])+r.uniform(.016,.024)*thin[i]; m=16; P=[];M=[]; wob=r.normal(0,.07); step=long/(m-1)
+            for j in range(m):
+                a,n_,e=on(q)
+                if j>2 and d[T0.query(a-n_*.008)[1]]<-.0015: break          # the ear, or where the hair ends
+                P.append(a+n_*(off*(1-.6*thin[i])*min(1,.30+j/4)+.0003+.0005*np.sin(np.pi*j/(m-1))-.0006*max(0,j-m+4)/3)); M.append(n_); w=comb(a); w=norm(w*(1-thin[i])+np.array([0,-1.,.35])*thin[i]); sd=np.cross(n_,w); w=norm(w+sd*wob*.35); w=norm(w-n_*np.dot(w,n_)); q=a+w*step
+            if len(P)<5: continue
+            P=np.array(P); m=len(P); kind=r.choice((0,0,0,1) if k>1 else (0,0,1)) if thin[i]<.4 else 3; L.append((strip(P,np.array(M),r.uniform(.022,.034)*(1-.45*thin[i])*np.interp(np.linspace(0,1,m),[0,.2,.7,1],[.85,1,.95,.60]),kind,curve=.03,flip=r.random()<.5),np.clip(r.normal(1,.055),.86,1.14)))
+    return base,pile(L)
 if __name__=='__main__': paint(sys.argv[1])

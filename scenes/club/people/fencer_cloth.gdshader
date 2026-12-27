@@ -79,7 +79,7 @@ void fragment() {
 	vec3 eye = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 shine;
 	vec3 e = person_light(way, eye, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, MODEL_MATRIX, mix(rough, clamp(rough + pores * 0.25, 0.3, 1.0), skin), gloss, shine);
-	e = mix(e, e * vec3(1.03, 0.97, 0.94) + vec3(0.030, 0.010, 0.006), skin); // light goes a little through skin
+	e = mix(e, e * vec3(1.03, 0.97, 0.94) + vec3(0.020, 0.011, 0.008), skin); // light goes a little through skin
 	vec3 look = reflect(-eye, way);
 	vec3 room = mix(vec3(0.050, 0.046, 0.050), vec3(0.17, 0.24, 0.34), smoothstep(-0.35, 0.35, look.y));
 	room += vec3(0.62, 0.62, 0.60) * smoothstep(0.55, 1.0, look.y) + vec3(0.16, 0.24, 0.36) * smoothstep(0.55, 0.95, dot(look, normalize(TO_WINDOW)));

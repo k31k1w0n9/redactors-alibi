@@ -23,6 +23,7 @@ const PEOPLE_LAYER: int = 8 # the light through the windows leaves this layer ou
 const SKIN := Color(0.90, 0.735, 0.675)
 const STEEL := Color(0.405, 0.425, 0.45)
 const BLUE_STEEL := Color(0.135, 0.185, 0.285) # Sterling's own colour. It is darker than the club's: nobody can say who looks out of it
+const BLUE_WIRE := Color(0.330, 0.385, 0.485) # the round front of it: you look through it, so it needs a little more light to read as wire
 
 ## jacket, breeches, socks, shoes, mask, hair or cap, what is on the back, and the badge.
 const WEARS: Dictionary[StringName, Dictionary] = {
@@ -155,7 +156,7 @@ static func material_of(id: StringName) -> Material:
 		&"club_band":
 			return wire(STEEL, true)
 		&"own_wire":
-			return wire(BLUE_STEEL)
+			return wire(BLUE_WIRE)
 		&"own_shell":
 			return wire(BLUE_STEEL, true)
 		&"club_dark", &"own_dark": # what you see of a face: only that somebody is there

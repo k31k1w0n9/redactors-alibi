@@ -19,14 +19,14 @@ signal goal_changed()
 signal left() # you go back to City Hall
 
 const WORLD_AT := Vector3(240.0, 0.0, 0.0)
-const SEAT := Vector3(-0.42, ClubHall.FLOOR, 2.82) # Mr. Varga on his bench
+const SEAT := Vector3(-0.077, ClubHall.FLOOR, 2.703) # Mr. Varga on his bench
 const MEMBER_AT := Vector3(4.90, ClubHall.FLOOR, -1.80) # the other member, at the windows
 const MEET_FROM: float = 2.5 # metres: so close to the teacher, he speaks to you
-const BOOK := Vector3(-0.98, ClubHall.FLOOR + 0.47, 2.82)
-const BENCH_GLOVE := Vector3(-1.34, ClubHall.FLOOR + 0.463, 2.80)
+const BOOK := Vector3(-0.60, ClubHall.FLOOR + ClubHall.BENCH_HIGH + 0.008, 2.78)
+const BENCH_GLOVE := Vector3(-0.98, ClubHall.FLOOR + ClubHall.BENCH_HIGH + 0.001, 2.74)
 ## The back of the glove looks at you, the fingers up.
 const GLOVE_IN_HAND := Basis(Vector3(0, 1, 0), Vector3(0, 0, 1), Vector3(1, 0, 0))
-const TABLE_GLOVE := Vector3(0.50, ClubHall.FLOOR + 0.747, 2.32)
+const TABLE_GLOVE := Vector3(0.68, ClubHall.FLOOR + 0.747, 2.32)
 
 const Figure := preload("res://scenes/fencing/fencing_figure.gd")
 
