@@ -1,5 +1,5 @@
 """Mr. Varga's clothes: shirt, knitted vest, trousers. build_teacher.py <poses.json> <out.bin>"""
-from build import *; from teacher import *; from cloth import *; from drape import neat,outside,around
+from build import *; from teacher import *; from cloth import *; from drape import neat,outside,around,untangle
 P2=('sit','stand')
 class Wear:
     def __init__(s,p):
@@ -10,7 +10,7 @@ class Wear:
         h=np.where(isarm,np.where(fa[:,1]>.02,Lf-.002-fa[:,1],1.),np.minimum(y-(J['pelvis'][1]+.082),np.where(np.abs(x)<.12,ny+.004+.020*front*-1-y,1.))); d=np.where(isarm,.0045+.0045*sm(-.20,-.04,fa[:,1])*sm(Lf,.12,fa[:,1])-.0045*sm(Lf-.05,Lf-.02,fa[:,1]),.0030); Vs=smooth(V,F,4,.5,fix=arm*.4); W0=W; W=W.copy(); W[:,b('pelvis')]+=W[:,b('thigh_r')]+W[:,b('thigh_l')]; W[:,[b('thigh_r'),b('thigh_l')]]=0     # shirt and vest follow the hip, not the legs
         s.shirt=clip(Vs+N*d[:,None],F,h,[W,h[:,None],np.where(isarm,fa[:,1]-(Lf-.055),-.06)[:,None],np.where(isarm&(fa[:,1]<=.02),ua[:,1]-.025,np.where(isarm,.06,-.06))[:,None]],.007)
         # vest: no sleeves, a deep V in front
-        yv=ny-.235; vee=np.where(front>.0,(y-yv)*.42,-1.); vee=np.where((front>0)&(y>yv),np.abs(x)-vee,1.); hole=(.30-arm)*.16; hole=np.where(isarm,-1.,np.minimum(hole,np.where(y>J['upperarm_r'][1]-.16,.158-np.abs(x)+.35*np.clip(y-J['upperarm_r'][1],0,.1),1.))); hem=y-(J['pelvis'][1]+np.interp(front,[-1,-.2,.6,1],[-.050,-.040,.012,.018])); h=np.minimum(np.minimum(vee,hole),np.minimum(hem,np.where(np.abs(x)<.12,ny-.004-y+.02*np.clip(-front,0,1),1.))); Vv=smooth(V,F,7,.5); s.vest=clip(Vv+N*(.0095+.004*sm(1.10,1.0,y))[:,None],F,h,[W,h[:,None],hem[:,None]],.007)
+        yv=ny-.235; vee=np.where(front>.0,(y-yv)*.42,-1.); vee=np.where((front>0)&(y>yv),np.abs(x)-vee,1.); hole=(.30-arm)*.16; hole=np.where(isarm,-1.,np.minimum(hole,np.where(y>J['upperarm_r'][1]-.16,.158-np.abs(x)+.35*np.clip(y-J['upperarm_r'][1],0,.1),1.))); hem=y-(J['pelvis'][1]+np.interp(front,[-1,-.2,.6,1],[-.034,-.046,-.012,.008])); h=np.minimum(np.minimum(vee,hole),np.minimum(hem,np.where(np.abs(x)<.12,ny-.004-y+.02*np.clip(-front,0,1),1.))); Vv=smooth(V,F,7,.5); s.vest=clip(Vv+N*(.0095+.004*sm(1.10,1.0,y))[:,None],F,h,[W,h[:,None],hem[:,None]],.007)
         # trousers: straight legs
         top=J['pelvis'][1]+.090-y; h=np.where(isarm,-1.,np.minimum(top,np.where(y<.6,Lc-.012-ca[:,1],1.))); d=.0015+.0075*sm(.86,.62,y)+.0060*sm(.50,.34,y)+.0100*sm(.26,.08,y); Vt=smooth(V,F,6,.5); s.trousers=clip(Vt+N*d[:,None],F,h,[W0,h[:,None]],.007)
 def settle_all(w,P,sits):
@@ -24,13 +24,13 @@ def settle_all(w,P,sits):
     return out
 def collar(w):
     """a soft shirt collar that lies down, with two points in front"""
-    ny=w.p.J['neck_01'][1]; an=rad(np.linspace(14,346,64)); A=np.degrees(np.minimum(an,2*np.pi-an)); f=np.cos(an); c=np.array([0,ny,-.018]); rows=[]; lo=smoothip(A,[14,40,90,180],[-.050,-.046,-.036,-.026]); base=smoothip(A,[14,60,120,180],[-.044,-.028,-.010,-.002]); hi=smoothip(A,[14,60,120,180],[-.022,-.004,.013,.021])
+    ny=w.p.J['neck_01'][1]; an=rad(np.linspace(14,346,64)); A=np.degrees(np.minimum(an,2*np.pi-an)); f=np.cos(an); c=np.array([0,ny,-.018]); rows=[]; lo=smoothip(A,[14,40,90,180],[-.064,-.046,-.024,-.008]); base=smoothip(A,[14,60,120,180],[-.044,-.028,-.010,-.002]); hi=smoothip(A,[14,60,120,180],[-.016,.002,.027,.047])
     # as wide as the neck, so that it lies flat
     fb=np.unique([i for q in w.p.faces('body') for i in q]); B=w.p.V[fb]; B=B[(np.abs(B[:,1]-ny-.004)<.024)&(np.abs(B[:,0])<.085)&(np.abs(B[:,2]-c[2])<.095)]; ba=np.arctan2(B[:,0],-(B[:,2]-c[2]))%(2*np.pi); br=np.hypot(B[:,0],B[:,2]-c[2]); R_=[]
     for q in an: m=np.abs(np.arctan2(np.sin(ba-q),np.cos(ba-q)))<.30; R_.append(np.percentile(br[m],70))
     R_=np.convolve(np.r_[[R_[0]]*5,R_,[R_[-1]]*5],np.ones(11)/11,'valid'); print('neck',R_.min().round(4),R_.max().round(4))
-    ring=lambda y,o:np.stack([np.sin(an)*(R_+o),c[1]+y,c[2]-np.cos(an)*(R_+o+.006*np.clip(f,0,1))],1)
-    for y,o in ((base-.012,.0065),(base,.0040),(hi*.6+base*.4,.0025),(hi,.0025),(hi+.0022,.0048),(hi-.001,.0078),(hi*.5+lo*.5,.0112),(lo,.0150),(lo-.0005,.0160),(lo*.6+hi*.4,.0125)): rows.append(ring(y,o))
+    def ring(y,o,k=1.): a_=np.pi+(an-np.pi)*k; q=np.interp(a_,an,R_)+o; return np.stack([np.sin(a_)*q,c[1]+y,c[2]-np.cos(a_)*(q+.006*np.clip(np.cos(a_),0,1))],1)      # k: the points of the collar go to the sides, not down in the middle
+    for y,o,k in ((base-.012,.0065,1.),(base,.0040,1.),(hi*.6+base*.4,.0025,1.),(hi,.0025,1.),(hi+.0022,.0048,.995),(hi-.001,.0078,.985),(hi*.5+lo*.5,.0112,.930),(lo,.0150,.870),(lo-.0005,.0160,.872),(lo*.6+hi*.4,.0125,.915)): rows.append(ring(y,o,k))
     return grid(np.array(rows))
 def one(a): want,block=a; return [(bake_open if thin else bake)(V,N,block,n=n) for V,N,n,thin in want]
 def main(poses_file,path):
@@ -38,24 +38,37 @@ def main(poses_file,path):
     for k in P2:
         r=np.load(f'/tmp/traw_{k}.npz'); d={}
         for n in N3:
-            V,F,X=getattr(w,n); q=tau(r[n],F,2 if n!='vest' else 4); q=neat(q,F,X[1][:,0],.03,6 if n!='vest' else 12); S,F1=Sm[n]; d[n]=even(S@q,F1,8)
+            V,F,X=getattr(w,n); q=tau(r[n],F,2 if n!='vest' else 4); q=neat(q,F,X[1][:,0],.03,6 if n!='vest' else 12); S,F1=Sm[n]; d[n],bad=untangle(even(S@q,F1,8),F1); print(k,n,'turned over',bad)
             if n!='vest': d[n]=folds.draw(d[n],F1,Q[k],folds.teacher(n,k,Q[k]),sm(.004,.02,rim_far(d[n],F1)))
         for n,under in (('vest',('shirt','trousers')),):
             S,F1=Sm[n]; q=d[n]; V0=S@getattr(w,n)[0]; A=around(F1,len(q))
+            y0=V0[:,1]; wl=(sm(1.13,1.04,y0)*.6)[:,None]; bd=border(F1,len(q)); L_=around(np.array([]).reshape(0,3).astype(int),1) if False else None
+            for _ in range(32): q=q+(A@q-q)*wl*np.where(bd,.0,1.)[:,None]
+            q=even(q,F1,14)
             for u in under: Su,Fu=Sm[u]; q=outside(q,V0,d[u],normals(d[u],Fu),Su@getattr(w,u)[0],.0050,A,4)
+            q,bad=untangle(even(q,F1,10),F1); print(k,'vest at the end',bad); er=rim_far(V0,F1)
+            for u in under: Su,Fu=Sm[u]; q=folds.lie(q,V0,np.where(y0>1.06,1.,er),d[u],normals(d[u],Fu),Su@getattr(w,u)[0],.0055,.05) if u=='trousers' else q
             d[n]=even(q,F1,10)
             from scipy.spatial import cKDTree; vn=normals(d[n],F1); rimv=rim_far(d[n],F1); Tv=cKDTree(d[n])
             for u in under:
                 g=d[u]; dd,ii=Tv.query(g,k=8); wt=1/(dd+2e-3)**2; wt/=wt.sum(1,keepdims=True); q0=(d[n][ii]*wt[...,None]).sum(1); m0=norm3((vn[ii]*wt[...,None]).sum(1)); hh=((g-q0)*m0).sum(1); in_=sm(.004,.020,rimv[ii[:,0]])*(dd[:,0]<.035)*((m0*normals(g,Sm[u][1])).sum(1)>.2); push=np.clip(hh+.0085,0,.04)*in_; Au=around(Sm[u][1],len(g))
                 for _ in range(3): push=np.maximum(push,Au@push*.98)
                 d[u]=g-m0*push[:,None]
+                hemp=d[n][(rimv<.004)&(y0<1.06)]; g=d[u]; wh=sm(.075,.030,cKDTree(hemp).query(g)[0])[:,None]*(.6 if u=='trousers' else 0.)
+                for _ in range(24): g=g+(Au@g-g)*wh
+                d[u]=untangle(g,Sm[u][1])[0]
         D[k]=d
     for n in N3:
-        V,F,X=getattr(w,n); S,F1=Sm[n]; V=S@V; W=four(S@X[0])[2]; F2,e=thick(F1,len(V)); big.append((n,V,F1,F2,e,W,[S@q for q in X]))
+        V,F,X=getattr(w,n); S,F1=Sm[n]; V=S@V; W=four(S@X[0])[2]; F1=F1[~np.all((V[F1][:,:,1]<p.J['pelvis'][1]+.140)&(np.abs(V[F1][:,:,0])<.24),1)] if n=='shirt' else F1; F2,e=thick(F1,len(V)); big.append((n,V,F1,F2,e,W,[S@q for q in X]))
     Vc,Fc=collar(w); Wc=np.zeros((len(Vc),len(BODY))); kc=sm(.012,-.050,Vc[:,1]-p.J['neck_01'][1])*sm(.02,-.06,Vc[:,2]+.018); Wc[:,ix('spine_03')]=.55+.40*kc; Wc[:,ix('neck_01')]=.45-.40*kc
     def lie(v,k):
         """the points of the collar lie on the shirt and the vest, also when he leans forward"""
-        from scipy.spatial import cKDTree; q0=np.concatenate([D[k][n] for n in ('shirt','vest')]); m0=np.concatenate([normals(D[k][n],Sm[n][1]) for n in ('shirt','vest')]); nn=normals(v,Fc); T=cKDTree(q0); nr=10; na=len(v)//nr; low=np.repeat([0,0,0,0,0,.20,.75,1,1,.8],na)*kc_f; gap=np.repeat([0,0,0,0,0,.007,.0050,.0035,.0025,.0010],na)
+        from scipy.spatial import cKDTree; q0=np.concatenate([D[k][n] for n in ('shirt','vest')]); m0=np.concatenate([normals(D[k][n],Sm[n][1]) for n in ('shirt','vest')]); nn=normals(v,Fc); T=cKDTree(q0); nf=np.array([g for g in p.faces('body') if all(abs(p.V[i,1]-p.J['neck_01'][1]-.01)<.10 and abs(p.V[i,0])<.10 for i in g)]); sv,sf,sw=subdiv(p.V,nf,p.W,1); sv=move(sv,sw,R,Q[k]); sn=normals(sv,sf); Tn=cKDTree(sv); na_=len(v)//10; deg=np.degrees(np.minimum(rad(np.linspace(14,346,64)),2*np.pi-rad(np.linspace(14,346,64)))); hug=np.repeat([.6,1,1,1,1,1,.45,.1,.1,.2],na_)*np.tile(.75+.25*sm(150,70,deg),10); gn=np.repeat([.004,.0035,.003,.003,.0050,.0085,.013,.02,.02,.016],na_)
+        for _ in range(6):
+            d,i=Tn.query(v,k=12); w_=1/(d+3e-3)**2; w_/=w_.sum(1,keepdims=True); q=(sv[i]*w_[...,None]).sum(1); m=norm3((sn[i]*w_[...,None]).sum(1)); h=((v-q)*m).sum(1); st_=(m*(np.clip(gn-h,-.02,.01)*hug*(d[:,0]<.060))[:,None]).reshape(10,na_,3)
+            for _ in range(6): st_[:,1:-1]=.5*st_[:,1:-1]+.25*(st_[:,2:]+st_[:,:-2])
+            v=v+st_.reshape(-1,3)
+        d,i=Tn.query(v); print(k,'collar to the neck, front half, rows 2 to 4, mm',[(d.reshape(10,na_)[r,:16:3]*1000).round(1).tolist() for r in (2,3,4)]); nr=10; na=len(v)//nr; low=np.repeat([0,0,0,0,0,.20,.75,1,1,.8],na)*kc_f; gap=np.repeat([0,0,0,0,0,.007,.0050,.0035,.0025,.0010],na)
         for _ in range(6):
             d,i=T.query(v,k=16); w=1/(d+4e-3)**2; w/=w.sum(1,keepdims=True); q=(q0[i]*w[...,None]).sum(1); m=norm3((m0[i]*w[...,None]).sum(1)); h=((v-q)*m).sum(1); step=(m*((gap-h)*low)[:,None]).reshape(nr,na,3)
             for _ in range(3): step[:,1:-1]=.5*step[:,1:-1]+.25*(step[:,2:]+step[:,:-2])
@@ -86,7 +99,7 @@ def main(poses_file,path):
     for i,(n,V,F,F2,e,W,X) in enumerate(big):
         x,y,z=V.T; an=np.arctan2(x/.14,-(z)/.11); S=np.full((len(V),8),.06); uv=np.stack([x,y],1); q=rim_far(V,F)
         if n=='shirt': S[:,0]=np.where(y<1.25,q-.010,.06); S[:,2]=X[2][:,0]
-        if n=='vest': uv=np.stack([an*.125,y],1); S[:,0]=q-.018
+        if n=='vest': uv=np.stack([an*.125,y],1); S[:,0]=np.where(y<1.02,q-.044,q-.018)
         if n=='trousers': S[:,0]=np.where(y<.4,q-.028,.06)
         put(n,V,F,F2,e,W,S,{k:D[k][n] for k in P2},lamp(i,Sm[n][0]),uv,.0030)
     N0=normals(Vc,Fc); Wc4=four(Wc)[2]; sh={}
@@ -94,11 +107,11 @@ def main(poses_file,path):
     o.put('collar',Vc,Fc,N0,Wc4,None,None,None,None,sh,lamp(3))
     V,F,W=w.V,w.F,w.W; V=smooth(V,F,3,.5); o.put('shadow',V-normals(V,F)*.008,F,None,four(W)[2])
     # skin: the head turns stiffly, the neck bends
-    c=H.paint(); rr=np.random.default_rng(8); hk=.80*sm(-.007,.018,H.hairy+rr.normal(0,.0022,len(H.V))); c=c*(1-hk[:,None])+np.array([.47,.48,.50])*hk[:,None]
-    def part(name,m,W=None,off=0.,a=None): u=np.unique(H.F[m]); new=-np.ones(len(H.V),int); new[u]=np.arange(len(u)); o.put(name,H.V[u]+(p.J['head'] if W is not None else 0)-H.N[u]*off,new[H.F[m]],H.N[u],None if W is None else four(W[u])[2],None,None,None,c[u],None,a[u])
+    c=H.paint(); rr=np.random.default_rng(8); hk=.80*sm(-.007,.018,H.hairy+rr.normal(0,.0022,len(H.V))); c=c*(1-hk[:,None])+np.array([.47,.44,.41])*hk[:,None]
+    def part(name,m,W=None,off=0.,a=None): u=np.unique(H.F[m]); new=-np.ones(len(H.V),int); new[u]=np.arange(len(u)); o.put(name,H.V[u]+(p.J['head'] if W is not None else 0)-H.N[u]*off,new[H.F[m]],H.N[u],None if W is None else four(W[u])[2],None,None,np.stack([np.arctan2(H.V[u,0],-(H.V[u,2]+.02))*.10,H.V[u,1]],1),c[u],None,a[u])
     part('head',up,a=lamp(7,None,'head')); part('neck',nk,H.W,.0008,lamp(6))
     for i,(n,(V,F,W)) in enumerate(hands.items()): o.put(n,V,F,None,W,None,col=np.tile([.52,.345,.262],(len(V),1)),light=lamp(4+i))
-    from scipy.spatial import cKDTree; la=lamp(8,None,'head'); o.put('hair_base',bv,bf,col=np.tile([.50,.515,.535],(len(bv),1)),light=la); o.put('hair',hv,hf,hn,uv=hu,col=hc,light=la[cKDTree(bv).query(hv)[1]]); lh=lamp(7,None,'head'); v,f=H.brows(); o.put('brows',v,f,col=np.tile([.27,.26,.26],(len(v),1)),light=lh[cKDTree(H.V).query(v)[1]]); v,f,n,u=H.glasses(); o.put('glasses',v,f,n,uv=u)
+    from scipy.spatial import cKDTree; la=lamp(8,None,'head'); o.put('hair_base',bv,bf,col=np.tile([.50,.475,.44],(len(bv),1)),light=la); o.put('hair',hv,hf,hn,uv=hu,col=hc,light=la[cKDTree(bv).query(hv)[1]]); lh=lamp(7,None,'head'); v,f=H.brows(); o.put('brows',v,f,col=np.tile([.175,.128,.092],(len(v),1)),light=lh[cKDTree(H.V).query(v)[1]]); v,f,n,u=H.glasses(); o.put('glasses',v,f,n,uv=u)
     for (e,V,F,k),q in zip(H.eyeballs(),('_r','_l')): o.put('eye'+q,V,F,None,None,None,None,None,k*.8)
     own=lambda L,far=.10:[pack([q]*3) for q in [bake_open(V,normals(V,F),L,far=far,n=48,eps=.002) for V,F in L]]
     for q,sg in (('_r',1),('_l',-1)): S=shoes[q]; V,F=join(S['upper'],S['laces']); vs,fs=S['sole']; aa=own([(V,F),(vs,fs)],.06); o.put('shoe'+q,V,F,light=aa[0]); o.put('sole'+q,vs,fs,light=aa[1])

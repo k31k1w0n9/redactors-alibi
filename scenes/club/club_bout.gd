@@ -462,7 +462,7 @@ func _move_camera(delta: float) -> void:
 func _move_referee(_delta: float) -> void:
 	if referee == null:
 		return
-	referee.look_at_place(to_global(Vector3((_you.position.x + _other.position.x) * 0.5, 1.05, 0.0)))
+	referee.look_at_place(to_global(Vector3(lerpf(_you.position.x, _other.position.x, 0.12), 1.15, 0.0))) # he sees both, but he watches the guest a little more
 	if bout.phase == Bout.Phase.FENCE and bout.phase_t > 0.9 and referee.get_sign() == &"allez":
 		referee.show_sign(&"rest") # after "Allez!" he puts his arms down and watches
 

@@ -193,7 +193,7 @@ static func knit(colour: Color) -> ShaderMaterial:
 ## A face or old hands: the colours are in the points.
 static func face() -> ShaderMaterial:
 	return _once("face", func() -> Material:
-		var mat: ShaderMaterial = cloth(Color.WHITE, 0.0, 0.0, 0.62, 0.12).duplicate()
+		var mat: ShaderMaterial = cloth(Color.WHITE, 0.0, 0.0, 0.68, 0.10).duplicate()
 		mat.set_shader_parameter("skin", 1.0)
 		return mat)
 

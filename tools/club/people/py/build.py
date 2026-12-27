@@ -9,7 +9,7 @@ def back(V,N,W,P,R):
     """from a pose back to the quiet pose, so that bending it again gives exactly V"""
     A=np.einsum('vb,bij->vij',W,mats(P,R)); M=np.linalg.inv(A[:,:3,:3]); return np.einsum('vij,vj->vi',M,V-A[:,:3,3]),norm3(np.einsum('vij,vj->vi',M,N))
 from light import *
-from drape import neat,outside,around; import folds,hair as HR
+from drape import neat,outside,around,untangle; import folds,hair as HR
 from bodymap import *
 def shade(pieces,rays=28,far=.35,seed=1):
     """how much light from around reaches each point. pieces: list of (V,F,N)"""
@@ -65,13 +65,19 @@ def tau(V,F,rounds):
     for _ in range(rounds):
         for a in (.5,-.53): V=V+(A@V-V)*a*k
     return V
+FRONT_OF={}
 def finish(pose,s,Sb,Fb,Sj,Fj):
     raw=np.load(f'/tmp/raw_{WHO}_{pose}.npz'); V,F,X=s.breeches; V2,F2,X2=s.jacket; low=X[1][:,0]; iw=X2[1][:,0]; arm=sum(X2[0][:,ix(k+q)] for k in ('upperarm','lowerarm','hand') for q in ('_r','_l'))
-    b=tau(raw['b'],F,1); b=neat(b,F,low,.022,3); j=tau(raw['j'],F2,2); back=(arm<.5)&(X2[3][:,0]>.97); h=np.where(back|(arm>.5),iw,.06+0*iw); j=neat(j,F2,h,.045,7); b=Sb@b; Q=poses()[pose]; armF=Sj@arm; j=even(Sj@j,Fj,14); j=folds.fuller(j,Fj,Q,armF,{'guard':.95,'lunge':.62,'stand':.92}[pose]); sl=sm(.5,.95,armF)*sm(.004,.05,Sj@iw); j0=tau(j,Fj,10); j=j+(j0-j)*sl[:,None]; j=j+normals(j,Fj)*(sl*.0050)[:,None]; b=folds.draw(b,Fb,Q,folds.breeches(pose)); bn=normals(b,Fb)
-    edge=rim_far(Sj@V2,Fj); gap=.0034+.0040*sm(.030,.006,edge); A=around(Fj,len(j)); j=outside(j,Sj@V2,b,bn,Sb@V,gap,A,5); j=even(outside(even(j,Fj,10),Sj@V2,b,bn,Sb@V,gap,A,3),Fj,12); j=folds.draw(j,Fj,Q,folds.jacket(pose),sm(.006,.030,edge)); j=outside(j,Sj@V2,b,bn,Sb@V,gap*.8,A,2); j=hemline(j,Fj,edge); return b,outside(j,Sj@V2,b,bn,Sb@V,.0030+.0062*sm(.034,.004,edge)*sm(.88,.985,Sj@X2[3][:,0]),A,3)
-def hemline(V,F,edge,rounds=22):
+    b=tau(raw['b'],F,1); b=neat(b,F,low,.022,3); j=tau(raw['j'],F2,2); back=(arm<.5)&(X2[3][:,0]>.97); h=np.where(back|(arm>.5),iw,.06+0*iw); j=neat(j,F2,h,.045,7); b=Sb@b; Q=poses()[pose]; armF=Sj@arm; j=even(Sj@j,Fj,14); st=WHO=='sterling'; folds.REST.update(FRONT_OF); j=folds.fuller(j,Fj,Q,armF,({'guard':1.,'lunge':.80,'stand':.98} if st else {'guard':.72,'lunge':.40,'stand':.85})[pose],side=.78 if st else 1.)
+    if st:
+        armB=np.zeros(len(b)); ln=(folds.front_line(b,Q,armB,-.12)+.004,folds.front_line(j,Q,armF,.58)-.002); print(pose,'front line',np.round(ln,4),flush=True); b=folds.board(b,Q,armB,ln,.0055,(.105,.045)); j=folds.calm(folds.board(j,Q,armF,ln),Fj,Q,armF); er=rim_far(Sj@V2,Fj); b=folds.under(b,Sb@V,j,Fj,Sj@V2,er)
+    j=folds.caps(j,Fj,Q,armF,1. if st else .5); sl=sm(.5,.95,armF)*sm(.004,.05,Sj@iw); j0=tau(j,Fj,10); j=j+(j0-j)*sl[:,None]; j=j+normals(j,Fj)*(sl*.0050)[:,None]; b=folds.draw(b,Fb,Q,folds.breeches(pose)); bn=normals(b,Fb)
+    edge=rim_far(Sj@V2,Fj); gap=.0034+.0040*sm(.030,.006,edge); A=around(Fj,len(j)); j=outside(j,Sj@V2,b,bn,Sb@V,gap,A,5); j=even(outside(even(j,Fj,10),Sj@V2,b,bn,Sb@V,gap,A,3),Fj,12); j=folds.draw(j,Fj,Q,folds.jacket(pose,WHO),sm(.006,.030,edge)); j=outside(j,Sj@V2,b,bn,Sb@V,gap*.8,A,2); rj=Sj@V2; hold=np.exp(-(np.linalg.norm(rj-rj[np.argmin(np.where(armF<.4,rj[:,1],9.))],axis=1)/.026)**2)*.97 if st else 0.; j=hemline(j,Fj,edge,22,hold)      # the point of the V stays a point
+    if st: j=hemline(folds.lie(j,Sj@V2,np.where(armF>.4,1.,edge),b,bn,Sb@V,.0062),Fj,edge,20,hold); j,bad=untangle(j,Fj); print(pose,'turned over',bad,flush=True); j=hemline(j,Fj,edge,60,hold)
+    return b,outside(j,Sj@V2,b,bn,Sb@V,(.0030+.0038*st)+.0062*sm(.034,.004,edge)*sm(.88,.985,Sj@X2[3][:,0]),A,3)
+def hemline(V,F,edge,rounds=22,hold=0.):
     """the cut edges run in one even line, and the cloth beside them follows"""
-    E=np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); k=np.sort(E,1); u,c=np.unique(k,axis=0,return_counts=True); B=u[c==1]; n=len(V); from scipy.sparse import csr_matrix; B=np.concatenate([B,B[:,::-1]]); cnt=np.bincount(B[:,0],minlength=n); L=csr_matrix((1/np.maximum(cnt,1)[B[:,0]],(B[:,0],B[:,1])),shape=(n,n)); on=(cnt==2)[:,None]*1.; V0=V.copy()
+    E=np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); k=np.sort(E,1); u,c=np.unique(k,axis=0,return_counts=True); B=u[c==1]; n=len(V); from scipy.sparse import csr_matrix; B=np.concatenate([B,B[:,::-1]]); cnt=np.bincount(B[:,0],minlength=n); L=csr_matrix((1/np.maximum(cnt,1)[B[:,0]],(B[:,0],B[:,1])),shape=(n,n)); on=((cnt==2)*(1.-hold))[:,None]; V0=V.copy()
     for _ in range(rounds):
         for a in (.5,-.52): V=V+(L@V-V)*a*on
     D=(V-V0); A=around(F,n); d=D.copy(); near=((edge<.028)&(cnt==0))[:,None]*1.
@@ -79,6 +85,11 @@ def hemline(V,F,edge,rounds=22):
     V=V0+d; w=sm(.026,.008,edge)[:,None]*(cnt==0)[:,None]
     for _ in range(4): V=V+(A@V-V)*.45*w
     return V
+def calm_rim(N,F,e,rounds=16):
+    """the way in which a cut edge is thick: even along the edge, so that its inner line has no teeth"""
+    from scipy.sparse import csr_matrix; E=np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); k=np.sort(E,1); u,c=np.unique(k,axis=0,return_counts=True); B=u[c==1]; n=len(N); B=np.concatenate([B,B[:,::-1]]); q=np.maximum(np.bincount(B[:,0],minlength=n),1); L=csr_matrix((1/q[B[:,0]],(B[:,0],B[:,1])),shape=(n,n)); M=N.copy()
+    for _ in range(rounds): M=np.where((np.bincount(B[:,0],minlength=n)>0)[:,None],.4*M+.6*(L@M),M)
+    return norm3(M[e])
 def rim_far(V,F):
     """how far every point is from the nearest open edge"""
     from scipy.spatial import cKDTree
@@ -87,7 +98,7 @@ def at(P,b,V): M=P[b]; return V@M[:3,:3].T+M[:3,3]
 def one_pose(a):
     k,want,block=a; return [(bake_open if thin else bake)(V,N,block,n=n) for V,N,n,thin in want]
 def main(path):
-    import look,multiprocessing as mp; look.clear(); p=Person(**FENCER); s=Suit(p); R=s.R; Q=poses(); o=Out(path); arm=[ix(b+'_r') for b in ('upperarm','lowerarm','hand')]; big={}; ny=lambda y:float(new_y(p,y))
+    import look,multiprocessing as mp; look.clear(); p=Person(**FENCER); s=Suit(p); R=s.R; FRONT_OF.update({k:np.linalg.inv(R[k][:3,:3])@np.array([0,0,-1.]) for k in ('pelvis','spine_03')}); Q=poses(); o=Out(path); arm=[ix(b+'_r') for b in ('upperarm','lowerarm','hand')]; big={}; ny=lambda y:float(new_y(p,y))
     Sm={n:loop(getattr(s,n)[1],len(getattr(s,n)[0])) for n in ('breeches','jacket','socks')}; D={k:dict(zip(('breeches','jacket'),finish(k,s,*Sm['breeches'],*Sm['jacket']))) for k in SHAPES}
     for name in ('breeches','jacket'):
         V,F,X=getattr(s,name); S,F1=Sm[name]; V=S@V; W=four(S@X[0])[2]; F2,edge=thick(F1,len(V)); big[name]=dict(V=V,F=F1,F2=F2,edge=edge,W=W,X=[S@x for x in X],S=S,n=S.shape[1],pose={k:(D[k][name],normals(D[k][name],F1)) for k in SHAPES})
@@ -116,17 +127,22 @@ def main(path):
         for n,v,f in zip(names,L,Fs): c=big[n]['n'] if n in big else len(s.socks[0]) if n=='socks' else len(v); want.append((v[:c],normals(v,f)[:c],72 if n in big else 40,n=='cuff_r'))
         jobs.append((k,want,block))
     with mp.get_context('fork').Pool(3) as pool: got=pool.map(one_pose,jobs)
-    lamp={n:pack([(big[n]['S'] if n in big else Sm['socks'][0] if n=='socks' else 1)@got[a][i] if n in big or n=='socks' else got[a][i] for a in range(3)]) for i,n in enumerate(names)}
+    def contact(k):
+        """the thin dark line where the edge of the jacket lies on the breeches"""
+        J=big['jacket']; E=np.unique(np.concatenate([J['F'][:,[0,1]],J['F'][:,[1,2]],J['F'][:,[2,0]]]),axis=0); r=np.nonzero(border(J['F'],len(J['V']))&(np.abs(J['V'][:,1]-ny(.92))<.16)&(J['W'][:,arm].sum(1)<.3))[0]; from scipy.spatial import cKDTree
+        d=cKDTree(J['pose'][k][0][r]).query(big['breeches']['pose'][k][0])[0]; return 1-(.42*np.exp(-(d/.010)**2)+.14*np.exp(-(d/.030)**2))[:,None]
+    hemshade=[contact(k) if WHO=='sterling' else 1. for k in SHAPES]
+    lamp={n:pack([(big[n]['S'] if n in big else Sm['socks'][0] if n=='socks' else 1)@got[a][i]*(hemshade[a] if n=='breeches' else 1.) if n in big or n=='socks' else got[a][i] for a in range(3)]) for i,n in enumerate(names)}
     for i,name in enumerate(('breeches','jacket')):
         g=big[name]; V,F,W=g['V'],g['F'],g['W']; x,_,z=V.T; y=g['X'][3][:,0]; e=g['edge']; N0=normals(V,F); front=np.cos(np.arctan2(x/.135,-(z+.02)/.10)); S=np.full((len(V),8),.06); isarm=sum(W[:,ix(b+q)] for b in ('upperarm','lowerarm','hand') for q in ('_r','_l'))
         def limb(b):
             r=np.where(x>0,1,0); A=(V-R[b+'_r'][:3,3])@R[b+'_r'][:3,:3]; B=(V-R[b+'_l'][:3,3])@R[b+'_l'][:3,:3]; return np.where(r[:,None]>0,A,B)
         if name=='jacket':
             h=g['X'][1][:,0]; t=isarm<.5; ua=limb('upperarm'); fa=limb('lowerarm'); la=np.where((fa[:,1]>0)[:,None],fa,ua); c=.046+.044*sm(1.05,1.42,y)
-            S[:,0]=np.where(t&(front<.1),np.abs(x)-c,.06); sx=abs(p.J['upperarm_r'][0]); q=y-1.37; S[:,2]=np.where((y>1.29)|(isarm>.5),np.abs(x)-(sx-.006+.10*q-.9*q*q),-.06); S[:,4]=np.where((isarm>.5)&(la[:,2]>0),la[:,0],.06); S[:,5]=rim_far(V,F)-.0125; S[:,7]=np.where(t,y-(1.462+.018*front),-.06); S[:,1]=np.where((front>.05)&(y<1.475)&(y>1.285),np.abs(x)-(.158-.092*sm(1.27,1.49,y)**1.3),.06)
+            S[:,0]=np.where(t&(front<.1),np.abs(x)-c,.06); sx=abs(p.J['upperarm_r'][0]); q=y-1.37; S[:,2]=np.where((y>1.29)|(isarm>.5),np.abs(x)-(sx-.006+.10*q-.9*q*q),-.06); S[:,4]=np.where((isarm>.5)&(la[:,2]>0),la[:,0],.06); S[:,5]=rim_far(V,F)-.0125; S[:,2]=.06 if WHO=='sterling' else S[:,2]; S[:,7]=np.where(t,y-(1.462+.018*front),-.06); S[:,1]=np.where((front>(-.25 if WHO=='sterling' else .05))&(y<1.475)&(y>(1.262 if WHO=='sterling' else 1.285)),np.abs(x)-(.200-.134*sm(1.255,1.49,y)**1.0 if WHO=='sterling' else .158-.092*sm(1.27,1.49,y)**1.3),.06)
         else:
             kn=g['X'][2][:,0]; low=g['X'][1][:,0]; th=limb('thigh'); ca=limb('calf'); l=np.where((ca[:,1]>0)[:,None],ca,th); out=np.where(x>0,1,-1); S[:,0]=np.where((l[:,0]*out>0)&(y<.93),l[:,2]+.010,.06); q=rim_far(V,F); S[:,2]=np.where(y<.75,q-.024,.06); S[:,3]=np.where(y<.75,q-.003,.06)
-        ex=lambda A:np.concatenate([A,A[e]]); m=sm(.15,.75,W[:,arm].sum(1)); sh={}; rim=lambda v,n:np.concatenate([v,v[e]-n[e]*.0030]); W2=ex(W); V0=rim(V,N0)
+        ex=lambda A:np.concatenate([A,A[e]]); m=sm(.15,.75,W[:,arm].sum(1)); sh={}; rim=lambda v,n:np.concatenate([v,v[e]-calm_rim(n,F,e)*(.0040 if WHO=='sterling' else .0030)]); W2=ex(W); V0=rim(V,N0)
         for k in SHAPES:
             v,n=g['pose'][k]; vr,nr=back(rim(v,n),ex(n),W2,Q[k],R); mm=ex(m)[:,None]; sh[k]=((vr-V0)*(1-mm),(nr-ex(N0))*(1-mm)); sh[k+'_arm']=((vr-V0)*mm,(nr-ex(N0))*mm)
         o.put(name,V0,g['F2'],ex(N0),W2,ex(S),None,np.stack([ex(x),ex(V[:,1])],1),None,sh,ex(lamp[name])); g['N0']=N0; g['m']=m
@@ -137,7 +153,7 @@ def main(path):
         for k in SHAPES: v,n=t.at(*g['pose'][k]); n=normals(v,F) if two else n; vr,nr=back(v,n,W,Q[k],R); sh[k]=((vr-V0)*(1-m),(nr-N0)*(1-m)); sh[k+'_arm']=((vr-V0)*m,(nr-N0)*m)
         o.put(name,V0,F,N0,W,None,None,uv,col,sh,lamp[on][cKDTree(g['V']).query(P)[1]])
     # one white strap: from under the jacket's back edge, down the middle, between the legs. Two loops hold it
-    g=big['breeches']; c=np.array([0,ny(.905),-.012]); v=g['V'][np.abs(g['V'][:,0])<.010]-c; an=np.arctan2(v[:,1],v[:,2]); an=np.where(an>2.4,an-2*np.pi,an); r=np.hypot(v[:,1],v[:,2]); ord_=np.argsort(an); an,r=an[ord_],r[ord_]; ta=np.linspace(1.16,-1.56,64); tr=np.interp(ta,an,r); tr=np.convolve(np.r_[[tr[0]]*3,tr,[tr[-1]]*3],np.ones(7)/7,'valid'); path_=c+np.stack([0*ta,np.sin(ta)*tr,np.cos(ta)*tr],1); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(path_,axis=0),axis=1))]
+    g=big['breeches']; c=np.array([0,ny(.905),-.012]); v=g['V'][np.abs(g['V'][:,0])<.010]-c; an=np.arctan2(v[:,1],v[:,2]); an=np.where(an>2.4,an-2*np.pi,an); r=np.hypot(v[:,1],v[:,2]); ord_=np.argsort(an); an,r=an[ord_],r[ord_]; ta=np.linspace(1.16,-1.56 if WHO=='hale' else -1.24,64); tr=np.interp(ta,an,r); tr=np.convolve(np.r_[[tr[0]]*3,tr,[tr[-1]]*3],np.ones(7)/7,'valid'); path_=c+np.stack([0*ta,np.sin(ta)*tr,np.cos(ta)*tr],1); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(path_,axis=0),axis=1))]
     P=[];F=[];O=[];C=[];n=0
     def band(pa,wide,prof):
         nonlocal n

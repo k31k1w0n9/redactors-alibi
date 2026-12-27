@@ -39,11 +39,11 @@ def bob(p,k=1.,seed=5):
 def combed(H,seed=3):
     """white hair, combed back from the forehead, with soft roots. H: the head of Mr. Varga"""
     from scipy.spatial import cKDTree; V,Nn=H.V,H.N; r=np.random.default_rng(seed); x,y,z=V.T; top=y.max()
-    ax_=np.abs(x); front=-.074+.026*sm(.020,.052,ax_)-.004*sm(.012,.0,ax_)+.020*np.exp(-((y-.064)/.020)**2)*sm(.030,.055,ax_)+.0016*np.sin(y*520+3*np.sin(x*200))+.0010*np.sin(x*700+1.); line=z-front                       # the hairline: a little further back at the temples
-    low=y-np.interp(z,[-.074,-.050,-.036,-.026,-.004,.012,.05,.09],[.090,.058,.026,-.006,-.004,-.030,-.052,-.055]); ear=np.hypot((z-.006)/.024,(y+.002)/.036)-1; ear=np.where(np.abs(x)>.055,ear*.03,1.)
-    d=np.minimum(np.minimum(line,low),ear); d=np.where((y<.080)&(z<-.050),np.minimum(d,z+.050),d); H.hairy=d
+    ax_=np.abs(x); front=-.0940+.049*sm(.008,.064,ax_)+.0012*np.sin(y*520+3*np.sin(x*200))+.0009*np.sin(x*620+1.); line=z-front             # the hairline: low in front, further back at the temples
+    low=y-np.interp(z,[-.074,-.058,-.048,-.038,-.030,-.022,.016,.026,.05,.09],[.100,.066,.034,.012,.004,.004,-.016,-.024,-.031,-.034]); ear=np.hypot((z-.002)/.027,(y-.017)/.043)-1; ear=np.where(ax_>.055,ear*.034,1.); burn=sm(-.012,-.022,z)*sm(.050,.036,y)      # burn: the short hair in front of the ear
+    d=np.minimum(np.minimum(line,low),ear); d=np.where((y<.080)&(z<-.055),np.minimum(d,z+.055),d); H.hairy=d; H.burn=burn
     ok=d>-.004; u=np.unique(H.F[np.all(ok[H.F],1)]); new=-np.ones(len(V),int); new[u]=np.arange(len(u)); f=new[H.F[np.all(ok[H.F],1)]]; v,n,de=V[u],Nn[u],d[u]; v=smooth(v,f,4,.5); n=normals(v,f)
-    high=np.clip((v[:,1]-.045)/(top-.045),0,1); fr=sm(.055,.0,v[:,2]+.074)*high; lift=(.0040+.0060*high+.0055*fr)*sm(-.004,.024,de); hull=v+n*lift[:,None]; hull=smooth(hull,f,6,.5); hn=normals(hull,f); base=(v+n*(lift*.55-.0016)[:,None],f)
+    high=np.clip((v[:,1]-.045)/(top-.045),0,1); fr=sm(.062,.012,de)*sm(.070,.105,v[:,1])*sm(.066,.030,np.abs(v[:,0])); bu=burn[u]; lift=(.0040+.0055*high+.0105*fr)*sm(-.004,.018,de)*(1-.75*bu); hull=v+n*lift[:,None]; hull=smooth(hull,f,6,.5); hn=normals(hull,f); base=(v+n*(lift*.55-.0016)[:,None],f)
     T=cKDTree(hull); T0=cKDTree(V); g=lambda q:np.clip((q[1]-.070)/.045,0,1)
     def on(q):
         dd,i=T.query(q,k=6); w=1/(dd+1e-4); w/=w.sum(); a=(hull[i]*w[:,None]).sum(0); m=norm((hn[i]*w[:,None]).sum(0)); return q-m*np.dot(q-a,m),m,(de[i]*w).sum()
@@ -52,16 +52,16 @@ def combed(H,seed=3):
     L=[]; rows=((-.003,.0036),(.005,.0032),(.014,.0028),(.030,.0024),(.055,.0020),(.085,.0017),(.115,.0014),(.145,.0011),(.172,.0009))
     order=[(q,o,k) for k,(q,o) in enumerate(rows)][::-1]            # what lies further back is under what comes from the front
     for dist,off,k in order:
-        c=np.nonzero(np.abs(de-dist)<.0035)[0]; pts=hull[c]; keep=[]
+        c=np.nonzero(np.abs(de-dist)<.0035)[0]; pts=hull[c]; keep=[]; thin=bu[c]
         for i in r.permutation(len(c)):
             if all(np.linalg.norm(pts[i]-pts[j])>.0085 for j in keep): keep.append(i)
         for i in keep:
-            q=pts[i].copy(); top_=g(q); long=r.uniform(.125,.165)*top_+r.uniform(.085,.120)*(1-top_); m=16; P=[];M=[]; wob=r.normal(0,.10); step=long/(m-1)
+            q=pts[i].copy(); top_=g(q); long=r.uniform(.120,.160)*top_+r.uniform(.080,.112)*(1-top_); long=long*(1-thin[i])+r.uniform(.016,.024)*thin[i]; m=16; P=[];M=[]; wob=r.normal(0,.10); step=long/(m-1)
             for j in range(m):
                 a,n_,e=on(q)
                 if j>2 and d[T0.query(a-n_*.004)[1]]<-.0015: break          # the ear, or where the hair ends
-                P.append(a+n_*(off*min(1,.25+j/4)+.0004+.0006*np.sin(np.pi*j/(m-1))-.0006*max(0,j-m+4)/3)); M.append(n_); w=comb(a); sd=np.cross(n_,w); w=norm(w+sd*wob*.35); w=norm(w-n_*np.dot(w,n_)); q=a+w*step
+                P.append(a+n_*(off*(1-.6*thin[i])*min(1,.25+j/4)+.0004+.0006*np.sin(np.pi*j/(m-1))-.0006*max(0,j-m+4)/3)); M.append(n_); w=comb(a); w=norm(w*(1-thin[i])+np.array([0,-1.,.35])*thin[i]); sd=np.cross(n_,w); w=norm(w+sd*wob*.35); w=norm(w-n_*np.dot(w,n_)); q=a+w*step
             if len(P)<5: continue
-            P=np.array(P); m=len(P); kind=r.choice((0,0,0,1) if k>1 else (0,0,1)); L.append((strip(P,np.array(M),r.uniform(.019,.028)*np.interp(np.linspace(0,1,m),[0,.2,.7,1],[.85,1,.95,.60]),kind,curve=.03,flip=r.random()<.5),np.clip(r.normal(1,.030),.92,1.08)))
+            P=np.array(P); m=len(P); kind=r.choice((0,0,0,1) if k>1 else (0,0,1)) if thin[i]<.4 else 3; L.append((strip(P,np.array(M),r.uniform(.019,.028)*(1-.40*thin[i])*np.interp(np.linspace(0,1,m),[0,.2,.7,1],[.85,1,.95,.60]),kind,curve=.03,flip=r.random()<.5),np.clip(r.normal(1,.030),.92,1.08)))
     return base,pile(L)
 if __name__=='__main__': paint(sys.argv[1])

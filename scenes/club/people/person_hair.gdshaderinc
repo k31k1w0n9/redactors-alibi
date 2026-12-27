@@ -37,6 +37,9 @@ void fragment() {
 	vec3 eye = normalize(world * VIEW);
 	vec3 none;
 	vec3 e = person_light(way, eye, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, MODEL_MATRIX, 0.9, 0.0, none);
+#ifdef COMBED
+	e = mix(vec3(dot(e, vec3(0.30, 0.55, 0.15))), e, 0.50) * vec3(1.05, 1.01, 0.96); // white hair stays white, also in blue light
+#endif
 	float tone = clamp(s.r * COLOR.r + (COLOR.r - 1.0) * 0.6, 0.0, 1.0);
 	vec3 colour = mix(dark, light, smoothstep(0.15, 0.95, tone));
 	mat3 own = transpose(mat3(normalize(MODEL_MATRIX[0].xyz), normalize(MODEL_MATRIX[1].xyz), normalize(MODEL_MATRIX[2].xyz)));
@@ -48,6 +51,9 @@ void fragment() {
 	float a = pow(max(0.0, 1.0 - pow(dot(tt, h1), 2.0)), 26.0) * reaches(l1, own) * smoothstep(-0.2, 0.5, dot(way, l1));
 	float b = pow(max(0.0, 1.0 - pow(dot(tt, h2), 2.0)), 16.0) * reaches(l2, own) * smoothstep(-0.2, 0.5, dot(way, l2));
 	vec3 shine = (TOP * a * 0.75 + WINDOW * b * 0.55) * shine_power * (0.35 + tone);
+#ifdef COMBED
+	shine = mix(vec3(dot(shine, vec3(0.30, 0.55, 0.15))), shine, 0.50);
+#endif
 	ALBEDO = colour * e * mix(0.72, 1.0, smoothstep(0.0, 0.35, UV.y)) + shine;
 	ALPHA = clamp((s.a - 0.10) * 1.35, 0.0, 1.0) * mix(1.0, smoothstep(0.0, 0.16, UV.y), soft_root);
 #ifdef COMBED

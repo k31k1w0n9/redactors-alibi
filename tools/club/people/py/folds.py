@@ -61,7 +61,7 @@ def breeches(pose):
     for K in (LK,RK): o+=fan(*K,(-1,-.1,0),(0,0,1),(.03,-.004,-.040),(.0026,.0030,.0022),(.0085,.0095,.011),(1.1,.9,.8)); o+=fan(*K,(-1,-.1,0),(0,0,-1),(.02,-.016,-.055),(.0026,.0028,.0020),(.0085,.0095,.011),(1.,1.,.8))
     for K,z in ((RH,1),(LH,-1)): o+=[(*K,[(.035,(.4,.2,-.9*z)),(.055,(.95,.3,-.1*z)),(.035,(.8,.5,.6*z))],.0030,.0110)]
     return o
-def jacket(pose):
+def jacket(pose,who='hale'):
     LE=('upperarm_l','lowerarm_l','hand_l'); RE=('upperarm_r','lowerarm_r','hand_r'); W=('pelvis',S,'spine_03'); LS=('clavicle_l','upperarm_l','lowerarm_l'); RS=('clavicle_r','upperarm_r','lowerarm_r')
     if pose=='lunge': return [
         (*W,[(-.060,(.95,0,.35)),(-.052,(.55,0,.85)),(-.066,(.05,0,1))],.0036,.0110),(*W,[(-.022,(.98,0,.2)),(-.006,(.60,0,.80)),(-.012,(.15,0,1))],.0030,.0120),(*W,[(.030,(.98,0,.25)),(.052,(.55,0,.85))],.0020,.0130),
@@ -73,9 +73,14 @@ def jacket(pose):
         (*RS,[(.045,(0,1,.35)),(.060,(0,.5,.85)),(.090,(0,.0,1))],.0022,.0110),(*RS,[(.040,(0,-1,.35)),(.060,(0,-.4,.9)),(.100,(0,.1,1))],.0026,.0110)]
     if pose=='guard':
         f=np.array([.77,0,-.64]); r=np.array([.64,0,.77]); o=[]
-        for t,k,h,w in ((-.070,.30,.0034,.0130),(-.010,.45,.0026,.0140)): o.append((*W,[(t+.040,r*.98+f*.05),(t+.018,r*.75+f*.65),(t-.012,r*(.1+k)+f)],h,w))
-        for t,k,h,w in ((-.045,.10,.0036,.0130),(.020,.45,.0024,.0140)): o.append((*W,[(t+.045,-r*.98+f*.05),(t+.018,-r*.75+f*.65),(t-.014,-r*(.1+k)+f)],h,w))
-        o+=[(*W,[(.215,r*.8+f*.6),(.165,r*.55+f*.85),(.150,r*.2+f)],.0022,.0150),(*W,[(.215,-r*.8+f*.6),(.165,-r*.55+f*.85),(.150,-r*.2+f)],.0022,.0150)]
+        if who=='sterling':
+            c=lambda k,sg: r*sg*np.sin(k)+f*np.cos(k)      # k = how far round from the front, in radians
+            o+=[(*W,[(-.004,c(1.45,1)),(.010,c(1.05,1)),(.030,c(.62,1))],.0034,.0165),(*W,[(-.052,c(1.50,1)),(-.046,c(1.10,1)),(-.026,c(.75,1))],.0032,.0155),(*W,[(.004,c(1.50,-1)),(.016,c(1.10,-1)),(.036,c(.70,-1))],.0032,.0165),(*W,[(-.040,c(1.45,-1)),(-.034,c(1.10,-1)),(-.018,c(.85,-1))],.0030,.0150)]
+            o+=[(*W,[(.215,c(1.25,1)),(.180,c(.85,1)),(.135,c(.55,1))],.0034,.0185),(*W,[(.215,c(1.25,-1)),(.176,c(.88,-1)),(.140,c(.62,-1))],.0032,.0185),(*W,[(.180,c(1.35,1)),(.140,c(1.05,1)),(.105,c(.85,1))],.0026,.0170)]
+        else:
+          for t,k,h,w in ((-.070,.30,.0034,.0130),(-.010,.45,.0026,.0140)): o.append((*W,[(t+.040,r*.98+f*.05),(t+.018,r*.75+f*.65),(t-.012,r*(.1+k)+f)],h,w))
+          for t,k,h,w in ((-.045,.10,.0036,.0130),(.020,.45,.0024,.0140)): o.append((*W,[(t+.045,-r*.98+f*.05),(t+.018,-r*.75+f*.65),(t-.014,-r*(.1+k)+f)],h,w))
+          o+=[(*W,[(.215,r*.8+f*.6),(.165,r*.55+f*.85),(.150,r*.2+f)],.0022,.0150),(*W,[(.215,-r*.8+f*.6),(.165,-r*.55+f*.85),(.150,-r*.2+f)],.0022,.0150)]
         o+=[(*W,[(t,-f*.9+r*.45*s),(t-.012,-f+r*.05*s)],h,.0125) for t,s,h in ((-.05,1,.0030),(-.02,-1,.0028),(.025,1,.0020))]
         o+=fan(*RE,(.7,.7,0),(0,.05,-1),(-.060,-.024,.008,.042),(.0026,.0036,.0036,.0024),(.0085,.0085,.0082,.0085),(1.1,1.2,1.2,1.)); o+=fan(*RE,(.7,.7,0),(0,-.05,1),(-.050,-.012,.026),(.0028,.0036,.0030),(.0085,.0085,.0085),(1.1,1.2,1.1))
         o+=fan(*LE,(.3,-.2,-.9),(.75,-.55,.2),(-.050,-.012,.022,.056),(.0024,.0034,.0034,.0020),(.0085,.0085,.0082,.0085),(1.,1.2,1.2,.9)); o+=fan(*LE,(.3,-.2,-.9),(-.75,.55,-.2),(-.030,.006,.040),(.0026,.0032,.0024),(.0085,.0085,.0085),(1.1,1.2,1.))
@@ -85,7 +90,7 @@ def jacket(pose):
         for q in (1,-1): o.append((*W,[(t+.018,(0.05,0,s)),(t+.006,(.7*q,0,.7*s)),(t-.004,(1*q,0,.25*s))],h,.0125))
     for E_ in (LE,RE): o+=fan(*E_,(.85,.45,0),(0,0,1),(-.050,-.012,.024),(.0026,.0034,.0028),.0086,(1.1,1.2,1.1)); o+=fan(*E_,(.85,.45,0),(0,0,-1),(-.038,.002,.040),(.0026,.0034,.0024),.0086,(1.1,1.2,1.))
     return o
-def fuller(V,F,P,arm,much,out_=.004):
+def fuller(V,F,P,arm,much,out_=.004,side=1.):
     """a thick cotton jacket does not go in at the waist as the body does: fills a part of every hollow between hip and chest"""
     a,b=P['pelvis'][:3,3],P['neck_01'][:3,3]; ax=norm(b-a); L=np.linalg.norm(b-a); o=norm(np.cross(ax,(0,0,1))); w=np.cross(ax,o); q=V-a; t=(q@ax)/L; r=np.hypot(q@o,q@w); f=np.arctan2(q@w,q@o); m=arm<.35; nt,nf=36,40; ts=np.linspace(-.10,.98,nt); fs=np.linspace(-np.pi,np.pi,nf,endpoint=False); M=np.full((nt,nf),np.nan)
     d=cKDTree(np.stack([t[m]*L,np.cos(f[m])*.11,np.sin(f[m])*.11],1)); 
@@ -100,8 +105,41 @@ def fuller(V,F,P,arm,much,out_=.004):
             hull.append(p)
         h=np.array(hull); H[k,j]=np.interp(x,h[:,0],h[:,1])-y
     from scipy.ndimage import gaussian_filter,map_coordinates; ok=(~np.isnan(M)).astype(float); T=np.where(ok>0,np.nan_to_num(M)+H,0.); g=lambda A:gaussian_filter(A,(1.8,2.2),mode=('nearest','wrap')); T=g(T)/np.maximum(g(ok),1e-3)     # one calm shape: no chest, ribs or belly to see
-    q2=[(t+.10)/1.08*(nt-1),(f+np.pi)/(2*np.pi)*nf]; want=map_coordinates(T,q2,order=1,mode='grid-wrap'); has=map_coordinates(ok,q2,order=1,mode='grid-wrap'); add=(np.clip(want-r,-.010,.055)*much+out_)*np.clip(has*2-1,0,1)*sm(.35,.05,arm)*sm(-.17,-.03,t)*sm(.94,.64,t); way=norm3((q@o)[:,None]*o+(q@w)[:,None]*w); return V+way*add[:,None]
+    q2=[(t+.10)/1.08*(nt-1),(f+np.pi)/(2*np.pi)*nf]; want=map_coordinates(T,q2,order=1,mode='grid-wrap'); has=map_coordinates(ok,q2,order=1,mode='grid-wrap'); f_=trunk(P)[3](t)[0]; sd=1-np.abs(((q-ax*(q@ax)[:,None])*f_).sum(1)/np.maximum(r,1e-6))**2; k=1-(1-side)*sd*sm(.62,.45,t); add=(np.clip(want-r,-.010,.055)*much*k+out_)*np.clip(has*2-1,0,1)*sm(.35,.05,arm)*sm(-.17,-.03,t)*sm(.94,.64,t); way=norm3((q@o)[:,None]*o+(q@w)[:,None]*w); return V+way*add[:,None]
 
+FRONT=dict(low=-.17,high=.60)
+def trunk(P):
+    """the middle line of the body in a pose: from, along, long, and the way forward at each height"""
+    a,b=P['pelvis'][:3,3],P['neck_01'][:3,3]; L=np.linalg.norm(b-a); ax=(b-a)/L; f0,f1=(norm(q-ax*(q@ax)) for q in (P['pelvis'][:3,:3]@REST['pelvis'],P['spine_03'][:3,:3]@REST['spine_03']))
+    def way(t): k=sm(.0,.55,t)[:,None]; f=norm3(f0*(1-k)+f1*k); return f,np.cross(ax,f)
+    return a,ax,L,way
+REST={}
+def board(V,P,arm,line,less=0.,wide=(.20,.14)):
+    """the front of a fencing jacket hangs in one straight line from the chest to the point between the legs, like a board: nothing stands out in front of that line. line: (depth at the hip, depth at the chest)"""
+    a,ax,L,way=trunk(P); q=V-a; t=q@ax/L; f,s=way(t); d=(q*f).sum(1); x=(q*s).sum(1); u=np.clip((t-FRONT['low'])/(FRONT['high']-FRONT['low']),0,1); D=line[0]+(line[1]-line[0])*u-less; D=D-2.4*x*x; w=sm(-.30,-.19,t)*sm(.98,.62,t)*sm(.35,.05,arm)*sm(-.01,.04,d)*sm(*wide,np.abs(x)); e=.008; over=e*np.logaddexp(0,(d-D)/e); return V-f*(over*w)[:,None]
+def front_line(V,P,arm,at,wide=.035):
+    """how far the cloth stands in front of the middle line at one height"""
+    a,ax,L,way=trunk(P); q=V-a; t=q@ax/L; f,s=way(t); d=(q*f).sum(1); x=(q*s).sum(1); m=(np.abs(t-at)<.03)&(np.abs(x)<wide)&(d>0)&(arm<.3); return float(np.percentile(d[m],70))
+def caps(V,F,P,arm,much=1.,rounds=40):
+    """the sleeve is sewn on flat: no ball where the arm begins"""
+    from drape import around; A=around(F,len(V)); w=np.zeros(len(V))
+    for q in ('_r','_l'):
+        S,E,C=(P[k+q][:3,3] for k in ('upperarm','lowerarm','clavicle')); up=norm(C-S)*.4+np.array([0,1.,0]); r=np.linalg.norm(V-(S+(E-S)*.12),axis=1); w=np.maximum(w,sm(.155,.070,r)*(((V-S)@up)>-.09))
+    w=(w*much)[:,None]; 
+    for _ in range(rounds): V=V+(A@V-V)*.6*w
+    return V
+def lie(V,rest0,edge,body,bn,brest,gap=.0032,reach=.030,near=.075):
+    """the hem of the jacket lies on the breeches: where it hangs in the air it goes down to them"""
+    T=cKDTree(body); i0=np.nonzero(edge<reach)[0]; d,i=T.query(V[i0],k=20,workers=4); ok=np.linalg.norm(brest[i]-rest0[i0][:,None],axis=2)<near; w=ok/(d+3e-3)**3; t=w.sum(1,keepdims=True); none=t[:,0]<=0; w/=np.maximum(t,1e-12); q=(body[i]*w[...,None]).sum(1); m=norm3((bn[i]*w[...,None]).sum(1)); h=((V[i0]-q)*m).sum(1); V=V.copy(); V[i0]-=m*(np.where(none,0,np.clip(h-gap,0,.03))*sm(reach,.004,edge[i0]))[:,None]; return V
+def under(B,brest,J,Fj,jrest,edge,gap=.0045,near=.06):
+    """the breeches stay under the jacket. Nobody sees them there, so they may not press a hip into the jacket"""
+    from drape import around; T=cKDTree(J); N=normals(J,Fj); d,i=T.query(B,k=16,workers=4); ok=np.linalg.norm(jrest[i]-brest[:,None],axis=2)<near; w=ok/(d+3e-3)**3; t=w.sum(1,keepdims=True); on=t[:,0]>0; w/=np.maximum(t,1e-12); q=(J[i]*w[...,None]).sum(1); m=norm3((N[i]*w[...,None]).sum(1)); e=(edge[i]*w).sum(1); h=((B-q)*m).sum(1); return B-m*(np.where(on,np.clip(h+gap,0,.05),0)*sm(.004,.022,e))[:,None]
+def calm(V,F,P,arm,rounds=26):
+    """the thick cloth on the chest and the belly shows no small dents"""
+    from drape import around; a,ax,L,way=trunk(P); q=V-a; t=q@ax/L; f,s=way(t); w=(sm(.30,.05,arm)*sm(-.12,.05,t)*sm(1.0,.85,t)*sm(-.02,.05,(q*f).sum(1)))[:,None]; A=around(F,len(V))
+    for _ in range(rounds):
+        for k in (.55,-.56): V=V+(A@V-V)*k*w
+    return V
 def bend(P,K):
     """the inner side of a bend and the side of it"""
     A,B,C=(P[k][:3,3] for k in K); u,v=norm(A-B),norm(C-B); i=norm(u+v); s=np.cross(u,v); return i,norm(s) if np.linalg.norm(s)>.05 else np.array([1.,0,0])

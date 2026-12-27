@@ -30,7 +30,7 @@ const OPEN := Vector3(0.30, 0.23, 0.052) # a window: how deep the hole is, where
 const PIER := Vector2(0.76, 0.09) # the flat pillars between the windows: how wide, how far they stand out
 const SILL_WOOD: float = 0.045
 const FLOOR_LAYER: int = 64 # the floor and the strip
-const WALL_LAYER: int = 32 # the walls and their wood: one weak light shines only on them
+const WALL_LAYER: int = 32 # the walls and their wood: one weak light shines only on them, and the light of the windows is drawn on them softly (club_wall_light.gdshader)
 const WAY := Vector3(0.50, -1.10, 1.0) # where the light from outside goes
 
 ## All light of this room in one table.
@@ -57,6 +57,15 @@ func _ready() -> void:
 	_white = ClubParts.pale_plaster()
 	_wood_up = ClubParts.wood(true)
 	_wood_flat = ClubParts.wood(false)
+	for paint: Array in [[&"_plaster", 2.3], [&"_wood_up", 0.9], [&"_wood_flat", 0.9]]: # the light of the windows on the walls: see club_wall_light.gdshader
+		var own: StandardMaterial3D = (get(paint[0]) as StandardMaterial3D).duplicate()
+		var glow := ShaderMaterial.new()
+		glow.shader = load("res://scenes/club/club_wall_light.gdshader")
+		glow.set_shader_parameter("patch_strong", paint[1])
+		glow.set_shader_parameter("higher", 0.80)
+		glow.render_priority = -20 # under everything that you can see through
+		own.next_pass = glow
+		set(paint[0], own)
 	_build_walls()
 	_build_wood()
 	_build_windows()
@@ -108,7 +117,7 @@ func _build_walls() -> void:
 	for path: PackedVector2Array in _pier_paths():
 		walls.moulding(path, [Vector2(0.0, WOOD_TOP), Vector2(0.0, HIGH)])
 	walls.quad(Vector3(-l, HIGH, WINDOW_WALL), Vector3(l, HIGH, WINDOW_WALL), Vector3(l, HIGH, BENCH_WALL), Vector3(-l, HIGH, BENCH_WALL), -up)
-	walls.add_to(self, "Walls", _plaster).layers = 1 | WALL_LAYER
+	walls.add_to(self, "Walls", _plaster).layers = WALL_LAYER
 	# under the ceiling
 	var top := ClubShapes.new()
 	top.moulding(_around(), [Vector2(0.0, HIGH - 0.46), Vector2(0.018, HIGH - 0.46), Vector2(0.022, HIGH - 0.43), Vector2(0.022, HIGH - 0.30), Vector2(0.05, HIGH - 0.275), Vector2(0.06, HIGH - 0.24), Vector2(0.10, HIGH - 0.21), Vector2(0.155, HIGH - 0.13), Vector2(0.19, HIGH - 0.105), Vector2(0.19, HIGH - 0.06), Vector2(0.225, HIGH - 0.045), Vector2(0.225, HIGH + 0.02)], true)
@@ -190,9 +199,9 @@ func _build_wood() -> void:
 		var under: float = WINDOW_FROM - SILL_WOOD
 		flat.panels(up, Vector2(x - r, WINDOW_WALL), Vector2(x + r, WINDOW_WALL), low, under, 1)
 		sills.box(Vector3(x, WINDOW_FROM - SILL_WOOD * 0.5, WINDOW_WALL + 0.085 - OPEN.y * 0.5), Vector3(WINDOW_WIDE + 0.10, SILL_WOOD, 0.17 + OPEN.y))
-	flat.add_to(self, "WoodFlat", _wood_flat).layers = 1 | WALL_LAYER
+	flat.add_to(self, "WoodFlat", _wood_flat).layers = WALL_LAYER
 	sills.add_to(self, "Sills", ClubParts.paint(Color(0.30, 0.37, 0.43), 0.55))
-	up.add_to(self, "WoodUp", _wood_up).layers = 1 | WALL_LAYER
+	up.add_to(self, "WoodUp", _wood_up).layers = WALL_LAYER
 
 
 func _build_windows() -> void:
@@ -487,7 +496,7 @@ func _build_light() -> void:
 	outside.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	outside.directional_shadow_max_distance = 22.0
 	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_ULTRA)
-	outside.light_cull_mask = 0xFFFFF & ~(8 | 2 | FLOOR_LAYER) # not the people: see on_person() in fencer_clothes.gd. And not the floor: club_patch.gdshaderinc makes the light of the windows there
+	outside.light_cull_mask = 0xFFFFF & ~(8 | 2 | FLOOR_LAYER | WALL_LAYER) # not the people: see on_person() in fencer_clothes.gd. And not the floor and the walls: club_patch.gdshaderinc makes the light of the windows there
 	outside.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	add_child(outside)
 	for x: float in [-6.2, -2.1, 2.1, 6.2]: # soft light from above, so that you can read arms and feet

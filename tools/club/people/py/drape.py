@@ -50,3 +50,21 @@ if __name__=='__main__':
     import look; look.clear(); p=Person(**FENCER); s=Suit(p)
     for k in sys.argv[1:]:
         if k!='only_finish': (finish if 'only_finish' in sys.argv else dress)(k,s,p)
+
+def untangle(V,F,rounds=5,sharp=.55,keep=None):
+    """where the cloth turns over on itself it gets smooth again. keep: points that stay (0 to 1)"""
+    n=len(V); A=around(F,n); 
+    def nor(V): m=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); N=np.zeros_like(V); [np.add.at(N,F[:,i],m) for i in range(3)]; return m,N/np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-12)
+    total=0
+    for _ in range(rounds):
+        m,N=nor(V); S=N.copy()
+        for _ in range(10): S=S*.4+(A@S)*.6
+        S/=np.maximum(np.linalg.norm(S,axis=1,keepdims=True),1e-12); f=m/np.maximum(np.linalg.norm(m,axis=1,keepdims=True),1e-12); bad=np.zeros(n); q=(f[:,None]*S[F]).sum(2).min(1)<sharp-.35; bad[F[q].ravel()]=1; bad=np.maximum(bad,((N*S).sum(1)<sharp)*1.)
+        if keep is not None: bad*=1-keep
+        if not bad.any(): break
+        total=max(total,int(bad.sum())); w=bad.copy()
+        for _ in range(3): w=np.maximum(w,(A@w)*.98)
+        for _ in range(4): w=w*.5+(A@w)*.5
+        w=np.clip(w*1.6,0,1)[:,None]
+        for _ in range(30): V=V+(A@V-V)*.7*w
+    return V,total
