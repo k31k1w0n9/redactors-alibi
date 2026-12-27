@@ -17,6 +17,11 @@ const DOOR: String = "door_hall"            # a painted door with ribbed glass i
 const WINDOW: String = "window_grey_blinds"
 const RAIL := Vector3(0.96, 0.034, 0.024)   # in the hall: how high it runs, how wide, how far it stands out
 const LAYER_LAMP: int = 2                   # the metal shade is not lit by its own bulb
+const SIGN_HIGH: float = 1.524              # the middle of a room number: 60 inches over the floor, on the side of the door knob (American law since 1991)
+const SOCKET_HIGH: float = 0.42             # the middle of a wall socket
+const SWITCH_SIZE: float = 0.86             # so its plate is 2 3/4 x 4 1/2 inches, like every light switch in America
+## The numbers for blind people, as raised dots: 1 2 3 go down on the left, 4 5 6 on the right. "#" says that a number comes
+const BRAILLE: Dictionary = {"#": [3, 4, 5, 6], "1": [1], "2": [1, 2], "3": [1, 4], "4": [1, 4, 5], "5": [1, 5], "6": [1, 2, 4], "7": [1, 2, 4, 5], "8": [1, 2, 5], "9": [2, 4], "0": [2, 4, 5]}
 
 
 static func wall() -> StandardMaterial3D:
@@ -75,6 +80,70 @@ static func ribbed_glow() -> ImageTexture:
 			img.set_pixel(x, y, Color(v, v * 0.985, v * 0.96))
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
+
+
+## The number beside a door, on the side of the knob. at = on the wall, yaw = where it looks. Never call it for 303 outside the first minute
+static func room_sign(parent: Node3D, at: Vector3, yaw: float, number: String) -> Node3D:
+	var plate := (load(PROPS % "door_plate") as PackedScene).instantiate() as Node3D
+	plate.name = "RoomSign" + number
+	plate.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)).scaled_local(Vector3.ONE * 1.25), Vector3(at.x, SIGN_HIGH, at.z))
+	parent.add_child(plate)
+	var text := Label3D.new()
+	text.name = "RoomNumber"
+	text.text = number
+	text.font = PaperLook.print_font()
+	text.font_size = 128
+	text.pixel_size = 0.00050
+	text.outline_size = 0
+	text.modulate = Color(0.62, 0.68, 0.72)
+	text.shaded = true
+	text.double_sided = false
+	text.position = Vector3(0.0, 0.0085, 0.0108)
+	plate.add_child(text)
+	var dots: PackedVector2Array = []
+	for i: int in range(number.length() + 1):
+		for dot: int in BRAILLE[("#" + number)[i]]:
+			dots.append(Vector2((i - number.length() * 0.5) * 0.0062 + (0.0023 if dot > 3 else 0.0) - 0.00115, -0.0395 - 0.0023 * ((dot - 1) % 3)))
+	var ball := SphereMesh.new()
+	ball.radius = 0.00075
+	ball.height = 0.0015
+	ball.radial_segments = 10
+	ball.rings = 5
+	ball.material = Office304Builder.matte_mat(text.modulate, 0.5)
+	var field := MultiMesh.new()
+	field.transform_format = MultiMesh.TRANSFORM_3D
+	field.mesh = ball
+	field.instance_count = dots.size()
+	for i: int in range(dots.size()):
+		field.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(dots[i].x, dots[i].y, 0.0100)))
+	var raised := MultiMeshInstance3D.new()
+	raised.name = "RaisedDots"
+	raised.multimesh = field
+	raised.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	plate.add_child(raised)
+	return plate
+
+
+## A wall socket or a phone plug near the floor. at = on the wall, yaw = where it looks
+static func wall_plate(parent: Node3D, at: Vector3, yaw: float, phone: bool = false) -> Node3D:
+	var plate := (load(PROPS % ("phone_jack" if phone else "wall_outlet")) as PackedScene).instantiate() as Node3D
+	plate.name = "PhonePlug" if phone else "WallSocket"
+	plate.position = Vector3(at.x, SOCKET_HIGH, at.z)
+	plate.rotation_degrees.y = yaw
+	parent.add_child(plate, true)
+	return plate
+
+
+## The same thing in another color: every part made of that material gets it.
+static func paint(thing: Node3D, material: String, color: Color) -> void:
+	for n: Node in thing.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i: int in range(mi.mesh.get_surface_count()):
+			var src := mi.mesh.surface_get_material(i) as BaseMaterial3D
+			if src != null and src.resource_name == material:
+				var m := src.duplicate() as BaseMaterial3D
+				m.albedo_color = color
+				mi.set_surface_override_material(i, m)
 
 
 ## A flat light in the ceiling of the hall: a dark frame with a milky pane that shines a little. at = on the ceiling

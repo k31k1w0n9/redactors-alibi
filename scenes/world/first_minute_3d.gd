@@ -126,7 +126,7 @@ func door_open() -> float:
 	return _open
 
 
-## The handle: 0 = at rest, 1 = pressed down.
+## The knob: 0 = at rest, 1 = turned.
 func set_handle(amount: float) -> void:
 	_handle.rotation_degrees.z = 34.0 * amount
 
@@ -211,7 +211,7 @@ func _build_walls() -> void:
 	_box("WallBehind", Vector3(0.0, 1.43, 3.1), Vector3(9.0, 2.86, 0.14), plaster)
 	CityHallSet.dress_hall_wall(self, "Left", Vector3(-4.98, 0.0, 0.0), Vector3(-0.52, 0.0, 0.0), Vector3.BACK)
 	CityHallSet.dress_hall_wall(self, "Right", Vector3(0.52, 0.0, 0.0), Vector3(4.98, 0.0, 0.0), Vector3.BACK)
-	_model("prop_light_switch_v2.glb", Vector3(-0.74, 1.18, 0.0), Vector3.ZERO, Vector3.ONE * 1.35)
+	_model("prop_light_switch_v2.glb", Vector3(0.74, 1.20, ROOM.end.y - 0.02), Vector3(0.0, 180.0, 0.0), Vector3.ONE * CityHallSet.SWITCH_SIZE) # inside, beside the knob
 	# the room
 	var warm: StandardMaterial3D = Office304Builder.painted_mat("res://assets/environment/textures/plaster_office304/", Color(1.42, 1.06, 0.80), 0.52, 0.32)
 	var mid: Vector2 = ROOM.get_center()
@@ -254,19 +254,7 @@ func _build_door() -> void:
 		pane.rotation_degrees.y = 0.0 if side > 0.0 else 180.0
 		pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_leaf.add_child(pane)
-	var plate: Node3D = _model("prop_door_plate.glb", Vector3(-0.74, 1.62, 0.0), Vector3.ZERO, Vector3.ONE * 1.25)
-	var number := Label3D.new()
-	number.name = "RoomNumber"
-	number.text = "303"
-	number.font = PaperLook.print_font()
-	number.font_size = 128
-	number.pixel_size = 0.00056
-	number.outline_size = 0
-	number.modulate = Color(0.62, 0.68, 0.72)
-	number.shaded = true
-	number.double_sided = false
-	number.position.z = 0.0108
-	plate.add_child(number)
+	CityHallSet.room_sign(self, Vector3(0.74, 0.0, 0.0), 0.0, "303") # on the side of the knob
 
 
 ## Keiki's picture 5 of 26 December, at night and with nobody in it: books, old wood, leather, a green desk lamp, warm light.
@@ -279,6 +267,12 @@ func _build_room() -> void:
 	_model("prop_curtain_shut.glb", Vector3(-1.13, 0.0, REAR + 0.01), Vector3.ZERO, Vector3(0.92, 1.02, 1.0))
 	_model("prop_old_wood_desk.glb", DESK)
 	_model("prop_old_desk_things.glb", DESK + Vector3(-0.14, 0.78, 0.0))
+	# an old room, but people worked in it until this spring: a black phone and a small flat screen, off. Both look at the chair
+	var phone: Node3D = _model("prop_office_phone_90s.glb", DESK + Vector3(0.66, 0.78, 0.17), Vector3(0.0, 204.0, 0.0))
+	phone.name = "DeskPhone"
+	CityHallSet.paint(phone, "PhoneWhite", Color(0.030, 0.028, 0.026))
+	CityHallSet.paint(phone, "PhoneKey", Color(0.150, 0.145, 0.135))
+	_model("prop_small_screen.glb", DESK + Vector3(0.61, 0.78, -0.22), Vector3(0.0, 226.0, 0.0)).name = "DeskScreen"
 	_model("prop_arm_chair_leather.glb", DESK + Vector3(-0.16, 0.0, -0.64), Vector3(0.0, 10.0, 0.0), Vector3.ONE * 1.10)
 	_model("prop_club_chair_tan.glb", Vector3(-0.57, 0.0, -1.84), Vector3(0.0, 106.0, 0.0))
 	_build_talk_corner()

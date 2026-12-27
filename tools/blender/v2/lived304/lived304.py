@@ -2,6 +2,7 @@
 Run: OUT=<folder> TEX=<folder> python lived304.py [names]. Units: metres, Z up, front faces -Y."""
 import sys, os; sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
 from lib import *
+import door_parts
 from PIL import ImageDraw, ImageFilter
 OUT=os.environ.get('OUT','/home/user/work/glb'); only=sys.argv[1:]
 
@@ -238,7 +239,7 @@ def hole(name,W,H,t,holes,m,bevel):
 
 def door304(d,marks=True):
     """the door of Office 304: the same kind of City Hall door as 303, older. Ribbed glass goes into its top half (made in the game). The hall is at -Y.
-    The lock plate at the hall side has a fresh key scratch and a drop of yellow oil (clue: Door lock). Leaf: origin at the hinge, it opens to +Y.
+    A round knob, and above it a small lock with a fresh key scratch and yellow oil at the hall side (clue: Door lock). Leaf: origin at the hinge, it opens to +Y.
     marks=False: the same door without the scratch and the oil, for the other rooms of the house (prop_door_hall)."""
     paint=mat('Door304Paint',tex=texset('door304_paint','#3E4F5D',.07,.46,.07,bump=.12,seed=15,mottle=1.5),nstr=.5); frame=mat('Door304Frame',tex=texset('door304_frame','#2F3D49',.05,.48,.05,bump=.10,seed=19),nstr=.5)
     brass=mat('Door304Brass',tex=texset('door304_brass','#7F7050',.07,.42,.08,metal=1,grain=(1,12),bump=.10,seed=22,mottle=1.6),nstr=.35); steel=mat('Door304Kick',tex=texset('door304_kick','#59636A',.07,.44,.08,metal=1,grain=(1,14),bump=.12,seed=23,mottle=1.8),nstr=.35)
@@ -251,19 +252,11 @@ def door304(d,marks=True):
     for (x0,x1,z0,z1),dp in((G,.012),(Q,.010)):
         for s_ in(-1,1):
             y=s_*(T/2-.002); P+=[box('m',(x1-x0+.03,dp,.022),((x0+x1)/2,y,z0),paint,.004,2),box('m',(x1-x0+.03,dp,.022),((x0+x1)/2,y,z1),paint,.004,2),box('m',(.022,dp,z1-z0),(x0,y,(z0+z1)/2),paint,.004,2),box('m',(.022,dp,z1-z0),(x1,y,(z0+z1)/2),paint,.004,2)]
-    lx=W-.070; P+=[box('m',(Q[1]-Q[0]+.01,.016,Q[3]-Q[2]+.01),((Q[0]+Q[1])/2,0,(Q[2]+Q[3])/2),paint,.001,1),box('k',(W-.09,.0025,.20),(W/2-.004,-T/2-.001,.125),steel,.001,1),box('e',(.052,.007,.235),(lx,-T/2-.0035,1.045),brass,.003,2),box('e',(.052,.007,.235),(lx,T/2+.0035,1.045),brass,.003,2)]
-    f=-T/2-.0072
-    for sd,ff in((-1,f),(1,-f)):
-        P.append(box('kh',(.007,.001,.020),(lx,ff,.973),dark,0,1)); q=lathe('kc',[(0,0),(.0058,0),(.0058,.0010),(0,.0010)],dark,20); q.data.transform(Matrix.Translation((lx,ff+(.0005 if sd<0 else -.0005),.987))@Matrix.Rotation(math.pi/2,4,'X')); P.append(q)
-    if marks:
-      for pts,r in(([(.004,.984),(.013,.991),(.021,1.004)],.0012),([(.005,.979),(.012,.983),(.017,.990)],.0008)): P.append(tube('scr',[(lx+a,f-.0002,b) for a,b in pts],r,fresh,6))                 # the fresh scratch
-      P.append(sphere('oil',.0062,(lx-.002,f+.0004,.955),oil,18,12,(1.15,.34,1.0))); P.append(tube('run',[(lx-.002,f,.955),(lx-.0024,f,.944),(lx-.0020,f,.935)],[.0034,.0019,.0026],oil,10)); P.append(sphere('oil2',.0030,(lx-.002,f+.0002,.9335),oil,14,10,(1,.5,1.2)))
+    lx=W-.070; P+=[box('m',(Q[1]-Q[0]+.01,.016,Q[3]-Q[2]+.01),((Q[0]+Q[1])/2,0,(Q[2]+Q[3])/2),paint,.001,1),box('k',(W-.09,.0025,.20),(W/2-.004,-T/2-.001,.125),steel,.001,1)]+door_parts.plates(lx,T,brass,dark,mat('LockFace','#9C9070',.42,.45))
+    if marks: P+=door_parts.key_marks(lx,T,fresh,oil)
     for z in(.25,1.05,1.85): q=lathe('h',[(0,-.05),(.008,-.05),(.008,.05),(0,.05)],brass,20); place(q,(-.004,T/2+.004,z)); P.append(q)
-    leaf=join('DoorLeaf304',P); leaf.data.transform(Matrix.Translation((.004,-T/2,.010))); leaf.location=(-W/2,.098,0); hs=[]
-    for s_ in(-1,1):
-        r=lathe('r',[(0,0),(.0165,0),(.0165,.004),(.0115,.007),(.0095,.020),(.0095,.044),(0,.044)],brass,28); r.data.transform(Matrix.Translation((0,s_*(T/2+.006),0))@Matrix.Rotation(-s_*math.pi/2,4,'X')); hs.append(r); y=s_*(T/2+.044)
-        hs.append(tube('g',[(.004,y,0),(-.012,y,0),(-.04,y,-.001),(-.085,y,-.004),(-.112,y,-.003),(-.122,y,0)],[.0092,.0095,.0088,.0082,.0076,.0060],brass,14))
-    h=join('DoorHandle304',hs); h.parent=leaf; h.location=(W-.066,-T/2,1.095); return (fr,leaf,h)
+    leaf=join('DoorLeaf304',P); leaf.data.transform(Matrix.Translation((.004,-T/2,.010))); leaf.location=(-W/2,.098,0); hs=door_parts.knob(T,brass)
+    h=join('DoorHandle304',hs); h.parent=leaf; h.location=(W-.066,-T/2,door_parts.KNOB+.010); return (fr,leaf,h)
 
 def ribbon(name,pts,wide,m,w=.0095):
     """a flat tape along points. wide(i) = the direction across it"""

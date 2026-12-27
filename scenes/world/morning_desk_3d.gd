@@ -11,7 +11,8 @@ extends Node3D
 const PROPS: String = "res://assets/environment/props/"
 const TOP: float = 0.7465                   # the top of the desk
 const LEAH_AT := Vector3(-0.01, 0.0, -1.02)
-const FIRST_AT := Vector3(-0.055, TOP + 0.0012, 0.045)
+const LETTER: float = 0.216                  # 8 1/2 inches: every report is on American letter paper
+const FIRST_AT := Vector3(-0.055, TOP + 0.0012, 0.052)
 const PRINT_AT := FIRST_AT + Vector3(-0.006, 0.0010, 0.066)
 const PHOTO_AT := Vector3(0.182, 0.0020, 0.012)
 const CASE_AT := Vector3(-0.055, TOP + 0.0016, 0.060)
@@ -459,11 +460,13 @@ func _build_furniture() -> void:
 	_same("prop_arm_chair_leather.glb", "HalesChair", Office304Builder.CHAIR_AT + Vector3(-0.10, 0.0, 0.0), 0.0, 1.10)
 	_same(Office304Builder.GLB_BOOKCASE, "prop_bookcase_glass", Office304Builder.BOOKCASE_AT)
 	_same(Office304Builder.GLB_P04, "prop_steel_credenza_p04_v2", Office304Builder.CABINETS_AT)
-	_same(Office304Builder.GLB_COAT_STAND, "prop_coat_stand", Office304Builder.COAT_STAND_AT, 20.0)
+	_same("prop_coat_stand_bag.glb", "prop_coat_stand", Office304Builder.COAT_STAND_AT, 20.0) # the hat and the umbrella are Victor's. Here only a plain bag hangs
 	_same(Office304Builder.GLB_BIN, "prop_wire_bin", Office304Builder.BIN_AT)
 	_same(Office304Builder.GLB_FAX, "prop_fax_machine", Office304Builder.FAX_AT, 6.0) # it only stands there. The fax that starts by itself is Victor's
 	_same("prop_paper_stack_v2.glb", "prop_paper_stack_v2", Office304Builder.PAPERS_AT, 9.0)
-	_same(Office304Builder.GLB_SWITCH, "prop_light_switch_v2", Office304Builder.FURNITURE.affine_inverse() * Office304Builder.SWITCH_AT, 180.0, 1.35)
+	_same(Office304Builder.GLB_SWITCH, "prop_light_switch_v2", Office304Builder.FURNITURE.affine_inverse() * Office304Builder.SWITCH_AT, 180.0, CityHallSet.SWITCH_SIZE)
+	for plate: Array in Office304Builder.WALL_PLATES:
+		CityHallSet.wall_plate(self, like_victors(plate[0]), float(plate[1]) + 180.0, plate[2])
 	_same(Office304Builder.GLB_BOARD, "prop_notice_board", Office304Builder.NOTICE_BOARD_AT, 90.0)
 	_same(Office304Builder.GLB_TRAY, "LetterTray", Office304Builder.TRAY_AT)
 	_wall_clock = _same(Office304Builder.GLB_CLOCK, "prop_office_clock", Office304Builder.WALL_CLOCK_AT, 0.0, 1.15)
@@ -521,9 +524,9 @@ func _build_things() -> void:
 	_pen.name = "BlackPen"
 	_pen.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 
-	_first = _paper("FirstReport", &"report_1", 0.222, FIRST_AT, 1.5)
+	_first = _paper("FirstReport", &"report_1", LETTER, FIRST_AT, 1.5)
 	_photo_on(_first, "ReportPhoto", &"photo_1", 0.170, PHOTO_AT, -5.0)
-	_case = _paper("CaseReport", &"report_2", 0.222, CASE_AT, -1.5)
+	_case = _paper("CaseReport", &"report_2", LETTER, CASE_AT, -1.5)
 	_photo_on(_case, "PillPhoto", &"photo_2", 0.158, Vector3(0.176, 0.0020, -0.030), 4.0)
 	_case.visible = false
 	_note = _paper("VictorsNote", &"victors_note", 0.225, NOTE_AT, 4.0)

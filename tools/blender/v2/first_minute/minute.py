@@ -4,6 +4,7 @@ HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.dirna
 OUT=os.environ.get('OUT','/tmp/first_minute/'); os.environ.setdefault('TEX',OUT+'tex')
 for d in [OUT,os.environ['TEX']]: os.makedirs(d,exist_ok=True)
 from lib import *
+import door_parts
 def out(fn,obs):
     [tri(o) for o in obs]
     p=OUT+fn
@@ -60,19 +61,14 @@ def door():
             parts+=[box('m',(x1-x0+.03,d,.022),((x0+x1)/2,y,z0),paint,.004),box('m',(x1-x0+.03,d,.022),((x0+x1)/2,y,z1),paint,.004),box('m',(.022,d,z1-z0),(x0,y,(z0+z1)/2),paint,.004),box('m',(.022,d,z1-z0),(x1,y,(z0+z1)/2),paint,.004)]
     parts+=[box('m',(P[1]-P[0]+.01,.016,P[3]-P[2]+.01),((P[0]+P[1])/2,0,(P[2]+P[3])/2),paint,.001),
             box('k',(W-.09,.0025,.20),(W/2-.004,-T/2-.001,.125),steel,.001),
-            box('e',(.052,.007,.235),(W-.070,-T/2-.0035,1.045),steel,.003),box('e',(.052,.007,.235),(W-.070,T/2+.0035,1.045),steel,.003),
-            box('kh',(.007,.002,.020),(W-.070,-T/2-.0075,.975),dark,.0005)]
-    kh=lathe('kc',[(.0,.0),(.0052,.0),(.0052,.0012),(0,.0012)],dark,20); place(kh,(0,0,0),(90,0,0)); place(kh,(W-.070,-T/2-.0068,.988)); parts.append(kh)
+            *door_parts.plates(W-.070,T,steel,dark)]
     for z in (.25,1.05,1.85):
         hg=lathe('h',[(0,-.05),(.008,-.05),(.008,.05),(0,.05)],steel,20); place(hg,(-.004,T/2+.004,z)); parts.append(hg)
     leaf=join('DoorLeaf303',parts); leaf.data.transform(Matrix.Translation((.004,0,.010))); at(leaf,(-W/2,0,0))
     gl=box('DoorGlass303',(G[1]-G[0]+.004,.006,G[3]-G[2]+.004),((G[0]+G[1])/2+.004,0,(G[2]+G[3])/2+.010),glass,0); gl.parent=leaf
-    # handle: turns around the spindle
-    hs=[]
-    for s in (-1,1):
-        r=lathe('r',[(0,0),(.0165,0),(.0165,.004),(.0115,.007),(.0095,.020),(.0095,.044),(0,.044)],steel,28); place(r,(0,0,0),(90*s*1,0,0)); place(r,(0,s*(T/2+.006),0)); hs.append(r)
-        y=s*(T/2+.044); hs.append(tube('g',[(0.004,y,0),(-.012,y,0),(-.04,y,-.001),(-.085,y,-.004),(-.112,y,-.003),(-.122,y-.0*s,.0)],[.0092,.0095,.0088,.0082,.0076,.0060],steel,14))
-    h=join('DoorHandle303',hs); h.parent=leaf; at(h,(W-.066,0,1.095))
+    # the round knob: turns around the spindle
+    hs=door_parts.knob(T,steel)
+    h=join('DoorHandle303',hs); h.parent=leaf; at(h,(W-.066,0,door_parts.KNOB+.010))
     out('prop_door_303.glb',[fr,leaf,gl,h])
 
 def pen():

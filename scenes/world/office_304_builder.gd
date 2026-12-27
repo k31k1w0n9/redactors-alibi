@@ -20,7 +20,7 @@ const DESK_AT := Vector3(-0.10, 0.745, 0.08)      # the middle of the long part 
 const DESK_TURN: float = 0.0                     # the desk and all things on it can turn a little in the room
 const DESK := Rect2(-1.40, -0.40, 2.60, 0.96)      # the long part from above: x and z in metres
 const DESK_SIDE := Rect2(0.53, -0.93, 0.67, 0.53)  # the side part goes back towards the cabinets. The computer stands where the two parts meet, and the drawers of the cabinets can still open
-const GLB_P01: String = "res://assets/environment/props/prop_vesperin_bottle_p01.glb"
+const GLB_P01: String = "res://assets/environment/props/prop_pill_bottle_p01.glb"
 ## Phone, mug and blotter drawn like target picture 1. Set to false to get the first black dial phone and tea cup back.
 ## Both versions show the same clue facts and use the same clue boxes.
 const CLUE_PROPS_LIKE_PICTURE: bool = true
@@ -61,6 +61,10 @@ const GLB_BOARD: String = "res://assets/environment/props/prop_notice_board.glb"
 const GLB_BUNDLE_THIN: String = "res://assets/environment/props/prop_taped_bundle_thin.glb"
 # the hall and Novak's closet (tools/blender/v2/novak_closet), Keiki's pictures 2, 3 and 11 of 26 December
 const GLB_DOOR: String = "res://assets/environment/props/prop_door_hall.glb"      # the door of 304 without the scratch and the oil
+const GLB_KEY: String = "res://assets/environment/props/prop_key_on_hook.glb"     # Victor's own key, without a name
+const GLB_READER: String = "res://assets/environment/props/prop_card_reader.glb" # why the house knows who went through a door, and when
+const GLB_POLICE_TAPE: String = "res://assets/environment/props/prop_police_tape_rest.glb"
+const GLB_TAPE_BOXES: String = "res://assets/environment/props/prop_tape_boxes.glb"
 const GLB_NEW_LOCK: String = "res://assets/environment/props/prop_new_lock.glb"
 const GLB_CAMERA: String = "res://assets/environment/props/prop_hall_camera.glb"
 const GLB_POST_BOXES: String = "res://assets/environment/props/prop_post_boxes.glb"
@@ -120,6 +124,9 @@ const CERTIFICATE_SIZE := Vector2(0.375, 0.285)
 const TRAY_AT := Vector3(2.02, CABINETS_TOP, -1.98) # on the cabinets
 const CALENDAR_AT := Vector3(0.09, 1.46, -2.397)  # on the wall behind his chair, between the bookcase and the cabinets: you see it from the door
 const SWITCH_AT := Vector3(-2.600, 1.20, DOOR_AT.z + DOOR_WIDTH * 0.5 + 0.19)
+const KEY_AT := Vector3(-2.600, 1.44, SWITCH_AT.z + 0.115) # Victor's key hangs beside the door, inside. So nobody took it: clue P-06
+## Two double sockets and one phone plug in every office: place among the furniture, where it looks, phone or not
+const WALL_PLATES: Array = [[Vector3(-2.400, 0.0, 0.62), 90.0, false], [Vector3(2.400, 0.0, -0.66), -90.0, false], [Vector3(2.400, 0.0, -0.86), -90.0, true]]
 const VISITOR_AT := Vector3(-0.85, 0.0, 1.05)     # the chair for a visitor, on its piece of carpet: the first thing you see from the door
 const RUNNER := Rect2(-1.33, 0.62, 0.96, 2.12)    # the red carpet from the door to the desk
 const CLOCK_CASE_1: float = 7.0 * 60.0 + 50.0     # it is ten to eight when you first come in: Leah brought the tea at 07:35, and Sterling waits until 08:05 the next day
@@ -140,7 +147,8 @@ const CLOSET_LAMP := Vector3(-3.86, 2.03, 6.66)
 const TABLE_AT := Vector3(-3.50, 0.0, 7.385)
 ## Every day has a number, and that is all that stands on a tape. The place of 062 is free. Nobody speaks about it.
 const DAY_TAPES: Array[String] = ["059", "060", "061", "063", "064", "065"]
-## MK-3 is not on its hook: it lies on the table. The last key has no name. Never a room number here: "Only MK-3 locks 304", and K-14 hangs on another list.
+const YEAR_BOXES: Array[String] = ["001-100", "101-200", "201-284"] # yesterday was day 284
+## MK-3 is not on its hook: it lies on the table. The last key has no name. Never a room number here: MK-3 opens many doors, and K-14 hangs on another list.
 const KEY_HOOKS: Array[String] = ["MK-1", "MK-2", "MK-3", "MK-4", "MK-5", ""]
 
 const COL_VOID: Color = Color(0.0392, 0.0588, 0.0784)         # #0A0F14
@@ -487,6 +495,11 @@ func _build_door() -> void:
 	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	sheet.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	_door_leaf.add_child(sheet)
+	# the hall side, beside the knob: the number, and a card reader. On the other post a rest of the police tape
+	var beside: float = DOOR_AT.z + DOOR_WIDTH * 0.5
+	CityHallSet.room_sign(self, Vector3(-2.740, 0.0, beside + 0.190), -90.0, "304")
+	_spawn_glb(self, GLB_READER, "CardReader304", Vector3(-2.740, 1.12, beside + 0.115), Vector3(0.0, -90.0, 0.0))
+	_spawn_glb(self, GLB_POLICE_TAPE, "PoliceTapeRest", Vector3(-2.7552, 1.42, DOOR_AT.z - 0.503), Vector3(0.0, -90.0, 0.0))
 	# P-06: the lock. The hall side of it has the fresh key scratch and the oil: you see it when the door is open
 	var p06 := _add_clue_box(&"P-06", &"PROMPT_INSPECT_P06", Vector3.ZERO, Vector3(0.90, 2.07, 0.05))
 	remove_child(p06)
@@ -525,7 +538,10 @@ func _build_office_304_props() -> void:
 	_spawn_glb(bin, GLB_PAPER_BALLS, "PaperBalls", Vector3(0.0, 0.300, 0.0), Vector3(0.0, 35.0, 0.0))
 	_add_collider_box(_room, "BinCollider", BIN_AT + Vector3(0.0, 0.20, 0.0), Vector3(0.33, 0.40, 0.33))
 	# beside the handle of the door, where a hand looks for it
-	_spawn_glb(self, GLB_SWITCH, "WallSwitch", SWITCH_AT, Vector3(0.0, 90.0, 0.0), Vector3.ONE * 1.35)
+	_spawn_glb(self, GLB_SWITCH, "WallSwitch", SWITCH_AT, Vector3(0.0, 90.0, 0.0), Vector3.ONE * CityHallSet.SWITCH_SIZE)
+	_spawn_glb(self, GLB_KEY, "VictorsKey", KEY_AT, Vector3(0.0, 90.0, 0.0))
+	for plate: Array in WALL_PLATES:
+		CityHallSet.wall_plate(_room, plate[0], plate[1], plate[2])
 	var clock: Node3D = _spawn_glb(_room, GLB_CLOCK, "OfficeClock", WALL_CLOCK_AT, Vector3.ZERO, Vector3.ONE * 1.15)
 	# his computer, in the corner of the desk: a grey office computer of the late 1990s. It has a phone line, because it made the call
 	# of 4 seconds. Somebody turned it off at 21:01 (clue D-03), so the screen is dark
@@ -579,20 +595,10 @@ func _build_office_304_props() -> void:
 	_set_glow(pendant, "PendantBulb", float(Office304Look.LOOK["pendant_bulb_glow"]))
 	_set_glow(pendant, "WhiteEnamel", float(Office304Look.LOOK["pendant_inside_glow"]), Office304Look.LOOK["pendant_inside_color"] as Color)
 
-	# P-01: Vesperin 25mg bottle, oil-smeared cap & 4 remaining tablets
+	# P-01: the orange pill bottle of an American drugstore, "Qty 30" on the label, 18 pills left (14 in it, 4 on the desk), oil on the cap
 	var p01 := _add_clue_box(&"P-01", &"PROMPT_INSPECT_P01", on_desk(-0.65, -0.18, 0.090), Vector3(0.15, 0.18, 0.14), _room)
 	p01.rotation_degrees.y = DESK_TURN
-	_spawn_glb(p01, GLB_P01, "Model_P01", Vector3(-0.01, -0.09, 0.0), Vector3(0.0, -24.0, 0.0), Vector3.ONE * 0.72)
-	var count := Label3D.new() # the number on the label of the bottle
-	count.name = "PillCount"
-	count.text = "30"
-	count.font_size = 64
-	count.pixel_size = 0.00024
-	count.outline_size = 0
-	count.modulate = Color(0.055, 0.075, 0.100)
-	count.shaded = true
-	count.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(50.0)), Vector3(0.0078, -0.0600, 0.0188))
-	p01.add_child(count)
+	_spawn_glb(p01, GLB_P01, "Model_P01", Vector3(-0.02, -0.09, 0.0), Vector3(0.0, 50.0, 0.0))
 
 	# P-02: writing pad with a lifted corner over the clear amber tea spill + chalky mug. Its box is flat, so that the page in the folder can be picked
 	var p02 := _add_clue_box(&"P-02", &"PROMPT_INSPECT_P02", on_desk(PAD.x, PAD.y, 0.015), Vector3(0.77, 0.03, 0.48), _room)
@@ -751,6 +757,8 @@ func _build_closet(cards: WrittenCards) -> void:
 	var turned := Vector3(0.0, 180.0, 0.0)
 	_spawn_glb(self, GLB_TABLE, "ClosetTable", TABLE_AT, turned)
 	_add_collider_box(self, "ClosetTableCollider", TABLE_AT + Vector3(0.0, 0.375, 0.0), Vector3(1.40, 0.75, 0.58))
+	# under the table: a whole year of the hall. Novak keeps every day
+	cards.put(_spawn_glb(self, GLB_TAPE_BOXES, "TapeBoxes", TABLE_AT + Vector3(0.0, 0.0, 0.01), turned), YEAR_BOXES, true)
 	_spawn_glb(self, GLB_VIDEO, "ClosetRecorder", TABLE_AT + Vector3(0.43, 0.75, -0.01), Vector3(0.0, 174.0, 0.0))
 	cards.put(_spawn_glb(self, GLB_TAPES, "DayTapes", Vector3(-3.40, 1.33, wall), turned), DAY_TAPES, true)
 	_spawn_glb(self, GLB_BREAKER, "BreakerBox", Vector3(-4.62, 1.50, wall), turned)
@@ -773,6 +781,7 @@ func _build_office_305() -> void:
 	_add_collider_box(self, "Door305Collider", Vector3(-2.67, 1.1, DOOR_305_Z), Vector3(0.10, 2.2, DOOR_WIDTH))
 	var door: Node3D = _spawn_glb(self, GLB_DOOR, "Door305", Vector3(DOOR_AT.x, 0.0, DOOR_305_Z), Vector3(0.0, -90.0, 0.0))
 	CityHallSet.ribbed_panes(door, 0.42)
+	CityHallSet.room_sign(self, Vector3(-2.740, 0.0, DOOR_305_Z + DOOR_WIDTH * 0.5 + 0.190), -90.0, "305")
 	# Reyes had a second lock put on his door, and it is new. Not a clue, and nobody speaks about it
 	_spawn_glb(door.find_child("DoorLeaf304", true, false) as Node3D, GLB_NEW_LOCK, "SecondLock", Vector3(0.858, 1.255, 0.046))
 	var p08 := _add_clue_box(&"P-08", &"PROMPT_INSPECT_P08", MAP_AT, Vector3(1.16, 0.88, 0.14))

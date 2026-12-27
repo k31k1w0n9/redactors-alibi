@@ -724,7 +724,7 @@ func _check_hales_room_is_like_victors() -> void:
 		_assert(off.length() < (0.14 if piece in ["Door304", "VictorsChair"] else 0.02), "%s stands in another place than Victor's: %s" % [piece, off])
 		var turned: float = (victor.global_basis.inverse() * his.global_basis.orthonormalized().z).angle_to(Basis(Vector3.UP, PI) * (hale.global_basis.inverse() * hers.global_basis.orthonormalized().z))
 		_assert(turned < 0.10 or piece in ["VictorsChair", "PendantFixture1968"], "%s is turned %.0f degrees away from Victor's" % [piece, rad_to_deg(turned)])
-		var own: bool = piece == "VictorsChair" or (piece == "Door304" and hers.scene_file_path.ends_with("prop_door_hall.glb")) # his jacket hangs over his chair, and only his door has the fresh scratch and the oil
+		var own: bool = piece == "VictorsChair" or (piece == "Door304" and hers.scene_file_path.ends_with("prop_door_hall.glb")) or (piece == "CoatStand" and hers.scene_file_path.ends_with("prop_coat_stand_bag.glb")) # Victor is old and keeps his hat, Hale has a bag. His jacket hangs over his chair, and only his door has the fresh scratch and the oil
 		_assert(his.scene_file_path == hers.scene_file_path or own, "%s is another model: %s" % [piece, hers.scene_file_path.get_file()])
 	# the same size: from wall to wall
 	var walls: Dictionary = {}

@@ -31,7 +31,7 @@ func _initialize() -> void:
 		"_check_one_camera_and_what_it_sees", "_check_seven_post_boxes", "_check_the_full_box", "_check_one_tape_is_missing", "_check_the_recorder_is_broken",
 		"_check_the_key_board", "_check_nothing_new_is_a_clue", "_check_the_closet_is_a_room_of_city_hall", "_check_a_person_can_use_everything",
 		"_check_you_can_walk_to_everything", "_check_office_305_has_the_same_door", "_check_reyes_has_a_second_lock", "_check_every_letter_can_be_written", "_check_the_door_log_and_the_tape",
-		"_check_the_bar_says_where_you_are", "_check_the_wall_beside_304_is_too_long", "_check_the_empty_hook_says_nothing_new",
+		"_check_the_bar_says_where_you_are", "_check_the_wall_beside_304_is_too_long", "_check_the_empty_hook_says_nothing_new", "_check_the_house_is_american",
 	]:
 		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
 			continue
@@ -496,4 +496,26 @@ func _check_the_empty_hook_says_nothing_new() -> void:
 			names.append(str(card.get_meta("words", "")))
 		_assert(names.size() == 1 and names[0] == "MK-3", "The key on the table is called %s" % [names])
 	_assert(tr("CLUE_P07_SUMMARY").contains("key MK-3"), "The clue doesn't name the key any more")
+	_finished = true
+
+
+## Every fix here has a page in look/whole-game-check.md: signs since the law of 1990, a card reader for the door log, the key of the dead man, sockets, and boxes for the old tapes.
+func _check_the_house_is_american() -> void:
+	var said: Array[String] = []
+	for n: Node in _office().find_children("RoomNumber", "Label3D", true, false):
+		said.append((n as Label3D).text)
+		_assert(absf((n as Node3D).global_position.y - 1.524) < 0.05, "The sign %s does not hang 60 inches high" % said[-1])
+	said.sort()
+	_assert(said == (["304", "305"] as Array[String]), "The signs in the hall say %s" % [said])
+	var door_side: float = _thing("Door304").global_position.z
+	for thing: String in ["RoomSign304", "CardReader304", "VictorsKey", "WallSwitch"]:
+		_assert(_thing(thing) != null and _thing(thing).global_position.z > door_side + 0.40, "%s is not on the side of the knob" % thing)
+	_assert(_thing("PoliceTapeRest") != null and _thing("PoliceTapeRest").global_position.z < door_side - 0.40, "The rest of the police tape is not on the other side of the door")
+	_assert(_office().find_children("WallSocket*", "", true, false).size() >= 2 and _office().find_children("PhonePlug*", "", true, false).size() >= 1, "Where do the cables end?")
+	var last: int = 0
+	for days: String in _constant("YEAR_BOXES"):
+		var from_to: PackedStringArray = days.split("-")
+		_assert(int(from_to[0]) == last + 1 and int(from_to[1]) > int(from_to[0]), "The boxes do not hold every day: %s" % days)
+		last = int(from_to[1])
+	_assert(last == 284, "The last box ends with day %d, but Victor died on day 284" % last) # 11 October
 	_finished = true

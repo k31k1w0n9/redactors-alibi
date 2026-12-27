@@ -21,7 +21,7 @@ func _run() -> void:
 		"P-03": [Vector3(-.52, 1.28, .92), Vector3(-1.06, .80, .20), 32.0, .35],
 		"P-04": [Vector3(.02, 1.16, -1.32), Vector3(.235, .972, -1.645), 25.0, .22], # the corner itself, from close up
 		"P-05": [Vector3(-.18, .74, 1.27), Vector3(-.41, 0, .955), 34.0, 1.6],
-		"P-06": [Vector3(-3.03, 1.13, -.42), Vector3(-2.74, 1.012, -.553), 25.0, .5],  # the side of the lock that the hall sees
+		"P-06": [Vector3(-3.05, 1.20, -.40), Vector3(-2.74, 1.080, -.553), 26.0, .5],  # the side of the lock that the hall sees
 		"P-07": [Vector3(-3.84, 1.46, 6.86), Vector3(-3.80, .81, 7.375), 34.0, .35],
 		"P-08": [Vector3(-4.95, 1.50, 2.68), Vector3(-2.76, 1.46, 2.68), 50.0, .35],  # the glass of 305 and the map beside it
 		"S-glass": [Vector3(-1.32, 1.52, -.93), Vector3(-2.70, 1.44, -.97), 40.0, .0],
