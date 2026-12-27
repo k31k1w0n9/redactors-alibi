@@ -12,7 +12,7 @@ render_mode cull_disabled;
 // From far away the wires and the holes melt into one calm, see-through grey: that never flickers.
 uniform vec3 steel : source_color = vec3(0.33, 0.345, 0.375);
 
-const float HOLE = 0.0031; // from wire to wire
+const float HOLE = 0.0028; // from wire to wire
 const float WIRE = 0.31; // how much of it is wire
 
 float line(float p, float px) {
@@ -24,28 +24,42 @@ void fragment() {
 	vec2 p = UV / HOLE;
 	vec2 px = max(fwidth(p), vec2(0.0001));
 	float seen = clamp(1.25 - max(px.x, px.y) * 2.2, 0.0, 1.0);
+	float turned = abs(dot(normalize(NORMAL), normalize(VIEW)));
+	seen *= smoothstep(0.28, 0.62, turned); // along the outline the wires melt together too
 	float all_of_it = 1.0 - (1.0 - WIRE) * (1.0 - WIRE);
 	float net = mix(all_of_it, 1.0 - (1.0 - line(p.x, px.x * 0.5)) * (1.0 - line(p.y, px.y * 0.5)), seen);
 	vec2 q = UV / 0.0058; // from a little further away you still feel the weave
 	vec2 qx = fwidth(q);
 	float weave = (cos(q.x * 6.2832) * clamp(1.0 - qx.x * 1.8, 0.0, 1.0) + cos(q.y * 6.2832) * clamp(1.0 - qx.y * 1.8, 0.0, 1.0)) * (1.0 - seen);
 	net = clamp(net * (1.0 + 0.16 * weave), 0.0, 1.0);
-	float side = clamp(abs(dot(normalize(NORMAL), normalize(VIEW))), 0.22, 1.0);
-	float cover = 1.0 - pow(1.0 - min(net, 0.985), mix(1.0 / side, 1.0, seen)); // seen from the side the holes close
+	float side = clamp(turned, 0.22, 1.0);
+	float cover = 1.0 - pow(1.0 - min(net, 0.985), mix(1.0 / side, 1.0, seen * smoothstep(0.22, 0.55, side))); // seen from the side the holes close
+	cover = max(cover, 1.0 - smoothstep(0.16, 0.46, turned)); // and the outline is one clean line, without teeth
+	// every wire goes over the next one and then under it, so the light breaks into small dull points and never into one big shine
+	vec2 cell = floor(p + 0.5);
+	float over = mod(cell.x + cell.y, 2.0) * 2.0 - 1.0;
+	float broken = mix(1.0, 1.0 + 0.42 * over * (line(p.x, px.x * 0.5) - line(p.y, px.y * 0.5)), seen);
 	ALBEDO = steel;
 #ifdef PERSON
 	vec3 shine;
-	vec3 way = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	vec3 e = person_light(way, normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz), (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, MODEL_MATRIX, 0.50, 0.16, shine);
-	ALBEDO = steel * e * (1.0 + 0.22 * weave) + shine * 0.7;
+	mat4 to_world = INV_VIEW_MATRIX;
+#ifdef BAND
+	vec3 way = normalize((to_world * vec4(NORMAL, 0.0)).xyz);
 #else
-	METALLIC = 0.20;
-	ROUGHNESS = 0.45;
-	SPECULAR = 0.35;
+	vec3 way = normalize((to_world * vec4(FRONT_FACING ? NORMAL : -NORMAL, 0.0)).xyz); // a wire gets the same light on the far side of the net
+#endif
+	vec3 eye = normalize((to_world * vec4(VIEW, 0.0)).xyz);
+	vec3 here = (to_world * vec4(VERTEX, 1.0)).xyz;
+	vec3 e = person_light(way, eye, here, MODEL_MATRIX, 0.92, 0.10, shine);
+	ALBEDO = steel * (e + 0.05) * (1.0 + 0.22 * weave) * broken + shine * 0.5 * broken;
+#else
+	ALBEDO *= broken;
+	ROUGHNESS = 0.85;
+	SPECULAR = 0.20;
 #endif
 #ifdef BAND
 	ALBEDO *= mix(0.30, 1.0, cover); // black cloth lies right behind the wire
 #else
-	ALPHA = cover;
+	ALPHA = FRONT_FACING ? cover : cover * smoothstep(0.15, 0.45, turned); // the far side of the net never lies over the outline of the near side
 #endif
 }

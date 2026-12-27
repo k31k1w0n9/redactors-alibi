@@ -37,7 +37,7 @@ const SIGNS: Dictionary[StringName, Array] = {
 }
 const SIGN_SIZE: float = 1.15 # his arms are long
 ## He watches: both arms lie on his legs, and the hands hang folded between the knees. For each side, from the floor: the hand, where the elbow points.
-const FOLDED: Dictionary[int, Array] = {1: [Vector3(0.036, 0.646, -0.348), Vector3(1.0, -0.50, -0.10)], -1: [Vector3(-0.050, 0.630, -0.315), Vector3(-0.35, -1.0, 0.80)]}
+const FOLDED: Dictionary[int, Array] = {1: [Vector3(0.036, 0.650, -0.392), Vector3(1.0, -0.50, -0.10)], -1: [Vector3(-0.050, 0.634, -0.360), Vector3(-0.55, -1.0, 0.45)]}
 
 var _sign: StringName = &"rest"
 var _side: int = 1 # for the signs with one arm: 1 = his right, -1 = his left
@@ -77,7 +77,8 @@ func _ready() -> void:
 	var vest: ShaderMaterial = Clothes.knit(Color(0.135, 0.132, 0.142))
 	var trousers: ShaderMaterial = Clothes.cloth(Color(0.215, 0.205, 0.200), 1.0, 0.0, 0.98, 0.0)
 	var skin_look: ShaderMaterial = Clothes.face()
-	for row: Array in [["shirt", shirt], ["collar", shirt], ["vest", vest], ["trousers", trousers], ["neck", skin_look], ["hand_r", skin_look], ["hand_l", skin_look], ["shadow", shirt]]:
+	var face: ShaderMaterial = Clothes.painted_face(load(AT + "skin.png"))
+	for row: Array in [["shirt", shirt], ["collar", shirt], ["vest", vest], ["trousers", trousers], ["neck", face], ["hand_r", skin_look], ["hand_l", skin_look], ["shadow", shirt]]:
 		var m: MeshInstance3D = _thing(_bones, row[0], row[1])
 		m.skin = skin
 		m.skeleton = NodePath("..")
@@ -88,7 +89,7 @@ func _ready() -> void:
 	_head = Node3D.new()
 	_head.name = "Head"
 	add_child(_head)
-	_thing(_head, "head", skin_look)
+	_thing(_head, "head", face)
 	for id: String in ["hair_base", "brows"]:
 		_thing(_head, id, Clothes.white_hair())
 	_thing(_head, "hair", Clothes.strips(Color(0.41, 0.435, 0.465), Color(0.83, 0.86, 0.89), 0.14, 0.0, 1.0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -9,7 +9,7 @@ const JOINT: Dictionary = {
 	&"spine_02": Vector3(-0.00000, 1.14294, 0.01923),
 	&"spine_03": Vector3(0.00000, 1.19955, 0.04429),
 	&"neck_01": Vector3(-0.00000, 1.53342, -0.01341),
-	&"head": Vector3(-0.00000, 1.61819, -0.03723),
+	&"head": Vector3(-0.00000, 1.61622, -0.03723),
 	&"clavicle_r": Vector3(0.02302, 1.45580, -0.02559),
 	&"upperarm_r": Vector3(0.17253, 1.43021, -0.00922),
 	&"lowerarm_r": Vector3(0.38284, 1.20713, -0.02237),
@@ -26,7 +26,7 @@ const JOINT: Dictionary = {
 	&"foot_l": Vector3(-0.18802, 0.06826, 0.00114),
 }
 
-const EYES: Array[Vector3] = [Vector3(0.02584, 0.03573, -0.08527), Vector3(-0.02584, 0.03573, -0.08527)] # from the head joint
+const EYES: Array[Vector3] = [Vector3(0.02789, 0.03790, -0.08102), Vector3(-0.02789, 0.03790, -0.08102)] # from the head joint
 
 static var FRAME: Dictionary[StringName, Transform3D] = {
 	&"pelvis": Transform3D(Vector3(1.00000, 0.00000, 0.00000), Vector3(0.00000, 1.00000, 0.00000), Vector3(0.00000, 0.00000, 1.00000), Vector3(-0.00000, 0.98929, -0.00673)),
@@ -34,7 +34,7 @@ static var FRAME: Dictionary[StringName, Transform3D] = {
 	&"spine_02": Transform3D(Vector3(1.00000, 0.00000, 0.00000), Vector3(0.00000, 1.00000, 0.00000), Vector3(0.00000, 0.00000, 1.00000), Vector3(-0.00000, 1.14294, 0.01923)),
 	&"spine_03": Transform3D(Vector3(1.00000, 0.00000, 0.00000), Vector3(0.00000, 1.00000, 0.00000), Vector3(0.00000, 0.00000, 1.00000), Vector3(0.00000, 1.19955, 0.04429)),
 	&"neck_01": Transform3D(Vector3(1.00000, 0.00000, 0.00000), Vector3(0.00000, 1.00000, 0.00000), Vector3(0.00000, 0.00000, 1.00000), Vector3(-0.00000, 1.53342, -0.01341)),
-	&"head": Transform3D(Vector3(1.00000, 0.00000, 0.00000), Vector3(0.00000, 1.00000, 0.00000), Vector3(0.00000, 0.00000, 1.00000), Vector3(-0.00000, 1.61819, -0.03723)),
+	&"head": Transform3D(Vector3(1.00000, 0.00000, 0.00000), Vector3(0.00000, 1.00000, 0.00000), Vector3(0.00000, 0.00000, 1.00000), Vector3(-0.00000, 1.61622, -0.03723)),
 	&"clavicle_r": Transform3D(Vector3(-0.10885, 0.00000, 0.99406), Vector3(0.97997, -0.16775, 0.10731), Vector3(0.16675, 0.98583, 0.01826), Vector3(0.02302, 1.45580, -0.02559)),
 	&"upperarm_r": Transform3D(Vector3(-0.72795, -0.68551, -0.01276), Vector3(0.68533, -0.72697, -0.04288), Vector3(0.02011, -0.03996, 0.99900), Vector3(0.17253, 1.43021, -0.00922)),
 	&"lowerarm_r": Transform3D(Vector3(-0.72795, -0.68551, -0.01276), Vector3(0.46870, -0.48396, -0.73899), Vector3(0.50041, -0.54393, 0.67359), Vector3(0.38284, 1.20713, -0.02237)),

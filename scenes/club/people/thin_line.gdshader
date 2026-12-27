@@ -31,6 +31,6 @@ void fragment() {
 	vec3 s = normalize(side_way);
 	float near = smoothstep(1.0, 4.0, half_wide / point); // from near you see that it is round
 	float top = mix(0.5 + 0.5 * abs(dot(s, up)), 0.5 + 0.5 * dot(n, up), near);
-	ALBEDO = mix(dark_side, light_side, smoothstep(0.30, 1.0, top));
+	ALBEDO = mix(dark_side, light_side, smoothstep(0.55, 1.0, top));
 	ALPHA = smoothstep(-0.75, 0.75, (real - abs(across)) / point) * clamp(half_wide / (0.55 * point), 0.35, 1.0);
 }

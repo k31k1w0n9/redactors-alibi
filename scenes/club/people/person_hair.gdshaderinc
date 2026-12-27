@@ -38,6 +38,7 @@ void fragment() {
 	vec3 none;
 	vec3 e = person_light(way, eye, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, MODEL_MATRIX, 0.9, 0.0, none);
 #ifdef COMBED
+	e += vec3(0.075);
 	e = mix(vec3(dot(e, vec3(0.30, 0.55, 0.15))), e, 0.50) * vec3(1.05, 1.01, 0.96); // white hair stays white, also in blue light
 #endif
 	float tone = clamp(s.r * COLOR.r + (COLOR.r - 1.0) * 0.6, 0.0, 1.0);
@@ -57,6 +58,6 @@ void fragment() {
 	ALBEDO = colour * e * mix(0.72, 1.0, smoothstep(0.0, 0.35, UV.y)) + shine;
 	ALPHA = clamp((s.a - 0.10) * 1.35, 0.0, 1.0) * mix(1.0, smoothstep(0.0, 0.16, UV.y), soft_root);
 #ifdef COMBED
-	ALPHA *= smoothstep(-0.10, 0.10, turned);
+	ALPHA *= smoothstep(0.04, 0.26, turned);
 #endif
 }

@@ -13,8 +13,14 @@ const Clothes := preload("res://scenes/fencing/fencer_clothes.gd")
 const BLADE: float = 0.90
 const SELF_LAYER_BIT: int = Clothes.SELF_LAYER_BIT
 
-## Where the point can land, from the floor under the other fencer: [forward, up, right]. Only for the picture.
-const TARGETS: Array[Vector3] = [Vector3(0.10, 1.25, 0.08), Vector3(0.09, 1.11, 0.02), Vector3(0.09, 1.32, 0.04), Vector3(0.12, 1.02, 0.03)]
+## Where the point can land: a bone and the place on the jacket, seen from its joint. Only for the picture. The places lie on the cloth, so a blade never goes into a body.
+const TARGETS: Array[Array] = [[&"spine_03", Vector3(0.187, 0.188, -0.096)], [&"spine_03", Vector3(0.126, 0.053, -0.105)], [&"spine_03", Vector3(0.138, 0.254, -0.092)], [&"spine_01", Vector3(0.126, 0.100, -0.107)]]
+## The fist holds the grip between the thumb and the first finger. PINCH = that place, seen from the wrist: [away from the thumb, along the hand, to the back of the hand]. It is always at _hand.
+## The front half of the fist is inside the guard, and the thumb nearly touches it. TILT = how far the blade points up from the line of the hand.
+const PINCH := Vector3(-0.030, 0.104, -0.027)
+const TILT: float = 0.367
+const GUARD_AT: float = 0.002
+const BLADE_AT: float = 0.027
 
 ## A shoe that stands on the floor stays there. It only moves through the air, to its next place. All places are on the strip, so a body that moves never pulls a shoe along.
 class Shoe extends RefCounted:
@@ -87,6 +93,7 @@ var _toe: float = 0.0
 var _block: float = 0.0
 var _caught: float = 0.0
 var _press: float = 0.0 # 0..1: the point stands on the other body, and the blade bends
+var _landed: int = -1 # which place of the other fencer the point stands on
 var _hand := Vector3(0.40, 1.08, 0.15)
 var _dir := Vector3(1, 0, 0)
 var _time: float = 0.0
@@ -121,13 +128,29 @@ func eyes() -> Vector3:
 
 
 ## Where the point of the other sword should go, in the world.
-func target_place(which: int, disp: float) -> Vector3:
-	return to_global(TARGETS[which % TARGETS.size()] + Vector3(disp * 0.78, -0.22 * disp / Num.LUNGE_LENGTH, 0.0))
+func target_place(which: int) -> Vector3:
+	var place: Array = TARGETS[which % TARGETS.size()]
+	return to_global(_bone[place[0]] * (place[1] as Vector3))
 
 
-## A place on the sword arm, in the world: a straight arm is what the point meets first.
-func arm_place() -> Vector3:
-	return to_global(_bone[&"lowerarm_r"] * Vector3(0.0, 0.11, 0.0))
+## A place on top of the sword arm, in the world: a straight arm is what the point meets first. along = metres from the elbow.
+func arm_place(along: float = 0.11) -> Vector3:
+	return to_global(_bone[&"lowerarm_r"] * Vector3(0.0, along, 0.0) + Vector3(0.0, 0.046, 0.0))
+
+
+## Can the point of this sword get there, with a straight arm?
+func can_touch(place: Vector3) -> bool:
+	return (_bone[&"upperarm_r"].origin as Vector3).distance_to(to_local(place)) < _long(&"upperarm_r", &"lowerarm_r") + _long(&"lowerarm_r", &"hand_r") + 0.095 + BLADE_AT + BLADE - 0.012
+
+
+## Where this sword lands on the other fencer: the body. If that is too far away, the arm, and then the hand. It stays the same place until the touch is over.
+func landing_place(foe: Node3D, which: int) -> Vector3:
+	var places: Array[Vector3] = [foe.target_place(which), foe.arm_place(0.02), foe.arm_place(0.11), foe.arm_place(0.20), foe.arm_place(0.29)]
+	if _landed < 0:
+		_landed = 0
+		while _landed < places.size() - 1 and not can_touch(places[_landed]):
+			_landed += 1
+	return places[_landed]
 
 
 ## Where the cord comes out under the edge of the jacket, at the back, in the world.
@@ -136,7 +159,7 @@ func cord_place() -> Vector3:
 
 
 func tip() -> Vector3:
-	return to_global(_hand + _dir * (BLADE + 0.05))
+	return to_global(_hand + _dir * (BLADE_AT + BLADE))
 
 
 ## Call it every picture. aim = where the point goes (in the world). touching = the point is on the other body now.
@@ -146,6 +169,8 @@ func show_fencer(f: Bout.Fencer, delta: float, fencing: bool, aim: Vector3, touc
 	var p: float = _far
 	var quick: float = 1.0 - exp(-delta * 34.0)
 	flinch = move_toward(flinch, 0.0, delta * 2.2)
+	if not touching:
+		_landed = -1
 	_move_feet(f, p, fencing, delta, quick)
 	_move_body(f, p)
 	_move_sword_arm(f, delta, quick, aim, touching)
@@ -274,7 +299,7 @@ func _move_sword_arm(f: Bout.Fencer, delta: float, quick: float, aim: Vector3, t
 	var reach: float = maxf(f.ext, _block * 0.4) * (1.0 - stand)
 	var from: Vector3 = _shoulder(&"_r", Vector3(1.0, 0.25, 0.0), 0.35 * reach)
 	var bent: Vector3 = from + (Vector3(0.33, -0.11, 0.07) if is_you else Vector3(0.30, -0.19, 0.04)) # a little higher, so that you see your own hand
-	var hand: Vector3 = bent.lerp(from + Vector3(0.640, 0.015, 0.0), f.ext)
+	var hand: Vector3 = bent.lerp(from + Vector3(0.600, 0.015, 0.0), f.ext)
 	hand = hand.lerp(from + Vector3(0.36, -0.13, -0.06), _block)
 	hand = hand.lerp(from + Vector3(0.37, 0.06, 0.13), _caught)
 	hand = hand.lerp(from + Vector3(0.24, -0.36, 0.09), rest * (1.0 - f.ext))
@@ -290,16 +315,23 @@ func _move_sword_arm(f: Bout.Fencer, delta: float, quick: float, aim: Vector3, t
 	dir = dir.lerp(Vector3(0.10, 1.0, 0.0), salute).normalized()
 	_dir = _dir.lerp(dir, quick).normalized()
 	_press = move_toward(_press, 1.0 if touching else 0.0, delta * (18.0 if touching else 7.0))
-	if _press > 0.0 and _hand.distance_to(aim_local) < 0.90: # the arm gives way, or the blade would break
-		_hand = _hand.lerp(aim_local - (aim_local - _hand).normalized() * 0.90, _press)
-	# the hand holds the grip: the thumb is on top, and the wrist is behind it, a little higher than the blade
+	var near: float = BLADE_AT + BLADE * 0.985
+	if _press > 0.0 and _hand.distance_to(aim_local) < near: # the arm gives way, or the blade would break
+		_hand = _hand.lerp(aim_local - (aim_local - _hand).normalized() * near, _press)
+	# the thumb is on top, a little to the right, like a fencer holds it
 	var up: Vector3 = (Vector3.UP - _dir * _dir.y).normalized() if absf(_dir.y) < 0.97 else Vector3(-1, 0, 0)
-	var knuckles: Vector3 = (_dir - up * 0.38).normalized()
-	var wrist: Vector3 = _hand - _dir * 0.030 - knuckles * 0.070
-	_arm(&"_r", from, wrist, Vector3(-0.15, -1.0, 0.45).lerp(Vector3(-1.0, -0.30, 0.42), rest * (1.0 - f.ext)).lerp(Vector3(-1.0, -0.05, 0.35), stand * (1.0 - salute))) # where the elbow points. The sleeve must not turn around itself
-	_bone[&"hand_r"] = Rest.frame(_bone[&"lowerarm_r"] * Vector3(0.0, _long(&"lowerarm_r", &"hand_r"), 0.0), _hand - _dir * 0.030, _dir.cross(up) + up * 0.25)
-	_bend_blade(_hand + _dir * 0.055, aim_local)
-	_parts[&"bell"].transform = _along(_hand + _dir * 0.02, _dir)
+	var out: Vector3 = (_dir.cross(up) - up * 0.18).normalized() # where the back of the hand looks
+	var along: Vector3 = _dir * cos(TILT) - out.cross(_dir) * sin(TILT)
+	var fist := Basis(along.cross(out), along, out)
+	_arm(&"_r", from, _hand - fist * PINCH, Vector3(-0.15, -1.0, 0.45).lerp(Vector3(-1.0, -0.30, 0.42), rest * (1.0 - f.ext)).lerp(Vector3(-1.0, -0.05, 0.35), stand * (1.0 - salute))) # where the elbow points. The sleeve must not turn around itself
+	var wrist: Vector3 = _bone[&"lowerarm_r"] * Vector3(0.0, _long(&"lowerarm_r", &"hand_r"), 0.0)
+	_hand = wrist + fist * PINCH # a straight arm can be too short for the wanted place: the sword stays in the fist, it never flies ahead
+	_bone[&"hand_r"] = Transform3D(fist, wrist)
+	_bend_blade(_hand + _dir * BLADE_AT, aim_local)
+	_parts[&"bell"].transform = _along(_hand + _dir * GUARD_AT, _dir)
+	_parts[&"pad"].transform = _parts[&"bell"].transform
+	_parts[&"stem"].transform = _parts[&"bell"].transform
+	_parts[&"bar"].transform = _bone[&"hand_r"] * Rest.frame(Vector3(-0.034, 0.100, -0.026), Vector3(0.058, 0.088, -0.024), Vector3(0.0, 1.0, 0.0))
 
 
 func _move_other_arm(p: float) -> void:
@@ -326,6 +358,8 @@ func _arm(side: StringName, from: Vector3, hand: Vector3, elbow_to: Vector3) -> 
 	var upper: float = _long(&"upperarm" + side, &"lowerarm" + side)
 	var fore: float = _long(&"lowerarm" + side, &"hand" + side)
 	hand = from + (hand - from).limit_length(upper + fore - 0.003)
+	var way: Vector3 = (hand - from).normalized()
+	elbow_to = (elbow_to - way * elbow_to.dot(way)).normalized() # across the line from the shoulder to the hand. Else the sleeve turns around when the upper arm goes past this direction
 	var elbow: Vector3 = Rest.bend(from, hand, upper, fore, elbow_to)
 	_bone[&"upperarm" + side] = Rest.frame(from, elbow, elbow_to)
 	_bone[&"lowerarm" + side] = Rest.frame(elbow, hand, elbow_to)
@@ -367,7 +401,7 @@ func _bend_blade(from: Vector3, aim: Vector3) -> void:
 	for i: int in range(rings + 1):
 		var u: float = float(i) / float(rings)
 		path.append(from.lerp(end, u) + top * (sin(PI * pow(u, 1.25)) * bow - 0.012 * sin(PI * u) * (1.0 if bow <= 0.0 else 0.0)))
-	var arrays: Array = Clothes.line(path, 0.0056, 0.0026)
+	var arrays: Array = Clothes.line(path, 0.0040, 0.0014)
 	_blade_mesh.clear_surfaces()
 	_blade_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_parts[&"button"].transform = Transform3D(Basis.IDENTITY, end)
@@ -376,15 +410,19 @@ func _bend_blade(from: Vector3, aim: Vector3) -> void:
 # --- the clothes and the sword ---------------------------------------------------------------------------------
 
 func _make_sword() -> void:
-	_add(&"bell", Shapes.loft([[0.030, 0.0005, 0.0005, 0.0, 0.0], [0.029, 0.018, 0.018, 0.0, 0.0], [0.022, 0.038, 0.038, 0.0, 0.0], [0.010, 0.054, 0.054, 0.0, 0.0], [-0.008, 0.064, 0.064, 0.0, 0.0], [-0.026, 0.067, 0.067, 0.0, 0.0], [-0.026, 0.064, 0.064, 0.0, 0.0], [-0.006, 0.060, 0.060, 0.0, 0.0], [0.014, 0.040, 0.040, 0.0, 0.0], [0.022, 0.0005, 0.0005, 0.0, 0.0]], 28), _steel(Color(0.80, 0.81, 0.83), 0.40))
+	_add(&"bell", Shapes.loft([[0.026, 0.0005, 0.0005, 0.0, 0.0], [0.0255, 0.016, 0.016, 0.0, 0.0], [0.0215, 0.034, 0.034, 0.0, 0.0], [0.0125, 0.0500, 0.0500, 0.0, 0.0], [0.0000, 0.0605, 0.0605, 0.0, 0.0], [-0.0140, 0.0660, 0.0660, 0.0, 0.0], [-0.0205, 0.0672, 0.0672, 0.0, 0.0], [-0.0222, 0.0666, 0.0666, 0.0, 0.0], [-0.0205, 0.0650, 0.0650, 0.0, 0.0]], 40), _steel(Color(0.93, 0.94, 0.96), 0.27))
+	_add(&"pad", Shapes.loft([[-0.0205, 0.0651, 0.0651, 0.0, 0.0], [-0.0130, 0.0635, 0.0635, 0.0, 0.0], [0.0000, 0.0580, 0.0580, 0.0, 0.0], [0.0110, 0.0470, 0.0470, 0.0, 0.0], [0.0165, 0.0300, 0.0300, 0.0, 0.0], [0.0180, 0.0005, 0.0005, 0.0, 0.0]], 40), Clothes.cloth(Color(0.050, 0.052, 0.060), 0.0, 0.0, 0.85, 0.10)) # the inside: dark metal in the shadow, with a thin dark pad
+	var black: Material = Clothes.cloth(Color(0.045, 0.047, 0.052), 0.0, 0.0, 0.70, 0.14)
+	_add(&"stem", Shapes.loft([[0.018, 0.0075, 0.0075, 0.0, 0.0], [-0.012, 0.0085, 0.0085, 0.0, 0.0], [-0.024, 0.0075, 0.0075, 0.0, 0.0], [-0.027, 0.0005, 0.0005, 0.0, 0.0]], 16), black)
+	_add(&"bar", Shapes.loft([[-0.006, 0.0005, 0.0005, 0.0, 0.0], [-0.004, 0.007, 0.007, 0.0, 0.0], [0.002, 0.009, 0.009, 0.0, 0.0], [0.030, 0.0095, 0.0095, 0.0, 0.0], [0.060, 0.0085, 0.0085, 0.0, 0.0], [0.084, 0.0080, 0.0080, 0.0, 0.0], [0.092, 0.0060, 0.0060, 0.0, 0.0], [0.095, 0.0005, 0.0005, 0.0, 0.0]], 16), black) # the bar that the fingers close around. You only see its end
 	_blade = MeshInstance3D.new()
 	_blade.mesh = _blade_mesh
-	_blade.material_override = Clothes.thin(Color(0.60, 0.64, 0.70), Color(0.13, 0.16, 0.20))
+	_blade.material_override = Clothes.thin(Color(0.62, 0.66, 0.71), Color(0.085, 0.105, 0.135))
 	_blade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_blade)
 	var button := SphereMesh.new()
-	button.radius = 0.0065
-	button.height = 0.013
+	button.radius = 0.0042
+	button.height = 0.0084
 	_add(&"button", button, _steel(Color(0.25, 0.26, 0.28), 0.5))
 
 

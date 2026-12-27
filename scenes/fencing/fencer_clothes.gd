@@ -22,6 +22,7 @@ const STIFF: Dictionary[StringName, StringName] = {
 const PEOPLE_LAYER: int = 8 # the light through the windows leaves this layer out: see on_person()
 const SKIN := Color(0.90, 0.735, 0.675)
 const STEEL := Color(0.405, 0.425, 0.45)
+const PLAIN_STEEL := Color(0.500, 0.515, 0.535) # the round front of a club mask: plain wire
 const BLUE_STEEL := Color(0.135, 0.185, 0.285) # Sterling's own colour. It is darker than the club's: nobody can say who looks out of it
 const BLUE_WIRE := Color(0.330, 0.385, 0.485) # the round front of it: you look through it, so it needs a little more light to read as wire
 
@@ -125,7 +126,7 @@ func move(frames: Dictionary[StringName, Transform3D], lunge: float, stand: floa
 	for id: StringName in parts:
 		parts[id].set_instance_shader_parameter(&"pose", whole)
 		parts[id].set_instance_shader_parameter(&"pose_arm", sleeve)
-	for id: StringName in [&"jacket", &"breeches", &"strap", &"patch_name", &"patch_arm", &"patch_thigh_r", &"patch_thigh_l"]:
+	for id: StringName in [&"jacket", &"breeches", &"strap", &"cuff_r", &"patch_name", &"patch_arm", &"patch_thigh_r", &"patch_thigh_l"]:
 		var m: MeshInstance3D = parts[id]
 		for i: int in 3: # guard, guard_arm, lunge, lunge_arm, stand, stand_arm
 			m.set_blend_shape_value(i * 2, whole[i])
@@ -152,7 +153,7 @@ static func material_of(id: StringName) -> Material:
 		&"sole_r", &"sole_l":
 			return cloth(Color(0.42, 0.40, 0.37), 0.0, 0.0, 0.8, 0.3)
 		&"club_wire":
-			return wire(STEEL)
+			return wire(PLAIN_STEEL)
 		&"club_band":
 			return wire(STEEL, true)
 		&"own_wire":
@@ -160,15 +161,17 @@ static func material_of(id: StringName) -> Material:
 		&"own_shell":
 			return wire(BLUE_STEEL, true)
 		&"club_dark", &"own_dark": # what you see of a face: only that somebody is there
-			return cloth(Color(0.30, 0.235, 0.21), 0.0, 0.0, 0.9, 0.05)
+			var somebody: ShaderMaterial = cloth(Color(0.30, 0.265, 0.25), 0.0, 0.0, 0.9, 0.03)
+			somebody.set_meta(&"fill", 0.50)
+			return somebody
 		&"club_trim":
-			return cloth(Color(0.036, 0.038, 0.044), 0.0, 0.0, 0.70, 0.14)
+			return cloth(Color(0.034, 0.036, 0.041), 0.7, 0.0, 0.95, 0.04) # a flat band of black cloth
 		&"club_strap":
 			return cloth(Color(0.98, 0.98, 0.96), 0.5, 1.0)
 		&"club_lining", &"own_lining":
 			return black_cloth()
 		&"own_frame":
-			return cloth(Color(0.040, 0.062, 0.135), 0.0, 0.0, 0.70, 0.14)
+			return cloth(Color(0.036, 0.054, 0.115), 0.7, 0.0, 0.95, 0.04)
 		&"own_plate", &"own_straps":
 			return lacquer()
 		&"hair":
@@ -211,6 +214,15 @@ static func face() -> ShaderMaterial:
 		return mat)
 
 
+## A face whose lines, eyelids and colours are painted, like the faces of the other people in the game.
+static func painted_face(picture: Texture2D) -> ShaderMaterial:
+	return _once("painted%s" % picture.resource_path, func() -> Material:
+		var mat: ShaderMaterial = cloth(Color.WHITE, 0.0, 0.0, 0.72, 0.10).duplicate()
+		mat.set_shader_parameter("fill", 0.115)
+		mat.set_meta(&"painted", picture) # on_person() gives it to the shader
+		return mat)
+
+
 ## Hair in strips with soft ends: see person_hair.gdshader.
 static func strips(dark: Color, light: Color, shine: float, hangs: float = 0.0, soft_root: float = 0.0) -> ShaderMaterial:
 	return _once("strips%s" % light, func() -> Material:
@@ -232,6 +244,7 @@ static func white_hair() -> StandardMaterial3D:
 		m.vertex_color_use_as_albedo = true
 		m.metallic_specular = 0.35
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.metallic_specular = 0.05 # dull: it never shines behind the wire
 		return m)
 
 
@@ -239,6 +252,7 @@ static func eye() -> StandardMaterial3D:
 	return _once("eye", func() -> Material:
 		var m: StandardMaterial3D = ClubParts.paint(Color.WHITE, 0.12)
 		m.vertex_color_use_as_albedo = true
+		m.set_meta(&"fill", 0.34)
 		return m)
 
 
@@ -310,7 +324,11 @@ static func on_person(from: Material) -> Material:
 		var m := ShaderMaterial.new()
 		if from is ShaderMaterial:
 			m = from.duplicate()
-			m.shader = _person_shader((from as ShaderMaterial).shader.resource_path, "PERSON")
+			m.shader = _person_shader((from as ShaderMaterial).shader.resource_path, "PERSON PAINTED" if from.has_meta(&"painted") else "PERSON")
+			if from.has_meta(&"painted"):
+				m.set_shader_parameter("picture", from.get_meta(&"painted"))
+			if from.has_meta(&"fill"):
+				m.set_shader_parameter("fill", from.get_meta(&"fill"))
 		else:
 			var old: BaseMaterial3D = from
 			var print_: Texture2D = old.albedo_texture
@@ -320,6 +338,7 @@ static func on_person(from: Material) -> Material:
 			m.set_shader_parameter("rough", old.roughness)
 			m.set_shader_parameter("gloss", old.metallic_specular)
 			m.set_shader_parameter("metal", 1.0 if old.metallic > 0.5 else 0.0)
+			m.set_shader_parameter("fill", old.get_meta(&"fill", 0.0))
 			if print_ != null:
 				m.set_shader_parameter("picture", print_)
 				m.render_priority = 1

@@ -6,7 +6,7 @@
 set -e
 GODOT=${GODOT:-godot}; HERE=$(pwd); PY=$HERE/tools/club/people/py; OUT=res://scenes/club/people
 python3 tools/club/people/patches.py scenes/club/people # names and badges
-(cd "$PY"; python3 likeness.py) # the head of Mr. Varga gets the line of the man in picture 01. It writes varga_face.npz
+(cd "$PY"; python3 likeness.py) # only for the hair of Mr. Varga: its outline and where it starts, as in picture 01. It writes varga_face.npz. His face is our own: old_head.py
 (cd "$PY"; python3 hair.py "$HERE/scenes/club/people/hair_strips.png" # the painted strands for all hair
 	WHO=hale python3 rest_out.py "$HERE/scenes/fencing/fencer_rest_hale.gd"; WHO=sterling python3 rest_out.py "$HERE/scenes/fencing/fencer_rest.gd"; python3 rest_out.py "$HERE/scenes/club/teacher_rest.gd" varga) # the joints of the three bodies
 $GODOT --headless --path . --import
@@ -24,4 +24,6 @@ cd "$PY"
 for k in sit stand; do python3 build_teacher.py settle /tmp/tposes.json $k & done; wait
 python3 build_teacher.py /tmp/tposes.json /tmp/varga.bin
 cd "$HERE"
+cp /tmp/varga_skin.png scenes/club/people/varga_skin.png # his painted skin
+$GODOT --headless --path . --import
 $GODOT --headless --path . --script res://tools/club/people/people_in.gd -- /tmp/varga.bin $OUT varga_

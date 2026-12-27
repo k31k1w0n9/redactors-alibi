@@ -246,10 +246,10 @@ func _draw_one(who: int, me: Figure, foe: Figure, delta: float, fencing: bool) -
 	var f: Bout.Fencer = bout.fencer(who)
 	var g: Bout.Fencer = bout.fencer(1 - who)
 	var aim: Vector3 = foe.to_global(Vector3(0.20 + g.disp * 0.8, 1.16 - 0.2 * g.disp, 0.03))
-	var touching: bool = f.hit_at > 0.0 and bout.phase == Bout.Phase.HALT and bout.phase_t < 0.62 or (f.hit_at > 0.0 and fencing)
+	var touching: bool = f.hit_at > 0.0 and bout.phase == Bout.Phase.HALT and bout.phase_t < 0.56 or (f.hit_at > 0.0 and fencing)
 	if f.ext > 0.3:
-		var place: Vector3 = foe.target_place(f.target, g.disp)
-		if g.ext > 0.5 and g.arm != Bout.Arm.CAUGHT:
+		var place: Vector3 = me.landing_place(foe, f.target) if touching else foe.target_place(f.target)
+		if g.ext > 0.5 and g.arm != Bout.Arm.CAUGHT and not touching:
 			place = foe.arm_place()
 		aim = aim.lerp(place, smoothstep(0.3, 0.9, f.ext))
 	me.salute = move_toward(me.salute, 1.0 if who == 1 and _said_left > 0.35 and bout.phase_t > 0.62 else 0.0, delta * 4.0)

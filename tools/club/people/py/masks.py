@@ -8,12 +8,12 @@ DEEP=.098; MID=.046; BACK=.052   # how far the front bulges, its middle, where t
 flat=lambda y:np.interp(y,[-.112,.172],[-.078,-.060])   # the plane of the black edge: it leans a little
 def rim(psi,big=0.):
     """the egg from the front. psi: 0 = right ear, 90 = crown, -90 = chin"""
-    y=CY+(B+big)*np.sin(psi); return np.stack([(A+big)*np.cos(psi)*(1+K*np.sin(psi)),y,flat(y)],-1)
+    y=CY+(B+big)*np.sin(psi); tip=np.clip((-np.sin(psi)-.72)/.28,0,1); return np.stack([(A+big)*np.cos(psi)*(1+K*np.sin(psi))*(1-.40*tip**2),y,flat(y)],-1)
 _a=np.linspace(-np.pi,np.pi,721); _q=rim(_a); _phi=np.arctan2(_q[:,1]-MID,_q[:,0]); _o=np.argsort(_phi); _rho=np.hypot(_q[:,0],_q[:,1]-MID)
 def front(x,y,out=0.):
     """the depth of the wire front at a place"""
     r=np.hypot(x,y-MID)/np.interp(np.arctan2(y-MID,x),_phi[_o],_rho[_o],period=2*np.pi); r=np.clip(r,0,1)
-    return flat(y)-(DEEP+out)*(1-r**2.25)**.56-.007*np.exp(-(x/.030)**2)*(1-r**2)
+    return flat(y)-(DEEP+out)*(1-r**2.25)**.56-.0095*np.exp(1-np.sqrt((x/.017)**2+1))*(1-r**2)
 def dome(nr=40,na=112,out=0.,small=1.):
     r=np.sin(np.linspace(0,np.pi/2,nr))[:,None]; psi=np.linspace(-np.pi/2,1.5*np.pi,na)[None,:]; q=rim(psi); x=r*q[...,0]*small; y=MID+r*(q[...,1]-MID)*small; z=front(x,y,out); P=np.stack([x,y,z],-1); t=np.linspace(0,1,40)
     def way(f,a0,a1): a=a0[...,None]+(a1-a0)[...,None]*t; d=np.diff(f(a),axis=-1); s=np.diff(a,axis=-1); return (np.sign(s)*np.hypot(d,s)).sum(-1)
@@ -28,44 +28,42 @@ def rivet(c,n,r,h):
 class Mask:
     """kind: 'club' = the normal one, 'own' = the special one of Corinne Sterling. jacket, head: (points, triangles) in the frame of the head"""
     def __init__(s,kind='club',jacket=None,head=None,scale=(1,1,1)):
-        s.kind=kind; s.own=kind=='own'; s.ear=.034 if s.own else .027; s.k=np.array(scale); s.c=np.array([0,.030,0]); s.jacket=jacket; s.uv={}; s.parts=[]; s.make(head)
+        s.kind=kind; s.own=kind=='own'; s.ear=.034 if s.own else .027; s.k=np.array(scale); s.c=np.array([0,.030,0]); s.jacket=jacket; s.uv={}; s.seams={}; s.parts=[]; s.make(head)
     def put(s,name,V,F,uv=None): s.parts.append((name,((V-s.c)*s.k+s.c,F))); s.uv[name]=np.stack([V[:,0],V[:,1]-.4*V[:,2]],1) if uv is None else uv
     def bib(s):
-        """soft thick cloth. a: 0 = chin, 1 = ear. k: 0 = at the black edge, 1 = the free edge that lies on the jacket"""
-        na,nk=161,44; EAR=s.ear; a=np.linspace(-1,1,na); m=np.abs(a); sg=np.where(a<0,-1.,1.); end=np.arcsin((EAR-CY)/B); ps=-np.pi/2+(end+np.pi/2)*sm(0,1,m)*.35+(end+np.pi/2)*m*.65
-        T,_=band(ps,.05+.05*m,.0040); T[:,0]*=sg; T[np.abs(a)<1e-9,0]=0
-        way=[[0,-.177,-.086],[.041,-.164,-.067],[.0755,-.137,-.026],[.0955,-.096,.019],[.1035,-.046,.0465],[.1055,EAR,BACK-.001]] if s.own else [[0,-.163,-.084],[.040,-.151,-.064],[.0700,-.126,-.022],[.0905,-.090,.020],[.1025,-.046,.0465],[.1055,EAR,BACK-.001]]; from scipy.interpolate import CubicSpline
-        E=CubicSpline([0,.2,.4,.6,.8,1.],np.array(way),bc_type=((1,(.21,0,0)),'not-a-knot'))(m); E[:,0]*=sg; k=np.linspace(0,1,nk)[:,None,None]; P=T*(1-k)+E*k
-        out=np.stack([P[...,0],0*P[...,0],(P[...,2]-.005)*.95],-1); out=norm3(out); out[...,1]-=.25*(1-m)**2; out=norm3(out); belly=.0085*np.sin(np.pi*k[...,0]**.8)*(1-.75*sm(.55,.95,m)); P=P+out*belly[...,None]
-        # rows of soft folds that run around the neck
-        h=P[...,1]-.16*(P[...,2]+.08)*sm(.05,.6,m)+.0030*np.sin(a*4.1+1.3)+.0020*np.sin(a*9.7+k[...,0]*2.); kk=k[...,0]; pitch=.0250; f=np.abs(np.sin(np.pi*h/pitch))**.95; side=sm(.50,.72,m)
-        free=np.clip(np.minimum(kk/.10,(1-kk)/.12),0,1); size=(.0021*(1-.30*side) if s.own else .0024*(1-side)); up=size*(f-.35)*free*sm(1.,.94,m)
-        up=up+(.0012 if s.own else .0026)*np.exp(-((kk-.95)/.040)**2)-(.0008 if s.own else .0016)*np.exp(-((kk-.885)/.012)**2)     # the rolled edge and its row of stitches
-        if not s.own: # the smooth white piece at the side, with a line of stitches inside its edge
-            y=P[...,1]; inside=np.minimum(np.minimum((EAR-y)/.0095,(kk-.10)/.10),(.80-kk)/.10); up=up-.0013*np.exp(-((inside-1)/.22)**2)*side+.0010*sm(1.05,1.6,inside)*side
-        ou=P+out*(.0035+up)[...,None]; inn=P-out*.0035; rows=[inn[0]]+list(ou)+[(ou[-1]+inn[-1])/2+(E-T)*.02]+list(inn[::-1][:-1])
+        """one flat, thick white cloth, wider than the mask, with a soft point in front. a: 0 = chin, 1 = ear. k: 0 = at the net, 1 = the free edge that lies on the jacket"""
+        na,nk=201,56; EAR=s.ear; a=np.linspace(-1,1,na); m=np.abs(a); sg=np.where(a<0,-1.,1.); end=np.arcsin((EAR-CY)/B); ps=-np.pi/2+(end+np.pi/2)*sm(0,1,m)*.35+(end+np.pi/2)*m*.65
+        T,_=band(ps,.10+.04*m,.0012); T[:,0]*=sg; T[np.abs(a)<1e-9,0]=0
+        way=[[0,-.206,-.118],[.049,-.193,-.098],[.0905,-.160,-.051],[.1105,-.112,.004],[.1105,-.048,.043],[.1062,EAR,BACK-.001]] if s.own else [[0,-.197,-.116],[.047,-.184,-.096],[.0870,-.153,-.050],[.1080,-.108,.004],[.1095,-.048,.043],[.1062,EAR,BACK-.001]]; from scipy.interpolate import CubicSpline
+        E=CubicSpline([0,.2,.4,.6,.8,1.],np.array(way),bc_type=((1,(.20,.030,0)),'not-a-knot'))(m); E[:,0]*=sg; k=np.linspace(0,1,nk)[:,None,None]; P=T*(1-k)+E*k
+        side_=np.stack([P[...,0],0*P[...,0]-.02,(P[...,2]-.005)],-1); out=np.cross(np.gradient(P,axis=0),np.gradient(P,axis=1)); out=norm3(out); out*=np.sign((out*side_).sum(-1,keepdims=True)); c=np.array([np.convolve(np.pad(out[...,i].mean(0),9,mode='edge'),np.ones(19)/19,'valid') for i in range(3)]).T; out=norm3(.5*out+.5*norm3(c)[None]); kk=k[...,0]; belly=.0060*np.sin(np.pi*kk**.8)*(1-.6*sm(.55,.95,m)); P=P+out*belly[...,None]
+        # few sewn lines: one down the middle, two that run around, one at each side, and the hem. Between them the cloth is a little thicker
+        long=np.linalg.norm(E-T,axis=1)[None,:]*np.ones((nk,1)); run=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P[nk//2],axis=0),axis=1))]; run=run-run[na//2]; S=np.full((nk,na,8),.06); S[...,0]=run[None,:]; S[...,1]=(kk-(.36 if s.own else .40))*long; S[...,2]=(kk-(.68 if s.own else .72))*long; S[...,4]=(kk-1)*long+.0075; d=np.abs(S[...,:5]).min(-1); up=.0008*(1-np.exp(-(d/.0085)**2))-.0003*np.exp(-(d/.0020)**2); s.sewn=S
+        ou=P+out*(.0024+up)[...,None]; inn=P-out*.0024; rows=[inn[0]]+list(ou)+[(ou[-1]+inn[-1])/2+(E-T)*.012]+list(inn[::-1][:-1])
         V,F=grid(np.array(rows),False,True); lipf=[]
         for c in (0,na-1): # close the two straight ends at the ears
             r=len(rows); o_=[c+i*na for i in range(1,nk+1)]; i_=[c]+[c+i*na for i in range(r-1,nk+1,-1)]; i_=i_[:nk]
             for x in range(nk-1): q=(o_[x],o_[x+1],i_[x+1],i_[x]); q=q if c==0 else q[::-1]; lipf+=[(q[0],q[1],q[2]),(q[0],q[2],q[3])]
-        F=np.concatenate([F,np.array(lipf)])
+        F=np.concatenate([F,np.array(lipf)]); full=np.full((len(rows),na,8),.06); full[1:nk+1]=S; s.seams['bib']=full.reshape(-1,8)
         if s.jacket is not None: # it lies on the jacket, it doesn't go through it
-            jv=(s.jacket[0]-s.c)/s.k+s.c; t=BVHTree.FromPolygons(jv.tolist(),[tuple(map(int,q)) for q in s.jacket[1]]); push=np.zeros((nk,na)); L=ou-out*.007
+            jv=(s.jacket[0]-s.c)/s.k+s.c; t=BVHTree.FromPolygons(jv.tolist(),[tuple(map(int,q)) for q in s.jacket[1]]); push=np.zeros((nk,na)); L=ou-out*.0048
             for i in range(nk):
                 for j in range(na):
                     if L[i,j,1]>-.075: continue
                     p0=Vector(L[i,j]); d=Vector(out[i,j]); hit=t.ray_cast(p0+d*.05,-d,.05); 
                     if hit[3] is not None and hit[1].dot(d)>0: push[i,j]=.05-hit[3]+.0015
             from scipy.ndimage import maximum_filter,gaussian_filter; push=gaussian_filter(maximum_filter(push,(5,9)),(5,8)); s.pushed=push.max()
-            push=np.minimum(push,.022 if s.own else .014); push=gaussian_filter(push,(3,6)); add=out*push[...,None]; full=[add[0]]+list(add)+[add[-1]]+list(add[::-1][:-1]); V=V+np.array(full).reshape(-1,3)
+            push=np.minimum(push,.040); push=gaussian_filter(push,(4,8)); add=out*push[...,None]; full=[add[0]]+list(add)+[add[-1]]+list(add[::-1][:-1]); V=V+np.array(full).reshape(-1,3)
         s.inner=V.reshape(len(rows),na,3)[nk+2:][::-1]; s.top=T; return V,F
     def make(s,head):
         own=s.own; V,F,uv=dome(); s.put('wire',V,F,uv); turn=np.linspace(-np.pi/2,1.5*np.pi,129)
         k=np.linspace(0,1,12)[:,None]; P,_=band(turn[None,:],k,.0004); d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(rim(turn),axis=0),axis=1))]; V,F=grid(P,False,True); s.put('shell' if own else 'band',V,F,np.stack([np.broadcast_to(d,P.shape[:2]),P[...,2]],-1).reshape(-1,2))
-        edge=[]; c,n=band(turn,0*turn,-.0005); c[:,2]-=.0015; edge.append(tube(c,.0080,16,False)); c,_=band(turn,0*turn+1,.0004); edge.append(tube(c,.0040,12,False)); s.put('frame' if own else 'trim',*join(*edge))
+        edge=[]; c,n=band(turn,0*turn,-.0004); c[:,2]-=.0008; edge.append(tube(c,.0027,12,False)); c,_=band(turn,0*turn+1,.0004); edge.append(tube(c,.0034,12,False))
+        kk=np.linspace(0,1,9)[:,None]; wide=.030/np.maximum(behind(turn)-rim(turn)[:,2],.031)[None,:]; P,n=band(turn[None,:],kk*wide,.0006+.0017*np.clip(np.minimum(kk,1-kk)/.12,0,1)**.5+0*turn[None,:]); edge.append(grid(P,False,True)); s.put('frame' if own else 'trim',*join(*edge)) # a flat band of cloth lies behind the net
         bib=s.bib(); I,_=band(turn[None,:],k,-.0065); J=s.inner-np.array([0,0,0]); lin=[grid(I,False,False)]; q=J[::3,::2]; q=q-norm3(np.stack([q[...,0],0*q[...,0],q[...,2]-.005],-1))*.0022; lin.append(grid(q,False,False)); 
-        ring=[]
-        for t,f in ((.10,.985),(.13,.90),(.22,.84),(.40,.81),(.62,.82),(.80,.88),(.88,.985)): P,_=band(turn,0*turn+t,-.0060); f=f if not own or f>.95 else f*.93; ring.append(np.stack([P[:,0]*f,MID+(P[:,1]-MID)*f,P[:,2]],1)) # the black cushion around the face
+        deg=np.degrees(turn); f_in=.60-.17*np.clip(np.sin(turn),0,1)**1.5+.05*np.clip(-np.sin(turn),0,1)**2; ring=[]; R0=rim(turn); up_=np.clip(np.sin(turn),0,1)
+        for t in np.linspace(0,1,11): # a thick black cushion frames the face: broad above the eyes, a point below. In the middle there is a window
+            f=.985+(f_in-.985)*t; x=R0[:,0]*f; y=MID+(R0[:,1]-MID)*f; z=R0[:,2]+.004-(.030+.012*up_)*t**.8-.004*np.sin(np.pi*t); z=np.maximum(z,front(x,y)+.013); ring.append(np.stack([x,y,z],1))
         lin.append(grid(np.array(ring),False,False)); s.put('lining',*join(*lin))
         if head is not None: s.put('dark',(head[0]-s.c)/s.k+s.c,head[1])
         s.put('bib',*bib); riv=[]
@@ -74,8 +72,8 @@ class Mask:
             for y,z in ((s.ear-.0100,-.044),(s.ear-.0100,.036)): p=np.arcsin((y-CY)/B); p=np.pi-p if sg else p; zz=rim(p)[2]; c,n=band(np.array(p),np.array((z-zz)/(BACK-zz)),.0090); riv.append(rivet(c,n,.0034,.0016))
         s.put('silver' if own else 'rivets',*join(*riv))
         if not own: # the white strap across, and the short soft tongue that lies on the head
-            q=rad(np.linspace(100,260,41)); hy=.033; pa=np.stack([np.sin(q)*.0945,hy+.003*np.cos(2*q),-.002-np.cos(q)*.0995],1); s.put('strap',*ribbon(pa,np.stack([np.sin(q)/.089,0*q,-np.cos(q)/.100],1),.038,.0024))
-            pa=spline([[0,.1590,.018],[0,.1520,.043],[0,.1360,.0665],[0,.1120,.0835],[0,.0850,.0950],[0,.0620,.1010],[0,.0440,.1030]],36); T_=norm3(np.gradient(pa,axis=0)); nn=np.stack([0*T_[:,0],T_[:,2],-T_[:,1]],1); nn*=np.sign((nn*(pa-[0,.05,0])).sum(1))[:,None]; w=np.interp(np.linspace(0,1,36),[0,.3,.6,.86,.94,.98,1],[.058,.066,.072,.070,.060,.044,.022]); s.put('tongue',*pad(pa,nn,w,.0085))
+            q=rad(np.linspace(100,260,41)); hy=.033; pa=np.stack([np.sin(q)*.0960,hy+.003*np.cos(2*q),-.002-np.cos(q)*(.0995+.0082*np.exp(-((q-np.pi)/.52)**4))],1); s.put('strap',*ribbon(pa,np.stack([np.sin(q)/.089,0*q,-np.cos(q)/.100],1),.038,.0024))
+            pa=spline([[0,.1590,.018],[0,.1520,.043],[0,.1360,.0665],[0,.1120,.0835],[0,.0850,.0950],[0,.0560,.0985],[0,.0320,.0975]],36); T_=norm3(np.gradient(pa,axis=0)); nn=np.stack([0*T_[:,0],T_[:,2],-T_[:,1]],1); nn*=np.sign((nn*(pa-[0,.05,0])).sum(1))[:,None]; w=np.interp(np.linspace(0,1,36),[0,.3,.6,.86,.94,.98,1],[.050,.052,.052,.050,.046,.036,.018]); s.put('tongue',*pad(pa,nn,w,.0052))
         else: s.back()
     def back(s):
         """a plate that follows the back of the head, held by straps: one from the top, two from each side"""
