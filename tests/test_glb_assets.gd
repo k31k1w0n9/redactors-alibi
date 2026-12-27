@@ -5,7 +5,7 @@ const PROP_PATHS: PackedStringArray = [
 	"res://assets/environment/props/prop_banker_lamp_crimson.glb",
 	"res://assets/environment/props/prop_pendant_fixture_1968.glb",
 	"res://assets/environment/props/prop_brass_lamp_spotless.glb",
-	"res://assets/environment/props/prop_vesperin_bottle_p01.glb",
+	"res://assets/environment/props/prop_pill_bottle_p01.glb",
 	"res://assets/environment/props/prop_blotter_tea_mug_p02.glb",
 	"res://assets/environment/props/prop_bakelite_phone_p03.glb",
 	"res://assets/environment/props/prop_steel_credenza_p04.glb",
