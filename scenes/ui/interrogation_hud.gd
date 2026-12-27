@@ -247,7 +247,7 @@ func _build_ui() -> void:
 	add_child(_bay_switch_row)
 	_reyes_switch_btn = _add_switch(_bay_switch_row, "Question Reyes", func() -> void: encounter_requested.emit(&"reyes"))
 	_marsh_switch_btn = _add_switch(_bay_switch_row, "Question Sterling", func() -> void: encounter_requested.emit(&"marsh"))
-	_ambush_switch_btn = _add_switch(_bay_switch_row, "Thursday 08:05", func() -> void: encounter_requested.emit(&"ambush"))
+	_ambush_switch_btn = _add_switch(_bay_switch_row, "Thursday 8:05 AM", func() -> void: encounter_requested.emit(&"ambush"))
 	_add_switch(_bay_switch_row, "Leave [Esc]", func() -> void: exit_requested.emit())
 
 

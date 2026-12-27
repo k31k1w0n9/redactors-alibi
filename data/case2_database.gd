@@ -118,7 +118,7 @@ static func get_redaction_fields() -> Array[Dictionary]:
 					"risk": 0.0,
 					"bait_value": &"",
 					"contradiction": "",
-					"warns_marsh": "Sterling reads this tonight, and line 2 tells her that you wait at 23:30. Hide or change it.",
+					"warns_marsh": "Sterling reads this tonight, and line 2 tells her that you wait at 11:30 PM. Hide or change it.",
 				},
 				{
 					"mode": &"REDACTED",
@@ -189,7 +189,7 @@ static func get_redaction_fields() -> Array[Dictionary]:
 					"text_key": &"C2_RD_F3_ABSURD",
 					"risk": 0.72,
 					"bait_value": &"",
-					"contradiction": "Nobody will believe this. The delivery list shows the bag.",
+					"contradiction": "Nobody will believe this. The delivery list shows the envelope.",
 				},
 			],
 		},
@@ -291,7 +291,7 @@ static func build_case2_trap_graph(primary_bait: StringName, draft: Dictionary =
 	var slips: Array[Dictionary] = [
 		{"id": &"SLIP_IMMUNITY", "label": "I was home all night."},
 		{"id": &"SLIP_KEY_UNRECOVERED", "label": "You hid the key line." if _is_hidden(draft, &"bait_key") else "You lost the key."},
-		{"id": &"SLIP_2330_WINDOW", "label": "You hid the guard line." if _is_hidden(draft, &"bait_time_window") else "You stopped watching at 21:00."},
+		{"id": &"SLIP_2330_WINDOW", "label": "You hid the guard line." if _is_hidden(draft, &"bait_time_window") else "You stopped watching at 9 PM."},
 		{"id": &"SLIP_NO_WITNESS", "label": "You hid the witness line." if _is_hidden(draft, &"bait_witness_lead") else "Nobody saw anything."},
 	]
 	# Present 3 crisp options: the active live slip + 2 plausible distractors
@@ -312,7 +312,7 @@ static func build_case2_trap_graph(primary_bait: StringName, draft: Dictionary =
 	]
 	var truths: Array[Dictionary] = [
 		{"id": &"TRUTH_UV_KEY", "label": "The key was copied."},
-		{"id": &"TRUTH_ROTATION_DUST", "label": "B-14 was opened at 23:36."},
+		{"id": &"TRUTH_ROTATION_DUST", "label": "B-14 was opened at 11:36 PM."},
 		{"id": &"TRUTH_REYES_RADIATOR", "label": "Reyes told us about a second key."},
 	]
 

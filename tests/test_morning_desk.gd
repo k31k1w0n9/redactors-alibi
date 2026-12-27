@@ -230,7 +230,7 @@ func _check_the_whole_morning() -> void:
 	var world: Variant = _desk().world
 	_assert(root.get_camera_3d() == world.camera, "The picture is not taken at the desk")
 	_assert(not (_main.get_node("HUDLayer/HUDController") as Control).visible, "The top bar of the office is on the screen at the desk")
-	_assert(world.clock_text() == "07:04", "The clock shows %s, not 07:04" % world.clock_text())
+	_assert(world.clock_text() == "7:04", "The clock shows %s, not 7:04" % world.clock_text())
 	_assert(not world.is_leah_here(), "Leah is there before the phone rings")
 	var seen: Dictionary = {}
 	var press := func() -> void:
@@ -238,8 +238,8 @@ func _check_the_whole_morning() -> void:
 		await _key(KEY_E)
 	var steps: Array[StringName] = await _play_morning(press)
 	_assert(" ".join(steps) == "DOOR BADGE REPORT RING CALL LEAH CASE NOTE DOUBT BOOK GO", "The steps are %s" % [steps])
-	_assert(seen[&"RING"]["clock"] == "07:12", "The phone rings at %s, not at 07:12" % seen[&"RING"]["clock"])
-	_assert(seen[&"LEAH"]["clock"] == "07:35", "After the call the clock shows %s. A lot of time went by" % seen[&"LEAH"]["clock"])
+	_assert(seen[&"RING"]["clock"] == "7:12", "The phone rings at %s, not at 7:12" % seen[&"RING"]["clock"])
+	_assert(seen[&"LEAH"]["clock"] == "7:35", "After the call the clock shows %s. A lot of time went by" % seen[&"LEAH"]["clock"])
 	_assert(not seen[&"RING"]["mug"] and seen[&"LEAH"]["mug"], "The tea does not come with Leah")
 	_assert(seen[&"LEAH"]["leah"], "Leah is not there when she talks")
 	_assert(not _ss.call("is_modal_open") and _player().get("is_active"), "After the morning the player cannot walk in Office 304")
@@ -284,7 +284,7 @@ func _check_the_morning_starts_at_your_door() -> void:
 	_assert(seconds > 2.4 and seconds < 4.6, "You stand in your door for %.1f seconds" % seconds)
 	_assert(from.z - first.z > 0.10 and from.z - first.z < 0.80, "You go %.2f m into the room" % (from.z - first.z))
 	_assert(_desk().step == &"BADGE" and world.door_open <= 0.0, "At your desk the door is still open")
-	_assert(world.clock_text() == "07:04", "The clock shows %s" % world.clock_text())
+	_assert(world.clock_text() == "7:04", "The clock shows %s" % world.clock_text())
 	_finished = true
 
 
@@ -369,11 +369,11 @@ func _people_words() -> PackedStringArray:
 func _check_the_morning_tells_the_facts() -> void:
 	var words: String = " ".join(_all_words() + _people_words()).replace("\n", " ")
 	var facts: Dictionary = {
-		"what your job is": ["INVESTIGATOR", "Department of Investigation", "City Hall", "You check police cases and city money", "You may enter every city office", "City workers must answer you", "Review Board, not the police", "the police must open the case again", "M. Hale", "2217"],
+		"what your job is": ["INVESTIGATOR", "Department of Investigation", "City Hall", "You check police cases and city money", "You may enter every city office", "City workers must answer you", "Review Board, not the police", "The police must open the case again", "M. Hale", "2217"],
 		"why a bakery": ["The baker asks for your help", "Is this report true?"],
-		"why you start with Victor": ["Victor Lindholm is dead", "Office 304", "The police stayed 23 minutes", "Please check it", "Deputy Director Sterling", "I will call you tonight", "20:56", "Nobody picked up", "Is the report true?"],
+		"why you start with Victor": ["Victor Lindholm is dead", "Office 304", "The police stayed 23 minutes", "No doctor came", "They took Victor, nothing else", "Blood test", "Please check it", "Deputy Director Sterling", "I will call you tonight", "8:56", "Nobody picked up", "Is the report true?"],
 		"what the pen has to do with it": ["Seven months later", "Part of my job: I black out names in reports.", "But this pen has been empty since that night.", "Something is missing from my papers", "My pen makes things go missing."],
-		"what to do next": ["Wednesday", "I typed your notes for today", "Write down the truth"],
+		"what to do next": ["Wednesday", "I typed your notes", "Write down the truth"],
 	}
 	for what: String in facts:
 		for fact: String in facts[what]:
@@ -621,7 +621,7 @@ func _check_the_desk_is_from_the_late_1990s() -> void:
 	for n: Node in world.find_children("*", "", true, false):
 		if n.scene_file_path != "":
 			things.append(n.scene_file_path.get_file().get_basename().trim_prefix("prop_"))
-	for thing: String in ["office_phone_90s", "arm_lamp_black", "led_clock", "wood_stamp", "ink_pad", "badge_case", "letter_tray", "door_304", "window_grey_blinds", "pendant_cone_v2"]:
+	for thing: String in ["office_phone_90s", "arm_lamp_black", "led_clock", "wood_stamp", "ink_pad", "badge_case", "letter_tray", "door_hall", "window_grey_blinds", "pendant_cone_v2"]:
 		_assert(thing in things, "Hale's desk has no %s" % thing)
 	for old: String in ["desk_phone", "banker_lamp_red_v2", "glass_cupboard_v2", "bay_door_v2"]:
 		_assert(not old in things, "%s is not from the late 1990s, or it is Victor's" % old)
@@ -641,7 +641,7 @@ func _check_both_clocks_show_the_same() -> void:
 		await process_frame
 		var hour: float = fposmod(-(clock.find_child("HourHand", true, false) as Node3D).rotation.z, TAU) / TAU * 12.0
 		var minute: float = fposmod(-(clock.find_child("MinuteHand", true, false) as Node3D).rotation.z, TAU) / TAU * 60.0
-		_assert("%02d:%02d" % [floori(hour), roundi(minute)] == world.clock_text(), "On the wall it is %.2f h and %.1f min, on the desk %s" % [hour, minute, world.clock_text()])
+		_assert("%d:%02d" % [floori(hour), roundi(minute)] == world.clock_text(), "On the wall it is %.2f h and %.1f min, on the desk %s" % [hour, minute, world.clock_text()])
 		_assert(absf(hour - 7.0 - minutes / 60.0) < 0.02, "At %s the short hand stands at %.2f" % [world.clock_text(), hour])
 	_finished = true
 
@@ -724,7 +724,8 @@ func _check_hales_room_is_like_victors() -> void:
 		_assert(off.length() < (0.14 if piece in ["Door304", "VictorsChair"] else 0.02), "%s stands in another place than Victor's: %s" % [piece, off])
 		var turned: float = (victor.global_basis.inverse() * his.global_basis.orthonormalized().z).angle_to(Basis(Vector3.UP, PI) * (hale.global_basis.inverse() * hers.global_basis.orthonormalized().z))
 		_assert(turned < 0.10 or piece in ["VictorsChair", "PendantFixture1968"], "%s is turned %.0f degrees away from Victor's" % [piece, rad_to_deg(turned)])
-		_assert(his.scene_file_path == hers.scene_file_path or piece == "VictorsChair", "%s is another model: %s" % [piece, hers.scene_file_path.get_file()]) # his jacket hangs over his chair
+		var own: bool = piece == "VictorsChair" or (piece == "Door304" and hers.scene_file_path.ends_with("prop_door_hall.glb")) # his jacket hangs over his chair, and only his door has the fresh scratch and the oil
+		_assert(his.scene_file_path == hers.scene_file_path or own, "%s is another model: %s" % [piece, hers.scene_file_path.get_file()])
 	# the same size: from wall to wall
 	var walls: Dictionary = {}
 	for wall: String in ["WallLeft", "WallRight", "RearLeft", "WallBehindYou"]:
@@ -950,16 +951,20 @@ func _check_a_blue_sheet_looks_out_of_the_book() -> void:
 func _check_the_red_digits_show_the_time() -> void:
 	await _go_to_desk()
 	var clock := _desk().world.find_child("LedClock", true, false) as Node3D
-	for time: String in ["07:04", "23:41", "12:58", "06:39"]:
-		clock.set("hours", time.left(2))
-		clock.set("minutes", time.right(2))
+	for time: String in ["7:04 AM", "11:41 PM", "12:58 PM", "6:39 AM"]:
+		clock.set("hours", time.get_slice(":", 0))
+		clock.set("minutes", time.get_slice(":", 1).left(2))
+		clock.set("evening", time.ends_with("PM"))
 		var read: String = ""
 		for digit: Array in clock.get("_bars") as Array:
 			var pattern: String = ""
 			for bar: MeshInstance3D in digit:
 				pattern += "1" if (bar.material_override as StandardMaterial3D).albedo_color.r > 0.5 else "0"
 			read += str((clock.get("BARS") as Dictionary).find_key(pattern))
-		_assert(read == time.replace(":", ""), "The clock shows %s, not %s" % [read, time])
+		_assert(read == time.get_slice(":", 0).lpad(2, " ") + time.get_slice(":", 1).left(2), "The clock shows '%s', not %s" % [read, time])
+		var halves: Array = clock.get("_halves")
+		var lit: Array = halves.map(func(m: MeshInstance3D) -> bool: return (m.material_override as StandardMaterial3D).albedo_color.r > 0.5)
+		_assert(lit == [time.ends_with("AM"), time.ends_with("PM")], "At %s the lights AM and PM are %s" % [time, lit])
 	_finished = true
 
 

@@ -555,9 +555,9 @@ func _enter_interrogation(encounter_id: StringName) -> void:
 		&"reyes":
 			title = "WEDNESDAY — TOMAS REYES"
 		&"ambush":
-			title = "THURSDAY 08:05 — CORINNE STERLING"
+			title = "THURSDAY 8:05 AM — CORINNE STERLING"
 		&"case2_trap":
-			title = "FRIDAY 08:10 — CORINNE STERLING"
+			title = "FRIDAY 8:10 AM — CORINNE STERLING"
 	_hud.set_mode(true, title, false)
 	if encounter_id == &"reyes" and not CaseState.has_met(&"reyes"):
 		_interrogation_hud.visible = false

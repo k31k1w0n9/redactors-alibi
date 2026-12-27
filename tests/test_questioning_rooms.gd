@@ -7,7 +7,7 @@ extends SceneTree
 
 ## All that may stand in her office. A new piece needs a yes from Keiki
 const PIECES: Array[String] = ["boss_desk", "arm_chair_leather", "bookcase_glass_tall", "club_sofa_red", "tea_table", "framed_honour", "small_safe"]
-const OF_THE_BUILDING: Array[String] = ["window_grey_blinds", "pendant_cone_v2", "door_304", "round_back_chair"]
+const OF_THE_BUILDING: Array[String] = ["window_grey_blinds", "pendant_cone_v2", "door_hall", "round_back_chair"]
 const Plan := preload("res://tests/plan_view.gd")
 
 var _errors: Array[String] = []

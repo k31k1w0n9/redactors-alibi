@@ -450,11 +450,12 @@ func _check_every_letter_can_be_written() -> void:
 	_finished = true
 
 
-## The clue "Door log" gets one line. The computer knows that the tape was cut, not who did it.
+## The clue "Door log" has two parts: the print of the card readers, and what the hall tape shows. The computer knows that the tape was cut, not who did it.
 func _check_the_door_log_and_the_tape() -> void:
 	var log_: PackedStringArray = String(TranslationServer.translate("CLUE_D02_SUMMARY")).split("\n")
-	_assert(log_.size() == 7 and log_[6] == "Hall tape: 20:48 to 21:08 is cut out.", "The last line of the door log is '%s'" % log_[-1])
-	_assert(log_[3].begins_with("20:48") and log_[5].begins_with("21:08"), "The tape is not cut at the times of the dark hall")
+	_assert(log_.size() == 6 and log_[5] == "Cut out until 9:08, lights on.", "The last line of the door log is '%s'" % log_[-1])
+	_assert(log_[4] == "Hall tape: 8:48 lights off.", "The tape is not cut at the times of the dark hall")
+	_assert("lights" not in "".join(log_.slice(0, 4)), "A card reader at the doors can't know about the lamps")
 	_finished = true
 
 
