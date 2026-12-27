@@ -207,8 +207,8 @@ func get_phase_objective() -> String:
 	return "Send your report [Tab]."
 
 
-## After Reyes, Marsh is at the Civic Club. You question her in her office only after you fenced with her there.
-## A saved game where Marsh is caught already does not need the club any more.
+## After Reyes, Sterling is at the Civic Club. You question her in her office only after you fenced with her there.
+## A saved game where Sterling is caught already does not need the club any more.
 func needs_club() -> bool:
 	return active_case == 1 and has_clue(&"T-01") and not get_flag_bool(&"club_visited") and not get_flag_bool(&"case1_marsh_cornered") and not get_flag_bool(&"case1_report_filed")
 

@@ -1,16 +1,16 @@
 class_name ClubVisit
 extends Control
 
-## Wednesday evening at the Civic Club, between the talk with Reyes and the questions for Marsh.
-## You come in through the lockers, meet the fencing teacher, take your mask, fence with Marsh, and see in the teacher's book that
-## "Marsh" fenced like another person on Tuesday at 21:00. Nobody says what it means. The player finds it alone.
+## Wednesday evening at the Civic Club, between the talk with Reyes and the questions for Sterling.
+## You come in through the lockers, meet the fencing teacher, take your mask, fence with Sterling, and see in the teacher's book that
+## "Sterling" fenced like another person on Tuesday at 21:00. Nobody says what it means. The player finds it alone.
 ##
 ## You walk with the game's own PlayerController. While somebody talks, or while you fence, this screen lies on the ScreenStack,
 ## so the rest of the game waits. Losing goes on like winning. You can leave at any time and come back.
 ##
 ## Rules of the story, please keep them:
 ## - Hale's face is never shown, and nobody says "he" or "she" about Hale. The salute is seen through Hale's own eyes
-## - Marsh never takes her mask off on the strip, and no hair shows under any mask. But no line may say that she never shows her face
+## - Sterling never takes her mask off on the strip, and no hair shows under any mask. But no line may say that she never shows her face
 ## - the glove on the bench is Mr. Varga's "one too many". It is for the left hand, so he puts it back, and it stays there.
 ##   The one that you get lies on his table
 
@@ -427,14 +427,14 @@ func _take_mask() -> void:
 	_close_screen()
 
 
-## Marsh waits on the strip, and the other member goes to the windows.
+## Sterling waits on the strip, and the other member goes to the windows.
 func _end_practice() -> void:
 	bout.stand_still()
 	bout.only_marsh = true
 	bout.member_here = true
 
 
-## [E] on Marsh.
+## [E] on Sterling.
 func _ask_marsh() -> void:
 	step = &"FENCE"
 	_open_screen()
@@ -463,7 +463,7 @@ func _go_to_line() -> void:
 	t.tween_callback(_line.bind("PERSON_VARGA_NAME", "CLUB_VARGA_SALUTE", _salute))
 
 
-## From your own head: Marsh in front of you.
+## From your own head: Sterling in front of you.
 func _own_view() -> void:
 	var from: Vector3 = world.to_local(bout.figure(0).eyes())
 	_eye.transform = Transform3D(Basis.looking_at(Vector3(2.0, 1.22, 0.12) - from), from)
@@ -581,7 +581,7 @@ func _shut_book() -> void:
 	_line("CLUB_BOOK_MARSH", "CLUB_MARSH_ASK", _finish_visit)
 
 
-## Marsh goes. The old man stays with his book, and the glove that is one too many.
+## Sterling goes. The old man stays with his book, and the glove that is one too many.
 func _finish_visit() -> void:
 	step = &"END"
 	talk.quiet()

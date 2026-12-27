@@ -222,8 +222,8 @@ func club_listen() -> void: ## read every line and press E, until you can walk o
 			var now: String = "%s %s" % [main._club.talk.speaker(), main._club.talk.line_text()]; if now != last: say("   " + now); last = now
 			await key(KEY_E)
 	bad("the talk in the club never ends, step %s" % main._club.step)
-func run_club() -> void: ## Marsh is not in her office: the map, the club, your locker, the bout, the book, and back
-	await key(KEY_I); await fr(3); say("[I] before the club: " + toast() + " | goal: " + hud._goal_label.text); if main._in_interrogation: bad("Marsh is in her office before the club")
+func run_club() -> void: ## Sterling is not in her office: the map, the club, your locker, the bout, the book, and back
+	await key(KEY_I); await fr(3); say("[I] before the club: " + toast() + " | goal: " + hud._goal_label.text); if main._in_interrogation: bad("Sterling is in her office before the club")
 	if not await clue("club_map"): return
 	await fr(3); var c: Variant = main._club; if c == null: bad("the map does not take you to the club"); return
 	await story(); Engine.time_scale = 4.0; var end := Time.get_ticks_msec() + 30000

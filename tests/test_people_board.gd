@@ -337,7 +337,7 @@ func _check_reyes_is_introduced_before_he_talks() -> void:
 	_assert(not _is_open() and talk.visible, "Reyes is introduced twice")
 	# Sterling is on the board since the morning
 	_cs.call("discover_clue", &"T-01")
-	_cs.call("set_flag", &"club_visited", true) # before that Marsh is at the Civic Club (test_club_visit)
+	_cs.call("set_flag", &"club_visited", true) # before that Sterling is at the Civic Club (test_club_visit)
 	await _key(KEY_I)
 	await _key(KEY_I)
 	_assert(not _is_open() and talk.visible, "Sterling is introduced again")

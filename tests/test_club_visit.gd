@@ -180,7 +180,7 @@ func _open_locker() -> void:
 ## who_wins: a player of tests/fencing_players.gd fences for you.
 func _fence(good: bool) -> void:
 	await _stand(Vector3(2.0, 0.0, 1.45), Vector3(2.0, 1.2, 0.0))
-	_assert(_aims_at() == &"club_marsh", "You can not fence with Marsh (you aim at '%s')" % _aims_at())
+	_assert(_aims_at() == &"club_marsh", "You can not fence with Sterling (you aim at '%s')" % _aims_at())
 	await _key(KEY_E)
 	await _listen()
 	_assert(_club().step == &"BOUT", "The bout does not start, the visit is at %s" % _club().step)
@@ -197,13 +197,13 @@ func _check_marsh_is_not_in_her_office() -> void:
 	_cs.call("discover_clue", &"T-01")
 	_assert(_cs.call("needs_club") and _goal() == _tr.call("CLUB_GOAL_GO"), "The goal after Reyes is: %s" % _goal())
 	await _key(KEY_I)
-	_assert(not _main.get("_in_interrogation"), "[I] still opens Marsh's office")
-	_assert((_hud().get("_toast_label") as Label).text == _tr.call("CLUB_NOT_HERE"), "[I] does not say where Marsh is")
+	_assert(not _main.get("_in_interrogation"), "[I] still opens Sterling's office")
+	_assert((_hud().get("_toast_label") as Label).text == _tr.call("CLUB_NOT_HERE"), "[I] does not say where Sterling is")
 	_cs.call("set_flag", &"club_visited", true)
 	_main.call("_exit_interrogation")
 	_assert(_goal().contains("[I]"), "After the club, the goal is: %s" % _goal())
 	await _key(KEY_I)
-	_assert(_main.get("_in_interrogation"), "After the club, [I] does not open Marsh's office")
+	_assert(_main.get("_in_interrogation"), "After the club, [I] does not open Sterling's office")
 	_finished = true
 
 
@@ -274,7 +274,7 @@ func _check_the_whole_evening() -> void:
 	await _go_home()
 	_assert(_player().global_position.distance_to(stood_at) < 0.1, "You do not come back to the place where you left")
 	await _key(KEY_I)
-	_assert(_main.get("_in_interrogation"), "Marsh is not in her office after the club")
+	_assert(_main.get("_in_interrogation"), "Sterling is not in her office after the club")
 	_finished = true
 
 
@@ -293,7 +293,7 @@ func _go_home() -> void:
 func _check_the_locker_first() -> void:
 	await _to_the_club()
 	await _open_locker()
-	_assert(_club().bout.practice, "The two members must still fence, because the teacher can not say who is Marsh")
+	_assert(_club().bout.practice, "The two members must still fence, because the teacher can not say who is Sterling")
 	await _stand(Vector3(2.0, 0.0, 1.45), Vector3(2.0, 1.2, 0.0))
 	_assert(_aims_at() == &"", "You can fence before anybody spoke to you")
 	await _meet_the_teacher()
@@ -387,8 +387,8 @@ func _check_no_way_out_leaves_the_club_behind() -> void:
 func _check_old_saved_games() -> void:
 	_cs.call("discover_clue", &"T-01")
 	_cs.call("set_flag", &"case1_marsh_cornered", true)
-	_assert(not _cs.call("needs_club"), "Marsh is caught already, but the game wants the club")
-	_assert(not _goal().contains("Club"), "Marsh is caught already, but the goal is: %s" % _goal())
+	_assert(not _cs.call("needs_club"), "Sterling is caught already, but the game wants the club")
+	_assert(not _goal().contains("Club"), "Sterling is caught already, but the goal is: %s" % _goal())
 	_cs.call("reset_case")
 	_cs.call("start_case2")
 	_assert(not _cs.call("needs_club"), "Case 2 wants the club")
@@ -470,12 +470,12 @@ func _check_the_evening_in_city_hall() -> void:
 	_main.call("_enter_interrogation", &"marsh")
 	await process_frame
 	var room: Node = (_main.get("_bay") as Node).get("_marsh_office")
-	_assert(room.call("is_evening"), "Morning light in Marsh's window on Wednesday evening")
+	_assert(room.call("is_evening"), "Morning light in Sterling's window on Wednesday evening")
 	_main.call("_exit_interrogation")
 	_cs.call("set_flag", &"case1_report_filed", true)
 	_main.call("_enter_interrogation", &"ambush")
 	await process_frame
-	_assert(not room.call("is_evening"), "No morning light in Marsh's window on Thursday at 08:05")
+	_assert(not room.call("is_evening"), "No morning light in Sterling's window on Thursday at 08:05")
 	_finished = true
 
 

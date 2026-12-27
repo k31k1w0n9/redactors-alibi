@@ -215,7 +215,7 @@ func _locker_door(door: Node3D, wide: float, high: float, name_key: StringName) 
 
 ## Every card tells a little about its person. Nobody talks about it:
 ## "M. Hale" is old and yellow, from an old typewriter, and the ink is pale. Somebody has had this locker for a very long time.
-## Marsh's is new, white and printed, in a silver frame. Mr. Varga wrote his own, in the careful hand of his book.
+## Sterling's is new, white and printed, in a silver frame. Mr. Varga wrote his own, in the careful hand of his book.
 ## Rowe's has a round hole at the end, like a checked train ticket (Case 3).
 ## Renn printed his own on the big machine at his work: green stripes, small holes at both ends, a name made of dots (Case 4).
 func _name_card(door: Node3D, at: Vector3, name_key: StringName) -> void:

@@ -13,7 +13,7 @@ static func case1_night() -> Array[Dictionary]:
 	]
 
 
-## Between Reyes and Marsh: the way to the Civic Club.
+## Between Reyes and Sterling: the way to the Civic Club.
 static func to_the_club() -> Array[Dictionary]:
 	return [_card(TranslationServer.translate("CLUB_CARD_TIME"), TranslationServer.translate("CLUB_CARD_PLACE"), TranslationServer.translate("CLUB_CARD_WAY"), &"play_paper_rustle")]
 

@@ -40,7 +40,7 @@ var somebody_gone: bool = false # nobody is on the strip any more
 var practice: bool = false # two members fence for themselves, and you only look
 var is_waiting: bool = false # both stand upright: for the salute and for the result
 var only_marsh: bool = false # she waits on the strip for you
-var member_at: Transform3D = Transform3D.IDENTITY # where the other member stands while Marsh fences with you
+var member_at: Transform3D = Transform3D.IDENTITY # where the other member stands while Sterling fences with you
 var member_here: bool = false
 
 var _second: Person = null # who fences in your place while you only look
@@ -99,7 +99,7 @@ func _ready() -> void:
 	_screen.visible = false
 
 
-## style: &"A" always attacks first (Marsh), &"B" only waits.
+## style: &"A" always attacks first (Sterling), &"B" only waits.
 func start(style: StringName, random_seed: int = 0) -> void:
 	bout = Bout.new(random_seed)
 	person = Person.new(bout, 1, style)
@@ -127,7 +127,7 @@ func start(style: StringName, random_seed: int = 0) -> void:
 	_camera.make_current()
 
 
-## Two members fence for themselves: Marsh (always attacks) and somebody who only waits. No words, no score. ears = who listens.
+## Two members fence for themselves: Sterling (always attacks) and somebody who only waits. No words, no score. ears = who listens.
 func start_practice(ears: Node3D, random_seed: int = 0) -> void:
 	start(&"A", random_seed)
 	practice = true
@@ -148,7 +148,7 @@ func stand_still() -> void:
 	_you.visible = true
 
 
-## 0..1: how high somebody holds the sword for the salute. who: 0 = you, 1 = Marsh
+## 0..1: how high somebody holds the sword for the salute. who: 0 = you, 1 = Sterling
 func salute(who: int, amount: float) -> void:
 	(_you if who == 0 else _other).salute = amount
 

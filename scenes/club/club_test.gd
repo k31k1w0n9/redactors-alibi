@@ -155,12 +155,12 @@ func _show_start() -> void:
 	if _changed > 0:
 		_box.add_child(_label("numbers.txt: %d changed" % _changed, 20, 0.7))
 	_box.add_child(_space(10))
-	_buttons([["Walk around", start_walk], ["Fence with Marsh", start_bout.bind(&"A")], ["Fence the other member", start_bout.bind(&"B")], ["Quit", get_tree().quit]])
+	_buttons([["Walk around", start_walk], ["Fence with Sterling", start_bout.bind(&"A")], ["Fence the other member", start_bout.bind(&"B")], ["Quit", get_tree().quit]])
 
 
 func _show_end(r: Dictionary) -> void:
 	page = Page.END
-	var other: String = "Marsh" if _style == &"A" else "The other member"
+	var other: String = "Sterling" if _style == &"A" else "The other member"
 	_open_menu()
 	_box.add_child(_label(tr("CLUB_RESULT") % (["Hale", r.you, r.other] if r.won else [other, r.other, r.you]), 46))
 	_box.add_child(_space(4))
@@ -168,7 +168,7 @@ func _show_end(r: Dictionary) -> void:
 	_box.add_child(_label("You were hit: %d" % r.hits_taken, 24))
 	_box.add_child(_label("You said “Touché”: %d" % r.touches_said, 24))
 	_box.add_child(_space(10))
-	_buttons([["Again", start_bout.bind(_style)], ["Fence the other member" if _style == &"A" else "Fence with Marsh", start_bout.bind(&"B" if _style == &"A" else &"A")], ["Walk around", start_walk], ["Keys", _show_start]])
+	_buttons([["Again", start_bout.bind(_style)], ["Fence the other member" if _style == &"A" else "Fence with Sterling", start_bout.bind(&"B" if _style == &"A" else &"A")], ["Walk around", start_walk], ["Keys", _show_start]])
 
 
 func _open_menu() -> void:
@@ -194,7 +194,7 @@ func _build_screen() -> void:
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 13)
 	_menu.add_child(_box)
-	_hint = _label("[E] Fence with Marsh", 28)
+	_hint = _label("[E] Fence with Sterling", 28)
 	_hint.add_theme_stylebox_override("normal", _flat(Color(0.055, 0.075, 0.10, 0.90), 24.0, 8.0))
 	_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH

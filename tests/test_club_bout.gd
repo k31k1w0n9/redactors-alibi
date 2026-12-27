@@ -140,7 +140,7 @@ func _check_bout_and_keys() -> void:
 	var r: Dictionary = scene.bout.result()
 	_want(scene.page == scene.Page.END, "the bout must end with the last page")
 	_want(r.touches_said >= 1 or r.hits_taken == 0, "4 must say Touché")
-	_want(r.other_attacks >= 1, "Marsh always attacks, so her attacks must be counted")
+	_want(r.other_attacks >= 1, "Sterling always attacks, so her attacks must be counted")
 	var seen: Dictionary = {}
 	for e: Dictionary in scene.bout.bout.events:
 		seen[e.what] = true
