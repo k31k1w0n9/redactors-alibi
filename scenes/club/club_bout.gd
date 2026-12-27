@@ -3,7 +3,8 @@ extends Node3D
 
 ## One bout in the club: the fencers, the view, the referee's calls and the few words on the screen.
 ## Put it in the middle of the strip (the top of the strip is y = 0). The rules are in scenes/fencing/fencing_bout.gd,
-## all numbers are in scenes/fencing/fencing_numbers.gd. The hit machine (club_box.gd) shows who hit: its lamp stays on until "En garde!".
+## all numbers are in scenes/fencing/fencing_numbers.gd. The hit machine (club_box.gd) shows who hit: the lamp goes on with a sound at the moment
+## of the hit, both lamps go on for a double hit, and they stay on until the next "En garde!". The white lamps are for foil, so here they stay dark.
 
 signal finished(result: Dictionary) ## see result()
 
@@ -138,7 +139,7 @@ func start_practice(ears: Node3D, random_seed: int = 0) -> void:
 	_camera.current = false
 
 
-## Both stand upright at their start lines and look at each other.
+## Both stand upright at their start lines and look at each other. The lamp of the last hit stays on.
 func stand_still() -> void:
 	stop()
 	is_waiting = true
@@ -266,11 +267,12 @@ func _read_events() -> void:
 				_freeze = 0.045
 			&"hit":
 				_sounds.play(&"cloth", -4.0)
+				_lamp_on(e.who)
 			&"touche":
 				_said.text = "“%s.”" % tr("CLUB_TOUCHE")
 				_said_left = 1.3
 			&"en_garde":
-				_light(false)
+				_lamps_out()
 				_sign(&"en_garde")
 				_say_call(&"CLUB_EN_GARDE", Num.EN_GARDE_EARLY + 0.35)
 			&"ready":
@@ -285,7 +287,6 @@ func _read_events() -> void:
 				_you.flinch = 1.0 if bout.last_hit[1] else 0.0
 				_other.flinch = 1.0 if bout.last_hit[0] else 0.0
 				other_hits_taken += int(bout.last_hit[0] and not _was_off_strip())
-				_light(not _was_off_strip())
 				_sign(&"halte")
 				_sounds.play(&"clap", -9.0, 0.8)
 				_say_call(&"CLUB_HALTE", 1.0, &"CLUB_HALTE_SMALL")
@@ -304,6 +305,8 @@ func _hear_practice() -> void:
 		var e: Dictionary = bout.events[_read]
 		_read += 1
 		match e.what:
+			&"en_garde":
+				_lamps_out()
 			&"step_forward", &"step_back":
 				_sounds.play(&"step", -13.0 - _quiet(), 1.0 if e.who == 0 else 0.88)
 			&"foot_goes":
@@ -313,6 +316,7 @@ func _hear_practice() -> void:
 				_sounds.play(&"clash", -1.0 - _quiet())
 			&"hit":
 				_sounds.play(&"cloth", -4.0 - _quiet())
+				_lamp_on(e.who)
 			&"over":
 				_end_left = END_WAIT
 
@@ -467,14 +471,19 @@ func _move_referee(_delta: float) -> void:
 		referee.show_sign(&"rest") # after "Allez!" he puts his arms down and watches
 
 
-## The lamp of everybody who hit goes on, or all lamps go off.
-func _light(on: bool) -> void:
+## The point is on the other one's suit: the lamp of the person who hit goes on at once, with one tone. Who hits a moment later gets a lamp too, but no new tone.
+func _lamp_on(who: int) -> void:
 	if machine == null:
 		return
-	machine.clear()
-	for who: int in 2:
-		if on and bout.last_hit[who]:
-			machine.light(who)
+	if not machine.is_lit(0) and not machine.is_lit(1):
+		_sounds.play(&"touch", -11.0 - _quiet())
+	machine.light(who)
+
+
+## The referee presses the button on the box.
+func _lamps_out() -> void:
+	if machine != null:
+		machine.clear()
 
 
 ## The cord goes from the reel at the end of the strip to each fencer's back.

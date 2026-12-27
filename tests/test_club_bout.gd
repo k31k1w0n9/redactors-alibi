@@ -1,9 +1,9 @@
 extends SceneTree
 
-## Checks the bout in the club (scenes/club): the real calls in the right order, the referee's arms, the sizes of the hall, and the keys.
+## Checks the bout in the club (scenes/club): the real calls in the right order, the referee's arms, the lamps of the hit machine, the sizes of the hall, and the keys.
 ## godot --headless --path . --script res://tests/test_club_bout.gd
 
-const CHECKS: Array[StringName] = [&"_check_words", &"_check_sizes", &"_check_calls", &"_check_bout_and_keys"]
+const CHECKS: Array[StringName] = [&"_check_words", &"_check_sizes", &"_check_calls", &"_check_lamps", &"_check_bout_and_keys"]
 const WORDS: String = "res://data/locale/club_en.en.translation"
 
 var _bad: int = 0
@@ -113,6 +113,68 @@ func _check_calls() -> void:
 	_want(signs.get(&"en_garde") == &"en_garde" and signs.get(&"ready") == &"prets" and signs.get(&"fence") == &"allez" and signs.get(&"halt") == &"halte", "the arms must show every call: %s" % str(signs))
 	scene.queue_free()
 	await process_frame
+
+
+## The colour of who hit goes on at the moment of the hit, and stays on until the next "En garde!". White is for foil only: always dark.
+func _check_lamps() -> void:
+	var scene: Node = await _scene()
+	var box: ClubBox = scene.bout.machine
+	_want(box != null, "the bout must know the hit machine")
+	_want((scene.bout.get("_sounds").get("_sounds") as Dictionary).has(&"touch"), "the box must have a sound")
+	for practice: bool in [false, true]:
+		if practice:
+			scene.bout.start_practice(scene.walker, 5)
+		else:
+			scene.start_bout(&"A", 7)
+		var on: Array[bool] = [false, false]
+		var known: bool = false # before the first "En garde!" the last hit of an older bout may still be on
+		var read: int = 0
+		var hits: int = 0
+		var guard: int = 0
+		while hits < 4 and guard < 60 * 400:
+			_frames(scene, 1.0 / 60.0)
+			guard += 1
+			while read < scene.bout.get("_read"):
+				var e: Dictionary = scene.bout.bout.events[read]
+				read += 1
+				if e.what == &"en_garde":
+					on = [false, false]
+					known = true
+				elif e.what == &"hit":
+					on[e.who] = true
+					hits += 1
+			if known:
+				_want(box.is_lit(0) == on[0] and box.is_lit(1) == on[1], "practice %s, %.2f s: the lamps are %s %s, but they must be %s" % [practice, scene.bout.bout.now, box.is_lit(0), box.is_lit(1), on])
+			_want(_white_is_dark(box), "a white lamp is on")
+		_want(hits >= 4, "practice %s: only %d hits were seen" % [practice, hits])
+	# both hit in the same moment: both lamps
+	scene.start_bout(&"A", 3)
+	scene.bout.person = null
+	while scene.bout.bout.phase != scene.bout.Bout.Phase.FENCE:
+		_frames(scene, 1.0 / 60.0)
+	scene.bout.bout.a.own = -1.3
+	scene.bout.bout.b.own = -1.3
+	scene.bout.bout.attack(0)
+	scene.bout.bout.attack(1)
+	_frames(scene, 1.0)
+	_want(scene.bout.bout.last_hit == [true, true] and box.is_lit(0) and box.is_lit(1), "a double hit must turn on both lamps")
+	scene.bout.stand_still()
+	_frames(scene, 1.0)
+	_want(box.is_lit(0) and box.is_lit(1), "the lamps must stay on after the bout, until somebody puts them out")
+	scene.start_bout(&"A", 3)
+	_frames(scene, 2.0)
+	_want(not box.is_lit(0) and not box.is_lit(1), "at \"En garde!\" the lamps must go out")
+	scene.queue_free()
+	await process_frame
+
+
+func _white_is_dark(box: ClubBox) -> bool:
+	for i: int in [0, 3]:
+		var m := (box.find_child("Lamp%d" % i, true, false) as MeshInstance3D).material_override as ShaderMaterial
+		var lit: Variant = m.get_shader_parameter("lit")
+		if lit != null and float(lit) > 0.0:
+			return false
+	return true
 
 
 func _check_bout_and_keys() -> void:

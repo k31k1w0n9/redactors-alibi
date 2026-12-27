@@ -430,6 +430,7 @@ func _take_mask() -> void:
 ## Sterling waits on the strip, and the other member goes to the windows.
 func _end_practice() -> void:
 	bout.stand_still()
+	hall.machine.clear()
 	bout.only_marsh = true
 	bout.member_here = true
 
@@ -550,6 +551,7 @@ func _tell_of_tuesday() -> void:
 		_teacher_sits()
 		referee.look_at_place(world.to_global(Vector3(-0.30, 1.32, 1.50)))
 		bout.stop()
+		hall.machine.clear() # he put the lamps out before he took his book
 		bout.somebody_gone = true
 		bout.member_here = false
 		_eye.transform = Transform3D(Basis.looking_at(_head_of_teacher() - Vector3(-0.30, 1.32, 1.50)), Vector3(-0.30, 1.32, 1.50))

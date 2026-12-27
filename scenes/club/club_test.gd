@@ -32,7 +32,8 @@ func _ready() -> void:
 	if words != null:
 		TranslationServer.add_translation(words)
 	TranslationServer.set_locale("en")
-	add_child(ClubHall.new())
+	var hall := ClubHall.new()
+	add_child(hall)
 	lockers = ClubLockers.new()
 	add_child(lockers)
 	var referee := ClubReferee.new()
@@ -41,6 +42,7 @@ func _ready() -> void:
 	add_child(referee)
 	bout = ClubBout.new()
 	bout.referee = referee
+	bout.machine = hall.machine
 	add_child(bout)
 	bout.finished.connect(_on_finished)
 	_build_walker()

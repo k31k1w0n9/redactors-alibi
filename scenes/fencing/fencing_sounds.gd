@@ -21,7 +21,7 @@ func _ready() -> void:
 	_sounds[&"clash"] = _make(0.55, _clash)
 	_sounds[&"touch"] = _make(0.85, _touch)
 	_sounds[&"click"] = _make(0.05, _click)
-	_sounds[&"cloth"] = _make(0.20, _cloth) # the club has no machine, so a hit is only a soft thud on the jacket
+	_sounds[&"cloth"] = _make(0.20, _cloth) # a hit in the club: a soft thud on the jacket, and the tone of the box
 	_sounds[&"clap"] = _make(0.16, _clap) # the referee claps at "Allez!" and "Halte!"
 
 
