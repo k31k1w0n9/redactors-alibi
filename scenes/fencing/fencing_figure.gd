@@ -300,7 +300,7 @@ func _move_sword_arm(f: Bout.Fencer, delta: float, quick: float, aim: Vector3, t
 	var from: Vector3 = _shoulder(&"_r", Vector3(1.0, 0.25, 0.0), 0.35 * reach)
 	var bent: Vector3 = from + (Vector3(0.33, -0.11, 0.07) if is_you else Vector3(0.30, -0.19, 0.04)) # a little higher, so that you see your own hand
 	var hand: Vector3 = bent.lerp(from + Vector3(0.600, 0.015, 0.0), f.ext)
-	hand = hand.lerp(from + Vector3(0.36, -0.13, -0.06), _block)
+	hand = hand.lerp(from + Vector3(0.36, -0.18, 0.12), _block) # sixte: the hand goes a little out, and the elbow stays close to the body
 	hand = hand.lerp(from + Vector3(0.37, 0.06, 0.13), _caught)
 	hand = hand.lerp(from + Vector3(0.24, -0.36, 0.09), rest * (1.0 - f.ext))
 	hand = hand.lerp(from + Vector3(0.12, -0.50, 0.11), stand)
@@ -308,7 +308,7 @@ func _move_sword_arm(f: Bout.Fencer, delta: float, quick: float, aim: Vector3, t
 	_hand = _hand.lerp(hand, quick if f.ext < 0.99 else 1.0 - exp(-delta * 60.0))
 	var aim_local: Vector3 = to_local(aim)
 	var dir: Vector3 = (aim_local - _hand).normalized()
-	dir = dir.lerp(Vector3(0.74, 0.62, -0.16), _block * 0.9).normalized()
+	dir = dir.lerp(Vector3(0.74, 0.62, -0.20), _block * 0.9).normalized()
 	dir = dir.lerp(Vector3(0.72, 0.30, 0.62), _caught).normalized()
 	dir = dir.lerp(Vector3(0.84, -0.52, 0.10), rest * (1.0 - f.ext) * (1.0 - salute)).normalized()
 	dir = dir.lerp(Vector3(0.62, -0.78, 0.06), stand * (1.0 - salute)).normalized()
@@ -323,7 +323,7 @@ func _move_sword_arm(f: Bout.Fencer, delta: float, quick: float, aim: Vector3, t
 	var out: Vector3 = (_dir.cross(up) - up * 0.18).normalized() # where the back of the hand looks
 	var along: Vector3 = _dir * cos(TILT) - out.cross(_dir) * sin(TILT)
 	var fist := Basis(along.cross(out), along, out)
-	_arm(&"_r", from, _hand - fist * PINCH, Vector3(-0.15, -1.0, 0.45).lerp(Vector3(-1.0, -0.30, 0.42), rest * (1.0 - f.ext)).lerp(Vector3(-1.0, -0.05, 0.35), stand * (1.0 - salute))) # where the elbow points. The sleeve must not turn around itself
+	_arm(&"_r", from, _hand - fist * PINCH, Vector3(-0.15, -1.0, 0.45).lerp(Vector3(-0.15, -1.0, -0.20), _block).lerp(Vector3(-1.0, -0.30, 0.42), rest * (1.0 - f.ext)).lerp(Vector3(-1.0, -0.05, 0.35), stand * (1.0 - salute))) # where the elbow points. The sleeve must not turn around itself
 	var wrist: Vector3 = _bone[&"lowerarm_r"] * Vector3(0.0, _long(&"lowerarm_r", &"hand_r"), 0.0)
 	_hand = wrist + fist * PINCH # a straight arm can be too short for the wanted place: the sword stays in the fist, it never flies ahead
 	_bone[&"hand_r"] = Transform3D(fist, wrist)
@@ -414,7 +414,7 @@ func _make_sword() -> void:
 	_add(&"pad", Shapes.loft([[-0.0205, 0.0651, 0.0651, 0.0, 0.0], [-0.0130, 0.0635, 0.0635, 0.0, 0.0], [0.0000, 0.0580, 0.0580, 0.0, 0.0], [0.0110, 0.0470, 0.0470, 0.0, 0.0], [0.0165, 0.0300, 0.0300, 0.0, 0.0], [0.0180, 0.0005, 0.0005, 0.0, 0.0]], 40), Clothes.cloth(Color(0.050, 0.052, 0.060), 0.0, 0.0, 0.85, 0.10)) # the inside: dark metal in the shadow, with a thin dark pad
 	var black: Material = Clothes.cloth(Color(0.045, 0.047, 0.052), 0.0, 0.0, 0.70, 0.14)
 	_add(&"stem", Shapes.loft([[0.018, 0.0075, 0.0075, 0.0, 0.0], [-0.012, 0.0085, 0.0085, 0.0, 0.0], [-0.024, 0.0075, 0.0075, 0.0, 0.0], [-0.027, 0.0005, 0.0005, 0.0, 0.0]], 16), black)
-	_add(&"bar", Shapes.loft([[-0.006, 0.0005, 0.0005, 0.0, 0.0], [-0.004, 0.007, 0.007, 0.0, 0.0], [0.002, 0.009, 0.009, 0.0, 0.0], [0.030, 0.0095, 0.0095, 0.0, 0.0], [0.060, 0.0085, 0.0085, 0.0, 0.0], [0.084, 0.0080, 0.0080, 0.0, 0.0], [0.092, 0.0060, 0.0060, 0.0, 0.0], [0.095, 0.0005, 0.0005, 0.0, 0.0]], 16), black) # the bar that the fingers close around. You only see its end
+	_add(&"bar", Shapes.loft([[-0.006, 0.0005, 0.0005, 0.0, 0.0], [-0.004, 0.007, 0.007, 0.0, 0.0], [0.002, 0.009, 0.009, 0.0, 0.0], [0.030, 0.0095, 0.0095, 0.0, 0.0], [0.056, 0.0085, 0.0085, 0.0, 0.0], [0.071, 0.0080, 0.0080, 0.0, 0.0], [0.079, 0.0058, 0.0058, 0.0, 0.0], [0.082, 0.0005, 0.0005, 0.0, 0.0]], 16), black) # the bar that the fingers close around. You only see its end
 	_blade = MeshInstance3D.new()
 	_blade.mesh = _blade_mesh
 	_blade.material_override = Clothes.thin(Color(0.62, 0.66, 0.71), Color(0.085, 0.105, 0.135))

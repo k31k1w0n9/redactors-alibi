@@ -20,6 +20,29 @@ float line(float p, float px) {
 	return smoothstep(0.5 - WIRE * 0.5 - px, 0.5 - WIRE * 0.5 + px, far_from);
 }
 
+float hash(vec2 c) {
+	return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+// One size of the weave: threads that go over and under each other, and here and there a wire that catches the light.
+float weave_of(vec2 uv, float size) {
+	vec2 q = uv / size;
+	vec2 cell = floor(q);
+	vec2 in_it = sin(PI * (q - cell));
+	float bump = in_it.x * in_it.y; // 0 between the wires, 1 on a wire
+	float over = mod(cell.x + cell.y, 2.0) * 2.0 - 1.0;
+	float bright = step(0.86, hash(cell));
+	return bump * (0.50 * over + 2.0 * bright) - 0.12;
+}
+
+// The weave that you can just see, however far away the mask is: its size grows with the distance, so it never gets finer than the picture and never flickers.
+float far_weave(vec2 uv, float pixel) {
+	float size = log2(max(pixel * 1.55, 0.0029) / 0.0029);
+	float step_ = floor(size);
+	float a = 0.0029 * exp2(step_);
+	return mix(weave_of(uv, a), weave_of(uv, a * 2.0), smoothstep(0.25, 0.75, size - step_));
+}
+
 void fragment() {
 	vec2 p = UV / HOLE;
 	vec2 px = max(fwidth(p), vec2(0.0001));
@@ -41,9 +64,9 @@ void fragment() {
 	float broken = mix(1.0, 1.0 + 0.42 * over * (line(p.x, px.x * 0.5) - line(p.y, px.y * 0.5)), seen);
 	// from far away a real mask is one dull, nearly black oval, a little darker towards its edge, with a few soft specks of light and no shine
 	float far_off = 1.0 - seen * smoothstep(0.30, 0.65, turned);
-	float speck = sin(UV.x * 410.0 + 1.9 * sin(UV.y * 233.0)) * sin(UV.y * 377.0 + 1.6 * sin(UV.x * 271.0)); // about 1.5 cm wide, so it never flickers
-	float calm = clamp(1.6 - max(fwidth(UV.x), fwidth(UV.y)) * 260.0, 0.0, 1.0);
-	float dull = mix(1.0, (0.50 + 0.11 * speck * calm) * mix(0.42, 1.0, smoothstep(0.12, 0.80, turned)), far_off);
+	float grain = far_weave(UV, max(fwidth(UV.x), fwidth(UV.y))) * smoothstep(0.10, 0.42, turned);
+	float edge_ = smoothstep(0.52, 0.30, turned) * smoothstep(0.02, 0.16, turned); // where the wire turns away from you, many wires lie close together: a thin, lighter line
+	float dull = mix(1.0, (0.46 + 0.30 * edge_) * (1.0 + 0.36 * grain), far_off);
 	ALBEDO = steel * dull;
 #ifdef PERSON
 	vec3 shine;

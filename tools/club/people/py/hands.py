@@ -29,7 +29,7 @@ class Hand:
         T=np.stack([M.get(n,np.eye(4)) for n in s.names]+[np.eye(4)]); A=np.einsum('vb,bij->vij',s.W,T); return np.einsum('vij,vj->vi',A[:,:3,:3],s.V)+A[:,:3,3]
     def frame(s): return s.p and rest(s.p)['hand'+s.q]
 LOOSE=((8,14,8),(14,22,12),(20,26,14),(24,28,14))
-GRIP=((62,78,40),(76,82,45),(80,84,46),(84,80,42)); THUMB=(4,10,20,16) # the thumb lies on top, the other fingers close around the bar of the grip
+GRIP=((62,78,40),(76,82,45),(80,84,46),(84,80,42)); THUMB=(-52,8,63,24.5) # the thumb lies on the first finger and points at the guard, the other fingers close around the bar of the grip
 FLAT=((6,8,5),(8,10,6),(9,11,6),(10,12,7))
 if __name__=='__main__':
     import look; look.clear(); look.light(); p=Person(**FENCER); H={q:Hand(p,q) for q in ('_r','_l')}; k=0

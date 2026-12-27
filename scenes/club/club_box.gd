@@ -49,6 +49,7 @@ func _ready() -> void:
 		p.radial_segments = 12
 		plug.mesh = p
 		plug.material_override = ClubParts.paint(Color(0.16, 0.17, 0.19), 0.45)
+		plug.visible = false # nobody wears it yet
 		add_child(plug)
 		_plugs.append(plug)
 	_build_cables(c, top)

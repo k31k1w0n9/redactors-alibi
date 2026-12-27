@@ -34,7 +34,7 @@ const OLD_SHOE: Array[Color] = [Color(0.880, 0.860, 0.810), Color(0.790, 0.765, 
 ## jacket, breeches, socks, shoes, mask, hair or cap, what is on the back, and the badge.
 const WEARS: Dictionary[StringName, Dictionary] = {
 	&"hale": {"body": &"hale", "jacket": Color(0.940, 0.922, 0.878), "breeches": Color(0.958, 0.958, 0.956), "socks": Color(0.94, 0.938, 0.932), "shoes": GREY_SHOE, "glove": Color(0.715, 0.690, 0.635), "mask": &"club", "head": &"hair", "name": "patch_guest", "badge": "", "thighs": false},
-	&"sterling": {"body": &"sterling", "jacket": Color(0.972, 0.970, 0.966), "breeches": Color(0.972, 0.970, 0.966), "socks": Color(0.965, 0.963, 0.958), "shoes": NEW_SHOE, "glove": Color(0.800, 0.805, 0.810), "mask": &"own", "head": &"cap", "cap": Color(0.030, 0.042, 0.085), "name": "patch_sterling", "badge": "patch_shield", "thighs": true},
+	&"sterling": {"body": &"sterling", "jacket": Color(0.972, 0.970, 0.966), "breeches": Color(0.972, 0.970, 0.966), "socks": Color(0.965, 0.963, 0.958), "shoes": NEW_SHOE, "glove": Color(0.665, 0.685, 0.715), "mask": &"own", "head": &"cap", "cap": Color(0.030, 0.042, 0.085), "name": "patch_sterling", "badge": "patch_shield", "thighs": true},
 	&"member": {"body": &"sterling", "jacket": Color(0.89, 0.87, 0.83), "breeches": Color(0.89, 0.87, 0.83), "socks": Color(0.85, 0.85, 0.84), "shoes": OLD_SHOE, "high": true, "glove": Color(0.790, 0.755, 0.685), "mask": &"club", "head": &"cap", "cap": Color(0.93, 0.935, 0.94), "name": "", "badge": "patch_club", "thighs": false, "mended": true},
 }
 
@@ -110,7 +110,7 @@ func dress(who: StringName) -> void:
 		parts[&"cap"].material_override = cloth(w.get("cap", Color.WHITE))
 	parts[&"jacket"].material_override = cloth(w.jacket)
 	parts[&"breeches"].material_override = cloth(w.breeches)
-	parts[&"strap"].material_override = cloth(w.jacket)
+	parts[&"strap"].material_override = cloth(w.breeches)
 	parts[&"socks"].material_override = cloth(w.socks, 0.6)
 	for side: String in ["_r", "_l"]:
 		for high: bool in [false, true]:

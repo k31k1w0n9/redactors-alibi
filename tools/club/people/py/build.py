@@ -52,9 +52,9 @@ def thick(F,n,deep=.0035):
 def somebody(V,F):
     """behind the wire: only a soft shape of a face, the same for everybody. No eyes, no colour of anyone"""
     N=normals(V,F); z=-N[:,2]; x,y,zz=V.T; f=V[z>.8]; top=y.max(); low=V[(zz<np.percentile(zz,12))][:,1]; e=np.percentile(low,72); wide=.031
-    c=.16+.84*sm(.25,1.,z)*sm(.080,.035,np.abs(x)); c=c*(1-.42*(np.exp(-((x-wide)/.019)**2-((y-e)/.013)**2)+np.exp(-((x+wide)/.019)**2-((y-e)/.013)**2)))*(1-.25*np.exp(-(x/.024)**2-((y-e+.066)/.006)**2))
+    c=.10+.55*sm(.25,1.,z)*sm(.085,.040,np.abs(x)); eye=np.exp(-((np.abs(x)-wide)/.020)**2-((y-e+.002)/.012)**2); c=c*(1-.80*eye); c=c+.60*np.exp(-(x/.0095)**2)*sm(e+.012,e-.004,y)*sm(e-.056,e-.044,y)+.38*np.exp(-((y-e-.020)/.0085)**2)*sm(.062,.040,np.abs(x))+.22*np.exp(-((np.abs(x)-.040)/.016)**2-((y-e+.030)/.014)**2); c=c*(1-.45*np.exp(-(x/.026)**2-((y-e+.068)/.007)**2))
     import masks as MK; t=np.linspace(-np.pi,np.pi,241); R=MK.rim(t); f=MK.window(t); wx=R[:,0]*f; wy=(R[:,1]-MK.MID)*f; a=np.arctan2(wy,wx); o=np.argsort(a); far=np.interp(np.arctan2(y-MK.MID,x),a[o],np.hypot(wx,wy)[o],period=2*np.pi); u=np.hypot(x,y-MK.MID)/far
-    c=c*sm(.98,.30,u)**1.15*1.12; return c[:,None]*np.ones(3) # a soft patch without an edge
+    c=c*sm(.98,.45,u)*1.05; return c[:,None]*np.ones(3) # a soft patch without an edge
 def calm_light(V,F,a,rounds=26):
     """the light on smooth cloth has no spots"""
     A=around(F,len(V))
@@ -161,7 +161,7 @@ def main(path):
     calm_=lambda O,a,b:gaussian_filter(O,(a,b),mode=('nearest','wrap'))
     gv,gf,gw=bare['glove_r']; wrist=calm_(girth((gv-f[:3,3])@f[:3,:3],80,.24,.008),1.6,2.)+.0022-.0060*sm(Ln-.012,Ln+.004,ts)[:,None]; end=max(((J['pose'][k][0][w]-Q[k]['lowerarm_r'][:3,3])@Q[k]['lowerarm_r'][:3,:3])[:,1].max() for k in SHAPES); print('the sleeve ends',round((Ln-end)*1000,1),'mm before the wrist',flush=True); hs=sm(min(end-.002,Ln-.030),Ln-.006,ts)[:,None]; hem=0*ts[:,None]; loc={}
     for k in SHAPES:
-        A=Q[k]['lowerarm_r']; q=(J['pose'][k][0][w]-A[:3,3])@A[:3,:3]; top=girth(q,97); low_=girth(q,80,.22,.008); r=np.maximum(calm_(top,1.4,1.6),calm_(top,.6,.8)-.0006)+.0024; r=r*(1-hem)+(calm_(low_,.5,1.)+.0022)*hem; r=r*(1-hs)+wrist*hs; r=r+.0036*sm(Ln-.070,Ln-.160,ts)[:,None]; g=np.concatenate([r,r[-1:]-.0010,r[::-1][:6]-.0024]); tt=np.concatenate([ts,ts[-1:]-.0012,ts[::-1][:6]]); loc[k]=np.stack([np.cos(an)[None]*g,np.repeat(tt[:,None],48,1),np.sin(an)[None]*g],2).reshape(-1,3)
+        A=Q[k]['lowerarm_r']; q=(J['pose'][k][0][w]-A[:3,3])@A[:3,:3]; top=girth(q,97); low_=girth(q,80,.22,.008); r=np.maximum(calm_(top,1.4,1.6),calm_(top,.6,.8)-.0006)+.0024; r=r*(1-hem)+(calm_(low_,.5,1.)+.0022)*hem; r=r*(1-hs)+wrist*hs; e_=sm(Ln-.128,Ln-.160,ts)[:,None]; r=(r+.0030*sm(Ln-.060,Ln-.110,ts)[:,None])*(1-e_)+(calm_(top,.5,.95)+.0022)*e_; sl=calm_(girth(q,45,.20,.008),.5,.9); g=np.concatenate([r,r[-1:]-.0009,np.minimum(r,sl)[-1:]-.0006,(np.minimum(r,sl)-.0022)[::-1][:5]]); tt=np.concatenate([ts,ts[-1:]-.0010,ts[-1:]-.0007,ts[::-1][:5]]); loc[k]=np.stack([np.cos(an)[None]*g,np.repeat(tt[:,None],48,1),np.sin(an)[None]*g],2).reshape(-1,3)
         ii=np.clip(np.interp(-q[:,1],-ts,np.arange(24)),0,23); jj=(np.arctan2(q[:,2],q[:,0])%(2*np.pi))/(2*np.pi)*48; m=(q[:,1]<Ln-.05)&(q[:,1]>Ln-.160); i0=np.minimum(ii.astype(int),22); j0=jj.astype(int)%48; a_,b_=ii-i0,jj-jj.astype(int); rr=(r[i0,j0]*(1-a_)+r[i0+1,j0]*a_)*(1-b_)+(r[i0,(j0+1)%48]*(1-a_)+r[i0+1,(j0+1)%48]*a_)*b_; d=(rr-np.hypot(q[:,0],q[:,2]))[m]*1000; e=(rr-np.hypot(q[:,0],q[:,2]))[(q[:,1]<Ln-.152)&(q[:,1]>Ln-.164)]*1000; print('cuff',k,'mm over the sleeve: least %.1f middle %.1f most %.1f, at the edge %.1f to %.1f'%(d.min(),np.median(d),d.max(),e.min(),e.max()),flush=True)
     F=grid(loc['guard'].reshape(-1,48,3),True,True)[1]; P0=loc['guard']@f[:3,:3].T+f[:3,3]; hs_=np.concatenate([hs[:,0],hs[-1:,0],hs[::-1][:6,0]]).repeat(48)[:,None]; from scipy.spatial import cKDTree as KD
     W=J['W'][KD(J['V'][w]).query(P0,8)[1]] if False else np.stack([J['W'][w][i].mean(0) for i in KD(J['V'][w]).query(P0,12)[1]]); keep=np.zeros(len(BODY)); keep[[ix('lowerarm_r'),ix('upperarm_r')]]=1; W=W*keep; W/=W.sum(1,keepdims=True); W=W.reshape(-1,48,len(BODY)); W=np.repeat(W.mean(1,keepdims=True)*.5,48,1)+W*.5; W=W.reshape(-1,len(BODY)); WG=np.stack([gw[i].mean(0) for i in KD(gv).query(P0,10)[1]]); W=four(W*(1-hs_)+WG*hs_)[2]
@@ -209,7 +209,7 @@ def main(path):
             v,n=g['pose'][k]; vr,nr=back(rim(v,n),ex(n),W2,Q[k],R); mm=ex(m)[:,None]; sh[k]=((vr-V0)*(1-mm),(nr-ex(N0))*(1-mm)); sh[k+'_arm']=((vr-V0)*mm,(nr-ex(N0))*mm)
         o.put(name,V0,g['F2'],ex(N0),W2,ex(S),None,np.stack([ex(x),ex(V[:,1])],1),None,sh,ex(lamp[name])); g['N0']=N0; g['m']=m
     from scipy.spatial import cKDTree
-    def stick(name,on,P,out,F,uv=None,col=None,two=False,straight=False):
+    def stick(name,on,P,out,F,uv=None,col=None,two=False,straight=False,tight=False):
         """P: points near the cloth in the quiet pose"""
         g=big[on]; t=Stick(g['V'],g['F'],g['N0'],P,out); W=four(t.mix(g['W']))[2]; V0,N0=t.at(g['V'],g['N0']); m=t.mix(g['m'][:,None]); sh={}; N0=normals(V0,F) if two else N0
         def printed(v,Vc,Nc): # letters are sewn on in one straight row: in every pose the row is a flat, even grid, and only its depth follows the cloth
@@ -218,20 +218,21 @@ def main(path):
                 h=T.ray_cast(Vector(x+d*.10),Vector(-d),.25); got.append(np.array(h[0]) if h[0] is not None else x)
             got=np.array(got); dep=((got-q)@d).reshape(17,33); from scipy.ndimage import gaussian_filter; s_=gaussian_filter(dep,1.,mode='nearest'); dep=np.maximum(s_,dep); return q+d*(dep.ravel()+out)[:,None],np.tile(d,(len(q),1))
         if straight: V0=printed(V0,g['V'],g['N0'])[0]
+        def across(v): # a strap that is pulled tight goes straight over a hollow
+            from scipy.ndimage import gaussian_filter1d,gaussian_filter; A=v.reshape(-1,11,3); T=norm3(np.gradient(gaussian_filter1d(A[:,5],2.,axis=0),axis=0)); Sd=gaussian_filter1d(A[:,-1]-A[:,0],2.,axis=0); nn=norm3(np.cross(T,Sd)); mid=t.mix(g['N0']).reshape(-1,11,3).mean(1) if False else None; nn=nn*SIGN[0]; e=np.array(FLATS); u=(e-e[0])/(e[-1]-e[0]); chord=A[:,:1]+(A[:,-1:]-A[:,:1])*u[None,:,None]; rise=.0016*(1-(2*u-1)**2); up=((chord-A)*nn[:,None]).sum(-1)+rise[None]; up=np.maximum(up,0); up=np.maximum(gaussian_filter(up,(2.2,.6),mode='nearest'),up); up=gaussian_filter(up,(1.2,.4),mode='nearest'); A=A+nn[:,None]*up[...,None]; A=gaussian_filter1d(A,3.2,axis=0,mode='nearest'); return A.reshape(-1,3)
+        if tight: V0=across(V0); N0=normals(V0,F)
+        own_light=[]
         for k in SHAPES:
-            v,n=t.at(*g['pose'][k]); v=printed(v,*g['pose'][k])[0] if straight else v; n=normals(v,F) if two else n; vr,nr=back(v,n,W,Q[k],R); sh[k]=((vr-V0)*(1-m),(nr-N0)*(1-m)); sh[k+'_arm']=((vr-V0)*m,(nr-N0)*m)
-        o.put(name,V0,F,N0,W,None,None,uv,col,sh,lamp[on][cKDTree(g['V']).query(P)[1]])
+            v,n=t.at(*g['pose'][k]); v=printed(v,*g['pose'][k])[0] if straight else across(v) if tight else v; n=normals(v,F) if two else n; own_light.append(bake(v,n,[(big[x]['pose'][k][0],big[x]['F']) for x in ('breeches','jacket')],eps=.004) if tight else None); vr,nr=back(v,n,W,Q[k],R); sh[k]=((vr-V0)*(1-m),(nr-N0)*(1-m)); sh[k+'_arm']=((vr-V0)*m,(nr-N0)*m)
+        o.put(name,V0,F,N0,W,None,None,uv,col,sh,pack(own_light) if tight else lamp[on][cKDTree(g['V']).query(P)[1]])
     # one white strap: from under the jacket's back edge, down the middle, between the legs. Two loops hold it
-    g=big['breeches']; c=np.array([0,ny(.905),-.012]); v=g['V'][np.abs(g['V'][:,0])<.010]-c; an=np.arctan2(v[:,1],v[:,2]); an=np.where(an>2.4,an-2*np.pi,an); r=np.hypot(v[:,1],v[:,2]); ord_=np.argsort(an); an,r=an[ord_],r[ord_]; ta=np.linspace(1.16,-1.26 if WHO=='hale' else -1.24,64); tr=np.interp(ta,an,r); tr=np.convolve(np.r_[[tr[0]]*3,tr,[tr[-1]]*3],np.ones(7)/7,'valid'); path_=c+np.stack([0*ta,np.sin(ta)*tr,np.cos(ta)*tr],1); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(path_,axis=0),axis=1))]
+    g=big['breeches']; c=np.array([0,ny(.905),-.012]); v=g['V'][np.abs(g['V'][:,0])<.010]-c; an=np.arctan2(v[:,1],v[:,2]); an=np.where(an>2.4,an-2*np.pi,an); r=np.hypot(v[:,1],v[:,2]); ord_=np.argsort(an); an,r=an[ord_],r[ord_]; ta=np.linspace(1.16,-3.30,120); tr=np.interp(ta,an,r); tr=np.convolve(np.r_[[tr[0]]*3,tr,[tr[-1]]*3],np.ones(7)/7,'valid'); path_=c+np.stack([0*ta,np.sin(ta)*tr,np.cos(ta)*tr],1); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(path_,axis=0),axis=1))]
     P=[];F=[];O=[];C=[];n=0
     def band(pa,wide,prof):
         nonlocal n
         pa=np.asarray(pa); T=norm3(np.gradient(pa,axis=0)); nn=norm3(pa-c); Sd=norm3(np.cross(T,nn)); wide=np.broadcast_to(wide,len(pa)); A=np.stack([pa+Sd*(wide*a)[:,None] for a,b,d in prof],1); vv,ff=grid(A); P.append(vv);F.append(ff+n);O.append(np.tile([b for a,b,d in prof],len(pa)));C.append(np.tile([d for a,b,d in prof],len(pa))); n+=len(vv)
-    flat=[(-.74,.0004,1),(-.60,.0008,.90),(-.545,.0012,.40),(-.485,.0034,.42),(-.42,.0050,1.),(0,.0054,1.05),(.42,.0050,1.),(.485,.0034,.42),(.545,.0012,.40),(.60,.0008,.90),(.74,.0004,1)]; y_=path_[:,1]; w=np.interp(y_,[ny(.900),ny(.935),ny(.962),ny(.966)],[.030,.033,.036,.026]); band(path_,w,flat)
-    i0=np.argmin(np.abs(y_-ny(.952))+(path_[:,2]<0)); l=np.linspace(L[i0]-.013,L[i0]+.013,7); pa=np.stack([np.interp(l,L,path_[:,q]) for q in range(3)],1); band(pa,np.linspace(.040,.052,7)[::-1],[(a,b+.0022*(abs(a)<.5),d) for a,b,d in flat]); C[-1]=(C[-1].reshape(7,11)*np.array([.45,.95,1,1,1,.95,.45])[:,None]).ravel()
-    for sg in (-1,1): # two thin tapes from under the jacket's edge to the plate
-        u=np.linspace(0,1,18)[:,None]; band(np.array([sg*.088,ny(1.036),.095])*(1-u)+np.array([sg*.018,ny(.957),.118])*u+np.array([0,-.006,.012])*np.sin(np.pi*u),.0060,[(a,b*.42+.0006,.42 if abs(a)<.5 else 1.) for a,b,d in flat])
-    P=np.concatenate(P); F=np.concatenate(F); stick('strap','breeches',P,np.concatenate(O),F if (normals(P,F)*(P-c)).sum()>0 else F[:,::-1],col=np.concatenate(C)[:,None]*np.ones(3),two=True)
+    flat=[(-.74,.0004,1),(-.60,.0008,.90),(-.545,.0014,.46),(-.485,.0034,.50),(-.42,.0050,1.),(0,.0054,1.05),(.42,.0050,1.),(.485,.0034,.50),(.545,.0014,.46),(.60,.0008,.90),(.74,.0004,1)]; y_=path_[:,1]; w=np.interp(y_,[ny(.900),ny(.950)],[.030,.034]); band(path_,w,flat)
+    P=np.concatenate(P); F=np.concatenate(F); FLATS=[a for a,b,d in flat]; m_=path_-c; T_=norm3(np.gradient(path_,axis=0)); SIGN=[1. if (np.cross(T_,P.reshape(-1,11,3)[:,-1]-P.reshape(-1,11,3)[:,0])*m_).sum()>0 else -1.]; stick('strap','breeches',P,np.concatenate(O),F if (normals(P,F)*np.repeat(m_,11,0)).sum()>0 else F[:,::-1],col=np.concatenate(C)[:,None]*np.ones(3),two=True,tight=True)
     # places for a name and for badges
     def patch(name,on,centre,right,up,wide,high,n,k,out=.0012):
         A,Bb=np.meshgrid(np.linspace(-.5,.5,k),np.linspace(-.5,.5,n),indexing='ij'); P=np.asarray(centre)+Bb.ravel()[:,None]*wide*np.asarray(right)+A.ravel()[:,None]*high*np.asarray(up); g=grid(P.reshape(k,n,3))[1]; nn=np.cross(right,up); f=g if np.dot(np.cross(P[g[0,1]]-P[g[0,0]],P[g[0,2]]-P[g[0,0]]),nn)>0 else g[:,::-1]; stick(name,on,P,out,f,np.stack([Bb.ravel()+.5,.5-A.ravel()],1),straight=name=='patch_name')
@@ -268,8 +269,11 @@ def main(path):
     else:
         (V,F),(v2,f2,n2,u2,c2)=HR.bob(p,MASK['hale'][0]); a=own([(V,F),(v2,f2)],.05); o.put('hair',V,F,light=a[0]); o.put('strands',v2,f2,n2,uv=u2,col=c2,light=pack([bake(v2,n2,[(V-normals(V,F)*.003,F)]+[(v,f) for n,(v,f) in masks['club'].parts if n in ('bib','strap','tongue','wire')],far=.07,n=48,eps=.004)]*3))
     # an empty glove that lies on its palm: fingers to +x
-    H=Hand(p,'_r'); V=H.pose(FLAT,-6.0,(8,6,8,6)); V=V+normals(V,H.F)*.0052; V=smooth(V,H.F,4,.45); q=(V-H.o)@np.stack([H.y,-H.palm,-H.x],1); keep=q[:,0]>-.045; F=H.F[np.all(keep[H.F],1)]; q[:,1]*=.80; q[:,1]-=q[keep,1].min(); an=np.linspace(0,2*np.pi,40,endpoint=False); e=q[keep]; e=e[e[:,0]<-.03]; cy,cz=(e[:,1].min()+e[:,1].max())/2,(e[:,2].min()+e[:,2].max())/2; ry,rz=np.ptp(e[:,1])/2+.001,np.ptp(e[:,2])/2+.0015; rows=[]
-    for k in np.linspace(0,1,18): rr=rz*(1+.36*k**1.1); hy=ry*(1+.18*k**.8); rows.append(np.stack([np.full(40,-.036-.125*k)+.006*np.sin(an)*k,np.sin(an)*hy*(1+.10*np.sin(k*7)*np.cos(an))+hy+.0008+ (cy-ry)*(1-k),np.cos(an)*rr+cz],1))
+    H=Hand(p,'_r'); V=H.pose(FLAT,-6.0,(8,6,8,6)); V=V+normals(V,H.F)*.0052; V=smooth(V,H.F,4,.45); q=(V-H.o)@np.stack([H.y,-H.palm,-H.x],1); keep=q[:,0]>-.045; F=H.F[np.all(keep[H.F],1)]; nb=cKDTree(q[keep][:,[0,2]]).query_ball_point(q[:,[0,2]],.013); yk=q[keep][:,1]; low=np.array([yk[i].min() if len(i) else 0. for i in nb]); Ag=around(H.F,len(q))
+    for _ in range(14): low=.5*low+.5*(Ag@low)
+    q[:,1]=(q[:,1]-low)*np.interp(q[:,0],[-.05,.02,.08,.16],[.62,.70,.74,.80]); q[:,1]-=q[keep,1].min(); q[:,1]=np.maximum(q[:,1],.0004) # nobody is inside: each finger and the palm lie flat on the wood
+    an=np.linspace(0,2*np.pi,40,endpoint=False); e=q[keep]; e=e[e[:,0]<-.03]; cy,cz=(e[:,1].min()+e[:,1].max())/2,(e[:,2].min()+e[:,2].max())/2; ry,rz=np.ptp(e[:,1])/2+.001,np.ptp(e[:,2])/2+.0015; rows=[]
+    for k in np.linspace(0,1,18): rr=(rz+.0016)*(1.04+.78*k**.85); hy=(ry+.0016)*(1+.75*np.sin(np.pi*min(1,k*.85+.05))**1.2)*(1-.12*k); rows.append(np.stack([np.full(40,-.036-.125*k)+.006*np.sin(an)*k,np.sin(an)*hy*(1+.10*np.sin(k*7)*np.cos(an))+hy+.0008+ (cy-ry)*(1-k),np.cos(an)*rr+cz],1))
     inn=[r.mean(0)+(r-r.mean(0))*[1,.92,.955] for r in rows[::-1][:10]]; Vc,Fc=grid(np.array(rows+inn),True,False); V,F=join((q,F),(Vc,Fc)); u=np.unique(F); new=-np.ones(len(V),int); new[u]=np.arange(len(u)); V,F=V[u],new[F]; F=F[:,::-1] if (normals(V,F)*(V-[0,V[:,1].mean(),0]))[V[:,0]>0][:,1].sum()<0 else F; N=normals(V,F); S=np.full((len(V),8),.06); S[:,5]=V[:,0]+.152; S[:,2]=np.where(V[:,0]<-.02,V[:,0]+.045,.06); o.put('glove_flat',V,F,N,None,S,shade([(V,F,N)],24,.07)[0])
     print(o.sum)
 if __name__=='__main__': main(sys.argv[1])
