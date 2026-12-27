@@ -32,6 +32,7 @@ func _ready() -> void:
 	box.rotation.y = deg_to_rad(BOX_TURN)
 	add_child(box)
 	_build_box(box)
+	TouchShadow.under(box, Vector3.ZERO, Vector2(BOX.x, BOX.z), 0.0, 0.045, Vector3(0.90, 0.75, 0.018))
 	for side: int in 2:
 		_build_reel(Vector3([-REEL_X, REEL_X][side], ClubHall.FLOOR, 0.0))
 		var m := MeshInstance3D.new()
@@ -109,6 +110,7 @@ func _build_table(c: Vector2) -> float:
 	for x: float in [-1.0, 1.0]:
 		for z: float in [-1.0, 1.0]:
 			bars.append([Vector3(x * (far.x + 0.012), 0.0, z * (far.y + 0.012)), Vector3(x * far.x, 0.724, z * far.y), 0.0105])
+			TouchShadow.under(self, Vector3(c.x + x * (far.x + 0.012), f, c.y + z * (far.y + 0.012)), Vector2(0.030, 0.030), 0.0, 0.060, Vector3(0.95, 0.88, 0.022), 0.015)
 		bars.append([Vector3(x * (far.x + 0.009), 0.17, -far.y), Vector3(x * (far.x + 0.009), 0.17, far.y), 0.0080])
 	for z: float in [-1.0, 1.0]:
 		bars.append([Vector3(-far.x, 0.17, z * (far.y + 0.009)), Vector3(far.x, 0.17, z * (far.y + 0.009)), 0.0080])
@@ -120,6 +122,7 @@ func _build_table(c: Vector2) -> float:
 		m.material_override = steel
 		m.position = Vector3(c.x, f, c.y)
 		add_child(m)
+	TouchShadow.under(self, Vector3(c.x, f, c.y), Vector2(size.x - 0.06, size.y - 0.06), 0.0, 0.20, Vector3(0.0, 0.55, 0.12), 0.10) # the table takes light away from the floor under it
 	var tray := ClubShapes.new() # the shelf for school books under the top
 	tray.box(Vector3(c.x, f + 0.685, c.y), Vector3(size.x - 0.075, 0.078, size.y - 0.075))
 	tray.add_to(self, "TableTray", steel)
@@ -316,6 +319,7 @@ func _build_reel(at: Vector3) -> void:
 	for z: float in [-0.072, 0.072]:
 		foot.box(at + Vector3(0, 0.075, z), Vector3(0.035, 0.14, 0.012))
 	foot.add_to(self, "ReelFoot", dark)
+	TouchShadow.under(self, at, Vector2(0.24, 0.17), 0.0, 0.07, Vector3(0.95, 0.80, 0.03))
 
 
 ## From the two sockets over the edge of the table to the floor, and along the strip to both reels.

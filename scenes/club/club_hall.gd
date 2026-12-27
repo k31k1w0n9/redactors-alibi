@@ -397,7 +397,9 @@ func _build_bench() -> void:
 		legs.box(Vector3(x, FLOOR + BENCH_HIGH - 0.090, c.y), Vector3(0.070, 0.070, BENCH.size.y - 0.05))
 		for z: float in [-1.0, 1.0]:
 			legs.box(Vector3(x, FLOOR + (BENCH_HIGH - 0.082) * 0.5, c.y + z * (BENCH.size.y * 0.5 - 0.065)), Vector3(0.070, BENCH_HIGH - 0.082, 0.070))
+			TouchShadow.under(self, Vector3(x, FLOOR, c.y + z * (BENCH.size.y * 0.5 - 0.065)), Vector2(0.070, 0.070), 0.0, 0.085, Vector3(0.95, 0.85, 0.03))
 		legs.box(Vector3(x, FLOOR + 0.12, c.y), Vector3(0.035, 0.045, BENCH.size.y - 0.12))
+	TouchShadow.under(self, Vector3(c.x, FLOOR, c.y), Vector2(BENCH.size.x - 0.10, BENCH.size.y - 0.06), 0.0, 0.16, Vector3(0.0, 0.60, 0.06), 0.08) # it is darker under the bench
 	var bench: StandardMaterial3D = ClubParts.wood(false, Color(0.63, 0.68, 0.64))
 	w.add_to(self, "Bench", bench)
 	legs.add_to(self, "BenchLegs", bench)
@@ -431,6 +433,7 @@ func _build_book(at: Vector3, turn: float) -> void:
 		pages.quad(Vector3(end, 0.007, 0.118), Vector3(end, 0.007, -0.118), Vector3(end, 0.0165, -0.118), Vector3(end, 0.0165, 0.118), Vector3(side, 0, 0))
 	pages.add_to(book, "Pages", ClubParts.paint(Color(0.62, 0.60, 0.53), 0.9))
 	_write_book(book)
+	TouchShadow.under(book, Vector3(0, -0.0015, 0), Vector2(0.366, 0.256), 0.0, 0.030, Vector3(0.90, 0.85, 0.014))
 
 
 ## Rows of an old, careful hand on both pages. From here you can't read them: the page to read is in club_book.gd.

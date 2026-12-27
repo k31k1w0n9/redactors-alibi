@@ -40,6 +40,7 @@ var bones := Skeleton3D.new()
 var parts: Dictionary[StringName, MeshInstance3D] = {}
 var body: StringName = &""
 var _index: Dictionary[StringName, int] = {}
+var _under: Array[TouchShadow] = []
 
 
 ## Builds the skeleton and all pieces of this body under the figure.
@@ -70,6 +71,8 @@ func put_on(figure: Node3D, hidden_from_you: bool, which: StringName) -> void:
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if hidden_from_you and STIFF[id] == &"head":
 			m.layers = SELF_LAYER_BIT
+	for id: StringName in [&"sole_r", &"sole_l"]: # the shoes really touch the strip
+		_under.append(TouchShadow.below(figure, parts[id], 0.0))
 	if hidden_from_you:
 		parts[&"neck"].layers = SELF_LAYER_BIT
 	for id: StringName in parts:
@@ -82,6 +85,9 @@ func take_off() -> void:
 	for id: StringName in parts:
 		parts[id].queue_free()
 	parts.clear()
+	for s: TouchShadow in _under:
+		s.queue_free()
+	_under.clear()
 	bones.queue_free()
 
 
@@ -275,6 +281,8 @@ static func lacquer() -> StandardMaterial3D:
 static func black_cloth() -> StandardMaterial3D:
 	return _once("black_cloth", func() -> Material:
 		var m: StandardMaterial3D = ClubParts.paint(Color(0.014, 0.016, 0.020), 0.95)
+		m.vertex_color_use_as_albedo = true
+		m.metallic_specular = 0.0
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		return m)
 

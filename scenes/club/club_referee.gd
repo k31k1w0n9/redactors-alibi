@@ -102,7 +102,7 @@ func _ready() -> void:
 	var sole: ShaderMaterial = Clothes.cloth(Color(0.045, 0.035, 0.030), 0.0, 0.0, 0.7, 0.3)
 	for side: String in ["_r", "_l"]:
 		_thing(self, "shoe" + side, leather)
-		_thing(self, "sole" + side, sole)
+		TouchShadow.below(self, _thing(self, "sole" + side, sole), 0.0, 0.085, Vector3(0.95, 0.86, 0.045))
 	for side: int in [1, -1]:
 		_hands[side] = Vector3.INF
 		_backs[side] = Vector3.UP

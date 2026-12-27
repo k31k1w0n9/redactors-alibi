@@ -6,6 +6,9 @@ from mathutils.bvhtree import BVHTree; from mathutils import Vector
 A,B,K,CY=.1035,.142,.13,.030       # half width, half height, how much wider the egg is above, the middle of the egg
 DEEP=.098; MID=.046; BACK=.052   # how far the front bulges, its middle, where the band ends behind
 flat=lambda y:np.interp(y,[-.112,.172],[-.078,-.060])   # the plane of the black edge: it leans a little
+def window(turn):
+    """how large the hole in the cushion is, 1 = as large as the mask"""
+    return .60-.17*np.clip(np.sin(turn),0,1)**1.5+.05*np.clip(-np.sin(turn),0,1)**2
 def rim(psi,big=0.):
     """the egg from the front. psi: 0 = right ear, 90 = crown, -90 = chin"""
     y=CY+(B+big)*np.sin(psi); tip=np.clip((-np.sin(psi)-.72)/.28,0,1); return np.stack([(A+big)*np.cos(psi)*(1+K*np.sin(psi))*(1-.40*tip**2),y,flat(y)],-1)
@@ -61,10 +64,10 @@ class Mask:
         edge=[]; c,n=band(turn,0*turn,-.0004); c[:,2]-=.0008; edge.append(tube(c,.0027,12,False)); c,_=band(turn,0*turn+1,.0004); edge.append(tube(c,.0034,12,False))
         kk=np.linspace(0,1,9)[:,None]; wide=.030/np.maximum(behind(turn)-rim(turn)[:,2],.031)[None,:]; P,n=band(turn[None,:],kk*wide,.0006+.0017*np.clip(np.minimum(kk,1-kk)/.12,0,1)**.5+0*turn[None,:]); edge.append(grid(P,False,True)); s.put('frame' if own else 'trim',*join(*edge)) # a flat band of cloth lies behind the net
         bib=s.bib(); I,_=band(turn[None,:],k,-.0065); J=s.inner-np.array([0,0,0]); lin=[grid(I,False,False)]; q=J[::3,::2]; q=q-norm3(np.stack([q[...,0],0*q[...,0],q[...,2]-.005],-1))*.0022; lin.append(grid(q,False,False)); 
-        deg=np.degrees(turn); f_in=.60-.17*np.clip(np.sin(turn),0,1)**1.5+.05*np.clip(-np.sin(turn),0,1)**2; ring=[]; R0=rim(turn); up_=np.clip(np.sin(turn),0,1)
+        deg=np.degrees(turn); f_in=window(turn); ring=[]; R0=rim(turn); up_=np.clip(np.sin(turn),0,1)
         for t in np.linspace(0,1,11): # a thick black cushion frames the face: broad above the eyes, a point below. In the middle there is a window
             f=.985+(f_in-.985)*t; x=R0[:,0]*f; y=MID+(R0[:,1]-MID)*f; z=R0[:,2]+.004-(.030+.012*up_)*t**.8-.004*np.sin(np.pi*t); z=np.maximum(z,front(x,y)+.013); ring.append(np.stack([x,y,z],1))
-        lin.append(grid(np.array(ring),False,False)); s.put('lining',*join(*lin))
+        lin.append(grid(np.array(ring),False,False)); s.put('lining',*join(*lin)); s.shade=np.ones(sum(len(v) for v,_ in lin)); t_=np.repeat(np.linspace(0,1,11),len(turn)); s.shade[-len(t_):]=.60*(1-sm(0.,.88,t_)) # the cushion gets lost in the dark towards the face: no second egg inside the egg
         if head is not None: s.put('dark',(head[0]-s.c)/s.k+s.c,head[1])
         s.put('bib',*bib); riv=[]
         for sg in (0,1):

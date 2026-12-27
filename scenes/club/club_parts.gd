@@ -205,6 +205,7 @@ static func glove(parent: Node3D, is_left: bool, at: Transform3D) -> Node3D:
 		old.set_shader_parameter("tint", Color(0.60, 0.555, 0.51)) # it lies flat under the lamps, so it needs less white than one on a hand
 		return old)
 	g.add_child(m)
+	TouchShadow.below(parent, m, at.origin.y - 0.001, 0.022, Vector3(0.62, 0.62, 0.008), 0.74)
 	return g
 
 

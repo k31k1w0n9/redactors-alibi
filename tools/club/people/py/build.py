@@ -51,7 +51,9 @@ def thick(F,n,deep=.0035):
 def somebody(V,F):
     """behind the wire: only a soft shape of a face, the same for everybody. No eyes, no colour of anyone"""
     N=normals(V,F); z=-N[:,2]; x,y,zz=V.T; f=V[z>.8]; top=y.max(); low=V[(zz<np.percentile(zz,12))][:,1]; e=np.percentile(low,72); wide=.031
-    c=.16+.84*sm(.25,1.,z)*sm(.080,.035,np.abs(x)); c=c*(1-.42*(np.exp(-((x-wide)/.019)**2-((y-e)/.013)**2)+np.exp(-((x+wide)/.019)**2-((y-e)/.013)**2)))*(1-.25*np.exp(-(x/.024)**2-((y-e+.066)/.006)**2)); return c[:,None]*np.ones(3)
+    c=.16+.84*sm(.25,1.,z)*sm(.080,.035,np.abs(x)); c=c*(1-.42*(np.exp(-((x-wide)/.019)**2-((y-e)/.013)**2)+np.exp(-((x+wide)/.019)**2-((y-e)/.013)**2)))*(1-.25*np.exp(-(x/.024)**2-((y-e+.066)/.006)**2))
+    import masks as MK; t=np.linspace(-np.pi,np.pi,241); R=MK.rim(t); f=MK.window(t); wx=R[:,0]*f; wy=(R[:,1]-MK.MID)*f; a=np.arctan2(wy,wx); o=np.argsort(a); far=np.interp(np.arctan2(y-MK.MID,x),a[o],np.hypot(wx,wy)[o],period=2*np.pi); u=np.hypot(x,y-MK.MID)/far
+    c=c*sm(.98,.30,u)**1.15*1.12; return c[:,None]*np.ones(3) # a soft patch without an edge
 def calm_light(V,F,a,rounds=26):
     """the light on smooth cloth has no spots"""
     A=around(F,len(V))
@@ -214,7 +216,7 @@ def main(path):
         A,Bb=np.meshgrid(np.linspace(-.5,.5,k),np.linspace(-.5,.5,n),indexing='ij'); P=np.asarray(centre)+Bb.ravel()[:,None]*wide*np.asarray(right)+A.ravel()[:,None]*high*np.asarray(up); g=grid(P.reshape(k,n,3))[1]; nn=np.cross(right,up); f=g if np.dot(np.cross(P[g[0,1]]-P[g[0,0]],P[g[0,2]]-P[g[0,0]]),nn)>0 else g[:,::-1]; stick(name,on,P,out,f,np.stack([Bb.ravel()+.5,.5-A.ravel()],1),straight=name=='patch_name')
     patch('patch_name','jacket',(0,ny(1.300),.115),(1,0,0),(0,1,0),.286,.148,33,17,.0012)
     f=R['upperarm_l']; patch('patch_arm','jacket',f[:3,3]+f[:3,1]*.130+np.array([-.05,.045,0]),norm(np.array([.06,.05,.99])),-f[:3,1],.056,.062,13,13,.0016)
-    for q,sg in (('_r',1),('_l',-1)): f=R['thigh'+q]; patch('patch_thigh'+q,'breeches',f[:3,3]+f[:3,1]*.19+np.array([sg*.09,0,-.02]),(0,0,-sg),(0,1,0),.062,.070,13,13,.0016)
+    for q,sg in (('_r',1),('_l',-1)): f=R['thigh'+q]; n_=norm(np.array([sg*.36,0,-.93])); up=-f[:3,1] if f[1,1]<0 else f[:3,1]; rt=norm(np.cross(up,n_)); patch('patch_thigh'+q,'breeches',f[:3,3]+f[:3,1]*.20+n_*.09,rt,norm(np.cross(n_,rt)),.074,.084,15,15,.0016)
     # what only follows the bones
     V,F,W=s.V,s.F,s.W; V=smooth(V,F,3,.5); o.put('shadow',V-normals(V,F)*.011,F,None,four(W)[2])
     V,F,W,kn=socks; S=np.full((len(V),8),.06); o.put('socks',V,F,None,W,S,None,np.stack([np.arctan2(V[:,2]+.03,np.abs(V[:,0])-.17)*.05,V[:,1]],1),None,None,lamp['socks'])
@@ -232,7 +234,7 @@ def main(path):
     for kind in ('club','own'):
         if kind=='own' and WHO=='hale': continue
         M=masks[kind]; L=[(V,F) for n,(V,F) in M.parts if n!='wire']; b=own([(V,F) for n,(V,F) in M.parts],.16,L,24)
-        for (n,(V,F)),a in zip(M.parts,b): o.put(f'{kind}_{n}',V,F,None,None,M.seams.get(n),None,M.uv[n],somebody(V,F) if n=='dark' else None,None,a)
+        for (n,(V,F)),a in zip(M.parts,b): o.put(f'{kind}_{n}',V,F,None,None,M.seams.get(n),None,M.uv[n],somebody(V,F) if n=='dark' else M.shade[:,None]*np.ones(3) if n=='lining' else None,None,a)
     
     if WHO!='hale': V,F=cap(p); o.put('cap',V,F,None,None,np.full((len(V),8),.06))
     else:
