@@ -77,8 +77,7 @@ func _ready() -> void:
 	var vest: ShaderMaterial = Clothes.knit(Color(0.135, 0.132, 0.142))
 	var trousers: ShaderMaterial = Clothes.cloth(Color(0.215, 0.205, 0.200), 1.0, 0.0, 0.98, 0.0)
 	var skin_look: ShaderMaterial = Clothes.face()
-	var face: ShaderMaterial = Clothes.painted_face(load(AT + "skin.png"))
-	for row: Array in [["shirt", shirt], ["collar", shirt], ["vest", vest], ["trousers", trousers], ["neck", face], ["hand_r", skin_look], ["hand_l", skin_look], ["shadow", shirt]]:
+	for row: Array in [["shirt", shirt], ["collar", shirt], ["vest", vest], ["trousers", trousers], ["hand_r", skin_look], ["hand_l", skin_look], ["shadow", shirt]]:
 		var m: MeshInstance3D = _thing(_bones, row[0], row[1])
 		m.skin = skin
 		m.skeleton = NodePath("..")
@@ -89,15 +88,14 @@ func _ready() -> void:
 	_head = Node3D.new()
 	_head.name = "Head"
 	add_child(_head)
-	_thing(_head, "head", face)
-	for id: String in ["hair_base", "brows"]:
-		_thing(_head, id, Clothes.white_hair())
-	_thing(_head, "hair", Clothes.strips(Color(0.41, 0.435, 0.465), Color(0.83, 0.86, 0.89), 0.14, 0.0, 1.0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var frame: ShaderMaterial = Clothes.thin(Color(0.060, 0.062, 0.070), Color(0.006, 0.007, 0.010))
-	frame.render_priority = 1 # over the hair at his ear
-	_thing(_head, "glasses", frame).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for id: String in ["eye_r", "eye_l"]:
-		_thing(_head, id, Clothes.eye()).position = Rest.EYES[0 if id == "eye_r" else 1]
+	# the head: files made by tools/club/people/py/new_head.py. "new_face" goes down to his chest and bends with his neck.
+	for id: String in ["new_face", "new_chest"]:
+		var m: MeshInstance3D = _drawn(_bones, id, "new_skin" if id == "new_face" else "", 0.7, 0.4)
+		m.skin = skin
+		m.skeleton = NodePath("..")
+	(_drawn(_head, "new_hair", "new_hair", 0.6, 0.4).material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.955, 0.89) # the hall is blue, his hair is grey
+	for id: String in ["new_eye_r", "new_eye_l"]:
+		_drawn(_head, id, "new_eye", 0.12, 0.5)
 	var leather: ShaderMaterial = Clothes.cloth(Color(0.125, 0.088, 0.066), 0.0, 0.0, 0.72, 0.10)
 	var sole: ShaderMaterial = Clothes.cloth(Color(0.045, 0.035, 0.030), 0.0, 0.0, 0.7, 0.3)
 	for side: String in ["_r", "_l"]:
@@ -107,6 +105,25 @@ func _ready() -> void:
 		_hands[side] = Vector3.INF
 		_backs[side] = Vector3.UP
 	sit(_sits)
+
+
+## A piece whose light and shadow are painted on, like the heads of all the other people.
+func _drawn(parent: Node3D, id: String, picture: String, rough: float, gloss: float) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.name = id.to_pascal_case()
+	m.mesh = load(AT + id + ".res") as Mesh
+	var look := StandardMaterial3D.new()
+	look.roughness = rough
+	look.metallic_specular = gloss
+	if picture != "":
+		look.albedo_texture = load(AT + picture + ".png")
+	else:
+		look.vertex_color_use_as_albedo = true
+		look.vertex_color_is_srgb = true
+	m.material_override = look
+	parent.add_child(m)
+	_parts[StringName(id)] = m
+	return m
 
 
 func _thing(parent: Node3D, id: String, material: Material) -> MeshInstance3D:

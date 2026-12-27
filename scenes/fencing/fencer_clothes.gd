@@ -103,7 +103,7 @@ func dress(who: StringName) -> void:
 	parts[&"jacket"].material_override = cloth(w.jacket)
 	parts[&"breeches"].material_override = cloth(w.breeches)
 	parts[&"strap"].material_override = cloth(w.breeches)
-	parts[&"socks"].material_override = cloth(w.socks, 0.6, 1.0)
+	parts[&"socks"].material_override = cloth(w.socks, 0.6)
 	for id: StringName in [&"shoe_r", &"shoe_l"]:
 		parts[id].material_override = cloth(w.shoes, 0.0, 0.0, 0.55, 0.4)
 	parts[&"patch_name"].visible = w.name != ""
@@ -204,7 +204,7 @@ static func leather() -> ShaderMaterial:
 	return cloth(Color(0.90, 0.90, 0.885), 0.25, 0.0, 0.62, 0.38)
 
 
-## Old knitting: thick ribs from top to bottom.
+## Old knitting: a few broad, calm ribs from top to bottom.
 static func knit(colour: Color) -> ShaderMaterial:
 	return _once("knit%s" % colour, func() -> Material:
 		var mat: ShaderMaterial = cloth(colour, 1.0, 0.0, 0.96, 0.10).duplicate()

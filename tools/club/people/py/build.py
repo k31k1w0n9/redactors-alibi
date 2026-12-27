@@ -36,7 +36,7 @@ class Out:
         if col is not None: c[:,:3]=col
         if ao is not None: c[:,3]=ao
         s.f.write(c.astype(f).tobytes()); s.f.write((np.zeros((n,2)) if uv is None else uv).astype(f).tobytes())
-        if seam is not None: s.f.write(np.clip(seam,-.06,.06).astype(f).tobytes())
+        if seam is not None: s.f.write(np.where(seam>.15,seam,np.clip(seam,-.06,.06)).astype(f).tobytes())     # more than .15 is no seam but a number for the shader
         if light is not None: o7=np.zeros((n,2),f); o7[:,0]=arm if arm is not None else 0 if W is None else sm(.15,.75,sum(W[:,ix(b)] for b in ('upperarm_r','lowerarm_r','hand_r'))); s.f.write(np.concatenate([light,o7],1).astype(f).tobytes()) # the 7th number: how much this point goes with the sword arm
         if W is not None: o,w,_=four(W); s.f.write(o.astype(np.int32).tobytes()); s.f.write(w.astype(f).tobytes())
         s.f.write(F.astype(np.int32).tobytes())
