@@ -8,7 +8,7 @@ extends Control
 ## A right click on a photo shows it from close up.
 ## In the sentences, the player's guesses are handwritten. Three right answers turn into print. The book says how many of the three are wrong, never which one.
 ## Hints from right strings on the board stand under the picture of the question they help with.
-## - Case 1: 3 questions, then the report can be sent (after Marsh was questioned)
+## - Case 1: 3 questions, then the report can be sent (after Sterling was questioned)
 ## - Case 2: 2 questions, then the redaction desk opens
 
 signal report_filed()
@@ -665,7 +665,7 @@ func _refresh_footer() -> void:
 	elif not all_right:
 		_filing_status_label.text = "Answer all 3 questions. Then you can send your report."
 	elif not asked_marsh:
-		_filing_status_label.text = "All right. But question Marsh before you send it [I]."
+		_filing_status_label.text = "All right. But question Sterling before you send it [I]."
 	else:
 		_filing_status_label.text = "All right. Send your report."
 

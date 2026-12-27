@@ -62,7 +62,7 @@ func refresh_state() -> void:
 			_valve_label.text = "✕ Risk %d%%: too high" % risk_pct
 			_valve_label.add_theme_color_override("font_color", Color(0.95, 0.20, 0.22))
 		elif warns_marsh:
-			_valve_label.text = "✕ This warns Marsh"
+			_valve_label.text = "✕ This warns Sterling"
 			_valve_label.add_theme_color_override("font_color", Color(0.95, 0.20, 0.22))
 		elif risk >= 0.45:
 			_valve_label.text = "◐ Risk %d%%: careful" % risk_pct
@@ -77,7 +77,7 @@ func refresh_state() -> void:
 			_warning_label.text = warns[0]
 			_warning_label.add_theme_color_override("font_color", Color(0.95, 0.24, 0.26))
 		else:
-			_warning_label.text = "Marsh will believe this."
+			_warning_label.text = "Sterling will believe this."
 			_warning_label.add_theme_color_override("font_color", Color(0.55, 0.82, 0.88))
 
 	for field: Dictionary in Case2Database.get_redaction_fields():

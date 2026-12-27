@@ -159,7 +159,7 @@ Hale's thoughts in Office 304 are not in a file of their own: `_think()` in `sce
 | `world/city_hall_set.gd` | **What every room of the building shares:** wall, floor, skirting, ceiling height, hanging lamp, window, door |
 | `world/written_cards.gd` | Words on small cards in a room: name cards, tape labels, key labels. The blank cards are parts of the model with the names `Card0`, `Card1` ... |
 | `world/interrogation_bay_3d.gd`, `interrogation_bay_look.gd` | The room with Reyes, both people who sit there, and the light on their faces |
-| `world/marsh_office_3d.gd` | Marsh's office around her. It stands in the same place as the room with Reyes, and only one of them shows |
+| `world/marsh_office_3d.gd` | Sterling's office around her. It stands in the same place as the room with Reyes, and only one of them shows |
 | `world/first_minute_3d.gd`, `morning_desk_3d.gd`, `title_desk_3d.gd` | The rooms of the start. Leah blinks and talks in `morning_desk_3d.gd` (`_live`) |
 | `world/player_controller.gd` | Walking, looking, what you aim at |
 | `world/clue_interactable_3d.gd`, `desk_paper_3d.gd` | A clue in the room, a paper in the room |
@@ -182,13 +182,13 @@ All of this is in `scenes/main.gd`.
 
 1. `show_title()`: the title page.
 2. `start_new_game()` > `_start_first_minute()`: the page, the pen, the door.
-3. `_start_morning()`: your desk. People board stops for Hale, Novak and Victor, Leah, Marsh.
+3. `_start_morning()`: your desk. People board stops for Hale, Novak and Victor, Leah, Sterling.
 4. `_open_eyes()`: Office 304. The player finds 8 clues in the room. 6 papers are there from the start, and Reyes's words are number 15.
-5. **[I]** opens the talk with Reyes first, and with Marsh after that. The case book has three pages of blanks. The player can do both in any order.
-6. When all 3 pages are right and Marsh is caught in her lies, the case book has the button to send the report.
-7. `_on_report_filed()` plays `StoryBeats.case1_night()`: three cards. The last one says that Marsh has a letter. Then comes `_enter_interrogation(&"ambush")`, Thursday 08:05.
+5. **[I]** opens the talk with Reyes first, and with Sterling after that. The case book has three pages of blanks. The player can do both in any order.
+6. When all 3 pages are right and Sterling is caught in her lies, the case book has the button to send the report.
+7. `_on_report_filed()` plays `StoryBeats.case1_night()`: three cards. The last one says that Sterling has a letter. Then comes `_enter_interrogation(&"ambush")`, Thursday 08:05.
 8. The ambush sets the flag `case1_leak_exposed`. The player leaves the talk and stands in Office 304 again. The goal says: "Go to your desk [R]". **[R]** calls `_start_case2_flow()`, and that plays `StoryBeats.case2_opening()` ("Thursday 11:00").
-9. Case 2: 8 clues from the start, 2 pages of blanks, the false report at the desk, the night cards, Marsh again, the ending.
+9. Case 2: 8 clues from the start, 2 pages of blanks, the false report at the desk, the night cards, Sterling again, the ending.
 
 **For Step 1 in HANDOFF.md:** the best place is `_leave_interrogation()` in `main.gd`. The end of Case 2 starts there already, once, with the flag `case2_ending_seen`. Do the same for Case 1 with `case1_leak_exposed` and a new flag of its own. Look at `_start_first_minute` for a scene that fills the whole screen. An old save that is already in Case 2 never comes through this place, so there nobody is missing.
 
@@ -267,7 +267,7 @@ Check: `test_core_loop_fixes`, `test_texts`, and a new test file for a new scene
 
 ### Build a room in City Hall (the City Hall set)
 
-Keiki, 26 December, about Marsh's first office with dark wooden walls: "But aren't her room looks quite different from victor and hales room won't that be odd?" So this is the rule:
+Keiki, 26 December, about Sterling's first office with dark wooden walls: "But aren't her room looks quite different from victor and hales room won't that be odd?" So this is the rule:
 **The building is the same everywhere. Only a few pieces of furniture tell who is better paid.**
 
 Take these from `scenes/world/city_hall_set.gd`, and don't make your own:
@@ -275,21 +275,42 @@ Take these from `scenes/world/city_hall_set.gd`, and don't make your own:
 - **Walls and ceiling:** `wall()`, the blue plaster of Office 304. The ceiling is at `CEILING`, 2.655 m
 - **Floor:** `floor_tiles()`
 - **Skirting:** `skirting()`, dark blue, as high as `SKIRTING` says
-- **Lamp:** `hang_lamp()`, the old metal lamp with its cold light. It lights nothing above its edge, so the ceiling stays dark
+- **Lamp:** `hang_lamp()`, the old metal lamp with its cold light. It lights nothing above its edge, so the ceiling stays dark. `stronger_to` = the way to the owner of the room, who gets more of its light
+- **Light through an open door:** `door_light()` makes it, `shine_through_door(light, amount)` sets it. 0 = the door is shut
 - **Window:** `prop_window_grey_blinds`, one in a room is enough
 - **Door:** `prop_door_304`, with ribbed glass in its top half. For any other room take `prop_door_hall`: the same door without the scratch and the oil, because those are a clue. `ribbed_panes()` puts the glass in
 - **Hall:** `dress_hall_wall()` paints a wall in two tones of blue with a thin dark rail, and `flat_light()` hangs a flat light in the ceiling. Offices don't get the rail
 
-Then add at most 5 or 6 pieces that belong to the person. Marsh has a wooden desk, a red sofa, a taller bookcase of Victor's kind, a tea set and her framed honour. That is the whole list.
+Then add at most 5 or 6 pieces that belong to the person. Sterling has a wooden desk, a red sofa, a taller bookcase of Victor's kind, a tea set and her framed honour. That is the whole list.
 Then put a picture of the room beside a picture of Office 304. Would a new player believe that it is one building? If not, take one thing out.
 The room behind door 303 is the only warm room, on purpose.
 
-**Same rank, same office.** Keiki, 26 December: "If they are the same rank they should hv similar layout rooms right?" Hale and Victor have the same rank, so Hale's room is Office 304 turned round: 5.2 x 4.8 m, and every standard piece is the same model in the same place. The places are constants at the top of `office_304_builder.gd` (`BOOKCASE_AT`, `CABINETS_AT`, `FAX_AT`, `NOTICE_BOARD_AT` and so on). `MorningDesk3D` reads them through `like_victors()`. Move a piece there, and it moves in both rooms.
+**Same rank, same office.** Keiki, 26 December: "If they are the same rank they should hv similar layout rooms right?" Hale and Victor have the same rank, so Hale's room is Office 304 once more: 4.8 x 5.2 m, and every standard piece is the same model in the same place. The places are constants at the top of `office_304_builder.gd` (`BOOKCASE_AT`, `CABINETS_AT`, `FAX_AT`, `NOTICE_BOARD_AT` and so on). `MorningDesk3D` reads them through `like_victors()`. Move a piece there, and it moves in both rooms.
 
 - Only personal things differ: papers, lamp on the desk, phone, stamp, badge, clock with red digits, tape recorder, framed certificate, jacket
-- Two things stand in another place in Hale's room, because Leah stands before the desk: the visitor's chair is 0.77 m more to the side, and the window has its own place, for her light
-- Never put a thing on the wall right behind Leah's head. `test_morning_desk` measures it
-- The higher the rank, the bigger the room: Hale and Victor 25 m2, Marsh 42 m2, Room 303 45 m2
+- **The door is beside the window, and it opens on the visitor's chair.** Keiki, 27 December: "open door should first see visitors chair in sight than first see working desk". So you come in, you see the chair, and behind it the desk with its front to you
+- In Office 304 all furniture hangs under one node, `Furniture304`, with the transform `FURNITURE`. The constants are written as you see the room **from the door**: x to the right, z towards you. The door, the window, the light switch and everything in the hall are written in the house. `like_victors()` turns a furniture place into Hale's room, `like_in_the_house()` does it for a thing at the wall to the hall
+- The door of 304 stands open when the game starts there, falls shut behind you, and then the shadow comes back to its glass
+- The name cards on the post boxes have one letter size (`one_size` in `written_cards.gd`): the longest name sets it for all
+- Both clocks in Hale's room show the same minute (`set_minutes()`). Hale's phone line (`PhoneLine`) goes over the edge of the desk and under the red carpet
+- Never put a thing on the wall right behind Leah's head. The quiet wall between the window and the door is for her. `test_morning_desk` measures it
+- Leah comes in through the door (`LEAHS_WAY`, `walk_leah_in()`). Her legs are a small model of their own, `prop_leah_legs`. The piece of hall behind the door is only there while the door is open
+- The higher the rank, the bigger the room: Hale and Victor 25 m2, Sterling 42 m2, Room 303 45 m2
+
+**Each room shows its person.** Keiki, 27 December: "each room should hv their own characteristics derived from their personality", and "Build all" to these 8 quiet signs. They are no clue cards, nobody speaks about them, and nothing in the game points at them:
+
+| Sign | Where | In the code |
+|---|---|---|
+| The red lamp. You can look at it: "The police say he fell on this. It is clean." | Office 304 | `LAMP` in `office_304_builder.gd`, `NO_CLUES` in `key_tips.gd` |
+| A calendar that goes from 2 March to 4 March | Office 304, the wall behind Victor's chair: you see it from the door, and you can read it from his side of the desk | `VictorsCalendar`, drawn by `desk_paper.gd` |
+| A photo of six people and one empty chair. Only Hale can see it, a visitor sees its back | Hale's desk | `PhotoOfSix`, made by `tools/pictures/photo_of_six.gd` |
+| Steel scissors right beside the pen. The last case needs them: `ScissorsA` and `ScissorsB` turn round the pin | Hale's desk | `Scissors` |
+| A pale place with a nail, where Victor has his certificate | Hale's room | `PalePlace` |
+| A small safe: shut on Wednesday, open and empty after your report | Sterling's room, under the frame | `open_marshs_safe()` in `interrogation_bay_3d.gd` |
+| A second lock, and it is new | The door of 305, from the hall | `SecondLock` |
+| A thin blue sheet of copy paper looks out of Leah's case book | In her arms, and on Hale's desk | `BlueCopy` |
+
+Hale's desk is straight: every own thing on it stands at a right angle. Only the photo is turned, towards the chair.
 
 **Room 303** (`first_minute_3d.gd`, `ROOM`): only the right part can be seen through the door in the first minute. The left part, with the sofa, two soft chairs and a low table, waits for Case 5. `test_first_minute` measures that nobody sees it from the hall.
 
@@ -330,11 +351,11 @@ Check: `test_gameplay_systems`. Then open a save from an older version by hand.
 ### Looks wrong, but is on purpose
 
 - **Office 304 has only one door**, with ribbed glass in its top half. File cabinets stand where the target picture has a second door, because it must be a locked room.
-- **The shadow** behind the glass has no hat, and its hair is up like Marsh's. Marsh has no belt. The phone is grey, the mug is white. Keiki chose these.
+- **The shadow** behind the glass has no hat, and its hair is up like Sterling's. Sterling has no belt. The phone is grey, the mug is white. Keiki chose these.
 - **Two kinds of letters.** Typed = somebody else, often Leah. Slanted handwriting on the screen = Hale's thoughts. Straight pencil = Victor. Never mix them.
 - **"Not now."** on Victor's list, and that the list is no clue.
 - **Wrong strings cost nothing**, and the slip never says which one is wrong.
-- **No photo and no string goes up from Marsh.** It is no clue any more, but a check still looks at it (`_check_nobody_points_up_from_marsh`).
+- **No photo and no string goes up from Sterling.** It is no clue any more, but a check still looks at it (`_check_nobody_points_up_from_marsh`).
 - **Hale's department has no head, and nobody asks why.** No text may name one or hint at one before Case 5 (`_check_nobody_names_a_head_of_the_department`). "Your boss is the city's Review Board" is all the player gets.
 - **Nobody says "he" or "she" about Hale.** People say "Investigator" or "you".
 - **No help text in the first minute.** The pen shows the way after 4 quiet seconds.
@@ -363,7 +384,7 @@ Saves since test-1 must open. `load_from_disk()` fills in what an old save doesn
 - `assets/` is bigger than the `.pck` (about 260 MB), because old files stay in the repo but not in the build. The biggest file is `char_marsh_1968.glb` (47 MB).
 - GitHub takes no file over 100 MB.
 - 82 old files (78 MB) from before test-11 are not used by the game any more, and more since the new look. The list is in `docs/unused-files-list.txt`. **Don't delete them until Keiki asks.** One check (`test_glb_assets`) still opens some of them.
-- `char_marsh_1968.glb` looks unused, but it isn't: it is the shadow behind the glass in Office 304. The code hides its long hair and puts a round head with a knot there, because Marsh wears her hair up now.
+- `char_marsh_1968.glb` looks unused, but it isn't: it is the shadow behind the glass in Office 304. The code hides its long hair and puts a round head with a knot there, because Sterling wears her hair up now.
 
 ---
 
@@ -371,8 +392,9 @@ Saves since test-1 must open. `load_from_disk()` fills in what an old save doesn
 
 Every model is CC0 or made for this game. `ASSETS_LICENSES.md` has the list. Add a line there for everything new.
 
-### Marsh, Reyes and Leah
+### Sterling, Reyes and Leah
 
+- **Sterling was called Marsh until 27 December.** Every text, sign and comment has the new name. File names, folders, node names and ids keep the old one (`char_marsh_office.glb`, `face_marsh.png`, `C1_BAY_MARSH_00`), and that is fine: no player sees them. `_check_the_old_name_is_gone` in `test_texts.gd` looks for the old name as a word of its own.
 - Files: `assets/characters/char_marsh_office.glb` (hair up, grey jacket), `char_marsh_1968_v2.glb` (before 26 December), `char_reyes_1968_v2.glb`, `char_leah_1968.glb`.
 - The head starts from the CC0 MakeHuman head. Then the shape is changed, and the skin is painted by code: every light and dark plane is a shape with corner points in a Python file.
 - The scripts: `tools/blender/v2/marsh_second/`, `marsh_third/` (her new hair and jacket), `reyes/`, `leah/`. They run with Blender's Python module (`bpy`) and numpy.
@@ -424,7 +446,7 @@ xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver vulkan
 
 ### Not finished
 
-- Marsh and Reyes sit still. Only Leah moves (`_live` in `morning_desk_3d.gd`)
+- Sterling and Reyes sit still. Only Leah moves (`_live` in `morning_desk_3d.gd`)
 - Case 3, 4 and 5 don't exist. F8 shows an early test of the broken glass for Case 3
 - The end of Case 1 with the pen (HANDOFF.md, Step 1)
 
@@ -438,5 +460,5 @@ xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver vulkan
 - **Old labels:** the talks still hold "choices" with old names like "Present: Work Order #304-L". No screen shows them
 - **Old words in the docs:** `docs/` and the old handoff still say "Auditor". They are old plans, and the game is right
 - **Old words on the desk model** of Case 2: "PRIVATE LEDGER" and "PLAUSIBILITY VALVE" are painted on the 3D model
-- **Leah's face and hands** look a little stiffer than Marsh's
+- **Leah's face and hands** look a little stiffer than Sterling's
 - **Only two graphics settings**, High and Low

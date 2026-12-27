@@ -39,10 +39,10 @@ Seven months later, at your own desk: Wednesday, 07:04. This scene has to answer
 
 ## The board with people
 Everybody new stops the game for a moment: the photo comes close, is pinned to the board and gets red strings to the people they know. The paper on the right says the name, the job and one thing to remember (`scenes/ui/people_board.gd`, `data/people.gd`).
-- At your desk: you, Novak and Victor together after the call, Leah, Marsh. Reyes comes when you question him for the first time.
+- At your desk: you, Novak and Victor together after the call, Leah, Sterling. Reyes comes when you question him for the first time.
 - **`E`**, a click or **`Esc`** goes on. The first press finishes the moving photo, the second one closes the board. After that, everybody hangs in the case book, tab **People** (**`P`**). Both use `people_web.gd`.
 - Who hangs here is only a list (`people_met` in the save). Take a name out, and the photo and its strings are gone without a trace.
-- No photo and no string goes up from Marsh, nobody names a head of your own department, and Leah is only "your assistant". Keep it that way.
+- No photo and no string goes up from Sterling, nobody names a head of your own department, and Leah is only "your assistant". Keep it that way.
 
 ## The key lines
 In Case 1, each key is shown once, right when you need it: walk, look closer, case book, blank, board, string (`scenes/ui/key_tips.gd`). A line goes away when you use the key and never comes back (`known_keys` in `user://progress.cfg`). A key that you already used is never shown.
@@ -57,7 +57,7 @@ In Case 1, each key is shown once, right when you need it: walk, look closer, ca
 - **`Tab` / `L`**: Open the **case book** where you left it. Tabs: Clues, People, then one question per spread with blanks to fill in. `PageUp` / `PageDown` turn the page.
 - **`T`** / **`P`**: Open the case book at **Clues** or **People**. The same key closes it.
 - **Right click** on a photo of a clue or a person: look at it from close up.
-- **`I`**: Switch to **3D Glass Interrogation Bay** (Reyes Warm-Up, Marsh 3-Beat, Thu `08:05` Ambush). Your clues lie on the table as photos: click two that show a lie. In Case 2, pick one paper from each of the three rows.
+- **`I`**: Switch to **3D Glass Interrogation Bay** (Reyes Warm-Up, Sterling 3-Beat, Thu `08:05` Ambush). Your clues lie on the table as photos: click two that show a lie. In Case 2, pick one paper from each of the three rows.
 - **`F8`**: Toggle Case 3 Fourth-Wall **Breach Glass** overlay preview.
 - **`Esc`**: Pop active modal, return from Glass Bay, or release/recapture cursor.
 

@@ -7,8 +7,9 @@ extends Control
 const SIZES: Dictionary = {
 	&"badge": Vector2(1000, 640), &"notes": Vector2(1080, 600), &"list": Vector2(760, 980),
 	&"report_1": Vector2(980, 1000), &"report_2": Vector2(980, 1180), &"photo_1": Vector2(744, 600), &"photo_2": Vector2(744, 600),
-	&"victors_note": Vector2(1080, 600), &"stamp": Vector2(700, 300), &"box_note": Vector2(800, 620),
+	&"victors_note": Vector2(1080, 600), &"stamp": Vector2(700, 300), &"box_note": Vector2(800, 620), &"calendar": Vector2(760, 960),
 }
+const CALENDAR_DAY: float = 48.0            # how high the numbers of the calendar are. You read them from the other side of the desk
 const PHOTOS: Dictionary = {&"photo_1": &"report_window", &"photo_2": &"P-01"}
 
 var _picture: Texture2D                     # held here, or it is gone before the paper is drawn
@@ -22,7 +23,7 @@ static func words(of_kind: StringName) -> PackedStringArray:
 	var keys: Array = {
 		&"badge": ["BADGE_JOB", "BADGE_NAME", "BADGE_NUMBER", "BADGE_OFFICE"], &"notes": ["NOTES_TODAY"], &"list": ["LIST_LINE", "LIST_PENCIL"],
 		&"report_1": ["REPORT_HEAD", "REPORT_1"], &"report_2": ["REPORT_HEAD", "REPORT_2", "REPORT_CLOSED"],
-		&"victors_note": ["VICTORS_NOTE"], &"stamp": ["STAMP_FALSE"], &"box_note": ["POST_BOX_NOTE"],
+		&"victors_note": ["VICTORS_NOTE"], &"stamp": ["STAMP_FALSE"], &"box_note": ["POST_BOX_NOTE"], &"calendar": ["CALENDAR"],
 	}.get(of_kind, [])
 	var out := PackedStringArray()
 	for key: String in keys:
@@ -53,6 +54,8 @@ func _draw() -> void:
 			_draw_list()
 		&"box_note":
 			_draw_box_note()
+		&"calendar":
+			_draw_calendar()
 
 
 func _type(text: String, at: Vector2, cap: float, color: Color, spacing: float = 0.95) -> void:
@@ -165,3 +168,28 @@ func _draw_box_note() -> void:
 			StrokeLetters.draw_stroke(self, s, 11.5, WrittenCards.PEN_INK, true)
 		y += 172.0
 	draw_rect(Rect2(290, 0, 220, 52), Color(0.86, 0.85, 0.76, 0.85))
+
+
+## A page of a wall calendar: 1, 2, 4, 5. Every day stands under its weekday, so the place of the third day is free. No year, and nobody speaks about it.
+func _draw_calendar() -> void:
+	var rows: PackedStringArray = words(kind)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.815, 0.840, 0.850))
+	draw_rect(Rect2(0, 0, size.x, 236), Color(0.085, 0.140, 0.195))
+	draw_rect(Rect2(0, 0, size.x, 26), Color(0.42, 0.47, 0.51)) # the metal strip that holds the pages
+	draw_circle(Vector2(size.x * 0.5, 13), 8.0, Color(0.03, 0.04, 0.05), true, -1.0, true) # the nail
+	var ink := Color(0.090, 0.115, 0.150)
+	var red := Color(0.640, 0.075, 0.090)
+	var cap: float = 92.0
+	_type(rows[0], Vector2((size.x - StrokeLetters.width(rows[0], cap / 560.0, false, 1.05)) * 0.5, 176), cap, Color(0.880, 0.905, 0.920), 1.05)
+	var step := Vector2((size.x - 56.0) / 7.0, 104.0)
+	var column: Callable = func(text: String, day: int, y: float, high: float, color: Color) -> void:
+		var wide: float = StrokeLetters.width(text, high / 560.0, false, 0.80)
+		_type(text, Vector2(28.0 + step.x * (day + 0.5) - wide * 0.5, y), high, color, 0.80) # close together, or 10 and 11 touch
+	var week: PackedStringArray = rows[1].split(" ")
+	for i: int in range(7):
+		column.call(week[i], i, 306.0, 30.0, red if i == 0 else ink.lerp(Color(0.8, 0.8, 0.8), 0.25))
+	draw_rect(Rect2(40, 326, size.x - 80, 3), Color(0.45, 0.50, 0.54))
+	for r: int in range(2, rows.size()):
+		for word: String in rows[r].split(" "):
+			var day: int = (int(word) + 5) % 7 # the first day of this month is a Saturday
+			column.call(word, day, 402.0 + step.y * (r - 2), CALENDAR_DAY, red if day == 0 else ink)

@@ -189,7 +189,7 @@ func _check_everybody_new_is_introduced_once() -> void:
 	_assert(stops == Array([&"hale", &"novak+victor", &"leah", &"marsh"], TYPE_STRING_NAME, &"", null), "The game stops for %s" % [stops])
 	if stops.size() == 4:
 		_assert(steps[0] == &"BADGE" and steps[1] == &"CALL" and steps[2] == &"LEAH" and steps[3] == &"CASE", "They come at %s" % [steps])
-		_assert(lines[1] == tr("MORNING_CALL_4") and lines[3].contains("Marsh"), "Novak and Victor come after '%s', Marsh after '%s'" % [lines[1], lines[3]])
+		_assert(lines[1] == tr("MORNING_CALL_4") and lines[3].contains("Sterling"), "Novak and Victor come after '%s', Sterling after '%s'" % [lines[1], lines[3]])
 	_assert(_desk() == null, "The morning did not end")
 	_finished = true
 
@@ -335,12 +335,12 @@ func _check_reyes_is_introduced_before_he_talks() -> void:
 	await _key(KEY_I)
 	await _frames(3)
 	_assert(not _is_open() and talk.visible, "Reyes is introduced twice")
-	# Marsh is on the board since the morning
+	# Sterling is on the board since the morning
 	_cs.call("discover_clue", &"T-01")
 	_cs.call("set_flag", &"club_visited", true) # before that Marsh is at the Civic Club (test_club_visit)
 	await _key(KEY_I)
 	await _key(KEY_I)
-	_assert(not _is_open() and talk.visible, "Marsh is introduced again")
+	_assert(not _is_open() and talk.visible, "Sterling is introduced again")
 	_finished = true
 
 
@@ -470,7 +470,7 @@ func _check_nobody_points_up_from_marsh() -> void:
 			_assert(not text.contains(banned), "The board says '%s': %s" % [banned, text])
 		_assert(text.split(" ", false).size() <= (27 if text.begins_with("You check") else 22), "%d words: %s" % [text.split(" ", false).size(), text]) # what you may do needs a few more words
 	for tie: Array in _script().get_script_constant_map()["TIES"]:
-		_assert(not &"marsh" in tie or &"victor" in tie or &"varga" in tie, "Marsh has a string to %s" % [tie])
+		_assert(not &"marsh" in tie or &"victor" in tie or &"varga" in tie, "Sterling has a string to %s" % [tie])
 		_assert(not &"leah" in tie or &"hale" in tie, "Leah has a string to %s" % [tie])
 	_finished = true
 

@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## Plays the real main scene with real key presses and checks:
-## Case 1 can't be skipped, the ending can be read, every report line has its own lens, Marsh only uses
+## Case 1 can't be skipped, the ending can be read, every report line has its own lens, Sterling only uses
 ## what the report says, nothing is erased by accident, [Tab] works everywhere, the story is told,
 ## and the words on screen stay short and plain.
 
@@ -213,12 +213,12 @@ func _check_report_needs_marsh() -> void:
 		_cs.call("lock_batch", id)
 	await _key(KEY_L)
 	var b := _button("Send")
-	_assert(b != null and b.disabled, "The report can't be sent before Marsh was questioned")
+	_assert(b != null and b.disabled, "The report can't be sent before Sterling was questioned")
 	_ss.call("clear_all")
 	_cs.call("set_flag", &"case1_marsh_cornered", true)
 	await _key(KEY_L)
 	b = _button("Send")
-	_assert(b != null and not b.disabled, "The report can be sent after Marsh was questioned and the notes are right")
+	_assert(b != null and not b.disabled, "The report can be sent after Sterling was questioned and the notes are right")
 
 
 func _check_tab_key() -> void:
@@ -268,7 +268,7 @@ func _check_case2_story() -> void:
 	await _key(KEY_R)
 	_assert(int(_cs.get("active_case")) == 2, "[R] should start Case 2 after the Thursday scene")
 	_assert(_ss.call("top_screen") == _story(), "Case 2 should open with its own story")
-	_assert(" ".join(_visible_text(_story())).contains("Marsh"), "The Case 2 opening should talk about Marsh")
+	_assert(" ".join(_visible_text(_story())).contains("Sterling"), "The Case 2 opening should talk about Sterling")
 	await _key(KEY_ESCAPE)
 	_assert(bool(_main.get("_in_redaction")), "The Case 2 story should lead to the desk")
 	_solve_case2_notes()
@@ -338,7 +338,7 @@ func _check_marsh_uses_only_the_report() -> void:
 				var line: int = FIELDS.find(_cs.call("get_flag_name", &"case2_primary_bait"))
 				var said: String = (_interview().get("_line_label") as Label).text
 				var hides: bool = mix[line] == &"REDACTED"
-				_assert(mix[line] != &"HONEST" and said.contains("hid") == hides, "%s, but Marsh says: %s" % [mix, said])
+				_assert(mix[line] != &"HONEST" and said.contains("hid") == hides, "%s, but Sterling says: %s" % [mix, said])
 				runner.advance()
 				await _frames(2)
 				var node: Dictionary = runner.get_current_node_dict()
@@ -347,7 +347,7 @@ func _check_marsh_uses_only_the_report() -> void:
 						_assert(String(item["label"]).contains("hid") == hides, "%s: the right answer doesn't match the report: %s" % [mix, item["label"]])
 				for item: Dictionary in node.get("slips", []): # nothing that the report does not say
 					var about: int = {&"SLIP_KEY_UNRECOVERED": 0, &"SLIP_2330_WINDOW": 1, &"SLIP_NO_WITNESS": 2}.get(item["id"], -1)
-					_assert(about < 0 or mix[about] != &"HONEST", "%s: Marsh can be quoted with '%s', but that line was true" % [mix, item["label"]])
+					_assert(about < 0 or mix[about] != &"HONEST", "%s: Sterling can be quoted with '%s', but that line was true" % [mix, item["label"]])
 				var res: Dictionary = runner.submit_three_way_trap(node.get("expected_slip"), node.get("expected_bait"), node.get("expected_truth"))
 				_assert(bool(res.get("matched", false)), "The trap can't be solved for %s" % [mix])
 				_main.call("_exit_interrogation")
@@ -361,7 +361,7 @@ func _check_nothing_is_erased_by_accident() -> void:
 	_assert(bool(_cs.call("seal_case2_forged_report")), "A lie and a hidden line should be enough")
 	_main.call("_enter_interrogation", &"case2_trap")
 	await _frames(2)
-	for t: String in ["08:05", "Reyes", "Marsh Bay"]:
+	for t: String in ["08:05", "Reyes", "Sterling Bay"]:
 		var b := _button(t)
 		_assert(b == null, "Case 2 must not offer the old interview '%s'" % t)
 	await _key(KEY_ESCAPE)
@@ -393,7 +393,7 @@ func _check_leaving_early_still_shows_the_ending() -> void:
 	_main.call("_enter_interrogation", &"case2_trap")
 	_cs.call("set_flag", &"case2_trap_sprung", true)
 	await _key(KEY_ESCAPE)
-	_assert(_ss.call("top_screen") == _story(), "Leaving after Marsh is caught should still show the ending")
+	_assert(_ss.call("top_screen") == _story(), "Leaving after Sterling is caught should still show the ending")
 	await _close_story()
 	_assert(not _interview().visible, "After the ending the player should be back in the office")
 	_main.call("_enter_interrogation", &"case2_trap")
@@ -432,7 +432,7 @@ func _check_goals() -> void:
 	var goals := PackedStringArray()
 	goals.append(str(_cs.call("get_phase_objective")))
 	_assert(" ".join(_visible_text()).contains(goals[0]), "The office should show the goal: %s" % goals[0])
-	_assert(not goals[0].contains("Marsh"), "The first goal must not point at Marsh")
+	_assert(not goals[0].contains("Sterling"), "The first goal must not point at Sterling")
 	_cs.call("discover_clue", &"T-01")
 	goals.append(str(_cs.call("get_phase_objective")))
 	_cs.call("set_flag", &"case1_marsh_cornered", true)

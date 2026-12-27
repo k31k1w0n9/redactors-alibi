@@ -25,11 +25,11 @@ CLUE_P08_TITLE,"Door glass and map"
 CLUE_P08_SUMMARY,"The glass shows shapes, not faces.
 Map: a white stone alley from the back door to the Civic Club."
 CLUE_D01_TITLE,"Police report"
-CLUE_D01_SUMMARY,"'Too many sleeping pills, then a fall on the lamp. The door was locked. An accident.' Signed: Marsh."
+CLUE_D01_SUMMARY,"'Too many sleeping pills, then a fall on the lamp. The door was locked. An accident.' Signed: Sterling."
 CLUE_D02_TITLE,"Door log"
 CLUE_D02_SUMMARY,"19:30 Reyes leaves
 19:40 Victor enters 304
-20:18 Marsh leaves
+20:18 Sterling leaves
 20:48 Hall lights off
 20:52-21:04 Novak in the basement
 21:08 Hall lights on
@@ -42,11 +42,12 @@ CLUE_D04_TITLE,"Copy machine"
 CLUE_D04_SUMMARY,"42 pages copied, 20:34 to 20:46.
 Staff code: Reyes."
 CLUE_D05_TITLE,"Work order"
-CLUE_D05_SUMMARY,"Marsh to Novak: ""Fix the hall light, but after 20:45. The part is in the basement."""
+CLUE_D05_SUMMARY,"Sterling to Novak: ""Fix the hall light, but after 20:45. The part is in the basement."""
 CLUE_D06_TITLE,"Rain and club bill"
 CLUE_D06_SUMMARY,"Rain starts at 20:35.
-Marsh's bill: 20:24 water, 21:14 coffee, 22:20 paid."
-CLUE_D06_CLUB,"Club book: at 21:00 Marsh never attacked. With you, she always did."
+Sterling's bill:
+20:24 water, 21:14 coffee, 22:20 paid."
+CLUE_D06_CLUB,"Club book: at 21:00 Sterling never attacked. With you, she always did."
 CLUE_T01_TITLE,"What Reyes heard"
 CLUE_T01_SUMMARY,"21:02 Sharp heels outside 304.
 Someone tall, in a belted coat."
@@ -88,12 +89,12 @@ OPT_B2_C1_C,"locked from outside with key MK-3"
 OPT_B2_C2_A,"was in the basement"
 OPT_B2_C2_B,"went into 304"
 OPT_B2_C2_C,"went home early"
-OPT_B2_C3_A,"came back to meet Marsh"
+OPT_B2_C3_A,"came back to meet Sterling"
 OPT_B2_C3_B,"came back to copy papers"
 OPT_B2_C3_C,"stayed home all evening"
 OPT_B3_C1_A,"Bram Novak"
 OPT_B3_C1_B,"Tomas Reyes"
-OPT_B3_C1_C,"Corinne Marsh"
+OPT_B3_C1_C,"Corinne Sterling"
 OPT_B3_C2_A,"the front door"
 OPT_B3_C2_B,"the alley and back door"
 OPT_B3_C2_C,"the basement"

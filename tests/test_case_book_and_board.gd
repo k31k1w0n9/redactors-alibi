@@ -318,7 +318,7 @@ func _check_people_have_faces() -> void:
 	await _open(_book())
 	_assert(int(_book().call("open_page")) == 1, "The first time, the book opens at the people")
 	var words: String = " ".join(_texts(_book()))
-	for who: String in ["Victor", "Novak", "Reyes", "Marsh"]:
+	for who: String in ["Victor", "Novak", "Reyes", "Sterling"]:
 		_assert(words.contains(who), "The first spread should show %s" % who)
 	var faces: int = 0
 	for n: Node in _book().find_children("*", "TextureRect", true, false):
@@ -345,9 +345,9 @@ func _check_answers_make_sentences() -> void:
 	var expect: Dictionary = {
 		"BATCH_1": ["Victor died from a hit on the steel cabinet.", "It happened at 20:56, during the call.", "The pills were put in the mug later."],
 		"BATCH_2": ["The door was locked from outside with key MK-3.", "Novak was in the basement.", "Reyes came back to copy papers."],
-		"BATCH_3": ["The killer is Corinne Marsh.", "The killer came in through the alley and back door.", "The killer had a plan: the work order."],
-		"C2_BATCH_1": ["Voucher 409 is in locker B-14.", "Key K-14 was copied for Marsh.", "Your trap is hidden powder on the lock."],
-		"C2_BATCH_2": ["Marsh reads your report by 23:15, the same night.", "She can open B-14 at 23:30, when the guards change.", "To make her go there, say you missed the locker."],
+		"BATCH_3": ["The killer is Corinne Sterling.", "The killer came in through the alley and back door.", "The killer had a plan: the work order."],
+		"C2_BATCH_1": ["Voucher 409 is in locker B-14.", "Key K-14 was copied for Sterling.", "Your trap is hidden powder on the lock."],
+		"C2_BATCH_2": ["Sterling reads your report by 23:15, the same night.", "She can open B-14 at 23:30, when the guards change.", "To make her go there, say you missed the locker."],
 	}
 	for b: LedgerBatchResource in Case1Database.build_ledger_batches() + Case2Database.build_ledger_batches():
 		for i: int in range(3):
@@ -588,7 +588,7 @@ func _check_hints_only_ask() -> void:
 			_assert(text.split(" ", false).size() <= 10, "This hint is too long: %s" % text)
 			_assert(not texts.has(text), "Two hints say the same: %s" % text)
 			texts[text] = true
-			_assert(case_number == 2 or not text.contains("Marsh"), "A Case 1 hint must not name the killer: %s" % text)
+			_assert(case_number == 2 or not text.contains("Sterling"), "A Case 1 hint must not name the killer: %s" % text)
 			for answer: String in answers:
 				_assert(not text.to_lower().contains(answer), "This hint gives the answer '%s': %s" % [answer, text])
 	_finished = true

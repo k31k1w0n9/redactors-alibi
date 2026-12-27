@@ -51,7 +51,7 @@ def skin(V,W,names,D):
 BOOK=dict(c=np.array([.0,-.165,1.115]),size=(.235,.022,.300),tilt=-8.)   # held against the chest
 FG=dict(index=(20,34,22),middle=(22,36,24),ring=(24,38,24),pinky=(26,40,24),thumb=(6,10,8))
 HUG=dict(turn=[('spine_03',(1,0,0),2.),('neck_01',(1,0,0),4.)],
- r=dict(clav=[((0,1,0),-3)],wrist=(-.022,-.226,1.070),pole=(-.75,.30,-.75),fingers=(.93,.10,.34),back=(-.05,-1,.05),spread=dict(index=-2,ring=2,pinky=4,thumb=8),curl=FG),
- l=dict(clav=[((0,1,0),3)],wrist=(.026,-.216,1.142),pole=(.75,.30,-.75),fingers=(-.93,.10,.34),back=(.05,-1,.05),spread=dict(index=2,ring=-2,pinky=-4,thumb=-8),curl=FG))
+ r=dict(clav=[((0,1,0),-3)],wrist=(-.060,-.236,1.035),pole=(-.75,.30,-.75),fingers=(.98,.06,.10),back=(-.05,-1,.05),spread=dict(index=-2,ring=2,pinky=4,thumb=8),curl=FG),
+ l=dict(clav=[((0,1,0),3)],wrist=(.055,-.238,1.165),pole=(.75,.30,-.75),fingers=(-.93,.06,.28),back=(.05,-1,.05),spread=dict(index=2,ring=-2,pinky=-4,thumb=-8),curl=FG))
 def make(cfg=HUG):
     V,F,G,T,FT=shape(); B,names,W=rig(V); D=pose(B,cfg); X=skin(V,W,names,D); return V,X,F,G,T,FT,B,names,W,D

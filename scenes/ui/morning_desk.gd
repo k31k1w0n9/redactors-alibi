@@ -2,6 +2,7 @@ class_name MorningDesk
 extends Control
 
 ## Between the first minute and Case 1: your own desk, on the morning when Victor is found.
+## You come to work and stand in your own open door for three seconds, then you sit at the desk.
 ## It tells three things, mostly by what you do:
 ## - your job: the board says who you work for, then you check a small police report yourself, and stamp it FALSE
 ## - why Victor: his report comes next, closed too fast, and he wanted to tell you something
@@ -27,7 +28,7 @@ const LINES: Dictionary = {
 const NEW_PEOPLE: Dictionary = {&"CALL": {3: [&"novak", &"victor"]}, &"LEAH": {0: [&"leah"]}, &"CASE": {1: [&"marsh"]}}
 
 var world: MorningDesk3D
-var step: StringName = &"BADGE"             # BADGE, REPORT, RING, CALL, LEAH, CASE, NOTE, DOUBT, BOOK, GO
+var step: StringName = &"DOOR"              # DOOR, BADGE, REPORT, RING, CALL, LEAH, CASE, NOTE, DOUBT, BOOK, GO
 var can_skip: bool = false
 var thought: HandLine                       # what you think, in your own handwriting
 
@@ -189,11 +190,24 @@ func begin(parent: Node3D, may_skip: bool, after_pen: bool = false) -> void:
 		t.tween_interval(1.7)
 		t.tween_property(_top, "modulate:a", 0.0, 0.35)
 		t.tween_callback(_tell.bind(""))
-	t.tween_interval(0.25)
-	t.tween_property(_black, "color:a", 0.0, 0.9)
+	world.set_door(1.0)
+	world.come_in(0.0)
 	_show_time("07:04")
-	t.parallel().tween_property(_when, "modulate:a", 1.0, 0.5).set_delay(0.5)
-	t.tween_interval(0.3)
+	t.tween_interval(0.25)
+	t.tween_callback(AudioManager.play_door_creak)
+	t.tween_property(_black, "color:a", 0.0, 0.8)
+	t.parallel().tween_property(_when, "modulate:a", 1.0, 0.5).set_delay(0.6)
+	t.parallel().tween_method(world.come_in, 0.0, 1.0, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).set_delay(1.0)
+	for i: int in range(2):
+		t.parallel().tween_callback(AudioManager.play_footstep.bind(false)).set_delay(1.5 + i * 0.75)
+	t.tween_property(_black, "color:a", 1.0, 0.28)
+	t.tween_callback(func() -> void:
+		world.sit_down()
+		step = &"BADGE"
+	)
+	t.tween_interval(0.12)
+	t.tween_property(_black, "color:a", 0.0, 0.5)
+	t.tween_interval(0.2)
 	thought.write_on(t, tr("MORNING_THOUGHT_PEN"))
 	t.tween_interval(0.3)
 	t.tween_callback(_wait_for_press.bind("MORNING_TAKE_BADGE", _take_badge))
@@ -394,14 +408,20 @@ func _hang_up() -> void:
 	t.parallel().tween_callback(AudioManager.play_receiver.bind(true)).set_delay(0.55)
 	t.tween_interval(0.35)
 	t.tween_method(_turn_clock, 12.0, 35.0, 2.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
-	for i: int in range(3):
-		t.tween_callback(AudioManager.play_footstep.bind(false))
-		t.tween_interval(0.34)
-	t.tween_callback(world.set_leah_here.bind(true))
-	_look(t, &"leah", 1.3)
-	t.parallel().tween_method(world.walk_leah_in, 0.0, 1.0, 1.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	t.parallel().tween_callback(AudioManager.play_mug).set_delay(0.5)
-	t.parallel().tween_method(world.set_focus, 0.95, 1.9, 1.0).set_delay(0.2)
+	for i: int in range(2): # somebody in the hall
+		t.tween_callback(AudioManager.play_footstep.bind(true))
+		t.tween_interval(0.40)
+	t.tween_callback(world.set_leah_here.bind(true)) # behind your door, which is still shut
+	t.tween_callback(AudioManager.play_door_creak)
+	t.tween_method(world.set_door, 0.0, 1.0, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_look(t.parallel(), &"leah", 1.1).set_delay(0.20)
+	t.parallel().tween_method(world.set_focus, 0.95, 3.6, 0.7).set_delay(0.25)
+	t.parallel().tween_method(world.walk_leah_in, 0.0, 1.0, 2.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).set_delay(0.45)
+	for i: int in range(4):
+		t.parallel().tween_callback(AudioManager.play_footstep.bind(false)).set_delay(1.15 + i * 0.36)
+	t.parallel().tween_method(world.set_door, 1.0, 0.0, 0.80).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN).set_delay(2.05) # it falls shut behind her
+	t.parallel().tween_method(world.set_focus, 3.6, 1.9, 0.9).set_delay(1.75)
+	t.parallel().tween_callback(AudioManager.play_mug).set_delay(2.80)
 	t.tween_callback(world.set_mug_here.bind(true))
 	t.tween_callback(func() -> void: step = &"LEAH")
 	t.tween_callback(_next_line.bind(0))

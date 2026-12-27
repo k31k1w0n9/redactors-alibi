@@ -11,12 +11,14 @@ const COLUMNS: int = 4
 const TYPED_INK := Color(0.055, 0.070, 0.095)
 const PEN_INK := Color(0.050, 0.085, 0.200)
 
-var _cards: Array[Dictionary] = []          # words, by_hand, px, mat
+var _cards: Array[Dictionary] = []          # card, words, by_hand, px, mat, scale, high
 var _view: SubViewport
 
 
 ## Every card of the model gets its word, in the order of the numbers in the node names.
-func put(model: Node3D, words: Array[String], by_hand: bool) -> void:
+## With one_size the longest word sets the size of the letters for all of them, as if one typewriter wrote the whole row.
+func put(model: Node3D, words: Array[String], by_hand: bool, one_size: bool = false) -> void:
+	var first: int = _cards.size()
 	for n: Node in model.find_children("Card*", "MeshInstance3D", true, false):
 		var card := n as MeshInstance3D
 		var i: int = String(card.name).trim_prefix("Card").to_int()
@@ -27,6 +29,12 @@ func put(model: Node3D, words: Array[String], by_hand: bool) -> void:
 		card.set_meta(&"by_hand", by_hand)
 		if words[i] != "":
 			_write(card, words[i], by_hand)
+	var row: Array[Dictionary] = _cards.slice(first)
+	var smallest: float = row.reduce(func(least: float, c: Dictionary) -> float: return minf(least, c["scale"]), INF)
+	for card: Dictionary in row:
+		if one_size:
+			card["scale"] = smallest
+		(card["card"] as Node3D).set_meta(&"letter_size", card["scale"] * _letter_high(by_hand) / CELL.y * card["high"]) # in metres
 
 
 func _write(card: MeshInstance3D, words: String, by_hand: bool) -> void:
@@ -48,7 +56,13 @@ func _write(card: MeshInstance3D, words: String, by_hand: bool) -> void:
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	mi.material_override = mat
 	card.add_child(mi)
-	_cards.append({"words": words, "by_hand": by_hand, "px": Vector2(minf(CELL.x, CELL.y * size.x / size.y), CELL.y), "mat": mat})
+	var px := Vector2(minf(CELL.x, CELL.y * size.x / size.y), CELL.y)
+	var scale: float = minf((px.x - 28.0) / StrokeLetters.width(words, 1.0, by_hand, 0.92), px.y * (0.66 if by_hand else 0.50) / _letter_high(by_hand))
+	_cards.append({"card": card, "words": words, "by_hand": by_hand, "px": px, "mat": mat, "scale": scale, "high": quad.size.y})
+
+
+func _letter_high(by_hand: bool) -> float:
+	return 700.0 if by_hand else 560.0
 
 
 ## Draws the picture. Call it once, after the last put()
@@ -99,8 +113,8 @@ func _draw_sheet(on: Control) -> void:
 		var words: String = _cards[i]["words"]
 		var by_hand: bool = _cards[i]["by_hand"]
 		var px: Vector2 = _cards[i]["px"]
-		var high: float = 700.0 if by_hand else 560.0
-		var scale: float = minf((px.x - 28.0) / StrokeLetters.width(words, 1.0, by_hand, 0.92), px.y * (0.66 if by_hand else 0.50) / high)
+		var high: float = _letter_high(by_hand)
+		var scale: float = _cards[i]["scale"]
 		var at: Vector2 = _cell(i) + Vector2((px.x - StrokeLetters.width(words, scale, by_hand, 0.92)) * 0.5, (px.y + high * scale) * 0.5)
 		for s: Dictionary in StrokeLetters.write(words, at, scale, by_hand, 0.92, 0.06):
 			StrokeLetters.draw_stroke(on, s, high * scale * (0.13 if by_hand else 0.135), PEN_INK if by_hand else TYPED_INK, by_hand)

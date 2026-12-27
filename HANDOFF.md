@@ -1,6 +1,6 @@
 # Handoff to Antigravity: keep building The Redactor's Alibi
 
-Claude built test-6 to test-11, and then a new look for all rooms, made after 13 preview pictures that I sent on 26 December. That is **test-13**. **If I give you this file, you are the builder now.** Do Step 0 first, then Step 0B. Only one of you changes the game at a time. I am Keiki, and it is my game.
+Claude built test-6 to test-11, and then a new look for all rooms, made after 13 preview pictures that I sent on 26 December. That is **test-14**. **If I give you this file, you are the builder now.** Do Step 0 first, then Step 0B. Only one of you changes the game at a time. I am Keiki, and it is my game.
 
 Four files belong together. Read them in this order:
 
@@ -11,13 +11,15 @@ Four files belong together. Read them in this order:
 
 If I say something else in chat, I win. If a file and the game differ, the game is right. Tell me where they differ.
 
+Sterling was called Marsh until Dec 27, so file names still say marsh.
+
 ---
 
 ## 1. Get the right version first
 
-- Private repo `k31k1w0n9/redactors-alibi`, branch `look/keiki-pictures`, the newest commit. It is test-13. If you can't see this branch on GitHub, it isn't pushed yet: ask me. The branch `gameplay/core-loop-fixes` is older (test-11 and an unfinished Office 304).
+- Private repo `k31k1w0n9/redactors-alibi`, branch `look/keiki-pictures`, the newest commit. It is test-14. If you can't see this branch on GitHub, it isn't pushed yet: ask me. The branch `gameplay/core-loop-fixes` is older (test-11 and an unfinished Office 304).
 - `main` and your own older copy are out of date. Don't mix them into this branch.
-- **How to see that you have the right one:** the title page says "Nobody started the game." If it says "Start game" or "Do not start the game", you have an old version. In the hall of City Hall hangs a camera, and a shelf with seven post boxes. If they are missing, you have test-11 or older. If the hall ends right beside the door of Office 304, you have test-12.
+- **How to see that you have the right one:** the title page says "Nobody started the game." If it says "Start game" or "Do not start the game", you have an old version. In the hall of City Hall hangs a camera, and a shelf with seven post boxes. If they are missing, you have test-11 or older. If the hall ends right beside the door of Office 304, you have test-12. If Office 304 has no window beside its door, you have test-13.
 - If your folder has changes that are not saved in git, stop and show me. Don't throw them away.
 
 ## 2. Step 0: look, don't touch
@@ -26,13 +28,14 @@ Do only this first. Change nothing.
 
 1. Open the project and run every check in CODE-GUIDE.md. Tell me which pass.
 2. Play Case 1 and Case 2 to the end.
-3. Test what Claude couldn't test: the .exe on my Windows laptop, the speed, and the sounds. For the speed, press F11 and F3, then write down FPS and lowest in Office 304, with Reyes and with Marsh, on High and on Low (F5). 60 is smooth. If you can't hear sounds, say so, and tell me which ones I should listen to.
+3. Test what Claude couldn't test: the .exe on my Windows laptop, the speed, and the sounds. For the speed, press F11 and F3, then write down FPS and lowest in Office 304, with Reyes and with Sterling, on High and on Low (F5). 60 is smooth. If you can't hear sounds, say so, and tell me which ones I should listen to.
 4. Your check of test-9 was cut off in my chat at story hole 3 ("Leah's actions in Case 1 fight against her own secret plan"). If you still have the rest, send it again. First compare it with STORY.md, because some of it may be fixed.
 5. Tell me what you found, and what you would do in Step 0B. Then wait.
 
 ## Step 0B: my answer to the new rooms (the next job)
 
-All rooms of City Hall are built after my preview pictures: Office 304, Marsh's room, Hale's room, the hall, Novak's closet, and Room 303 in the first minute. New in test-13: Hale has the same rank as Victor, so both offices have the same size and the same standard furniture. Room 303 is the biggest room (45 m2), and the hall is 4 m longer.
+All rooms of City Hall are built after my preview pictures: Office 304, Sterling's room, Hale's room, the hall, Novak's closet, and Room 303 in the first minute. New in test-13: Hale has the same rank as Victor, so both offices have the same size and the same standard furniture. Room 303 is the biggest room (45 m2), and the hall is 4 m longer.
+New in test-14: in both offices the door is beside a window with shut blinds, and you see the visitor's chair first. Victor's red lamp stands at his papers. Hale's room has the same light as Victor's. The morning starts at Hale's open door, and Leah comes in through it. And there are 8 quiet signs of what each person is like: the list is in CODE-GUIDE.md, "Each room shows its person". I said "Build all" to them. Don't explain them in the game.
 
 1. Read my rules for rooms: CODE-GUIDE.md, "Build a room in City Hall", and KEIKIS-NOTES.md, part 2.
 2. Ask me which room I want to change. Change only this room.
@@ -64,7 +67,7 @@ I found these problems myself. Look for the same kind in your own work before yo
 
 ## 5. Finished, so please keep it
 
-**The look.** The faces, the room with Marsh and the report desk match pictures that I chose. The rooms of City Hall match my 13 preview pictures of 26 December. Room 303 is the only warm room. Don't change models, lights, colours or cameras in any room unless I ask for it.
+**The look.** The faces, the room with Sterling and the report desk match pictures that I chose. The rooms of City Hall match my 13 preview pictures of 26 December. Room 303 is the only warm room. Don't change models, lights, colours or cameras in any room unless I ask for it.
 
 **The rules of the game:**
 
@@ -77,17 +80,17 @@ I found these problems myself. Look for the same kind in your own work before yo
 - The game stops for every new person and shows them on the people board.
 - The answers of Case 1 and Case 2, and all right pairs for the strings, stay the same.
 
-**Your check of test-9 is already used.** These 10 changes are in the game since test-10, so don't build them again: police first, City Hall as the one building, Reyes's name at the copy machine, the letter from the Review Board, one police report, Case 2 can't send a report that warns Marsh, "Nobody started the game.", no "Compare with", photo cards for questioning, one case book with tabs and right-click to zoom.
+**Your check of test-9 is already used.** These 10 changes are in the game since test-10, so don't build them again: police first, City Hall as the one building, Reyes's name at the copy machine, the letter from the Review Board, one police report, Case 2 can't send a report that warns Sterling, "Nobody started the game.", no "Compare with", photo cards for questioning, one case book with tabs and right-click to zoom.
 
 **New in test-11:**
 
 - Faces for Victor and Novak
 - Two lines in Hale's handwriting: "My pen can open a door. It can't bring back the dead." and "My pen makes things go missing."
-- **Hale's job, from your comment about real oversight jobs.** Hale is an **Investigator in the Department of Investigation**, in City Hall. The department checks police cases and city money, may enter every city office, and city workers must answer. The boss is the city's Review Board. That is why Hale can check the bakery report, answer Novak, search Office 304, question Marsh and look for Voucher 409
+- **Hale's job, from your comment about real oversight jobs.** Hale is an **Investigator in the Department of Investigation**, in City Hall. The department checks police cases and city money, may enter every city office, and city workers must answer. The boss is the city's Review Board. That is why Hale can check the bakery report, answer Novak, search Office 304, question Sterling and look for Voucher 409
 
 **Please keep these words:** "Investigator", not "Inspector", because Inspector is a police rank, also in New York, and Hale is not police. The real New York department says Investigator too. No short form "DOI" in the game, because new players don't know it.
 
-**Already fixed before your comment:** the police come first, then Novak calls (test-10). The letter comes from the Review Board, not from Marsh (test-10). Since test-11 it gives Hale until Friday noon, so Hale can still question Marsh on Friday morning.
+**Already fixed before your comment:** the police come first, then Novak calls (test-10). The letter comes from the Review Board, not from Sterling (test-10). Since test-11 it gives Hale until Friday noon, so Hale can still question Sterling on Friday morning.
 
 **Changed in the story plan:** the other M. Hale, 2211, was the head of the Department of Investigation in Room 303, Hale's own boss, and not the Director of the police. No text in the game may name or hint at a head of the department before Case 5.
 
@@ -101,18 +104,18 @@ Your five ideas for a fun game that you can play again are all in here. "Your id
 
 **Why first:** players use the pen in the first minute, and then never again. And the letter gives Hale only until Friday noon, with no proof and no witness. The pen can make this letter disappear, but it costs a person.
 
-**Where:** Thursday morning, when the player leaves the talk with Marsh, and before the card "Thursday 11:00". CODE-GUIDE.md, part 3, has the exact place in the code. Today the letter is only a sentence on a card. On the table in front of Marsh lies a folder, so the letter in her hand is something new to make.
+**Where:** Thursday morning, when the player leaves the talk with Sterling, and before the card "Thursday 11:00". CODE-GUIDE.md, part 3, has the exact place in the code. Today the letter is only a sentence on a card. On the table in front of Sterling lies a folder, so the letter in her hand is something new to make.
 
 **What happens:**
 
-1. Marsh has the letter from the Review Board. The proof is gone, and so is the witness.
+1. Sterling has the letter from the Review Board. The proof is gone, and so is the witness.
 2. Hale sees that there is ink in the pen again.
 3. One page, made like the page in the first minute. Three lines stand on it:
    - "Reyes quit this morning. There is no witness."
    - "Novak cleaned Office 304 at 05:30."
    - "Victor is dead."
 4. The player blacks out one line. "Victor is dead." takes no ink, because the pen can't bring back the dead.
-5. All sounds stop for half a second. The letter in Marsh's hand is an empty page.
+5. All sounds stop for half a second. The letter in Sterling's hand is an empty page.
 6. On the people board, the person from that line is gone, with all their strings. A small pin hole stays. **The game says nothing about it.**
 
 **After it:** the person is gone from everything on paper. What is in a computer stays, and so does your case book. STORY.md has the list under "What must change in the game". For example, "Note from Reyes" becomes "A note with no name", but the door log still says "19:30 Reyes leaves".
@@ -127,7 +130,7 @@ Your five ideas for a fun game that you can play again are all in here. "Your id
 
 They are only things in the room. They are never clue cards, they get no strings, and the game never points at them.
 
-- A calendar in Office 304 that goes from 2 March to 4 March
+- **Done in test-14:** a calendar in Office 304 that goes from 2 March to 4 March
 - A sign for Room 301. Never write "303" anywhere between the first minute and Case 5
 - **Done in test-12:** one key in Novak's closet that fits no door. It hangs on the last hook, and its label is empty
 - 4 seconds of computer noise on Victor's tape recorder
@@ -138,7 +141,7 @@ They are only things in the room. They are never clue cards, they get no strings
 
 ### Step 3: More life, and things to touch (your ideas 1 and 4)
 
-- Marsh and Reyes blink and breathe, like Leah does. Their faces stay the same
+- Sterling and Reyes blink and breathe, like Leah does. Their faces stay the same
 - Turn a clue in your hand
 - **The FALSE stamp:** hold the mouse button, press it down, and hear it hit the desk
 - **More small reports in the morning:** today there is only the bakery on Wednesday. Add two short ones on Thursday, before Case 2: a report, a photo, True or False. Each one has a different kind of mistake: a clock, a map, a name. No points, no money and no bribes, unless I ask for them
@@ -149,16 +152,16 @@ They are only things in the room. They are never clue cards, they get no strings
 
 - One text error that is still in the game: a clue says "Nobody opened locker B-14.", but another clue says that a bag went into it at 06:45. Better: "Nobody opened locker B-14 after 06:45."
 - At the report desk, a black bar hides a line. That looks like the pen, but it isn't. Use paper tape there
-- **The blue lamp in your hand (your idea 1):** move the light over the lock of B-14, and later over Marsh's sleeve. It is only for the powder. It doesn't show new clues on old papers
+- **The blue lamp in your hand (your idea 1):** move the light over the lock of B-14, and later over Sterling's sleeve. It is only for the powder. It doesn't show new clues on old papers
 - Move the red glass on the report desk with the mouse
-- Hale stamps Marsh's report about Victor: FALSE
+- Hale stamps Sterling's report about Victor: FALSE
 - The end of Case 2 with the pen, like Step 1. The lines are in STORY.md
-- **A card at the end of each case (your idea 5):** how many mistakes you made in questioning, and which lie Marsh believed. Two limits: wrong strings cost nothing, so the card doesn't count them. And if a person is missing, there is only an empty place. The card never says it in words
+- **A card at the end of each case (your idea 5):** how many mistakes you made in questioning, and which lie Sterling believed. Two limits: wrong strings cost nothing, so the card doesn't count them. And if a person is missing, there is only an empty place. The card never says it in words
 
 ### Step 5: The game comes out of its window
 
 - After each case, one real text file from Leah in the game's own folder. The menu says only "1 new file."
-- The photo with everybody on Hale's desk, and the credits. Both lose the same person
+- The photo with everybody on Hale's desk, and the credits. Both lose the same person. (The photo stands there since test-14, with everybody on it)
 
 The game only writes in its own folder. It never reads or changes anything else on the computer.
 
@@ -209,25 +212,25 @@ The new words need a little room: Case 1 has a limit of 680 words now. Tell me t
 - A paper map on Hale's desk. The player picks a place on it. First there are only two places: City Hall and the Civic Club
 - In City Hall, the player walks through the hall from room to room
 - **Done in test-13:** next to Office 304 the wall is too long, with room for one more door. Never say why, and never write a number there
-- **Post boxes in the hall, done in test-12:** a shelf with seven small boxes for letters. Six have a name card: Hale, Leah, Marsh, Novak, Reyes and Victor. The card on the last box is empty, but the box is full of letters. It is right beside Hale's box, and the player sees only the backs of the letters. A small note from Novak hangs on the front of it: "This box is always full. Whose is it?" Hale writes nothing about it
+- **Post boxes in the hall, done in test-12:** a shelf with seven small boxes for letters. Six have a name card: Hale, Leah, Novak, Reyes, Sterling and Victor. The card on the last box is empty, but the box is full of letters. It is right beside Hale's box, and the player sees only the backs of the letters. A small note from Novak hangs on the front of it: "This box is always full. Whose is it?" Hale writes nothing about it
 - The people of the story have a small house with their name on the map. One house has no name
 
 **Done when:** I can go to a place and come back, and Case 1 still plays to the end.
 
 #### Step D: A small club
 
-One fencing hall and one small room with lockers. It opens when the player has read Marsh's club bill, on Wednesday evening, before the report at 22:14. I said "Build the club" on 27 December, and Claude has built it, so please keep it and don't build it twice. The scenes are in `scenes/club/` and `scenes/fencing/`, every line is in `data/locale/club_en.csv`, and `tests/test_club_visit.gd` plays the whole evening.
+One fencing hall and one small room with lockers. It opens when the player has read Sterling's club bill, on Wednesday evening, before the report at 22:14. I said "Build the club" on 27 December, and Claude has built it, so please keep it and don't build it twice. The scenes are in `scenes/club/` and `scenes/fencing/`, every line is in `data/locale/club_en.csv`, and `tests/test_club_visit.gd` plays the whole evening.
 
 - Mr. Varga, the old teacher, lets you in, because he always has one glove too many: "Always one too many. I don't know why. So today it is for you." No name and no computer lets you in
 - The locker "M. Hale" with a glove for the left hand
-- Mr. Varga shows how to fence, and he is the referee: "En garde! Prêts? Allez!" His book says "Varga 5 : 0 Marsh. Her attacks: 0" on Tuesday at 21:00
-- One bout with Marsh. She always attacks first, so it was not Marsh on Tuesday. She keeps her mask on, also for the salute
+- Mr. Varga shows how to fence, and he is the referee: "En garde! Prêts? Allez!" His book says "Varga 5 : 0 Sterling. Her attacks: 0" on Tuesday at 21:00
+- One bout with Sterling. She always attacks first, so it was not Sterling on Tuesday. She keeps her mask on, also for the salute
 
 Case 1 must still work for a player who loses every bout, and for a player who sees nothing in the book.
 
 #### Step E: Card night, in Case 2
 
-Thursday evening, and over before 22:00. A letter in Hale's post box says: "Cards on Thursday. Your usual chair is free, M. Hale." Marsh, Rowe and Renn play cards, and the fourth chair is free. "Key K-14 is at the Civic Club" is a wrong answer in Case 2, so nobody shows a key there.
+Thursday evening, and over before 22:00. A letter in Hale's post box says: "Cards on Thursday. Your usual chair is free, M. Hale." Sterling, Rowe and Renn play cards, and the fourth chair is free. "Key K-14 is at the Civic Club" is a wrong answer in Case 2, so nobody shows a key there.
 
 The other parts come with their cases: Rowe's bout and the stranger with the mask in Case 3, the City Hall ball and the file with the 20 minutes in Case 4. In Case 5, Leah plays this file, and Room 303 is the only warm room in the game. Keep every other place cold and blue until then.
 

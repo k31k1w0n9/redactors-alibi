@@ -89,10 +89,10 @@ func _test_dialogue_graphs_validation() -> void:
 	for e: String in r_errs:
 		_errors.append("Reyes graph: %s" % e)
 	for e: String in m_errs:
-		_errors.append("Marsh graph: %s" % e)
+		_errors.append("Sterling graph: %s" % e)
 	for e: String in a_errs:
 		_errors.append("Ambush graph: %s" % e)
-	print("  OK: validate_graph passed (Reyes=%d, Marsh=%d, Ambush=%d errors)" % [r_errs.size(), m_errs.size(), a_errs.size()])
+	print("  OK: validate_graph passed (Reyes=%d, Sterling=%d, Ambush=%d errors)" % [r_errs.size(), m_errs.size(), a_errs.size()])
 
 
 func _test_full_case1_simulation() -> void:
@@ -127,7 +127,7 @@ func _test_full_case1_simulation() -> void:
 	runner.advance() # r_line_2 -> r_trap_cmd -> r_line_3
 	runner.advance() # r_line_3 -> r_end
 
-	# Marsh 3-beat: exhaust integrity 3 -> 0 to test adjourn reset preserving BATCH_1
+	# Sterling 3-beat: exhaust integrity 3 -> 0 to test adjourn reset preserving BATCH_1
 	seen_states.clear()
 	runner.start(Case1Database.build_marsh_graph(), &"start")
 	runner.advance() # m_must_answer -> m_b1_line
@@ -141,7 +141,7 @@ func _test_full_case1_simulation() -> void:
 	_assert(int(cs.get("integrity")) == 4, "Adjourn should restore integrity to 4, got %d" % int(cs.get("integrity")))
 	_assert(cs.call("is_batch_locked", &"BATCH_1"), "Adjourn must preserve locked BATCH_1")
 
-	# Clear all 3 Marsh beats and verify all 4 glass states emitted
+	# Clear all 3 Sterling beats and verify all 4 glass states emitted
 	runner.advance() # m_b1_present
 	runner.select_choice(0) # evasive -> m_b1_brk
 	runner.advance() # m_b2_line
@@ -152,7 +152,7 @@ func _test_full_case1_simulation() -> void:
 	runner.select_choice(0) # trap_sprung -> m_b3_brk
 	runner.advance() # m_end
 	for expected_state: StringName in [&"COMPOSED", &"EVASIVE", &"DECEPTION", &"TRAP_SPRUNG"]:
-		_assert(seen_states.has(expected_state), "Marsh run missed glass state: %s" % String(expected_state))
+		_assert(seen_states.has(expected_state), "Sterling run missed glass state: %s" % String(expected_state))
 
 	# Honest filing & Case 1 -> Case 2 Modular Bait Tags
 	cs.call("lock_batch", &"BATCH_2")
@@ -164,4 +164,4 @@ func _test_full_case1_simulation() -> void:
 	_assert(cs.call("get_flag_name", &"marsh_status") == &"IMMUNITY_ACTIVE", "marsh_status mismatch")
 	_assert(cs.call("get_flag_name", &"b14_voucher_state") == &"MISSING_IN_TRANSIT", "b14_voucher_state mismatch")
 	_assert(cs.call("get_flag_name", &"mole_channel_exposed") == &"REVIEW_BOARD_OUTBOX", "mole_channel_exposed mismatch")
-	print("  OK: Reyes/Marsh simulations, adjourn preservation, 4 glass states & 5 bait tags verified")
+	print("  OK: Reyes/Sterling simulations, adjourn preservation, 4 glass states & 5 bait tags verified")

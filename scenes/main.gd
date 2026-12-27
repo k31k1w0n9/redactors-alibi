@@ -484,8 +484,8 @@ func _on_clue_interacted(clue_id: StringName) -> void:
 	if clue_id == ClubWay.ID:
 		_go_to_club()
 		return
-	if clue_id == Office304Builder.LIST:
-		_think(tr("LIST_THOUGHT"))
+	if clue_id in KeyTips.NO_CLUES:
+		_think(tr("%s_THOUGHT" % clue_id))
 		return
 	var clue: ClueResource = Case1Database.get_clue_by_id(clue_id)
 	if clue == null:
@@ -516,8 +516,7 @@ func _think(words: String, stays: float = 1.6, when_written: Callable = Callable
 func _think_at_victors_desk() -> void:
 	if CaseState.active_case != 1 or _club != null or not _player.is_active or ScreenStack.is_modal_open() or (_thinking != null and _thinking.is_valid()) or CaseState.get_flag_bool(&"thought_at_victors_desk"):
 		return
-	var here := Vector2(_player.global_position.x, _player.global_position.z)
-	if here.distance_to(here.clamp(Office304Builder.DESK.position, Office304Builder.DESK.end)) > AT_THE_DESK:
+	if _office.way_to_the_desk(_player.global_position) > AT_THE_DESK:
 		return
 	_think(tr("DESK_THOUGHT"), 2.4, CaseState.set_flag.bind(&"thought_at_victors_desk", true))
 
@@ -549,15 +548,16 @@ func _enter_interrogation(encounter_id: StringName) -> void:
 	_in_interrogation = true
 	_player.is_active = false
 	_bay.set_suspect(&"reyes" if encounter_id == &"reyes" else &"marsh")
+	_bay.open_marshs_safe(encounter_id in [&"ambush", &"case2_trap"]) # Thursday and Friday
 	_bay.bay_camera.current = true
-	var title: String = "WEDNESDAY — CORINNE MARSH"
+	var title: String = "WEDNESDAY — CORINNE STERLING"
 	match encounter_id:
 		&"reyes":
 			title = "WEDNESDAY — TOMAS REYES"
 		&"ambush":
-			title = "THURSDAY 08:05 — CORINNE MARSH"
+			title = "THURSDAY 08:05 — CORINNE STERLING"
 		&"case2_trap":
-			title = "FRIDAY 08:10 — CORINNE MARSH"
+			title = "FRIDAY 08:10 — CORINNE STERLING"
 	_hud.set_mode(true, title, false)
 	if encounter_id == &"reyes" and not CaseState.has_met(&"reyes"):
 		_interrogation_hud.visible = false
@@ -573,7 +573,7 @@ func _start_talk(encounter_id: StringName) -> void:
 	_capture_mouse_if_windowed(false)
 
 
-## The player leaves the talk. Once Marsh is caught, the ending comes first, but only one time.
+## The player leaves the talk. Once Sterling is caught, the ending comes first, but only one time.
 func _leave_interrogation() -> void:
 	if CaseState.active_case == 2 and CaseState.get_flag_bool(&"case2_trap_sprung") and not CaseState.get_flag_bool(&"case2_ending_seen"):
 		_play_case2_ending()

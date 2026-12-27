@@ -12,47 +12,47 @@ const NEEDED: Dictionary = {
 	"CLUE_P03_SUMMARY": ["visitor's chair"], "CLUE_P04_SUMMARY": ["grey hair", "blood", "lamp is clean"],
 	"CLUE_P05_SUMMARY": ["damp", "narrow heel", "White stone dust"], "CLUE_P06_SUMMARY": ["Locked from the outside", "yellow oil"],
 	"CLUE_P07_SUMMARY": ["Yellow oil", "MK-3", "304 from outside", "rough cloth gloves"], "CLUE_P08_SUMMARY": ["shapes", "white stone alley", "back door", "Civic Club"],
-	"CLUE_D01_SUMMARY": ["pills", "fall on the lamp", "locked", "accident", "Marsh"],
-	"CLUE_D02_SUMMARY": ["19:30 Reyes leaves", "19:40 Victor enters 304", "20:18 Marsh leaves", "20:48 Hall lights off", "20:52-21:04 Novak in the basement", "21:08 Hall lights on", "Hall tape: 20:48 to 21:08 is cut out."],
+	"CLUE_D01_SUMMARY": ["pills", "fall on the lamp", "locked", "accident", "Sterling"],
+	"CLUE_D02_SUMMARY": ["19:30 Reyes leaves", "19:40 Victor enters 304", "20:18 Sterling leaves", "20:48 Hall lights off", "20:52-21:04 Novak in the basement", "21:08 Hall lights on", "Hall tape: 20:48 to 21:08 is cut out."],
 	"CLUE_D03_SUMMARY": ["20:54", "Voucher 409", "20:56", "4-second call to your office", "21:01"], "CLUE_D04_SUMMARY": ["42 pages", "20:34 to 20:46", "Reyes"],
-	"CLUE_D05_SUMMARY": ["Marsh to Novak", "hall light", "after 20:45", "basement"], "CLUE_D06_SUMMARY": ["20:35", "20:24", "21:14", "22:20", "Marsh"],
+	"CLUE_D05_SUMMARY": ["Sterling to Novak", "hall light", "after 20:45", "basement"], "CLUE_D06_SUMMARY": ["20:35", "20:24", "21:14", "22:20", "Sterling"],
 	"CLUE_T01_SUMMARY": ["21:02", "heels", "belted coat"],
 	"CLUE_P08_TITLE": ["Door glass", "map"], "POST_BOX_NOTE": ["always full", "Whose is it?"],
 	"C1_BAY_REYES_01": ["19:30"], "C1_BAY_REYES_02": ["back door", "before the rain"], "C1_BAY_REYES_03": ["21:02", "heels", "belted coat"],
 	"C1_BAY_MARSH_B1_01": ["Locked from the inside", "pills", "fall on the lamp"], "C1_BAY_MARSH_B2_01": ["Civic Club", "22:20"], "C1_BAY_MARSH_B3_01": ["light", "Novak"],
 	"C1_BAY_MARSH_B3_BRK": ["Voucher 409"], "C1_AMBUSH_MOVE_03": ["safe", "empty", "Review Board"], "C1_AMBUSH_SLIP_01": ["white dust", "forty-two"],
-	"OPT_B1_C1_C": ["steel cabinet"], "OPT_B1_C2_A": ["20:56"], "OPT_B2_C1_C": ["MK-3"], "OPT_B2_C2_A": ["basement"], "OPT_B2_C3_B": ["copy"], "OPT_B3_C1_C": ["Corinne Marsh"],
+	"OPT_B1_C1_C": ["steel cabinet"], "OPT_B1_C2_A": ["20:56"], "OPT_B2_C1_C": ["MK-3"], "OPT_B2_C2_A": ["basement"], "OPT_B2_C3_B": ["copy"], "OPT_B3_C1_C": ["Corinne Sterling"],
 	# Case 2
 	"CLUE_C2_01_SUMMARY": ["safe is empty", "B-14", "K-14"], "CLUE_C2_02_SUMMARY": ["06:45", "B-14"], "CLUE_C2_03_SUMMARY": ["23:30", "15 minutes", "lights stay on all night"],
-	"CLUE_C2_04_SUMMARY": ["K-14", "Wax", "Key list", "06:38"], "CLUE_C2_05_SUMMARY": ["Marsh", "second key K-14", "missed the locker"],
-	"CLUE_C2_06_SUMMARY": ["powder", "B-14", "blue"], "CLUE_C2_07_SUMMARY": ["22:30", "23:15", "Marsh"], "CLUE_C2_08_SUMMARY": ["142 grams", "B-14", "voucher"],
+	"CLUE_C2_04_SUMMARY": ["K-14", "Wax", "Key list", "06:38"], "CLUE_C2_05_SUMMARY": ["Sterling", "second key K-14", "missed the locker"],
+	"CLUE_C2_06_SUMMARY": ["powder", "B-14", "blue"], "CLUE_C2_07_SUMMARY": ["22:30", "23:15", "Sterling"], "CLUE_C2_08_SUMMARY": ["142 grams", "B-14", "voucher"],
 	"C2_RD_F1_HONEST": ["K-14", "powder", "B-14"], "C2_RD_F2_HONEST": ["23:30"], "C2_RD_F2_BAIT": ["21:00"], "C2_RD_F3_HONEST": ["Reyes", "second key"],
 	"C2_BAY_MARSH_SLIP_WIN": ["21:00"], "C2_OPT_B2_C1_B": ["23:15"], "C2_OPT_B2_C2_A": ["23:30"], "C2_OPT_B1_C1_B": ["B-14"],
 	# Your own desk
 	"MORNING_CALL_1": ["Novak"], "MORNING_CALL_2": ["Victor Lindholm", "dead", "304"], "MORNING_CALL_3": ["23 minutes", "accident"], "MORNING_CALL_4": ["check"],
-	"MORNING_CASE_2": ["Marsh"], "MORNING_NOTE_1": ["Victor"], "MORNING_DOUBT_1": ["phone list", "20:56"],
+	"MORNING_CASE_2": ["Sterling"], "MORNING_NOTE_1": ["Victor"], "MORNING_DOUBT_1": ["phone list", "20:56"],
 	"REPORT_2": ["Victor Lindholm", "City Hall", "304", "06:49 to 07:12"], "BADGE_OFFICE": ["Department of Investigation", "City Hall"], "PERSON_HALE_JOB": ["Investigator", "Department of Investigation"],
 	"PERSON_HALE_TEXT": ["police cases", "city money", "every city office", "must answer you", "Review Board, not the police"], "MORNING_JOB": ["The baker asks"], "C1_BAY_MARSH_00": ["must answer you"],
 	"DESK_THOUGHT": ["can open a door", "can't bring back the dead"], "MORNING_THOUGHT_VICTOR": ["makes things go missing"], "PERSON_NOVAK_JOB": ["City Hall"], "PERSON_MARSH_TEXT": ["City Hall"],
-	"PERSON_MARSH_JOB": ["Deputy Director of the police"], "PERSON_REYES_TEXT": ["19:30"], "LIST_LINE": ["M. Hale, 2211"], "BADGE_NUMBER": ["2217"],
+	"PERSON_MARSH_JOB": ["Deputy Director of the police"], "PERSON_REYES_TEXT": ["19:30"], "LIST_LINE": ["M. Hale, 2211"], "LAMP_THOUGHT": ["police", "fell on this", "clean"], "CALENDAR": ["MARCH", " 2 4 5 "], "BADGE_NUMBER": ["2217"],
 }
 
 const TIMES: Dictionary = {
-	"19:30": "Reyes leaves", "19:40": "Victor enters 304", "20:18": "Marsh leaves", "20:24": "Marsh's water in the club", "20:34": "Reyes copies", "20:35": "the rain starts",
+	"19:30": "Reyes leaves", "19:40": "Victor enters 304", "20:18": "Sterling leaves", "20:24": "Sterling's water in the club", "20:34": "Reyes copies", "20:35": "the rain starts",
 	"20:45": "Novak may go to the light after this", "20:46": "Reyes is done", "20:48": "the hall is dark", "20:52": "Novak is in the basement", "20:54": "Victor types his last line",
 	"20:56": "Victor's call, and his death", "21:01": "his computer goes off", "21:02": "Reyes hears heels", "21:04": "Novak comes back up", "21:08": "the light is on",
-	"21:14": "Marsh's coffee", "22:20": "Marsh pays",
+	"21:14": "Sterling's coffee", "22:20": "Sterling pays",
 	"06:49": "the police come", "07:12": "they leave, and Novak calls",
 	"22:14": "your real report goes out", "22:30": "somebody copies it, on both nights", "05:30": "304 is cleaned", "06:38": "somebody takes key K-14", "06:45": "the bag goes to B-14",
-	"08:05": "Marsh's letter", "11:00": "Case 2 starts", "11:20": "the plan", "22:00": "the false report goes out", "23:15": "Marsh has it", "23:30": "the guards change", "23:36": "B-14 is opened",
+	"08:05": "Sterling's letter", "11:00": "Case 2 starts", "11:20": "the plan", "22:00": "the false report goes out", "23:15": "Sterling has it", "23:30": "the guards change", "23:36": "B-14 is opened",
 	"08:10": "the last talk", "09:00": "the end of Case 2",
 	"20:40": "wrong answer", "21:15": "wrong answer", "03:00": "wrong answer", "12:00": "wrong answer", "21:00": "a lie in your report",
 }
 
 ## Old facts. "Director" alone would tell a secret, and so would the room and the day of the first page.
-const GONE: Array[String] = ["Bureau", "Annex", "Compliance", "02:41", "police station", "The police opened my safe", "Officers did look", "12 pills", "No name given", "Compare with", "chief", "Audit", "AUDIT", "audit", "Inspector", "From Friday"]
+const GONE: Array[String] = ["Bureau", "Annex", "Compliance", "02:41", "police station", "The police opened my safe", "Officers did look", "12 pills", "No name given", "Compare with", "chief", "Audit", "AUDIT", "audit", "Inspector", "From Friday", "Marsh", "MARSH"]
 const SECRET: Array[String] = ["303", "3/03", "March", "2211", "Director"]
-const MAY_TELL: Array[String] = ["OPENING_DATE", "OPENING_ROOM", "LIST_LINE"]
+const MAY_TELL: Array[String] = ["OPENING_DATE", "OPENING_ROOM", "LIST_LINE", "CALENDAR"]
 
 var _errors: Array[String] = []
 var _texts: Dictionary = {}                 # key or place -> text, as the player reads it
@@ -62,7 +62,7 @@ func _initialize() -> void:
 	await process_frame
 	_read_everything()
 	for check: String in [
-		"_check_every_text_has_its_facts", "_check_every_time_is_known", "_check_no_old_fact_comes_back", "_check_nobody_tells_the_secret",
+		"_check_every_text_has_its_facts", "_check_every_time_is_known", "_check_no_old_fact_comes_back", "_check_the_old_name_is_gone", "_check_nobody_tells_the_secret",
 		"_check_both_police_reports_say_the_same", "_check_nobody_names_a_head_of_the_department", "_check_the_letter_leaves_time_for_the_trap", "_check_numbers_fit_together", "_check_times_fit_together", "_check_every_right_pair_can_be_seen", "_check_a_missing_fact_is_found",
 	]:
 		var before: int = _errors.size()
@@ -147,6 +147,30 @@ func _check_no_old_fact_comes_back() -> void:
 			_assert(not String(_texts[key]).contains(old), "%s says '%s' again: '%s'" % [key, old, _texts[key]])
 
 
+## The killer was called Marsh until 27 December. A real fencer has that name, so Keiki chose Corinne Sterling.
+## Ids, node names and file names may keep the old one ("C1_BAY_MARSH_00", "MarshRig", "face_marsh"). A word of its own may not, not even in a comment.
+func _check_the_old_name_is_gone() -> void:
+	var old_name := RegEx.create_from_string("\\b(Marsh|MARSH)\\b")
+	var read: int = 0
+	for folder: String in ["res://data", "res://autoload", "res://scenes"]:
+		for path: String in _files_in(folder):
+			if path.get_extension() in ["gd", "tscn", "tres", "csv"]:
+				read += 1
+				for hit: RegExMatch in old_name.search_all(FileAccess.get_file_as_string(path)):
+					_assert(false, "%s still says %s: '%s'" % [path, hit.get_string(), FileAccess.get_file_as_string(path).substr(maxi(hit.get_start() - 30, 0), 70).replace("\n", " ")])
+	_assert(read > 50, "Only %d files were read" % read)
+	_assert(_all_text().contains("Corinne Sterling") and String(_texts["REPORT_SIGNED"]) == "Sterling", "The new name is missing")
+
+
+func _files_in(folder: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for f: String in DirAccess.get_files_at(folder):
+		out.append(folder + "/" + f)
+	for d: String in DirAccess.get_directories_at(folder):
+		out.append_array(_files_in(folder + "/" + d))
+	return out
+
+
 func _check_nobody_tells_the_secret() -> void:
 	for key: String in _texts:
 		if key in MAY_TELL:
@@ -198,7 +222,7 @@ func _check_numbers_fit_together() -> void:
 	for key: String in _texts:
 		said += 1 if String(_texts[key]).contains("23 minutes") else 0
 	_assert(said == 1, "'23 minutes' stands in %d texts" % said)
-	_assert(_all_text().contains("42 copied pages") and String(_texts["C1_AMBUSH_SLIP_01"]).contains("forty-two"), "Marsh and your report do not know the same number of pages")
+	_assert(_all_text().contains("42 copied pages") and String(_texts["C1_AMBUSH_SLIP_01"]).contains("forty-two"), "Sterling and your report do not know the same number of pages")
 	for word: String in ["Voucher 409", "B-14", "K-14", "MK-3"]:
 		_assert(_all_text().count(word) >= 2, "'%s' stands in one text only" % word)
 	for hit: RegExMatch in RegEx.create_from_string("[Vv]oucher (\\d+)").search_all(_all_text()):
@@ -210,7 +234,7 @@ func _check_times_fit_together() -> void:
 	_assert(copied >= 3, "The copying at 22:30 stands in %d texts: both nights and the helper's routine" % copied)
 	for order: Array in [["20:18", "20:24"], ["20:34", "20:35"], ["20:48", "20:56"], ["20:56", "21:01"], ["21:02", "21:14"], ["22:14", "22:30"], ["22:00", "22:30"], ["22:30", "23:15"], ["23:15", "23:30"], ["23:30", "23:36"], ["06:38", "06:45"]]:
 		_assert(_minutes(order[0]) < _minutes(order[1]), "%s is not before %s" % order)
-	_assert(_minutes("23:36") - _minutes("23:30") < 15, "Marsh is not there while the guards change")
+	_assert(_minutes("23:36") - _minutes("23:30") < 15, "Sterling is not there while the guards change")
 
 
 ## The clues of every right answer in a talk must share something that a player can read.

@@ -161,7 +161,7 @@ func _check_you_pick_photos_not_names() -> void:
 func _check_marsh_says_why_she_answers() -> void:
 	var graph: Dictionary = Case1Database.build_marsh_graph()
 	var first: Dictionary = graph[graph[&"start"]["next"]]
-	_assert(first["type"] == "line" and tr(String(first["line_key"])) == "I must answer you. So ask.", "Marsh's first words are '%s'" % tr(String(first.get("line_key", ""))))
+	_assert(first["type"] == "line" and tr(String(first["line_key"])) == "I must answer you. So ask.", "Sterling's first words are '%s'" % tr(String(first.get("line_key", ""))))
 	_assert(tr(String(graph[first["next"]]["line_key"])).contains("Locked from the inside"), "Her statement does not come right after that")
 	_assert(Case1Database.get_all_dialogue_line_keys().has(String(first["line_key"])), "The line is not in the list of all lines")
 	_finished = true

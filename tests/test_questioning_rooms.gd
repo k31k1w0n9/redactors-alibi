@@ -1,12 +1,12 @@
 extends SceneTree
 
-## The two rooms of the questioning: Marsh sits in her own office, Reyes in the plain grey room.
+## The two rooms of the questioning: Sterling sits in her own office, Reyes in the plain grey room.
 ## Her office is a room of City Hall like Victor's (Keiki, 26 December 2026: "aren't her room looks quite different from victor and hales
 ## room won't that be odd?"): the same walls, floor, skirting and lamp. Only the pieces below say that she is better paid.
 ## In her room there is no pane of ribbed glass, so the glass of her framed honour breaks instead. It has to be seen beside the text box.
 
 ## All that may stand in her office. A new piece needs a yes from Keiki
-const PIECES: Array[String] = ["boss_desk", "arm_chair_leather", "bookcase_glass_tall", "club_sofa_red", "tea_table", "framed_honour"]
+const PIECES: Array[String] = ["boss_desk", "arm_chair_leather", "bookcase_glass_tall", "club_sofa_red", "tea_table", "framed_honour", "small_safe"]
 const OF_THE_BUILDING: Array[String] = ["window_grey_blinds", "pendant_cone_v2", "door_304", "round_back_chair"]
 const Plan := preload("res://tests/plan_view.gd")
 
@@ -25,9 +25,11 @@ func _initialize() -> void:
 	_ss = root.get_node("ScreenStack")
 	_cs.set("progress_path", "user://test_questioning_rooms.cfg")
 	for check: String in [
-		"_check_marsh_has_her_own_office", "_check_only_these_pieces_are_hers", "_check_it_is_the_same_building_as_victors_room", "_check_each_piece_has_its_own_place", "_check_you_see_her_and_the_frame_beside_the_text", "_check_a_mistake_breaks_the_frame",
+		"_check_marsh_has_her_own_office", "_check_only_these_pieces_are_hers", "_check_it_is_the_same_building_as_victors_room", "_check_each_piece_has_its_own_place", "_check_her_safe_is_shut_on_wednesday_only", "_check_you_see_her_and_the_frame_beside_the_text", "_check_a_mistake_breaks_the_frame",
 		"_check_the_trap_breaks_it_all_the_way", "_check_the_light_leaves_her_face_when_she_lies", "_check_her_sleeve_glows_when_she_says_so", "_check_the_keys_lie_on_a_dark_strip", "_check_the_licences_are_written_down",
 	]:
+		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
+			continue
 		var before: int = _errors.size()
 		_ss.call("clear_all")
 		_cs.call("reset_case")
@@ -97,7 +99,7 @@ func _check_marsh_has_her_own_office() -> void:
 		await _talk(encounter)
 		var plain: bool = encounter == &"reyes"
 		_assert(_plain().visible == plain, "%s: the plain grey room is for Reyes only" % encounter)
-		_assert(_office().visible != plain, "%s: the office with the sofa is for Marsh only" % encounter)
+		_assert(_office().visible != plain, "%s: the office with the sofa is for Sterling only" % encounter)
 		_assert((_bay.get_node("MarshRig") as Node3D).visible != plain, "%s: the wrong person sits there" % encounter)
 	_finished = true
 
@@ -105,7 +107,7 @@ func _check_marsh_has_her_own_office() -> void:
 func _check_only_these_pieces_are_hers() -> void:
 	await _talk(&"marsh")
 	for piece: String in PIECES:
-		_assert(_piece(piece) != null, "Marsh's office has no %s" % piece)
+		_assert(_piece(piece) != null, "Sterling's office has no %s" % piece)
 	for n: Node in _office().get_children():
 		if n.scene_file_path != "":
 			var piece: String = n.scene_file_path.get_file().get_basename().trim_prefix("prop_")
@@ -116,6 +118,66 @@ func _check_only_these_pieces_are_hers() -> void:
 
 ## Keiki, 26 December 2026: "The sofa shouldnt be sticking close to the book shelves seems odd, and the coffee table should be in front of
 ## sofa not next to". The sizes are those of real offices, see tests/plan_view.gd
+## Keiki, 27 December: "every characters and their respective environment", and "Build all": her safe is shut on Wednesday. After your report it is open and
+## empty. Nobody speaks about it. You can see it past her, beside the text.
+func _check_her_safe_is_shut_on_wednesday_only() -> void:
+	_finished = true
+	var safe: Node3D = _piece("small_safe")
+	_assert(safe != null, "Sterling has no safe")
+	if safe == null:
+		return
+	var door := safe.find_child("SafeDoor", true, false) as Node3D
+	for day: Array in [[&"marsh", false], [&"ambush", true], [&"case2_trap", true], [&"marsh", false]]:
+		await _talk(day[0])
+		_assert((absf(door.rotation_degrees.y) > 70.0) == day[1] and (day[1] or absf(door.rotation_degrees.y) < 0.5), "In the talk '%s' the door of the safe stands at %.0f degrees" % [day[0], door.rotation_degrees.y])
+	var walls: Rect2 = Plan.covers(safe)
+	_assert(absf(safe.global_position.y - _office().global_position.y) < 0.01, "The safe does not stand on the floor")
+	for piece: String in ["club_sofa_red", "tea_table", "bookcase_glass_tall", "boss_desk"]:
+		_assert(Plan.between(walls, Plan.covers(_piece(piece))) > 0.25, "The safe stands too close to %s" % piece)
+	await _talk(&"ambush")
+	_assert(Plan.between(Plan.covers(safe), Plan.covers(_piece("club_sofa_red"))) > 0.10 and Plan.between(Plan.covers(safe), Plan.covers(_piece("tea_table"))) > 0.10, "The open door of the safe hits the sofa or the table")
+	# nothing hides it: neither Sterling nor the table, and it does not lie under the text box
+	var body: AABB = AABB()
+	var first: bool = true
+	for n: Node in safe.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi == door or door.is_ancestor_of(mi):
+			continue
+		var box: AABB = mi.global_transform * mi.get_aabb()
+		body = box if first else body.merge(box)
+		first = false
+	var marsh := _bay.get("_marsh_rig") as Node3D
+	var hidden: int = 0
+	var all: int = 0
+	for u: float in [0.12, 0.5, 0.88]:
+		for v: float in [0.15, 0.5, 0.88]:
+			var at := Vector3(lerpf(body.position.x, body.end.x, u), lerpf(body.position.y, body.end.y, v), body.end.z)
+			var on: Vector2 = _on_screen(at)
+			_assert(on.x > 0.36 and on.x < 0.97 and on.y > 0.10 and on.y < 0.93, "The safe is not in the picture: %s" % on)
+			all += 1
+			if _is_hidden(at, [marsh, _piece("tea_table"), _piece("club_sofa_red"), _piece("boss_desk")]):
+				hidden += 1
+	_assert(hidden <= 2, "%d of %d parts of the safe are hidden" % [hidden, all])
+
+
+## Does something stand between the visitor's eyes and this place? The real shapes count, not their boxes
+func _is_hidden(place: Vector3, by: Array) -> bool:
+	var eye: Vector3 = (_bay.get("bay_camera") as Camera3D).global_position
+	for piece: Node3D in by:
+		for n: Node in piece.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			if mi.mesh == null or not mi.is_visible_in_tree():
+				continue
+			var from: Vector3 = mi.global_transform.affine_inverse() * eye
+			var to: Vector3 = mi.global_transform.affine_inverse() * place
+			if mi.get_aabb().intersects_segment(from, to) == null:
+				continue
+			var mesh: TriangleMesh = mi.mesh.generate_triangle_mesh()
+			if mesh != null and not mesh.intersect_segment(from, to).is_empty():
+				return true
+	return false
+
+
 func _check_each_piece_has_its_own_place() -> void:
 	await _talk(&"marsh")
 	var sofa: Rect2 = Plan.covers(_piece("club_sofa_red"))
@@ -134,7 +196,7 @@ func _check_each_piece_has_its_own_place() -> void:
 	_assert(table.position.x - desk.end.x > Plan.WALK, "Nobody can walk between the desk and the table, %.2f m" % (table.position.x - desk.end.x))
 	_assert(desk.size.x < 2.2 and desk.size.y < 1.1, "No office has a desk of %s m" % desk.size)
 	var back: float = (_office().find_child("SkirtingBack", true, false) as Node3D).global_position.z
-	_assert(desk.position.y - back > Plan.BEHIND_A_DESK and books.end.y < chair.position.y - 0.60, "Marsh cannot push her chair back")
+	_assert(desk.position.y - back > Plan.BEHIND_A_DESK and books.end.y < chair.position.y - 0.60, "Sterling cannot push her chair back")
 	_assert(absf(books.get_center().x - chair.get_center().x) < 0.60, "The books are for work, so they stand behind her chair")
 	_assert(door != null, "Her office has no door")
 	if door != null:
@@ -185,12 +247,12 @@ func _check_you_see_her_and_the_frame_beside_the_text() -> void:
 	await _talk(&"marsh")
 	var skeleton := (_bay.get_node("MarshRig") as Node3D).find_child("Skeleton3D", true, false) as Skeleton3D
 	var head: Vector2 = _on_screen(skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("head")).origin)
-	_assert(head.x > 0.25 and head.x < 0.42 and head.y > 0.25 and head.y < 0.60, "Marsh should sit left of the text, her head is at %s" % head)
+	_assert(head.x > 0.25 and head.x < 0.42 and head.y > 0.25 and head.y < 0.60, "Sterling should sit left of the text, her head is at %s" % head)
 	var glass := _office().find_child("HonourGlass", true, false) as MeshInstance3D
 	var half: Vector2 = (glass.mesh as QuadMesh).size * 0.5
 	for corner: Vector3 in [Vector3(-half.x, half.y, 0), Vector3(half.x, half.y, 0), Vector3(half.x, -half.y, 0)] as Array[Vector3]:
 		var at: Vector2 = _on_screen(glass.global_transform * corner)
-		_assert(at.x > head.x + 0.02 and at.x < 0.56 and at.y > 0.07 and at.y < 0.56, "The frame that breaks must be seen between Marsh and the text, a corner is at %s" % at)
+		_assert(at.x > head.x + 0.02 and at.x < 0.56 and at.y > 0.07 and at.y < 0.56, "The frame that breaks must be seen between Sterling and the text, a corner is at %s" % at)
 	var sofa: Vector2 = _on_screen(_piece("club_sofa_red").global_position + Vector3(0, 0.45, 0))
 	_assert(sofa.x > 0.5 and sofa.x < 0.95 and sofa.y < 0.80, "The red sofa should be in the picture, it is at %s" % sofa)
 	var table: Vector2 = _on_screen(_piece("tea_table").global_position + Vector3(0, 0.45, 0))

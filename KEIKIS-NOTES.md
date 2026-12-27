@@ -1,5 +1,7 @@
 # Keiki's issues and research (26 December 2026, evening)
 
+Sterling was called Marsh until Dec 27, so file names still say marsh.
+
 Everything Keiki said about the look, in their own words, with the state of each point. Then the research Keiki sent, and what it means for the game. If something here and HANDOFF.md differ, ask Keiki.
 
 ## 1. The rooms now: built after Keiki's 13 preview pictures
@@ -13,7 +15,10 @@ They are only a target for the setup and the mood. No word, number or sign from 
 | On Marsh's first new room with dark wooden walls: "But aren't her room looks quite different from victor and hales room won't that be odd?" and "Like she is better paid but won't that be too inconsistent" | **The building is the same everywhere. Only a few pieces of furniture tell who is better paid.** See CODE-GUIDE.md, "Build a room in City Hall" |
 | "The sofa shouldnt be sticking close to the book shelves seems odd, and the coffee table should be in front of sofa not next to, research of basic office setup and lawyers office or chamber setup in game before any new ideas in furniture placements" | **Look at real rooms first, draw the room from above, show it, then build.** The free floor in metres is in CODE-GUIDE.md |
 | "Build both", about Room 303 and Hale's room | Built. Room 303 is the only warm room |
-| "Hale and victors are same rank or not? like their occupation role? As if they are the same rank they should hv similar layout rooms right? And why 303 is especially small", and "Fax and notice board should be consistent too right?" | **Same rank, same office.** Hale's room is Victor's room turned round, with the same standard pieces in the same places, also the fax and the notice board. Room 303 is the biggest room now. After "Build both" it is in test-13. See CODE-GUIDE.md |
+| "Hale and victors are same rank or not? like their occupation role? As if they are the same rank they should hv similar layout rooms right? And why 303 is especially small", and "Fax and notice board should be consistent too right?" | **Same rank, same office.** Hale's room is Victor's room once more, with the same standard pieces in the same places, also the fax and the notice board. Room 303 is the biggest room now. After "Build both" it is in test-13. See CODE-GUIDE.md |
+| "Door for both hale and victors office should probably put beside window like the original hales room as open door should first see visitors chair in sight than first see working desk" | Built in test-14, in both rooms. The window has shut blinds, because of your privacy rule |
+| "The lamp position on Victors room is weird now, can u research on stuff on tables setup and stuff for office and lawyers chambers desk as reference also, the red lamp is a very strong visual impression spot if that's a clue it will be best, if not than probably best to make hales room more similar in vibe" | Built in test-14. The red lamp stands at the writing pad and lights Victor's papers. You can look at it, and Hale thinks: "The police say he fell on this. It is clean." Hale's room has Victor's light, but no red lamp |
+| "But each room should hv their own characteristics derived from their personality", "So player feels more into it and can probably hint them hale is not what they really thinks he is etc.", "Not just hale but every characters and their respective environment" | **Same building, own things.** After "Build all", 8 quiet signs are in test-14. The list is in CODE-GUIDE.md |
 | "Yes, add them", about the hall camera, the missing tape, the post boxes and the extra key in Case 1 | Built. They are no clue cards, and nobody explains them |
 
 The computer in Office 304 was "still odd in place, like does not blend in". It is a late 1990s computer now, on the side part of Victor's desk, darker, and switched off.
@@ -38,9 +43,9 @@ The computer in Office 304 was "still odd in place, like does not blend in". It 
 | "Computer place looks weird", "still odd in place, like does not blend in" | Done, see part 1. Keiki has seen it and said nothing against it |
 | Refine it from the new references, and the time is 1990s to 2000s | Done: a framed certificate, a small bookcase of wood and glass, a late 1990s computer |
 
-**Done on 26 December, after Keiki's 13 preview pictures:** the clue is "Door glass and map" now, Office 305 has the same door, the clue photos are new, and "Cabinet corner" is from close up. Hale's desk and Marsh's room are built too. All of it is in test-12, and the rooms by rank are in test-13.
+**Done on 26 December, after Keiki's 13 preview pictures:** the clue is "Door glass and map" now, Office 305 has the same door, the clue photos are new, and "Cabinet corner" is from close up. Hale's desk and Marsh's room are built too. All of it is in test-12, the rooms by rank are in test-13, and the door beside the window with the 8 signs is in test-14.
 
-**Open story question for Keiki:** with a window in the door, Hale could see two shapes, and one of them falls, but not who it is. Now Hale only hears it. Don't change it before Keiki answers.
+**Settled on 27 December ("Two shapes"):** through the window in the door, Hale saw two shapes, and one of them falls, but not who it is. It is in STORY.md. No text in the game changes.
 
 ## 3. The time of the game: use 1997
 

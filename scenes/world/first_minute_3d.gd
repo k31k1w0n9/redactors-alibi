@@ -19,7 +19,7 @@ const LOOK: Dictionary = {
 	"ambient": 0.13, "ambient_color": Color(0.40, 0.52, 0.64), "exposure": 1.0, "contrast": 1.12, "saturation": 0.95, "fog": 0.020,
 }
 
-## Room 303 from above: x and z in metres. It is the room of the head of the department, so it is bigger than Marsh's. Its rear wall stands in one line
+## Room 303 from above: x and z in metres. It is the room of the head of the department, so it is bigger than Sterling's. Its rear wall stands in one line
 ## with the outer wall of Office 304. The left half, with the sofa, cannot be seen from the hall. It waits for Case 5.
 const ROOM := Rect2(-6.22, -5.34, 8.60, 5.20)
 const REAR: float = ROOM.position.y
@@ -304,7 +304,7 @@ func _build_room() -> void:
 				_bulb_full.append(float(SHINING[src.resource_name]))
 
 
-## Where the head of the department sat with visitors: the sofa and the low table of Marsh's room, in the leather of this room, and two more soft chairs.
+## Where the head of the department sat with visitors: the sofa and the low table of Sterling's room, in the leather of this room, and two more soft chairs.
 ## The way to sit there is wide enough on every side (look/furniture-rules.md). Nobody sees it in Case 1.
 func _build_talk_corner() -> void:
 	var tan_: Node3D = _model("prop_club_chair_tan.glb", TALK + Vector3(1.17, 0.0, -0.67), Vector3(0.0, -90.0, 0.0))
