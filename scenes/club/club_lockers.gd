@@ -187,9 +187,7 @@ func _build_lockers() -> void:
 	var hook := ClubShapes.new()
 	hook.box(Vector3(middle, FLOOR + 1.355, FAR - 0.20), Vector3(0.008, 0.11, 0.008))
 	hook.add_to(self, "Hook", ClubParts.brass())
-	mask = ClubParts.empty_mask(self, Transform3D(Basis(Vector3.UP, deg_to_rad(68.0)), Vector3(middle + 0.115, FLOOR + 1.429 + 0.205, FAR - 0.25)))
-	mask.scale = Vector3.ONE * 0.92
-	mask.position.y = FLOOR + 1.429 + 0.205 * 0.92
+	mask = ClubParts.empty_mask(self, Transform3D(Basis(Vector3.UP, deg_to_rad(68.0)), Vector3(middle + 0.115, FLOOR + 1.429 + 0.156, FAR - 0.25))) # it stands on its white bib
 	glove = ClubParts.glove(self, true, Transform3D(Basis(Vector3.UP, deg_to_rad(96.0)), Vector3(middle - 0.150, FLOOR + 1.430, FAR - 0.33)))
 
 

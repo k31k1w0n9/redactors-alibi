@@ -104,7 +104,7 @@ static func mask(parent: Node3D, at: Transform3D, kind: String = "club") -> Node
 	m.add_child(turn)
 	var clothes: GDScript = load("res://scenes/fencing/fencer_clothes.gd")
 	for id: StringName in clothes.STIFF:
-		if String(id).begins_with(kind + "_"):
+		if String(id).begins_with(kind + "_") and id != StringName(kind + "_dark"): # nobody is in it
 			var p := MeshInstance3D.new()
 			p.mesh = load(AT + id + ".res")
 			p.material_override = clothes.material_of(id)

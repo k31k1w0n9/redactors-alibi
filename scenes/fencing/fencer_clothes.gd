@@ -15,18 +15,20 @@ const SELF_LAYER_BIT: int = 2 # what your own eyes don't see: your head
 const SOFT: Array[StringName] = [&"jacket", &"breeches", &"strap", &"socks", &"neck", &"hand_l", &"glove_r", &"cuff_r", &"patch_name", &"patch_arm", &"patch_thigh_r", &"patch_thigh_l", &"shadow"]
 const STIFF: Dictionary[StringName, StringName] = {
 	&"shoe_r": &"foot_r", &"sole_r": &"foot_r", &"shoe_l": &"foot_l", &"sole_l": &"foot_l",
-	&"club_wire": &"head", &"club_dark": &"head", &"club_trim": &"head", &"club_lining": &"head", &"club_bib": &"head", &"club_strap": &"head", &"club_tongue": &"head",
-	&"own_wire": &"head", &"own_dark": &"head", &"own_frame": &"head", &"own_shell": &"head", &"own_silver": &"head", &"own_bib": &"head",
+	&"club_dark": &"head", &"club_lining": &"head", &"club_band": &"head", &"club_trim": &"head", &"club_bib": &"head", &"club_rivets": &"head", &"club_strap": &"head", &"club_tongue": &"head", &"club_wire": &"head",
+	&"own_dark": &"head", &"own_lining": &"head", &"own_shell": &"head", &"own_frame": &"head", &"own_bib": &"head", &"own_silver": &"head", &"own_plate": &"head", &"own_straps": &"head", &"own_wire": &"head",
 	&"cap": &"head", &"hair": &"head", &"strands": &"head",
 }
 const PEOPLE_LAYER: int = 8 # the light through the windows leaves this layer out: see on_person()
 const SKIN := Color(0.90, 0.735, 0.675)
+const STEEL := Color(0.405, 0.425, 0.45)
+const BLUE_STEEL := Color(0.135, 0.185, 0.285) # Sterling's own colour. It is darker than the club's: nobody can say who looks out of it
 
 ## jacket, breeches, socks, shoes, mask, hair or cap, what is on the back, and the badge.
 const WEARS: Dictionary[StringName, Dictionary] = {
 	&"hale": {"body": &"hale", "jacket": Color(0.955, 0.952, 0.945), "breeches": Color(0.955, 0.952, 0.945), "socks": Color(0.94, 0.938, 0.932), "shoes": Color(0.88, 0.885, 0.88), "mask": &"club", "head": &"hair", "name": "patch_guest", "badge": "", "thighs": false},
-	&"sterling": {"body": &"sterling", "jacket": Color(0.972, 0.970, 0.966), "breeches": Color(0.972, 0.970, 0.966), "socks": Color(0.965, 0.963, 0.958), "shoes": Color(0.97, 0.975, 0.98), "mask": &"own", "head": &"", "name": "patch_sterling", "badge": "patch_shield", "thighs": true},
-	&"member": {"body": &"sterling", "jacket": Color(0.89, 0.87, 0.83), "breeches": Color(0.89, 0.87, 0.83), "socks": Color(0.85, 0.85, 0.84), "shoes": Color(0.76, 0.75, 0.71), "mask": &"club", "head": &"cap", "name": "", "badge": "patch_club", "thighs": false},
+	&"sterling": {"body": &"sterling", "jacket": Color(0.972, 0.970, 0.966), "breeches": Color(0.972, 0.970, 0.966), "socks": Color(0.965, 0.963, 0.958), "shoes": Color(0.97, 0.975, 0.98), "mask": &"own", "head": &"cap", "cap": Color(0.030, 0.042, 0.085), "name": "patch_sterling", "badge": "patch_shield", "thighs": true},
+	&"member": {"body": &"sterling", "jacket": Color(0.89, 0.87, 0.83), "breeches": Color(0.89, 0.87, 0.83), "socks": Color(0.85, 0.85, 0.84), "shoes": Color(0.76, 0.75, 0.71), "mask": &"club", "head": &"cap", "cap": Color(0.93, 0.935, 0.94), "name": "", "badge": "patch_club", "thighs": false},
 }
 
 static var _kept: Dictionary[String, Material] = {}
@@ -89,6 +91,7 @@ func dress(who: StringName) -> void:
 			parts[id].visible = name.begins_with(String(w.mask) + "_")
 	if parts.has(&"cap"):
 		parts[&"cap"].visible = w.head == &"cap"
+		parts[&"cap"].material_override = cloth(w.get("cap", Color.WHITE))
 	parts[&"jacket"].material_override = cloth(w.jacket)
 	parts[&"breeches"].material_override = cloth(w.breeches)
 	parts[&"strap"].material_override = cloth(w.breeches)
@@ -139,7 +142,7 @@ func _piece(id: StringName) -> MeshInstance3D:
 
 static func material_of(id: StringName) -> Material:
 	match id:
-		&"own_silver":
+		&"own_silver", &"club_rivets":
 			return _metal(Color(0.72, 0.74, 0.78), 0.32)
 		&"neck", &"hand_l":
 			return skin_colour()
@@ -147,17 +150,25 @@ static func material_of(id: StringName) -> Material:
 			return leather()
 		&"sole_r", &"sole_l":
 			return cloth(Color(0.42, 0.40, 0.37), 0.0, 0.0, 0.8, 0.3)
-		&"club_wire", &"own_wire":
-			return wire()
-		&"club_dark", &"own_dark":
-			return ClubParts.paint(Color(0.010, 0.012, 0.016), 0.95)
+		&"club_wire":
+			return wire(STEEL)
+		&"club_band":
+			return wire(STEEL, true)
+		&"own_wire":
+			return wire(BLUE_STEEL)
+		&"own_shell":
+			return wire(BLUE_STEEL, true)
+		&"club_dark", &"own_dark": # what you see of a face: only that somebody is there
+			return cloth(Color(0.30, 0.235, 0.21), 0.0, 0.0, 0.9, 0.05)
 		&"club_trim":
-			return cloth(Color(0.045, 0.048, 0.055), 0.0, 0.0, 0.5, 0.4)
+			return cloth(Color(0.036, 0.038, 0.044), 0.0, 0.0, 0.70, 0.14)
 		&"club_strap":
 			return cloth(Color(0.98, 0.98, 0.96), 0.5, 1.0)
-		&"club_lining":
-			return cloth(Color(0.62, 0.64, 0.68), 0.6)
-		&"own_frame", &"own_shell":
+		&"club_lining", &"own_lining":
+			return black_cloth()
+		&"own_frame":
+			return cloth(Color(0.040, 0.062, 0.135), 0.0, 0.0, 0.70, 0.14)
+		&"own_plate", &"own_straps":
 			return lacquer()
 		&"hair":
 			return dark_hair()
@@ -245,6 +256,14 @@ static func lacquer() -> StandardMaterial3D:
 		return m)
 
 
+## The cushion inside a mask.
+static func black_cloth() -> StandardMaterial3D:
+	return _once("black_cloth", func() -> Material:
+		var m: StandardMaterial3D = ClubParts.paint(Color(0.014, 0.016, 0.020), 0.95)
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		return m)
+
+
 static func dark_hair() -> StandardMaterial3D:
 	return _once("dark_hair", func() -> Material:
 		var m: StandardMaterial3D = ClubParts.paint(Color(0.024, 0.026, 0.034), 0.80)
@@ -254,10 +273,12 @@ static func dark_hair() -> StandardMaterial3D:
 		return m)
 
 
-static func wire() -> ShaderMaterial:
-	return _once("mask_wire", func() -> Material:
+## The wire of a mask: the round front that you look through, or the band around the head with black cloth behind it.
+static func wire(steel: Color, band: bool = false) -> ShaderMaterial:
+	return _once("mask_wire%s%s" % [steel, band], func() -> Material:
 		var mat := ShaderMaterial.new()
-		mat.shader = load(AT + "mask_wire.gdshader")
+		mat.shader = load(AT + ("mask_band.gdshader" if band else "mask_wire.gdshader"))
+		mat.set_shader_parameter("steel", steel)
 		return mat)
 
 

@@ -95,6 +95,15 @@ def rim_far(V,F):
     from scipy.spatial import cKDTree
     E=np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); k=np.sort(E,1); u,c=np.unique(k,axis=0,return_counts=True); B=u[c==1]; t=np.linspace(0,1,6)[:,None,None]; P=(V[B[:,0]]*(1-t)+V[B[:,1]]*t).reshape(-1,3); return np.minimum(cKDTree(P).query(V)[0],.06)
 def at(P,b,V): M=P[b]; return V@M[:3,:3].T+M[:3,3]
+def soft_head(p):
+    """only the soft shape of a head: no eyes, no lips, nobody"""
+    from scipy.ndimage import gaussian_filter
+    h=p.J['head']; f=[g for g in p.faces('body') if all(p.V[i,1]>h[1]-.13 for i in g)]; T=BVHTree.FromPolygons((p.V-h).tolist(),[list(map(int,g)) for g in f]); c=np.array([0,.030,-.010]); a=np.linspace(-1.75,1.75,57); e=np.linspace(-1.05,1.45,45); d=np.stack([np.sin(a)*np.cos(e)[:,None],np.broadcast_to(np.sin(e)[:,None],(45,57)),-np.cos(a)*np.cos(e)[:,None]],-1)
+    r=np.array([[.30-(T.ray_cast(Vector(c+x*.30),Vector(-x),.30)[3] or .20) for x in y] for y in d],float); r=gaussian_filter(np.minimum(r,.150),(3.2,3.6)); return grid(c+d*(r+.004)[...,None],False,True)
+def make_masks(p,big,Q):
+    """the bib lies on the jacket of the guard. Behind the wire there is only a dark, soft shape: nobody can say who it is"""
+    M=Q['guard']['head']; J=big['jacket']; jv=(J['pose']['guard'][0]-M[:3,3])@M[:3,:3]; V,F=soft_head(p)
+    return {k:Mask(k,(jv,J['F']),(V,F),MASK[WHO] if k=='own' or WHO=='hale' else MASK['member']) for k in ('club','own')}
 def one_pose(a):
     k,want,block=a; return [(bake_open if thin else bake)(V,N,block,n=n) for V,N,n,thin in want]
 def main(path):
@@ -119,7 +128,7 @@ def main(path):
         r=np.array(r); r=np.where(np.isnan(r),np.nanmean(r),r); r=np.convolve(np.r_[r[-3:],r,r[:3]],np.ones(5)/5,'same')[3:-3]; g=r+.0030+.0014*k**1.5; g=g*(1-sm(.16,0,k)*.20)
         rows.append(np.stack([np.cos(an)*g,np.full(40,t),np.sin(an)*g],1))
     inn=[r*[(np.hypot(r[:,0],r[:,2])-.002).mean()/np.hypot(r[:,0],r[:,2]).mean(),1,(np.hypot(r[:,0],r[:,2])-.002).mean()/np.hypot(r[:,0],r[:,2]).mean()] for r in rows[::-1][:6]]; lip=rows[-1]+[0,-.0012,0]; V,F=grid(np.array(rows+[lip]+inn),True,True); V=V@f[:3,:3].T+f[:3,3]; W=np.zeros((len(V),len(BODY))); W[:,ix('lowerarm_r')]=1; S=np.full((len(V),8),.06); y=np.concatenate([np.full(40,Ln-.165-t) for t in ts]+[np.full(280,0.)]); S[:,5]=-y-.010; S[:,2]=np.concatenate([np.full(40,t-Ln+.022) for t in ts]+[np.full(280,.06)]); cuff_seams=S; bare['cuff_r']=(V,F,W)
-    masks={k:Mask(k) for k in ('club','own')}; head=[(V,F) for n,(V,F) in masks['club'].parts if n in ('wire','bib','lining')]; fl=p.J['foot_r'][1]; sk=(socks[0]-p.J['foot_r'])[socks[0][:,0]>0]; shoes={q:dict(shoe(fl,sg,-.062,.203,sk)) for q,sg in (('_r',1),('_l',-1))}
+    masks=make_masks(p,big,Q); head=[(V,F) for n,(V,F) in masks['own' if WHO=='sterling' else 'club'].parts if n in ('wire','bib','lining')]; fl=p.J['foot_r'][1]; sk=(socks[0]-p.J['foot_r'])[socks[0][:,0]>0]; shoes={q:dict(shoe(fl,sg,-.062,.203,sk)) for q,sg in (('_r',1),('_l',-1))}
     jobs=[]; names=['breeches','jacket','socks']+list(bare)
     for k in SHAPES:
         P=Q[k]; L=[big[n]['pose'][k][0] for n in ('breeches','jacket')]+[move(socks[0],socks[2],R,P)]+[move(v,w,R,P) for v,f,w in bare.values()]; Fs=[big['breeches']['F'],big['jacket']['F'],socks[1]]+[f for v,f,w in bare.values()]; block=list(zip(L,Fs))+[(at(P,'head',v),f) for v,f in head]+[(at(P,'foot'+q,v),f) for q in shoes for v,f in (shoes[q]['upper'],shoes[q]['sole'])]
@@ -174,14 +183,14 @@ def main(path):
     V,F,W,kn=socks; S=np.full((len(V),8),.06); o.put('socks',V,F,None,W,S,None,np.stack([np.arctan2(V[:,2]+.03,np.abs(V[:,0])-.17)*.05,V[:,1]],1),None,None,lamp['socks'])
     for nm in bare: V,F,W=bare[nm]; S=np.full((len(V),8),.06); S=cuff_seams if nm=='cuff_r' else S; o.put(nm,V,F,None,W,S,None,None,None,None,lamp[nm])
     # stiff things
-    own=lambda L,far=.10:[pack([q]*3) for q in [bake_open(V,normals(V,F),L,far=far,n=48,eps=.002) for V,F in L]]
+    own=lambda L,far=.10,stop=None:[pack([q]*3) for q in [bake_open(V,normals(V,F),stop or L,far=far,n=48,eps=.002) for V,F in L]] # stop: what holds the light back. The wire of a mask doesn't
     for q,sg in (('_r',1),('_l',-1)):
         P=shoes[q]; V,F=join(P['upper'],P['laces']); n=len(P['upper'][0]); c=np.ones((len(V),3)); u=V[:n]; c[n:]=1.08; S=np.full((len(V),8),.06); S[:n,0]=u[:,0]-6.4*u[:,2]**2-.128; S[:n,1]=np.where((u[:,0]>.004)&(u[:,0]<.112),np.abs(u[:,2])-.0205-.05*np.clip(.05-u[:,0],0,1),.06); S[:n,2]=u[:,0]+.012-.35*(u[:,1]+.02); N=normals(V,F); vs,fs=P['sole']; aa=own([(V,F),(vs,fs)],.06); o.put('shoe'+q,V,F,N,None,S,None,None,c,None,aa[0]); o.put('sole'+q,vs,fs,None,None,None,None,None,None,None,aa[1])
     def head(name,V,F,**k): o.put(name,V,F,**k)
     for kind in ('club','own'):
         if kind=='own' and WHO=='hale': continue
-        M=masks[kind]; L=[(V,F) for n,(V,F) in M.parts]; b=own(L,.16)
-        for (n,(V,F)),a in zip(M.parts,b): o.put(f'{kind}_{n}',V,F,None,None,None,None,np.stack([V[:,0],V[:,1]-.4*V[:,2]],1),None,None,a)
+        M=masks[kind]; L=[(V,F) for n,(V,F) in M.parts if n!='wire']; b=own([(V,F) for n,(V,F) in M.parts],.16,L)
+        for (n,(V,F)),a in zip(M.parts,b): o.put(f'{kind}_{n}',V,F,None,None,None,None,M.uv[n],None,None,a)
     
     if WHO!='hale': V,F=cap(p); o.put('cap',V,F,None,None,np.full((len(V),8),.06))
     else:

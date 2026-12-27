@@ -230,14 +230,6 @@ static func _left_glove() -> ArrayMesh:
 	return _left
 
 
-## A fencing mask with nobody in it.
+## A fencing mask with nobody in it: the same club mask that people wear. The zero point is where the head turns, the wire looks to +z.
 static func empty_mask(parent: Node3D, at: Transform3D) -> Node3D:
-	var mask := Node3D.new()
-	mask.name = "Mask"
-	mask.transform = at
-	parent.add_child(mask)
-	thing(mask, "bib", cotton())
-	thing(mask, "wire", wire())
-	thing(mask, "wire_back", wire())
-	thing(mask, "trim", cotton())
-	return mask
+	return ClubGear.mask(parent, at)
