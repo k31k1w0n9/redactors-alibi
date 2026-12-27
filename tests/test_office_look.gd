@@ -312,6 +312,7 @@ func _check_the_calendar_has_no_3_march() -> void:
 	var days: PackedStringArray = " ".join(said.slice(1)).split(" ", false)
 	for day: int in range(1, 32):
 		_assert(days.has(str(day)) == (day != 3), "%d March is %s" % [day, "there" if days.has(str(day)) else "not there"])
+	_assert(said[2] == "1 2 4 5" and said[3].begins_with("6 "), "The month begins on a Tuesday, so the first week ends with the 5: %s" % said[2])
 	_assert(days.find("4") == days.find("2") + 1, "After the 2 comes %s" % days[days.find("2") + 1])
 	for word: String in said:
 		_assert(not word.contains("19") or word.split(" ", false).has("19"), "A year stands on the calendar: %s" % word)

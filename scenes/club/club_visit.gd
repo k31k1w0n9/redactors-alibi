@@ -21,7 +21,7 @@ signal left() # you go back to City Hall
 const WORLD_AT := Vector3(240.0, 0.0, 0.0)
 const SEAT := Vector3(-0.077, ClubHall.FLOOR, 2.703) # Mr. Varga on his bench
 const MEMBER_AT := Vector3(4.90, ClubHall.FLOOR, -1.80) # the other member, at the windows
-const MEET_FROM: float = 2.5 # metres: so close to the teacher, he speaks to you
+const MEET_FROM: float = 2.3 # metres: so close to the teacher, he speaks to you
 const BOOK := Vector3(-0.60, ClubHall.FLOOR + ClubHall.BENCH_HIGH + 0.008, 2.78)
 const BENCH_GLOVE := Vector3(-0.98, ClubHall.FLOOR + ClubHall.BENCH_HIGH + 0.001, 2.74)
 ## The back of the glove looks at you, the fingers up.

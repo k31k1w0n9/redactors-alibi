@@ -191,5 +191,5 @@ func _draw_calendar() -> void:
 	draw_rect(Rect2(40, 326, size.x - 80, 3), Color(0.45, 0.50, 0.54))
 	for r: int in range(2, rows.size()):
 		for word: String in rows[r].split(" "):
-			var day: int = (int(word) + 5) % 7 # the first day of this month is a Saturday
+			var day: int = (int(word) + 1) % 7 # the first day of this month is a Tuesday
 			column.call(word, day, 402.0 + step.y * (r - 2), CALENDAR_DAY, red if day == 0 else ink)
