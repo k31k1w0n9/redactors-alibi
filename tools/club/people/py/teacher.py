@@ -28,13 +28,13 @@ class Head:
     def strands(s,seed=7):
         """white hair, combed back: one soft shape with fine lines, thin at the hairline, and some loose hairs on it"""
         from scipy.spatial import cKDTree; V,N=s.V,s.N; top=V[:,1].max(); T=cKDTree(V); r=np.random.default_rng(seed); x,y,z=V.T; front=-.066+.018*sm(.035,.065,np.abs(x))      # the edge of the hair on the forehead
-        line=np.minimum(z-front,1); low=y-np.interp(z,[-.070,-.046,-.034,-.024,-.004,.012,.06],[.085,.060,.030,.002,-.004,-.026,-.044]); ok=(line>0)&(low>0)&(s.ear<.25)&(y>-.036)&((y>.085)|(z>-.048)); u=np.unique(s.F[np.all(ok[s.F],1)]); new=-np.ones(len(V),int); new[u]=np.arange(len(u)); f=new[s.F[np.all(ok[s.F],1)]]; v,n=V[u],N[u]; de=cKDTree(V[~ok]).query(v)[0]
+        line=np.minimum(z-front,1); low=y-np.interp(z,[-.070,-.046,-.034,-.024,-.004,.012,.06],[.085,.060,.030,.002,-.004,-.026,-.044]); ok=(line>0)&(low>0)&((((z-.006)/.023)**2+((y+.002)/.035)**2>1)|(np.abs(x)<.055))&(y>-.036)&((y>.085)|(z>-.048)); u=np.unique(s.F[np.all(ok[s.F],1)]); new=-np.ones(len(V),int); new[u]=np.arange(len(u)); f=new[s.F[np.all(ok[s.F],1)]]; v,n=V[u],N[u]; de=cKDTree(V[~ok]).query(v)[0]
         up=np.clip((v[:,1]-.05)/(top-.05),0,1); S,F=loop(f,len(v)); v,n,de,up=S@v,norm3(S@n),S@de,S@up; side=np.sign(v[:,0]); g=np.clip((v[:,1]-.075)/.05,0,1)
         # the lines go the way the comb went: back on the top, back and down at the sides
-        across=np.where(g>.5,v[:,0]+.10*v[:,2]*0,v[:,1]+.62*v[:,2]); k=r.normal(size=(5,3)); wave=lambda q,w:sum(np.sin(q*f_+a)*b for f_,a,b in zip((210,390,640,980,1500),r.uniform(0,6.28,5),(.6,.8,.8,.5,.4)))/1.6; l=wave(v[:,0]*1.+.0,1)*g+wave(v[:,1]+.62*v[:,2],1)*(1-g)
-        lift=(.0045+.0085*up)*sm(.0,.026,de)+.0010+.0011*l*sm(.004,.02,de); v=v+n*lift[:,None]; v[:,1]=np.maximum(v[:,1],-.040); tone=np.clip(.92+.085*l,.72,1.08)*(.80+.20*sm(.0,.02,de)); base=(v,F,tone[:,None]*np.array([[.70,.72,.745]])); tb=cKDTree(v); nb=normals(v,F); L=[]; shade=[]
+        across=np.where(g>.5,v[:,0]+.10*v[:,2]*0,v[:,1]+.62*v[:,2]); k=r.normal(size=(5,3)); wave=lambda q,w:sum(np.sin(q*f_+a)*b for f_,a,b in zip((95,170,270,390,520),r.uniform(0,6.28,5),(.7,.8,.7,.5,.3)))/1.6; l=wave(v[:,0]*1.+.0,1)*g+wave(v[:,1]+.62*v[:,2],1)*(1-g)
+        lift=(.0045+.0085*up)*sm(.0,.026,de)+.0010+.0006*l*sm(.004,.02,de); v=v+n*lift[:,None]; v[:,1]=np.maximum(v[:,1],-.040); tone=np.clip(.95+.020*l,.86,1.02)*(.80+.20*sm(.0,.02,de)); base=(v,F,tone[:,None]*np.array([[.70,.72,.745]])); tb=cKDTree(v); nb=normals(v,F); L=[]; shade=[]
         c=np.nonzero(de>.006)[0]
-        for i in r.choice(c,420):
+        for i in r.choice(c,90):
             p=v[i]+nb[i]*.0004; pa=[p.copy()]; long=r.uniform(.030,.060); m=6
             for q in range(1,m+1):
                 gg=np.clip((p[1]-.075)/.05,0,1); way=np.array([.05,.0,1.0])*gg+np.array([.03*np.sign(p[0]),-.55,.85])*(1-gg)+r.normal(0,.03,3); nn=nb[tb.query(p)[1]]; way=norm(way-nn*np.dot(way,nn)); p=p+way*long/m; b=tb.query(p)[1]; p=v[b]+nb[b]*(.0004+.0011*np.sin(np.pi*q/m)); pa.append(p.copy())

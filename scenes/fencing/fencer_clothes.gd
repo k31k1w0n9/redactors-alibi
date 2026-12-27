@@ -211,9 +211,9 @@ static func lacquer() -> StandardMaterial3D:
 
 static func dark_hair() -> StandardMaterial3D:
 	return _once("dark_hair", func() -> Material:
-		var m: StandardMaterial3D = ClubParts.paint(Color(0.060, 0.060, 0.076), 0.42)
+		var m: StandardMaterial3D = ClubParts.paint(Color(0.052, 0.052, 0.066), 0.66)
 		m.vertex_color_use_as_albedo = true
-		m.metallic_specular = 0.16
+		m.metallic_specular = 0.10
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		return m)
 

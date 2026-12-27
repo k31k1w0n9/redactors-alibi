@@ -11,11 +11,11 @@ const vec3 TOP = vec3(1.00, 0.985, 0.955);
 const vec3 WINDOW = vec3(0.50, 0.70, 1.00);
 const vec3 ROOM = vec3(0.86, 0.94, 1.00);
 const vec3 AROUND = vec3(0.62, 0.78, 1.00);
-const vec3 FLOOR = vec3(0.95, 0.80, 0.70);
-uniform float top_power = 0.56;
-uniform float window_power = 0.20;
+const vec3 FLOOR = vec3(0.62, 0.70, 0.86);
+uniform float top_power = 0.70;
+uniform float window_power = 0.22;
 uniform float room_power = 0.055;
-uniform float around_power = 0.055;
+uniform float around_power = 0.050;
 
 vec2 two(float p) {
 	p -= 1.0;
@@ -48,10 +48,10 @@ vec3 person_light(vec3 n, vec3 v, vec3 at, mat4 model, float rough, float gloss,
 	float st = reaches(t, own);
 	float sw = reaches(w, own);
 	float around = clamp(open_to.x + 0.55 * dot(open_to.yzw, own * n), 0.0, 1.0);
-	vec3 e = TOP * top_power * wrap(dot(n, t), 0.04) * st * st;
+	vec3 e = TOP * top_power * wrap(dot(n, t), 0.0) * st * st;
 	e += WINDOW * window_power * wrap(dot(n, w), 0.25) * sw;
 	e += ROOM * room_power * wrap(dot(n, r), 0.40) * reaches(r, own);
-	e += mix(FLOOR * 0.7, AROUND, n.y * 0.5 + 0.5) * around_power * around;
+	e += mix(FLOOR * 0.55, AROUND, n.y * 0.5 + 0.5) * around_power * around;
 	e *= mix(0.50, 1.0, smoothstep(0.0, 1.15, at.y)); // the lamps are high up: the feet get less
 	float power = mix(120.0, 4.0, sqrt(rough));
 	float strong = gloss * mix(3.0, 0.22, sqrt(rough));

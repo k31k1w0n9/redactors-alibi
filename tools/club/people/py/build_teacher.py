@@ -10,7 +10,7 @@ class Wear:
         h=np.where(isarm,np.where(fa[:,1]>.02,Lf-.002-fa[:,1],1.),np.minimum(y-(J['pelvis'][1]+.082),np.where(np.abs(x)<.12,ny+.004+.020*front*-1-y,1.))); d=np.where(isarm,.0045+.0045*sm(-.20,-.04,fa[:,1])*sm(Lf,.12,fa[:,1])-.0045*sm(Lf-.05,Lf-.02,fa[:,1]),.0030); Vs=smooth(V,F,4,.5,fix=arm*.4); W0=W; W=W.copy(); W[:,b('pelvis')]+=W[:,b('thigh_r')]+W[:,b('thigh_l')]; W[:,[b('thigh_r'),b('thigh_l')]]=0     # shirt and vest follow the hip, not the legs
         s.shirt=clip(Vs+N*d[:,None],F,h,[W,h[:,None],np.where(isarm,fa[:,1]-(Lf-.055),-.06)[:,None],np.where(isarm&(fa[:,1]<=.02),ua[:,1]-.025,np.where(isarm,.06,-.06))[:,None]],.007)
         # vest: no sleeves, a deep V in front
-        yv=ny-.235; vee=np.where(front>.0,(y-yv)*.62,-1.); vee=np.where((front>0)&(y>yv),np.abs(x)-vee,1.); hole=(.30-arm)*.16; hole=np.where(isarm,-1.,np.minimum(hole,np.where(y>J['upperarm_r'][1]-.16,.158-np.abs(x)+.35*np.clip(y-J['upperarm_r'][1],0,.1),1.))); hem=y-(J['pelvis'][1]+.028); h=np.minimum(np.minimum(vee,hole),np.minimum(hem,np.where(np.abs(x)<.12,ny-.004-y+.02*np.clip(-front,0,1),1.))); Vv=smooth(V,F,7,.5); s.vest=clip(Vv+N*(.0095+.004*sm(1.10,1.0,y))[:,None],F,h,[W,h[:,None],hem[:,None]],.007)
+        yv=ny-.235; vee=np.where(front>.0,(y-yv)*.42,-1.); vee=np.where((front>0)&(y>yv),np.abs(x)-vee,1.); hole=(.30-arm)*.16; hole=np.where(isarm,-1.,np.minimum(hole,np.where(y>J['upperarm_r'][1]-.16,.158-np.abs(x)+.35*np.clip(y-J['upperarm_r'][1],0,.1),1.))); hem=y-(J['pelvis'][1]+.028); h=np.minimum(np.minimum(vee,hole),np.minimum(hem,np.where(np.abs(x)<.12,ny-.004-y+.02*np.clip(-front,0,1),1.))); Vv=smooth(V,F,7,.5); s.vest=clip(Vv+N*(.0095+.004*sm(1.10,1.0,y))[:,None],F,h,[W,h[:,None],hem[:,None]],.007)
         # trousers: straight legs
         top=J['pelvis'][1]+.090-y; h=np.where(isarm,-1.,np.minimum(top,np.where(y<.6,Lc-.012-ca[:,1],1.))); d=.0015+.0075*sm(.86,.62,y)+.0060*sm(.50,.34,y)+.0100*sm(.26,.08,y); Vt=smooth(V,F,6,.5); s.trousers=clip(Vt+N*d[:,None],F,h,[W0,h[:,None]],.007)
 def settle_all(w,P,sits):
@@ -33,7 +33,9 @@ def main(poses_file,path):
     import look,multiprocessing as mp; look.clear(); p=Person(**VARGA); w=Wear(p); R=w.R; Q=poses(poses_file); o=Out(path); H=Head(p); big=[]; N3=('trousers','shirt','vest'); Sm={n:loop(getattr(w,n)[1],len(getattr(w,n)[0])) for n in N3}; D={}
     for k in P2:
         r=np.load(f'/tmp/traw_{k}.npz'); d={}
-        for n in N3: V,F,X=getattr(w,n); q=tau(r[n],F,2 if n!='vest' else 4); q=neat(q,F,X[1][:,0],.03,6 if n!='vest' else 12); S,F1=Sm[n]; d[n]=even(S@q,F1,8)
+        for n in N3:
+            V,F,X=getattr(w,n); q=tau(r[n],F,2 if n!='vest' else 4); q=neat(q,F,X[1][:,0],.03,6 if n!='vest' else 12); S,F1=Sm[n]; d[n]=even(S@q,F1,8)
+            if n!='vest': d[n]=folds.draw(d[n],F1,Q[k],folds.teacher(n,k,Q[k]),sm(.004,.02,rim_far(d[n],F1)))
         for n,under in (('vest',('shirt','trousers')),):
             S,F1=Sm[n]; q=d[n]; V0=S@getattr(w,n)[0]; A=around(F1,len(q))
             for u in under: Su,Fu=Sm[u]; q=outside(q,V0,d[u],normals(d[u],Fu),Su@getattr(w,u)[0],.0050,A,4)

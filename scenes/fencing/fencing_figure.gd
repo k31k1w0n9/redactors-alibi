@@ -69,7 +69,7 @@ func arm_place() -> Vector3:
 
 ## Where the cord comes out under the jacket, at the back, in the world.
 func cord_place() -> Vector3:
-	return to_global(_bone[&"pelvis"] * Vector3(-0.045, 0.055, 0.150))
+	return to_global(_bone[&"pelvis"] * Vector3(-0.095, 0.050, 0.110))
 
 
 func tip() -> Vector3:
@@ -141,7 +141,7 @@ func _move_body(f: Bout.Fencer, p: float) -> void:
 		var id := StringName("spine_0%d" % (i + 1))
 		_bone[id] = Transform3D(Basis(low.get_rotation_quaternion().slerp(high.get_rotation_quaternion(), [0.35, 0.70, 1.0][i])), _bone[last] * _step(last, id))
 		last = id
-	var head: Basis = _upright(0.02 + 0.10 * p, lerpf(6.0, 0.0, stand) * PI / 180.0)
+	var head: Basis = _upright(0.02 + 0.10 * p, lerpf(6.0 - 16.0 * p, 0.0, stand) * PI / 180.0)
 	_bone[&"neck_01"] = Transform3D(Basis(high.get_rotation_quaternion().slerp(head.get_rotation_quaternion(), 0.5)), _bone[last] * _step(last, &"neck_01"))
 	_bone[&"head"] = Transform3D(head, _bone[&"neck_01"] * _step(&"neck_01", &"head"))
 	_leg(&"_r", _front + Vector3(-0.05, 0.0, 0.0), Vector3(1.0, 0.25, 0.10), Vector3(1, 0, 0.16 * stand).normalized(), _toe)

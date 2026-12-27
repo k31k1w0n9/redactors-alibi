@@ -103,6 +103,7 @@ func enter(player: PlayerController) -> void:
 	_player.look(deg_to_rad(68.0), -0.05)
 	_player.camera.environment = hall.air
 	_player.camera.make_current()
+	SpeedPanel.set_fine_picture(true)
 	visible = true
 	world.visible = true
 	world.process_mode = Node.PROCESS_MODE_INHERIT
@@ -654,6 +655,7 @@ func close() -> void:
 	if _story != null and _story.is_valid():
 		_story.kill()
 	talk.quiet()
+	SpeedPanel.set_fine_picture(false)
 	if _player != null:
 		_player.camera.environment = null
 		_player.camera.make_current()

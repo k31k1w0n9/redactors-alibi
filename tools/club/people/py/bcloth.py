@@ -54,14 +54,14 @@ def fall(name,V,F,W,pin,cols,R,P,steps=40,start=None,cut=None,**k):
     e=o.evaluated_get(bpy.context.evaluated_depsgraph_get()); m=e.to_mesh(); v=np.empty(len(m.vertices)*3,np.float32); m.vertices.foreach_get('co',v); e.to_mesh_clear(); v=v.reshape(-1,3); v=np.stack([v[:,0],v[:,2],-v[:,1]],1).astype(float); print(name,'seconds',round(time.time()-t0,1),'points',len(V),'moved',np.linalg.norm(v-G,axis=1).mean().round(4),flush=True); return v
 def look_clear(): bpy.ops.wm.read_factory_settings(use_empty=True)
 ix=BODY.index
-def longer(s,V,W,arm=.045,leg=.035,body=.03):
+def longer(s,V,W,arm=.065,leg=.050,body=.035):
     """the cut is a little longer than the body: this cloth makes the few folds at the elbow, the waist and the knee"""
     R=s.R; O=V.copy(); A=sum(W[:,ix(k+q)] for k in ('upperarm','lowerarm','hand') for q in ('_r','_l')); L=sum(W[:,ix(k+q)] for k in ('thigh','calf','foot') for q in ('_r','_l')); y0=s.p.J['spine_01'][1]
     for q,sg in (('_r',1),('_l',-1)):
         on=(V[:,0]*sg>0); f=R['upperarm'+q]; g=R['lowerarm'+q]; w=(A*on)[:,None]; t=np.maximum((V-f[:3,3])@norm(s.p.J['hand'+q]-f[:3,3]),0); O+=w*(t*arm)[:,None]*norm(s.p.J['hand'+q]-f[:3,3])
         f=R['thigh'+q]; w=(L*on*(1-A))[:,None]; t=np.maximum((V-f[:3,3])@f[:3,1],0); O+=w*(t*leg)[:,None]*f[:3,1]
     O[:,1]+=(1-A)*(1-L)*np.maximum(V[:,1]-y0,0)*body; O[:,1]+=A*(s.p.J['upperarm_r'][1]-y0)*body; return O
-def dress(pose,p,s,Q,bend=(20.,50.),shrink=(.0,.015)):
+def dress(pose,p,s,Q,bend=(12.,24.),shrink=(.0,.010)):
     P=Q[pose]; R=s.R; V,F,X=s.breeches; W,low,kn,y=X; B=soft(move(s.skin,s.W,R,P),s.F,P)
     pin=np.maximum(sm(.022,.006,low[:,0]),sm(1.00,1.03,y[:,0])); b=fall(pose+'_breeches',V,F,W,pin,[(B,s.F)],R,P,cut=longer(s,V,W),bend=bend[0],shrink=shrink[0])
     V2,F2,X2=s.jacket; W2,h,a,y2=X2; iw=h[:,0]; fore=W2[:,[ix('lowerarm_r'),ix('lowerarm_l')]].sum(1)>.6; neck=(y2[:,0]>1.44)&~fore

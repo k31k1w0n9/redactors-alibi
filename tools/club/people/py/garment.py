@@ -88,7 +88,7 @@ class Suit:
         s.skin=smooth(V,F,1,.5)-N*.0060                                   # what the clothes lie on
         # --- jacket: the back ends at the waist, the front goes down to a point between the legs ---
         a=np.arctan2(x/.135,-(z+.02)/.10); front=np.cos(a); side=np.abs(np.sin(a)); f=sm(-.30,.35,front)
-        hem=(1.002-.010*np.clip(-front,0,1))*(1-f)+f*np.minimum(1.000,.802+1.16*np.maximum(np.abs(x)-.022,0)+.05*np.clip(.022-np.abs(x),0,1)*0)
+        hem=(1.018-.012*np.clip(-front,0,1))*(1-f)+f*np.minimum(1.000,.826+1.02*np.maximum(np.abs(x)-.022,0)+.05*np.clip(.022-np.abs(x),0,1)*0)
         L=np.linalg.norm(J['hand_r']-J['lowerarm_r']); wrist=L-.010-s.fore; neck=1.500+.022*np.cos(a)-y
         h=np.where(isarm,np.where(s.fore>0.02,wrist,1.),np.minimum(y-hem,np.where(np.abs(x)<.11,neck,1.)))
         d=np.where(isarm,.0010+.0035*sm(-.24,-.05,s.fore)*sm(.24,.05,s.fore)+.004*sm(.16,.24,s.fore),.0018+.0030*sm(1.10,1.02,y)); Vj=smooth(V,F,7,.55,fix=s.arm*.55)

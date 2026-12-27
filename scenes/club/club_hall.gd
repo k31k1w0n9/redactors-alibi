@@ -29,14 +29,16 @@ const COME_IN := Vector3(4.0, FLOOR, 2.75) # just inside the door
 const OPEN := Vector3(0.30, 0.23, 0.052) # a window: how deep the hole is, where the frame stands, how wide its wood is
 const PIER := Vector2(0.76, 0.09) # the flat pillars between the windows: how wide, how far they stand out
 const SILL_WOOD: float = 0.045
-const WAY := Vector3(0.46, -0.52, 1.0) # where the light from outside goes
+const WALL_LAYER: int = 32 # the walls and their wood: one weak light shines only on them
+const WAY := Vector3(0.50, -0.80, 1.0) # where the light from outside goes
 
 ## All light of this room in one table.
 const LOOK: Dictionary = {
-	"outside": Color(0.80, 0.89, 1.0), "outside_energy": 2.8,
-	"top": Color(0.92, 0.95, 1.0), "top_energy": 2.1,
-	"air": Color(0.70, 0.78, 0.88), "air_energy": 0.40,
-	"shaft": 0.034,
+	"outside": Color(0.80, 0.89, 1.0), "outside_energy": 4.9,
+	"top": Color(0.92, 0.95, 1.0), "top_energy": 1.65,
+	"air": Color(0.78, 0.84, 0.90), "air_energy": 0.56,
+	"back": Color(1.0, 0.90, 0.80), "back_energy": 0.42,
+	"shaft": 0.036,
 }
 
 var own_world: bool = true # false: the game's own camera takes "air", because the game has its own world light
@@ -105,7 +107,7 @@ func _build_walls() -> void:
 	for path: PackedVector2Array in _pier_paths():
 		walls.moulding(path, [Vector2(0.0, WOOD_TOP), Vector2(0.0, HIGH)])
 	walls.quad(Vector3(-l, HIGH, WINDOW_WALL), Vector3(l, HIGH, WINDOW_WALL), Vector3(l, HIGH, BENCH_WALL), Vector3(-l, HIGH, BENCH_WALL), -up)
-	walls.add_to(self, "Walls", _plaster)
+	walls.add_to(self, "Walls", _plaster).layers = 1 | WALL_LAYER
 	# under the ceiling
 	var top := ClubShapes.new()
 	top.moulding(_around(), [Vector2(0.0, HIGH - 0.46), Vector2(0.018, HIGH - 0.46), Vector2(0.022, HIGH - 0.43), Vector2(0.022, HIGH - 0.30), Vector2(0.05, HIGH - 0.275), Vector2(0.06, HIGH - 0.24), Vector2(0.10, HIGH - 0.21), Vector2(0.155, HIGH - 0.13), Vector2(0.19, HIGH - 0.105), Vector2(0.19, HIGH - 0.06), Vector2(0.225, HIGH - 0.045), Vector2(0.225, HIGH)], true)
@@ -181,13 +183,15 @@ func _build_wood() -> void:
 			var b: Vector2 = piece[k + 1]
 			var more := Vector2(ClubShapes.corner(piece[k - 1], a, b) if k > 0 else 0.0, ClubShapes.corner(a, b, piece[k + 2]) if k < piece.size() - 2 else 0.0) * 0.034
 			flat.panels(up, a, b, low, high, maxi(1, roundi(long / 0.98)), 0.034, more)
-	# under the windows, and the wide sill
+	# under the windows, and the wide sill of pale stone
+	var sills := ClubShapes.new()
 	for x: float in WINDOWS:
 		var under: float = WINDOW_FROM - SILL_WOOD
 		flat.panels(up, Vector2(x - r, WINDOW_WALL), Vector2(x + r, WINDOW_WALL), low, under, 1)
-		flat.box(Vector3(x, WINDOW_FROM - SILL_WOOD * 0.5, WINDOW_WALL + 0.085 - OPEN.y * 0.5), Vector3(WINDOW_WIDE + 0.10, SILL_WOOD, 0.17 + OPEN.y))
-	flat.add_to(self, "WoodFlat", _wood_flat)
-	up.add_to(self, "WoodUp", _wood_up)
+		sills.box(Vector3(x, WINDOW_FROM - SILL_WOOD * 0.5, WINDOW_WALL + 0.085 - OPEN.y * 0.5), Vector3(WINDOW_WIDE + 0.10, SILL_WOOD, 0.17 + OPEN.y))
+	flat.add_to(self, "WoodFlat", _wood_flat).layers = 1 | WALL_LAYER
+	sills.add_to(self, "Sills", ClubParts.paint(Color(0.30, 0.37, 0.43), 0.55))
+	up.add_to(self, "WoodUp", _wood_up).layers = 1 | WALL_LAYER
 
 
 func _build_windows() -> void:
@@ -239,23 +243,25 @@ func _build_outside() -> void:
 	for y: int in range(size.y):
 		var h: float = 1.0 - float(y) / size.y # 0 = street, 1 = high in the sky
 		for x: int in range(size.x):
-			var c: Color = Color(0.36, 0.51, 0.68).lerp(Color(0.12, 0.20, 0.33), smoothstep(0.25, 1.0, h))
+			var c: Color = Color(0.38, 0.54, 0.70).lerp(Color(0.16, 0.27, 0.41), smoothstep(0.25, 1.0, h))
 			c = c.lerp(Color(0.44, 0.58, 0.74), 0.45 * smoothstep(0.0, 0.55, clouds.get_noise_2d(x * 0.7, y * 1.9)))
 			img.set_pixel(x, y, c)
 	var x0: int = 0
 	while x0 < size.x:
 		var wide: int = random.randi_range(70, 130)
 		var tall: int = random.randi_range(120, 215)
-		var wall: Color = Color(0.085, 0.13, 0.20).lerp(Color(0.13, 0.19, 0.28), random.randf())
+		var wall: Color = Color(0.15, 0.225, 0.32).lerp(Color(0.20, 0.285, 0.385), random.randf())
 		img.fill_rect(Rect2i(x0, size.y - tall, wide, tall), wall)
 		img.fill_rect(Rect2i(x0 - 2, size.y - tall, wide + 4, 4), wall.lightened(0.10))
 		for wy: int in range(size.y - tall + 16, size.y - 8, 30):
 			for wx: int in range(x0 + 9, x0 + wide - 12, 19):
 				var lit: float = random.randf()
-				var w: Color = wall.darkened(0.35) if lit < 0.86 else Color(0.30, 0.42, 0.53)
+				var w: Color = wall.darkened(0.22) if lit < 0.86 else Color(0.30, 0.42, 0.53)
 				img.fill_rect(Rect2i(wx, wy, 8, 15), w)
 				img.fill_rect(Rect2i(wx - 1, wy + 15, 10, 2), wall.lightened(0.08))
 		x0 += wide + (random.randi_range(6, 26) if random.randf() < 0.4 else 0)
+	img.resize(size.x / 5, size.y / 5, Image.INTERPOLATE_LANCZOS) # far away and a little out of focus: the room comes first
+	img.resize(size.x, size.y, Image.INTERPOLATE_CUBIC)
 	img.generate_mipmaps()
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -275,7 +281,10 @@ func _build_shafts() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://scenes/club/club_shaft.gdshader")
 	mat.set_shader_parameter("strong", LOOK.shaft)
-	var edge: PackedVector2Array = ClubShapes.arch_edge(WINDOW_WIDE, WINDOW_FROM, ARCH_FROM, 0.05)
+	var edge := PackedVector2Array() # rounder than the window, so that the light has no hard line anywhere
+	for k: int in 40:
+		var a: float = TAU * float(k) / 40.0
+		edge.append(Vector2(cos(a) * WINDOW_WIDE * 0.56, (WINDOW_FROM + ARCH_FROM + WINDOW_WIDE * 0.5) * 0.5 + sin(a) * (ARCH_FROM + WINDOW_WIDE * 0.5 - WINDOW_FROM) * 0.54))
 	for x: float in WINDOWS:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -361,9 +370,9 @@ func _build_things() -> void:
 func _build_bench() -> void:
 	var w := ClubShapes.new()
 	var c: Vector2 = BENCH.get_center()
-	var deep: float = (BENCH.size.y - 0.012) / 3.0
+	var deep: float = (BENCH.size.y - 0.024) / 3.0
 	for i: int in 3:
-		w.box(Vector3(c.x, FLOOR + 0.445, BENCH.position.y + deep * (float(i) + 0.5) + 0.006 * float(i)), Vector3(BENCH.size.x, 0.035, deep))
+		w.box(Vector3(c.x, FLOOR + 0.445, BENCH.position.y + deep * (float(i) + 0.5) + 0.012 * float(i)), Vector3(BENCH.size.x, 0.035, deep))
 	w.box(Vector3(c.x, FLOOR + 0.36, c.y), Vector3(BENCH.size.x - 0.36, 0.09, 0.03))
 	var legs := ClubShapes.new()
 	for side: float in [-1.0, 1.0]:
@@ -372,7 +381,7 @@ func _build_bench() -> void:
 		for z: float in [-1.0, 1.0]:
 			legs.box(Vector3(x, FLOOR + 0.19, c.y + z * (BENCH.size.y * 0.5 - 0.055)), Vector3(0.055, 0.38, 0.055))
 		legs.box(Vector3(x, FLOOR + 0.12, c.y), Vector3(0.035, 0.045, BENCH.size.y - 0.12))
-	var bench: StandardMaterial3D = ClubParts.wood(false, Color(0.80, 0.84, 0.80))
+	var bench: StandardMaterial3D = ClubParts.wood(false, Color(0.54, 0.58, 0.57))
 	w.add_to(self, "Bench", bench)
 	legs.add_to(self, "BenchLegs", bench)
 	ClubParts.stop(self, Vector3(BENCH.size.x, 0.46, BENCH.size.y), Vector3(c.x, FLOOR + 0.23, c.y))
@@ -462,12 +471,12 @@ func _build_light() -> void:
 	outside.basis = Basis.looking_at(WAY.normalized())
 	outside.light_color = LOOK.outside
 	outside.light_energy = LOOK.outside_energy
-	outside.light_angular_distance = 0.7
+	outside.light_angular_distance = 1.6
 	outside.light_specular = 0.25
 	outside.shadow_enabled = true
 	outside.shadow_bias = 0.06
 	outside.shadow_normal_bias = 2.0
-	outside.shadow_blur = 1.0
+	outside.shadow_blur = 2.2
 	outside.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	outside.directional_shadow_max_distance = 22.0
 	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
@@ -490,6 +499,19 @@ func _build_light() -> void:
 		light.shadow_blur = 2.0
 		light.shadow_bias = 0.03
 		add_child(light)
+	var back := SpotLight3D.new() # the pale wall with the bench gives a little warm light back to the window wall. It has no shadow, so it costs very little
+	back.name = "WallLight"
+	back.position = Vector3(-1.0, 1.3, BENCH_WALL - 0.2)
+	back.spot_angle = 82.0
+	back.spot_angle_attenuation = 0.6
+	back.spot_attenuation = 0.35
+	back.spot_range = 9.0
+	back.light_color = LOOK.back
+	back.light_energy = LOOK.back_energy
+	back.light_specular = 0.0
+	back.light_cull_mask = WALL_LAYER
+	back.shadow_enabled = false
+	add_child(back)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.05, 0.08, 0.13)

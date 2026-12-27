@@ -9,6 +9,7 @@ const KEY_QUALITY: Key = KEY_F5
 const KEY_FULL_SCREEN: Key = KEY_F11
 
 var low_quality: bool = false
+var fine_picture: bool = false # a place that is drawn 1.5 times finer (the fencing club), so that no edge shows steps
 var _panel: PanelContainer
 var _label: Label
 var _show_speed: bool = false
@@ -55,6 +56,12 @@ func set_low_quality(on: bool) -> void:
 	_remember("low", on)
 
 
+## The club asks for this when you come in, and gives it back when you leave. Low quality never uses it.
+func set_fine_picture(on: bool) -> void:
+	fine_picture = on
+	get_viewport().scaling_3d_scale = 1.5 if on and not low_quality else 1.0
+
+
 func is_full_screen() -> bool:
 	return DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 
@@ -74,6 +81,7 @@ func _remember(key: String, value: bool) -> void:
 ## High is exactly what project.godot asks for. Low turns off smooth edges (MSAA), soft light bounce and fine shadows.
 func _apply_quality() -> void:
 	var view := get_viewport()
+	set_fine_picture(fine_picture)
 	view.msaa_3d = Viewport.MSAA_DISABLED if low_quality else int(ProjectSettings.get_setting("rendering/anti_aliasing/quality/msaa_3d")) as Viewport.MSAA
 	view.positional_shadow_atlas_size = 2048 if low_quality else int(ProjectSettings.get_setting("rendering/lights_and_shadows/positional_shadow/atlas_size"))
 	var soft: int = RenderingServer.SHADOW_QUALITY_SOFT_LOW if low_quality else int(ProjectSettings.get_setting("rendering/lights_and_shadows/positional_shadow/soft_shadow_filter_quality"))

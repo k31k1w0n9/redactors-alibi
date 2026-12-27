@@ -16,18 +16,18 @@ static var _left: ArrayMesh
 
 
 static func plaster() -> StandardMaterial3D:
-	return _once("plaster", func() -> Material: return picture(PLASTER + "albedo.png", PLASTER + "normal.png", PLASTER + "orm.png", Color(0.56, 0.57, 0.58), 0.42, 0.35))
+	return _once("plaster", func() -> Material: return picture(PLASTER + "albedo.png", PLASTER + "normal.png", PLASTER + "orm.png", Color(0.64, 0.585, 0.565), 0.30, 0.06, 0.55))
 
 
 static func pale_plaster() -> StandardMaterial3D:
-	return _once("pale", func() -> Material: return picture(PLASTER + "albedo.png", PLASTER + "normal.png", PLASTER + "orm.png", Color(0.66, 0.67, 0.68), 0.42, 0.25))
+	return _once("pale", func() -> Material: return picture(PLASTER + "albedo.png", PLASTER + "normal.png", PLASTER + "orm.png", Color(0.70, 0.68, 0.67), 0.30, 0.04, 0.40))
 
 
 ## Dark wood. up = the grain goes up, as in the fields and the doors. If not, it lies flat, as in the rails.
-static func wood(up: bool, tint: Color = Color(0.80, 0.90, 0.93)) -> StandardMaterial3D:
+static func wood(up: bool, tint: Color = Color(0.62, 0.78, 0.88)) -> StandardMaterial3D:
 	return _once("wood%s%s" % [up, tint], func() -> Material:
 		var files: Array = WOOD_UP if up else WOOD_FLAT
-		var m: StandardMaterial3D = picture(PROPS + files[0], PROPS + files[1], PROPS + files[2], tint, 0.9, 0.35)
+		var m: StandardMaterial3D = picture(PROPS + files[0], PROPS + files[1], PROPS + files[2], tint, 0.9, 0.10, 0.36)
 		m.metallic_specular = 0.45
 		return m)
 
@@ -36,9 +36,9 @@ static func boards() -> ShaderMaterial:
 	return _once("boards", func() -> Material:
 		var mat := ShaderMaterial.new()
 		mat.shader = load("res://scenes/club/club_floor.gdshader")
-		mat.set_shader_parameter("wood", load(PROPS + "prop_wall_panel_mo_wood2_albedo.png"))
+		mat.set_shader_parameter("wood", calm_picture(PROPS + "prop_wall_panel_mo_wood2_albedo.png", 0.42))
 		mat.set_shader_parameter("wood_normal", load(PROPS + "prop_wall_panel_mo_wood2_normal.png"))
-		mat.set_shader_parameter("tint", Color(1.12, 1.26, 1.25))
+		mat.set_shader_parameter("tint", Color(0.86, 1.05, 1.13))
 		return mat)
 
 
@@ -80,9 +80,10 @@ static func paint(colour: Color, rough: float, metal: float = 0.0) -> StandardMa
 
 
 ## A picture that lies on every surface by its place in the world, so big walls need no picture coordinates.
-static func picture(albedo: String, normal: String, orm: String, tint: Color, scale_by: float, bumps: float) -> StandardMaterial3D:
+## calm: how much of the picture's own spots and lines is left, 1 = all of them.
+static func picture(albedo: String, normal: String, orm: String, tint: Color, scale_by: float, bumps: float, calm: float = 1.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = load(albedo)
+	m.albedo_texture = load(albedo) if calm >= 1.0 else calm_picture(albedo, calm)
 	m.albedo_color = tint
 	m.normal_enabled = true
 	m.normal_texture = load(normal)
@@ -95,6 +96,22 @@ static func picture(albedo: String, normal: String, orm: String, tint: Color, sc
 	m.uv1_scale = Vector3.ONE * scale_by
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return m
+
+
+## The same picture with softer spots and lines: every point moves nearer to the middle colour of the picture.
+static func calm_picture(file: String, keep: float) -> Texture2D:
+	var img: Image = (load(file) as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	img.clear_mipmaps()
+	img.convert(Image.FORMAT_RGBA8)
+	var one: Image = img.duplicate()
+	one.resize(1, 1, Image.INTERPOLATE_TRILINEAR)
+	var veil: Image = Image.create(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8)
+	veil.fill(Color(one.get_pixel(0, 0), 1.0 - keep))
+	img.blend_rect(veil, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i.ZERO)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
 
 
 ## Each material is made only once.
