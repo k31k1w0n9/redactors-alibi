@@ -78,16 +78,22 @@ func hold(who: int, from: Vector3, seen: bool) -> void:
 	var a: Vector3 = to_local(from)
 	var b := Vector3([-REEL_X, REEL_X][who], ClubHall.FLOOR + 0.15, 0.0)
 	var way: Vector3 = b - a
-	var path := PackedVector3Array()
+	var back: Vector3 = Vector3(way.x, 0.0, way.z).normalized()
+	var side: Vector3 = back.cross(Vector3.UP)
+	var clip: Vector3 = a + back * 0.030 - Vector3(0.0, 0.012, 0.0) # the plug hangs in a clip at the edge of the jacket, so the pull of the reel never reaches the sword
+	var loop: PackedVector3Array = [a + side * 0.050 - back * 0.015 + Vector3(0.0, 0.030, 0.0), a + side * 0.050 + back * 0.030 - Vector3(0.0, 0.006, 0.0), a + side * 0.044 + back * 0.078 - Vector3(0.0, 0.050, 0.0), a + side * 0.016 + back * 0.098 - Vector3(0.0, 0.076, 0.0), a - side * 0.002 + back * 0.076 - Vector3(0.0, 0.046, 0.0), clip] as PackedVector3Array # the fencer's own cord comes out from under the jacket and hangs in a loop
+	var path: PackedVector3Array = _round(loop, 3)
+	way = b - clip
+	var first: int = path.size() - 1
 	var n: int = 22
-	for i: int in range(n + 1): # the spring in the reel pulls, so it hangs only a little
+	for i: int in range(1, n + 1): # the spring in the reel pulls, so it hangs only a little
 		var u: float = float(i) / float(n)
-		path.append(a + way * u - Vector3(0.0, 0.020 * way.length() * u * (1.0 - u), 0.0))
+		path.append(clip + way * u - Vector3(0.0, 0.020 * way.length() * u * (1.0 - u), 0.0))
 	var line: ArrayMesh = _cords[who].mesh
 	line.clear_surfaces()
 	line.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, Clothes.line(path, CORD, CORD))
-	var d: Vector3 = (path[1] - path[0]).normalized()
-	_plugs[who].transform = Transform3D(Basis(Quaternion(Vector3.UP, -d)), a + d * 0.012)
+	var d: Vector3 = (path[first + 1] - path[first]).normalized()
+	_plugs[who].transform = Transform3D(Basis(Quaternion(Vector3.UP, -d)), clip + d * 0.012)
 
 
 func _show(who: int, on: bool) -> void:
@@ -196,7 +202,7 @@ func _build_box(box: Node3D) -> void:
 	bar.mesh = ArrayMesh.new()
 	var y: float = BOX_FRONT * 0.52
 	var z: float = BOX.z * 0.5
-	tube(bar.mesh, _round([Vector3(-0.070, y, z - 0.004), Vector3(-0.070, y, z + 0.018), Vector3(-0.056, y, z + 0.030), Vector3(0.0, y, z + 0.031), Vector3(0.056, y, z + 0.030), Vector3(0.070, y, z + 0.018), Vector3(0.070, y, z - 0.004)], 6), 0.0048, 10)
+	tube(bar.mesh, _round([Vector3(-0.070, y, z - 0.004), Vector3(-0.070, y, z + 0.018), Vector3(-0.056, y, z + 0.030), Vector3(0.0, y, z + 0.031), Vector3(0.056, y, z + 0.030), Vector3(0.070, y, z + 0.018), Vector3(0.070, y, z - 0.004)], 3), 0.0048, 10)
 	bar.material_override = steel
 	box.add_child(bar)
 	for x: float in [-1.0, 1.0]:
@@ -334,7 +340,7 @@ func _build_cables(c: Vector2, top: float) -> void:
 		][i]
 		points.append_array([Vector3(c.x + (1.1 if i == 0 else 1.2) * s, f, edge + 0.05), Vector3(c.x + 2.4 * s, f, edge), Vector3(s * 5.5, f, edge + 0.01), Vector3(s * 7.4, f, edge), Vector3(s * 8.55, f, edge - 0.2), Vector3(s * 8.4, f, 0.35), Vector3(s * (REEL_X + 0.05), f + 0.03, 0.08)])
 		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, Clothes.line(_round(points, 8), 0.0042, 0.0042))
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, Clothes.line(_round(points, 4), 0.0042, 0.0042))
 		var m := MeshInstance3D.new()
 		m.name = "Cable%d" % i
 		m.mesh = mesh
@@ -342,14 +348,18 @@ func _build_cables(c: Vector2, top: float) -> void:
 		add_child(m)
 
 
-static func _round(p: PackedVector3Array, steps: int) -> PackedVector3Array:
-	var out := PackedVector3Array()
-	for i: int in range(p.size() - 1):
-		var a: Vector3 = p[maxi(i - 1, 0)]
-		var d: Vector3 = p[mini(i + 2, p.size() - 1)]
-		for k: int in range(steps):
-			out.append(p[i].cubic_interpolate(p[i + 1], a, d, float(k) / float(steps)))
-	out.append(p[-1])
+## A cable has no corners: every corner is cut off again and again. Two points in the same place hold it there.
+static func _round(p: PackedVector3Array, rounds: int) -> PackedVector3Array:
+	var out: PackedVector3Array = p
+	for k: int in range(rounds):
+		var next: PackedVector3Array = [out[0]] as PackedVector3Array
+		for i: int in range(out.size() - 1):
+			if out[i].distance_to(out[i + 1]) < 0.004:
+				continue
+			next.append(out[i].lerp(out[i + 1], 0.25))
+			next.append(out[i].lerp(out[i + 1], 0.75))
+		next.append(out[-1])
+		out = next
 	return out
 
 

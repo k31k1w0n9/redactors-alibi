@@ -1,7 +1,7 @@
 class_name ClubBook
 extends Control
 
-## Mr. Varga's book, open on your screen. Left: Tuesday, 21:00. Right: tonight, with your real numbers.
+## Mr. Varga's book, open on your screen. Left: Tuesday, 9:00 PM. Right: tonight, with your real numbers.
 ## Nobody explains it: on Tuesday "Sterling" never attacked, and she said Touché every time without a word. With you it is the other way round.
 
 const PAPER := Color(0.845, 0.850, 0.825)

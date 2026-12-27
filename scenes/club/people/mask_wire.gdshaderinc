@@ -39,7 +39,12 @@ void fragment() {
 	vec2 cell = floor(p + 0.5);
 	float over = mod(cell.x + cell.y, 2.0) * 2.0 - 1.0;
 	float broken = mix(1.0, 1.0 + 0.42 * over * (line(p.x, px.x * 0.5) - line(p.y, px.y * 0.5)), seen);
-	ALBEDO = steel;
+	// from far away a real mask is one dull, nearly black oval, a little darker towards its edge, with a few soft specks of light and no shine
+	float far_off = 1.0 - seen * smoothstep(0.30, 0.65, turned);
+	float speck = sin(UV.x * 410.0 + 1.9 * sin(UV.y * 233.0)) * sin(UV.y * 377.0 + 1.6 * sin(UV.x * 271.0)); // about 1.5 cm wide, so it never flickers
+	float calm = clamp(1.6 - max(fwidth(UV.x), fwidth(UV.y)) * 260.0, 0.0, 1.0);
+	float dull = mix(1.0, (0.50 + 0.11 * speck * calm) * mix(0.42, 1.0, smoothstep(0.12, 0.80, turned)), far_off);
+	ALBEDO = steel * dull;
 #ifdef PERSON
 	vec3 shine;
 	mat4 to_world = INV_VIEW_MATRIX;
@@ -51,7 +56,7 @@ void fragment() {
 	vec3 eye = normalize((to_world * vec4(VIEW, 0.0)).xyz);
 	vec3 here = (to_world * vec4(VERTEX, 1.0)).xyz;
 	vec3 e = person_light(way, eye, here, MODEL_MATRIX, 0.92, 0.10, shine);
-	ALBEDO = steel * (e + 0.05) * (1.0 + 0.22 * weave) * broken + shine * 0.5 * broken;
+	ALBEDO = steel * dull * (e + 0.05) * (1.0 + 0.22 * weave) * broken + shine * 0.5 * broken * mix(1.0, 0.12, far_off);
 #else
 	ALBEDO *= broken;
 	ROUGHNESS = 0.85;

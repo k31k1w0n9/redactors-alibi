@@ -8,7 +8,7 @@ class Wear:
         arm=sum(W[:,b(k+q)] for k in ('upperarm','lowerarm','hand') for q in ('_r','_l')); isarm=arm>.5; limb=lambda n:np.where(r[:,None],(V-J[n+'_r'])@s.R[n+'_r'][:3,:3],(V-J[n+'_l'])@s.R[n+'_l'][:3,:3])
         ua,fa,th,ca=limb('upperarm'),limb('lowerarm'),limb('thigh'),limb('calf'); Lf=np.linalg.norm(J['hand_r']-J['lowerarm_r']); Lc=np.linalg.norm(J['foot_r']-J['calf_r']); ny=J['neck_01'][1]; a=np.arctan2(x/.14,-(z-.0)/.11); front=np.cos(a)
         # shirt: a little wide, narrow at the wrist
-        h=np.where(isarm,np.where(fa[:,1]>.02,Lf-.002-fa[:,1],1.),np.minimum(y-(J['pelvis'][1]+.082),np.where(np.abs(x)<.12,np.where(front>0,np.minimum(ny+.004-.006*front-y,(ny-.062+np.abs(x)*1.5-y)*.55),ny+.004-.006*front-y),1.))); d=np.where(isarm,.0085+.0150*sm(-.22,-.05,fa[:,1])*sm(Lf+.01,.15,fa[:,1])-.0070*sm(Lf-.060,Lf-.030,fa[:,1]),.0045+.0040*sm(ny-.02,ny-.16,y)); Vs=smooth(V,F,4,.5,fix=arm*.4); W0=W; W=W.copy(); W[:,b('pelvis')]+=W[:,b('thigh_r')]+W[:,b('thigh_l')]; W[:,[b('thigh_r'),b('thigh_l')]]=0     # shirt and vest follow the hip, not the legs
+        h=np.where(isarm,np.where(fa[:,1]>.02,Lf-.002-fa[:,1],1.),np.minimum(y-(J['pelvis'][1]+.082),np.where(np.abs(x)<.12,np.where(front>0,np.minimum(ny+.004-.006*front-y,(ny-.062+np.abs(x)*1.5-y)*.55),ny+.004-.006*front-y),1.))); d=np.where(isarm,.0055+.0062*sm(-.22,-.05,fa[:,1])*sm(Lf+.01,.15,fa[:,1])-.0045*sm(Lf-.060,Lf-.030,fa[:,1]),.0045+.0040*sm(ny-.02,ny-.16,y)); Vs=smooth(V,F,4,.5,fix=arm*.4); W0=W; W=W.copy(); W[:,b('pelvis')]+=W[:,b('thigh_r')]+W[:,b('thigh_l')]; W[:,[b('thigh_r'),b('thigh_l')]]=0     # shirt and vest follow the hip, not the legs
         k_=sm(.156,.208,np.abs(x))[:,None]*np.ones(2)
         for q in ('_r','_l'): j=[b('upperarm'+q),b('lowerarm'+q)]; lost=(W[:,j]*(1-k_)).sum(1); W[:,j]*=k_; W[:,b('clavicle'+q)]+=lost*.35; W[:,b('spine_03')]+=lost*.65     # what lies under the vest stays there when an arm goes up
         s.shirt=clip(Vs+N*d[:,None],F,h,[W,h[:,None],np.where(isarm,fa[:,1]-(Lf-.055),-.06)[:,None],np.where(isarm&(fa[:,1]<=.02),ua[:,1]-.025,np.where(isarm,.06,-.06))[:,None]],.007)
@@ -20,7 +20,7 @@ def settle_all(w,P,sits):
     from bcloth import fall,longer,soft as calmer
     B=calmer(move(w.skin,w.W,w.R,P),w.F,P); col=[(B,w.F)]; out={}
     if sits: z=np.array([[-.6,.5005,-.163],[.6,.5005,-.163],[.6,.5005,.437],[-.6,.5005,.437]]); col.append((z,np.array([[0,2,1],[0,3,2]])))
-    for n,bend,cut,grav in (('trousers',6.,dict(arm=0.,leg=.055,body=0.),.7),('shirt',1.8,dict(arm=.150,leg=0.,body=.05),.8),('vest',30.,dict(arm=0.,leg=0.,body=.0),.4)):
+    for n,bend,cut,grav in (('trousers',6.,dict(arm=0.,leg=.055,body=0.),.7),('shirt',1.8,dict(arm=.085,leg=0.,body=.05),.8),('vest',30.,dict(arm=0.,leg=0.,body=.0),.4)):
         V,F,X=getattr(w,n); h=X[1][:,0]; low=V[:,1]<w.p.J['calf_r'][1]+.02
         pin=np.where(low,0,sm(.03,.008,h)) if n=='trousers' else sm(.022,.006,h) if n=='shirt' else sm(.010,.0,h)*np.where(V[:,1]>w.p.J['neck_01'][1]-.22,.5,.12)
         out[n]=fall(n,V,F,X[0],pin,col,w.R,P,cut=longer(w,V,X[0],**cut),bend=bend,gravity=grav,steps=46,shrink=.0); col.append((out[n],F))

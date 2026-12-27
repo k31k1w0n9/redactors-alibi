@@ -3,7 +3,7 @@ extends Control
 
 ## Wednesday evening at the Civic Club, between the talk with Reyes and the questions for Sterling.
 ## You come in through the lockers, meet the fencing teacher, take your mask, fence with Sterling, and see in the teacher's book that
-## "Sterling" fenced like another person on Tuesday at 21:00. Nobody says what it means. The player finds it alone.
+## "Sterling" fenced like another person on Tuesday at 9:00 PM. Nobody says what it means. The player finds it alone.
 ##
 ## You walk with the game's own PlayerController. While somebody talks, or while you fence, this screen lies on the ScreenStack,
 ## so the rest of the game waits. Losing goes on like winning. You can leave at any time and come back.

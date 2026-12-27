@@ -63,7 +63,7 @@ class Mask:
         k=np.linspace(0,1,12)[:,None]; P,_=band(turn[None,:],k,.0004); d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(rim(turn),axis=0),axis=1))]; V,F=grid(P,False,True); s.put('shell' if own else 'band',V,F,np.stack([np.broadcast_to(d,P.shape[:2]),P[...,2]],-1).reshape(-1,2))
         edge=[]; c,n=band(turn,0*turn,-.0004); c[:,2]-=.0008; edge.append(tube(c,.0027,12,False)); c,_=band(turn,0*turn+1,.0004); edge.append(tube(c,.0034,12,False))
         kk=np.linspace(0,1,9)[:,None]; wide=.030/np.maximum(behind(turn)-rim(turn)[:,2],.031)[None,:]; P,n=band(turn[None,:],kk*wide,.0006+.0017*np.clip(np.minimum(kk,1-kk)/.12,0,1)**.5+0*turn[None,:]); edge.append(grid(P,False,True)); s.put('frame' if own else 'trim',*join(*edge)) # a flat band of cloth lies behind the net
-        bib=s.bib(); I,_=band(turn[None,:],k,-.0065); J=s.inner-np.array([0,0,0]); lin=[grid(I,False,False)]; q=J[::3,::2]; q=q-norm3(np.stack([q[...,0],0*q[...,0],q[...,2]-.005],-1))*.0022; lin.append(grid(q,False,False)); 
+        bib=s.bib(); I,_=band(turn[None,:],k,-.0065); J=s.inner-np.array([0,0,0]); lin=[grid(I,False,False)]; q=J[:int(len(J)*.42):3,::2]; q=q-norm3(np.stack([q[...,0],0*q[...,0],q[...,2]-.005],-1))*.0022; lin.append(grid(q,False,False)); 
         deg=np.degrees(turn); f_in=window(turn); ring=[]; R0=rim(turn); up_=np.clip(np.sin(turn),0,1)
         for t in np.linspace(0,1,11): # a thick black cushion frames the face: broad above the eyes, a point below. In the middle there is a window
             f=.985+(f_in-.985)*t; x=R0[:,0]*f; y=MID+(R0[:,1]-MID)*f; z=R0[:,2]+.004-(.030+.012*up_)*t**.8-.004*np.sin(np.pi*t); z=np.maximum(z,front(x,y)+.013); ring.append(np.stack([x,y,z],1))

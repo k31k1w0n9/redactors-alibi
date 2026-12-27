@@ -12,9 +12,9 @@ const BODIES: Dictionary[StringName, Dictionary] = {
 const SELF_LAYER_BIT: int = 2 # what your own eyes don't see: your head
 
 ## Pieces that bend with the body, and pieces that sit on one bone.
-const SOFT: Array[StringName] = [&"jacket", &"breeches", &"strap", &"socks", &"neck", &"hand_l", &"glove_r", &"cuff_r", &"patch_name", &"patch_arm", &"patch_thigh_r", &"patch_thigh_l", &"shadow"]
+const SOFT: Array[StringName] = [&"jacket", &"breeches", &"strap", &"socks", &"neck", &"hand_l", &"glove_r", &"cuff_r", &"patch_name", &"patch_arm", &"patch_thigh_r", &"patch_thigh_l", &"patch_elbow", &"high_r", &"high_l", &"shadow"]
 const STIFF: Dictionary[StringName, StringName] = {
-	&"shoe_r": &"foot_r", &"sole_r": &"foot_r", &"shoe_l": &"foot_l", &"sole_l": &"foot_l",
+	&"shoe_r": &"foot_r", &"sole_r": &"foot_r", &"shoe_l": &"foot_l", &"sole_l": &"foot_l", &"highsole_r": &"foot_r", &"highsole_l": &"foot_l",
 	&"club_dark": &"head", &"club_lining": &"head", &"club_band": &"head", &"club_trim": &"head", &"club_bib": &"head", &"club_rivets": &"head", &"club_strap": &"head", &"club_tongue": &"head", &"club_wire": &"head",
 	&"own_dark": &"head", &"own_lining": &"head", &"own_shell": &"head", &"own_frame": &"head", &"own_bib": &"head", &"own_silver": &"head", &"own_plate": &"head", &"own_straps": &"head", &"own_wire": &"head",
 	&"cap": &"head", &"hair": &"head", &"strands": &"head",
@@ -26,11 +26,16 @@ const PLAIN_STEEL := Color(0.500, 0.515, 0.535) # the round front of a club mask
 const BLUE_STEEL := Color(0.135, 0.185, 0.285) # Sterling's own colour. It is darker than the club's: nobody can say who looks out of it
 const BLUE_WIRE := Color(0.330, 0.385, 0.485) # the round front of it: you look through it, so it needs a little more light to read as wire
 
+## Shoes that you could buy in America by 2005 (look/fencer-head-to-toe.md): the shoe, its leather guards, the small piece at the heel, the sole and the rubber under it.
+const NEW_SHOE: Array[Color] = [Color(0.955, 0.960, 0.965), Color(0.665, 0.690, 0.725), Color(0.050, 0.080, 0.190), Color(0.860, 0.865, 0.865), Color(0.470, 0.430, 0.370)]
+const GREY_SHOE: Array[Color] = [Color(0.640, 0.660, 0.685), Color(0.520, 0.540, 0.565), Color(0.520, 0.540, 0.565), Color(0.500, 0.460, 0.400), Color(0.500, 0.460, 0.400)]
+const OLD_SHOE: Array[Color] = [Color(0.880, 0.860, 0.810), Color(0.790, 0.765, 0.705), Color(0.790, 0.765, 0.705), Color(0.760, 0.735, 0.670), Color(0.520, 0.465, 0.385)]
+
 ## jacket, breeches, socks, shoes, mask, hair or cap, what is on the back, and the badge.
 const WEARS: Dictionary[StringName, Dictionary] = {
-	&"hale": {"body": &"hale", "jacket": Color(0.955, 0.952, 0.945), "breeches": Color(0.955, 0.952, 0.945), "socks": Color(0.94, 0.938, 0.932), "shoes": Color(0.88, 0.885, 0.88), "mask": &"club", "head": &"hair", "name": "patch_guest", "badge": "", "thighs": false},
-	&"sterling": {"body": &"sterling", "jacket": Color(0.972, 0.970, 0.966), "breeches": Color(0.972, 0.970, 0.966), "socks": Color(0.965, 0.963, 0.958), "shoes": Color(0.97, 0.975, 0.98), "mask": &"own", "head": &"cap", "cap": Color(0.030, 0.042, 0.085), "name": "patch_sterling", "badge": "patch_shield", "thighs": true},
-	&"member": {"body": &"sterling", "jacket": Color(0.89, 0.87, 0.83), "breeches": Color(0.89, 0.87, 0.83), "socks": Color(0.85, 0.85, 0.84), "shoes": Color(0.76, 0.75, 0.71), "mask": &"club", "head": &"cap", "cap": Color(0.93, 0.935, 0.94), "name": "", "badge": "patch_club", "thighs": false},
+	&"hale": {"body": &"hale", "jacket": Color(0.940, 0.922, 0.878), "breeches": Color(0.958, 0.958, 0.956), "socks": Color(0.94, 0.938, 0.932), "shoes": GREY_SHOE, "glove": Color(0.715, 0.690, 0.635), "mask": &"club", "head": &"hair", "name": "patch_guest", "badge": "", "thighs": false},
+	&"sterling": {"body": &"sterling", "jacket": Color(0.972, 0.970, 0.966), "breeches": Color(0.972, 0.970, 0.966), "socks": Color(0.965, 0.963, 0.958), "shoes": NEW_SHOE, "glove": Color(0.800, 0.805, 0.810), "mask": &"own", "head": &"cap", "cap": Color(0.030, 0.042, 0.085), "name": "patch_sterling", "badge": "patch_shield", "thighs": true},
+	&"member": {"body": &"sterling", "jacket": Color(0.89, 0.87, 0.83), "breeches": Color(0.89, 0.87, 0.83), "socks": Color(0.85, 0.85, 0.84), "shoes": OLD_SHOE, "high": true, "glove": Color(0.790, 0.755, 0.685), "mask": &"club", "head": &"cap", "cap": Color(0.93, 0.935, 0.94), "name": "", "badge": "patch_club", "thighs": false, "mended": true},
 }
 
 static var _kept: Dictionary[String, Material] = {}
@@ -54,6 +59,8 @@ func put_on(figure: Node3D, hidden_from_you: bool, which: StringName) -> void:
 		bones.set_bone_rest(_index[id], frames[id])
 		skin.add_bind(_index[id], frames[id].affine_inverse())
 	for id: StringName in SOFT:
+		if not ResourceLoader.exists(BODIES[body].at + id + ".res"): # only the other member has high shoes
+			continue
 		var m: MeshInstance3D = _piece(id)
 		bones.add_child(m)
 		m.skin = skin
@@ -71,8 +78,9 @@ func put_on(figure: Node3D, hidden_from_you: bool, which: StringName) -> void:
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if hidden_from_you and STIFF[id] == &"head":
 			m.layers = SELF_LAYER_BIT
-	for id: StringName in [&"sole_r", &"sole_l"]: # the shoes really touch the strip
-		_under.append(TouchShadow.below(figure, parts[id], 0.0))
+	for id: StringName in [&"sole_r", &"sole_l", &"highsole_r", &"highsole_l"]: # the shoes really touch the strip
+		if parts.has(id):
+			_under.append(TouchShadow.below(figure, parts[id], 0.0))
 	if hidden_from_you:
 		parts[&"neck"].layers = SELF_LAYER_BIT
 	for id: StringName in parts:
@@ -102,10 +110,20 @@ func dress(who: StringName) -> void:
 		parts[&"cap"].material_override = cloth(w.get("cap", Color.WHITE))
 	parts[&"jacket"].material_override = cloth(w.jacket)
 	parts[&"breeches"].material_override = cloth(w.breeches)
-	parts[&"strap"].material_override = cloth(w.breeches)
+	parts[&"strap"].material_override = cloth(w.jacket)
 	parts[&"socks"].material_override = cloth(w.socks, 0.6)
-	for id: StringName in [&"shoe_r", &"shoe_l"]:
-		parts[id].material_override = cloth(w.shoes, 0.0, 0.0, 0.55, 0.4)
+	for side: String in ["_r", "_l"]:
+		for high: bool in [false, true]:
+			var upper := StringName(("high" if high else "shoe") + side)
+			var sole := StringName(("highsole" if high else "sole") + side)
+			if not parts.has(upper):
+				continue
+			parts[upper].visible = high == w.get("high", false)
+			parts[sole].visible = parts[upper].visible
+			parts[upper].material_override = shoe(w.shoes[0], w.shoes[1], w.shoes[2], 0.62, 0.30)
+			parts[sole].material_override = shoe(w.shoes[3], w.shoes[4], w.shoes[4], 0.80, 0.16)
+	for id: StringName in [&"glove_r", &"cuff_r"]:
+		parts[id].material_override = leather(w.glove)
 	parts[&"patch_name"].visible = w.name != ""
 	if w.name != "":
 		parts[&"patch_name"].material_override = _patch(w.name)
@@ -116,6 +134,9 @@ func dress(who: StringName) -> void:
 		parts[id].visible = w.thighs
 		if w.thighs:
 			parts[id].material_override = _patch(w.badge)
+	if parts.has(&"patch_elbow"):
+		parts[&"patch_elbow"].visible = w.get("mended", false)
+		parts[&"patch_elbow"].material_override = _patch("patch_elbow")
 	for id: StringName in parts:
 		parts[id].material_override = on_person(parts[id].material_override)
 
@@ -132,7 +153,9 @@ func move(frames: Dictionary[StringName, Transform3D], lunge: float, stand: floa
 	for id: StringName in parts:
 		parts[id].set_instance_shader_parameter(&"pose", whole)
 		parts[id].set_instance_shader_parameter(&"pose_arm", sleeve)
-	for id: StringName in [&"jacket", &"breeches", &"strap", &"cuff_r", &"patch_name", &"patch_arm", &"patch_thigh_r", &"patch_thigh_l"]:
+	for id: StringName in [&"jacket", &"breeches", &"strap", &"cuff_r", &"patch_name", &"patch_arm", &"patch_thigh_r", &"patch_thigh_l", &"patch_elbow"]:
+		if not parts.has(id):
+			continue
 		var m: MeshInstance3D = parts[id]
 		for i: int in 3: # guard, guard_arm, lunge, lunge_arm, stand, stand_arm
 			m.set_blend_shape_value(i * 2, whole[i])
@@ -156,8 +179,6 @@ static func material_of(id: StringName) -> Material:
 			return skin_colour()
 		&"glove_r", &"cuff_r":
 			return leather()
-		&"sole_r", &"sole_l":
-			return cloth(Color(0.42, 0.40, 0.37), 0.0, 0.0, 0.8, 0.3)
 		&"club_wire":
 			return wire(PLAIN_STEEL)
 		&"club_band":
@@ -200,8 +221,18 @@ static func cloth(colour: Color, threads: float = 1.0, ribs: float = 0.0, rough:
 		return mat)
 
 
-static func leather() -> ShaderMaterial:
-	return cloth(Color(0.90, 0.90, 0.885), 0.25, 0.0, 0.62, 0.38)
+static func leather(colour := Color(0.90, 0.90, 0.885)) -> ShaderMaterial:
+	return cloth(colour, 0.25, 0.0, 0.62, 0.38)
+
+
+## One mesh, three colours: the points know where the leather guards around the toe, the laces and the heel begin.
+static func shoe(main: Color, guard: Color, heel: Color, rough: float, gloss: float) -> ShaderMaterial:
+	return _once("shoe%s%s%s" % [main, guard, heel], func() -> Material:
+		var mat: ShaderMaterial = cloth(main, 0.15, 0.0, rough, gloss).duplicate()
+		mat.set_shader_parameter("shoe", 1.0)
+		mat.set_shader_parameter("guard", guard)
+		mat.set_shader_parameter("heel", heel)
+		return mat)
 
 
 ## Old knitting: a few broad, calm ribs from top to bottom.

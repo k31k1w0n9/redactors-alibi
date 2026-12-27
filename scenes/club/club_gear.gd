@@ -209,7 +209,7 @@ static func _rod(parent: Node3D, a: Vector3, b: Vector3, r0: float, r1: float, m
 
 
 static func _line(parent: Node3D, points: Array, thick: float, material: Material) -> void:
-	_tube(parent, ClubBox._round(PackedVector3Array(points), 6), thick, material)
+	_tube(parent, ClubBox._round(PackedVector3Array(points), 3), thick, material)
 
 
 static func _tube(parent: Node3D, path: PackedVector3Array, thick: float, material: Material) -> void:

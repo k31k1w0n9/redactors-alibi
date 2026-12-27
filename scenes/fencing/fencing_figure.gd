@@ -155,7 +155,7 @@ func landing_place(foe: Node3D, which: int) -> Vector3:
 
 ## Where the cord comes out under the edge of the jacket, at the back, in the world.
 func cord_place() -> Vector3:
-	return to_global(_bone[&"pelvis"] * Vector3(-0.070, 0.108, 0.114))
+	return to_global(_bone[&"pelvis"] * Vector3(-0.045, 0.030, 0.122))
 
 
 func tip() -> Vector3:

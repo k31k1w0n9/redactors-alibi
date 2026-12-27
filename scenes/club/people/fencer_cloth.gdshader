@@ -16,6 +16,9 @@ uniform float skin = 0.0;
 uniform float metal = 0.0; // the guard and the blade of a sword
 uniform float rough = 0.9;
 uniform float gloss = 0.18;
+uniform float shoe = 0.0; // 1 = the points know where the leather guards of a shoe are: seams 0 to 2, and seam 3 is the small piece at the heel
+uniform vec3 guard : source_color = vec3(0.7);
+uniform vec3 heel : source_color = vec3(0.7);
 uniform float fill = 0.0; // a little light from everywhere: the faces and the eyes of our people are never dark on the side
 #if defined(PATCH) || defined(PAINTED)
 uniform sampler2D picture : source_color, filter_linear_mipmap_anisotropic;
@@ -73,6 +76,11 @@ void fragment() {
 	NORMAL = fine;
 	vec3 colour = tint * COLOR.rgb * (1.0 - 0.46 * s.x);
 	colour *= mix(1.0, mix(0.62, 1.06, wool), knitted * rib_far);
+	float on_guard = max(near_a.x, max(near_a.y, near_a.z));
+	vec2 soft = vec2(fwidth(on_guard), fwidth(near_a.w)) * 0.7 + 1e-5;
+	vec3 parts = mix(tint, guard, smoothstep(-soft.x, soft.x, on_guard));
+	parts = mix(parts, heel, smoothstep(-soft.y, soft.y, near_a.w));
+	colour *= mix(vec3(1.0), parts / max(tint, vec3(0.02)), shoe);
 #ifdef PAINTED
 	colour *= texture(picture, UV).rgb; // a painted face
 #endif

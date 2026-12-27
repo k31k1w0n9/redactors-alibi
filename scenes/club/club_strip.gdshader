@@ -24,7 +24,7 @@ void fragment() {
 	float worn = smoothstep(4.5, 1.0, x) * smoothstep(0.55, 0.1, z);
 	vec3 c = steel * (0.80 + 0.34 * big) * (0.95 + 0.10 * fine);
 	c *= mix(1.0, 1.10, worn);
-	c = mix(c, steel * 1.10, line(x, 5.0, 7.0) * 0.5); // the last two metres
+	c = mix(c, c * vec3(0.55, 0.61, 0.70), line(x, 5.0, 7.0)); // the last two metres are clearly darker and bluer, so that a fencer sees the end coming (rule t.14)
 	float seam = 0.0;
 	float px = max(fwidth(place.x), 0.0004);
 	float to_seam = abs(fract(place.x / 2.0 + 0.25) - 0.5) * 2.0;
