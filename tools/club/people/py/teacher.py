@@ -44,22 +44,28 @@ class Head:
         V,N=s.V,s.N; r=np.random.default_rng(seed); L=[]
         for e,k in s.eye:
             sg=np.sign(e[0])
-            for _ in range(150):
-                u=r.uniform(-1,1); x=e[0]+sg*(.004+.019*u); y=e[1]+.0195-.0040*u*u+.0015*(1-u)+r.normal(0,.0014); m=(np.abs(V[:,0]-x)<.006)&(np.abs(V[:,1]-y)<.006)&(V[:,2]<e[2]); 
+            for _ in range(120):
+                u=r.uniform(-1,1); x=e[0]+sg*(.003+.016*u); y=e[1]+.0195-.0040*u*u+.0015*(1-u)+r.normal(0,.0014); m=(np.abs(V[:,0]-x)<.006)&(np.abs(V[:,1]-y)<.006)&(V[:,2]<e[2]); 
                 if not m.any(): continue
-                j=np.nonzero(m)[0][np.argmin((V[m,0]-x)**2+(V[m,1]-y)**2)]; p=V[j]+N[j]*.0008; d=np.array([sg*(.75+.2*u),.45-.5*u,.12])+r.normal(0,.15,3); d=norm(d-N[j]*np.dot(d,N[j])*.8); pa=np.stack([p+d*t*.0095+N[j]*.0018*np.sin(t*2.4) for t in np.linspace(0,1,4)]); L.append(ribbon(pa,np.tile(N[j],(4,1)),[.0011,.0013,.0010,.0002],.0004,True))
+                j=np.nonzero(m)[0][np.argmin((V[m,0]-x)**2+(V[m,1]-y)**2)]; p=V[j]+N[j]*.0008; d=np.array([sg*(.75+.2*u),.45-.5*u,.12])+r.normal(0,.15,3); d=norm(d-N[j]*np.dot(d,N[j])*.8); pa=np.stack([p+d*t*.0075+N[j]*.0018*np.sin(t*2.4) for t in np.linspace(0,1,4)]); L.append(ribbon(pa,np.tile(N[j],(4,1)),[.0008,.0010,.0008,.0002],.0004,True))
         return join(*L)
     def glasses(s):
-        out=[]; E=[e for e,k in s.eye]; zf=min(V for V in [e[2] for e in E])-.0225; c=[]
+        """as thin lines for thin_line.gdshader: normal thin wire breaks into beads when he sits far away. gives points, triangles, the way of the line, [side, half width]"""
+        E=[e for e,k in s.eye]; zf=min(e[2] for e in E)-.0225; c=[]; L=[]
         for e in E:
-            t=np.linspace(0,2*np.pi,37); q=np.stack([e[0]+np.sign(e[0])*.002+np.cos(t)*.0225,e[1]-.003+np.sin(t)*.0205,np.full(37,zf)+np.abs(e[0]+np.cos(t)*.0225)*.14-.004],1); out.append(tube(q,.0019,8,False)); c.append(q)
-            sg=np.sign(e[0]); a=q[np.argmax(q[:,0]*sg)]; out.append(tube(spline([a,[sg*.066,e[1]+.002,zf+.035],[sg*.077,e[1]+.002,-.010],[sg*.079,e[1]-.004,.012],[sg*.078,e[1]-.020,.022]],20),.0018,8))
-        b=sorted([c[0][np.argmin(np.abs(c[0][:,0]))].tolist(),c[1][np.argmin(np.abs(c[1][:,0]))].tolist()]); out.append(tube(spline([b[0],[0,b[0][1]+.004,b[0][2]-.003],b[1]],10),.0019,8)); return join(*out)
+            t=np.linspace(0,2*np.pi,49); q=np.stack([e[0]+np.sign(e[0])*.002+np.cos(t)*.0225,e[1]-.003+np.sin(t)*.0205,np.full(49,zf)+np.abs(e[0]+np.cos(t)*.0225)*.14-.004],1); L.append((q,.0017,True)); c.append(q)
+            sg=np.sign(e[0]); a=q[np.argmax(q[:,0]*sg)]; L.append((spline([a,[sg*.066,e[1]+.002,zf+.035],[sg*.077,e[1]+.002,-.010],[sg*.079,e[1]-.004,.012],[sg*.078,e[1]-.020,.022]],28),.0016,False))
+        b=sorted([c[0][np.argmin(np.abs(c[0][:,0]))].tolist(),c[1][np.argmin(np.abs(c[1][:,0]))].tolist()]); L.append((spline([b[0],[0,b[0][1]+.004,b[0][2]-.003],b[1]],10),.0017,False)); V=[];N=[];U=[];F=[];k=0
+        for P,w,ring in L:
+            P=np.asarray(P,float); n=len(P); d=np.gradient(P,axis=0)
+            if ring: d[0]=d[-1]=P[1]-P[-2]
+            V.append(np.repeat(P,2,0)); N.append(np.repeat(norm3(d),2,0)); U.append(np.tile([[-1.,w],[1.,w]],(n,1))); F+=[[k+2*i,k+2*i+1,k+2*i+2] for i in range(n-1)]+[[k+2*i+1,k+2*i+3,k+2*i+2] for i in range(n-1)]; k+=2*n
+        return np.concatenate(V),np.array(F),np.concatenate(N),np.concatenate(U)
 if __name__=='__main__':
     import look; look.clear(); look.light(); p=Person(**VARGA); H=Head(p); Z=lambda V:np.stack([V[:,0],-V[:,2],V[:,1]],1); print('joints',{k:p.J[k].round(3).tolist() for k in ('pelvis','neck_01','head','upperarm_r','hand_r','calf_r','foot_r')})
     m=bpy.data.materials.new('skin'); m.use_nodes=True; b=next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED'); a=m.node_tree.nodes.new('ShaderNodeVertexColor'); a.layer_name='c'; m.node_tree.links.new(a.outputs[0],b.inputs['Base Color']); b.inputs['Roughness'].default_value=.55
     def cm(n,V,F,c): o=look.mesh(n,Z(V),F,mat=m); L=o.data.color_attributes.new('c','FLOAT_COLOR','POINT'); L.data.foreach_set('color',np.concatenate([c,np.ones((len(c),1))],1).astype(np.float32).ravel()); return o
     cm('head',H.V,H.F,H.paint())
     for i,(e,V,F,c) in enumerate(H.eyeballs()): cm('eye%d'%i,V+e,F,c)
-    (v,f,c),(bv,bf)=H.strands(); cm('hair',v,f,c); look.mesh('base',Z(bv),bf,(.55,.56,.58)); v,f=H.brows(); look.mesh('brow',Z(v),f,(.62,.62,.62)); v,f=H.glasses(); look.mesh('gl',Z(v),f,(.02,.02,.025),rough=.3)
+    (v,f,c),(bv,bf)=H.strands(); cm('hair',v,f,c); look.mesh('base',Z(bv),bf,(.55,.56,.58)); v,f=H.brows(); look.mesh('brow',Z(v),f,(.62,.62,.62)); 
     look.shot([((-.35,1.5,.13),(0,0,.045),-.36),((-1.5,.35,.13),(0,0,.045),-.36),((1.1,1.1,.2),(0,0,.045),-.36),((.4,-1.5,.3),(0,0,.045),-.36)],'/tmp/p.jpg',(500,560),24)

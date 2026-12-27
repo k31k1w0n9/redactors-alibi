@@ -5,6 +5,7 @@ uniform vec3 steel : source_color = vec3(0.385, 0.405, 0.425);
 uniform vec3 paint : source_color = vec3(0.80, 0.83, 0.86);
 uniform float wide = 1.5;
 varying vec3 place;
+#include "res://scenes/club/club_patch.gdshaderinc"
 
 float line(float at, float from, float to) {
 	float px = fwidth(at);
@@ -37,4 +38,5 @@ void fragment() {
 	METALLIC = 0.35 * (1.0 - l);
 	ROUGHNESS = mix(0.40 + 0.18 * big + 0.10 * worn, 0.60, l);
 	SPECULAR = 0.5;
+	EMISSION = ALBEDO * patch_light * patch_strong * patch_of(place + patch_from) * (0.85 + 0.3 * big);
 }

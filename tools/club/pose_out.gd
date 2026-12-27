@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## Writes down where every bone of the fencer is in a few poses, so that the clothes can be fitted to them.
-## godot --headless --path . --script res://tools/club/pose_out.gd -- <file.json>
+## godot --headless --path . --script res://tools/club/pose_out.gd -- <file.json> <hale|sterling>
 
 const Bout := preload("res://scenes/fencing/fencing_bout.gd")
 const Num := preload("res://scenes/fencing/fencing_numbers.gd")
@@ -17,6 +17,7 @@ func _run() -> void:
 	var out: Dictionary = {}
 	for pose: String in POSES:
 		var fig: Node3D = Figure.new()
+		fig.wears = StringName(OS.get_cmdline_user_args()[1])
 		root.add_child(fig)
 		await process_frame
 		var b := Bout.new(1)

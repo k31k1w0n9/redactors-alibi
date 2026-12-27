@@ -315,9 +315,8 @@ func _check_you_can_win() -> void:
 		_cs.call("set_flag", &"club_visited", false)
 		_club().close()
 		_main.set("_club", null)
-		await _to_the_club()
+		await _to_the_club() # the teacher knows you now, so he does not talk to you a second time
 		await _open_locker()
-		await _meet_the_teacher()
 	_assert(_club().result.won, "The good player never wins")
 	for key: String in ["CLUB_VARGA_WON", "CLUB_VARGA_PRIZE", "CLUB_VARGA_TUESDAY", "CLUB_MARSH_ASK"]:
 		_assert(_said.has(_tr.call(key)), "You win, but this line never came: %s" % key)

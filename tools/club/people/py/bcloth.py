@@ -66,7 +66,7 @@ def dress(pose,p,s,Q,bend=(12.,24.),shrink=(.0,.010)):
     pin=np.maximum(sm(.022,.006,low[:,0]),sm(1.00,1.03,y[:,0])); b=fall(pose+'_breeches',V,F,W,pin,[(B,s.F)],R,P,cut=longer(s,V,W),bend=bend[0],shrink=shrink[0])
     V2,F2,X2=s.jacket; W2,h,a,y2=X2; iw=h[:,0]; fore=W2[:,[ix('lowerarm_r'),ix('lowerarm_l')]].sum(1)>.6; neck=(y2[:,0]>1.44)&~fore
     pin=np.where(fore|neck,sm(.022,.006,iw),sm(.012,.0,iw)*.4); j=fall(pose+'_jacket',V2,F2,W2,pin,[(B,s.F),(b,F)],R,P,cut=longer(s,V2,W2),bend=bend[1],shrink=shrink[1])
-    np.savez(f'/tmp/raw_{pose}.npz',b=b,j=j,B=B); return b,j
+    np.savez(f'/tmp/raw_{WHO}_{pose}.npz',b=b,j=j,B=B); return b,j
 if __name__=='__main__':
     p=Person(**FENCER); s=Suit(p); print('jacket',len(s.jacket[0]),'breeches',len(s.breeches[0]),'socks',len(s.socks[0]))
     for k in sys.argv[1:]: dress(k,p,s,poses())

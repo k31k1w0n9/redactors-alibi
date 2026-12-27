@@ -3,8 +3,12 @@ extends RefCounted
 ## Who wears what in the club (look/club-gear-plan.md). The shapes come from tools/club/people/make_people.sh.
 ## fencing_figure.gd moves the bones. This file only puts the clothes on them.
 
-const Rest := preload("res://scenes/fencing/fencer_rest.gd")
 const AT: String = "res://scenes/club/people/"
+## Two bodies: Hale is lean and quick, Corinne Sterling is tall with broad shoulders. Each one has clothes that fell over this body.
+const BODIES: Dictionary[StringName, Dictionary] = {
+	&"hale": {"rest": preload("res://scenes/fencing/fencer_rest_hale.gd"), "at": AT + "hale/"},
+	&"sterling": {"rest": preload("res://scenes/fencing/fencer_rest.gd"), "at": AT},
+}
 const SELF_LAYER_BIT: int = 2 # what your own eyes don't see: your head
 
 ## Pieces that bend with the body, and pieces that sit on one bone.
@@ -16,13 +20,13 @@ const STIFF: Dictionary[StringName, StringName] = {
 	&"cap": &"head", &"hair": &"head", &"strands": &"head",
 }
 const PEOPLE_LAYER: int = 8 # the light through the windows leaves this layer out: see on_person()
-const SKIN := Color(0.78, 0.63, 0.55)
+const SKIN := Color(0.90, 0.735, 0.675)
 
 ## jacket, breeches, socks, shoes, mask, hair or cap, what is on the back, and the badge.
 const WEARS: Dictionary[StringName, Dictionary] = {
-	&"hale": {"jacket": Color(0.955, 0.952, 0.945), "breeches": Color(0.955, 0.952, 0.945), "socks": Color(0.94, 0.938, 0.932), "shoes": Color(0.88, 0.885, 0.88), "mask": &"club", "head": &"hair", "name": "patch_guest", "badge": "", "thighs": false},
-	&"sterling": {"jacket": Color(0.972, 0.970, 0.966), "breeches": Color(0.972, 0.970, 0.966), "socks": Color(0.965, 0.963, 0.958), "shoes": Color(0.97, 0.975, 0.98), "mask": &"own", "head": &"", "name": "patch_sterling", "badge": "patch_shield", "thighs": true},
-	&"member": {"jacket": Color(0.89, 0.87, 0.83), "breeches": Color(0.89, 0.87, 0.83), "socks": Color(0.85, 0.85, 0.84), "shoes": Color(0.76, 0.75, 0.71), "mask": &"club", "head": &"cap", "name": "", "badge": "patch_club", "thighs": false},
+	&"hale": {"body": &"hale", "jacket": Color(0.955, 0.952, 0.945), "breeches": Color(0.955, 0.952, 0.945), "socks": Color(0.94, 0.938, 0.932), "shoes": Color(0.88, 0.885, 0.88), "mask": &"club", "head": &"hair", "name": "patch_guest", "badge": "", "thighs": false},
+	&"sterling": {"body": &"sterling", "jacket": Color(0.972, 0.970, 0.966), "breeches": Color(0.972, 0.970, 0.966), "socks": Color(0.965, 0.963, 0.958), "shoes": Color(0.97, 0.975, 0.98), "mask": &"own", "head": &"", "name": "patch_sterling", "badge": "patch_shield", "thighs": true},
+	&"member": {"body": &"sterling", "jacket": Color(0.89, 0.87, 0.83), "breeches": Color(0.89, 0.87, 0.83), "socks": Color(0.85, 0.85, 0.84), "shoes": Color(0.76, 0.75, 0.71), "mask": &"club", "head": &"cap", "name": "", "badge": "patch_club", "thighs": false},
 }
 
 static var _kept: Dictionary[String, Material] = {}
@@ -30,17 +34,20 @@ static var _shaders: Dictionary[String, Shader] = {}
 
 var bones := Skeleton3D.new()
 var parts: Dictionary[StringName, MeshInstance3D] = {}
+var body: StringName = &""
 var _index: Dictionary[StringName, int] = {}
 
 
-## Builds the skeleton and all pieces under the figure.
-func put_on(figure: Node3D, hidden_from_you: bool) -> void:
+## Builds the skeleton and all pieces of this body under the figure.
+func put_on(figure: Node3D, hidden_from_you: bool, which: StringName) -> void:
+	body = which
+	var frames: Dictionary[StringName, Transform3D] = BODIES[body].rest.FRAME
 	figure.add_child(bones)
 	var skin := Skin.new()
-	for id: StringName in Rest.FRAME:
+	for id: StringName in frames:
 		_index[id] = bones.add_bone(id)
-		bones.set_bone_rest(_index[id], Rest.FRAME[id])
-		skin.add_bind(_index[id], Rest.FRAME[id].affine_inverse())
+		bones.set_bone_rest(_index[id], frames[id])
+		skin.add_bind(_index[id], frames[id].affine_inverse())
 	for id: StringName in SOFT:
 		var m: MeshInstance3D = _piece(id)
 		bones.add_child(m)
@@ -51,6 +58,8 @@ func put_on(figure: Node3D, hidden_from_you: bool) -> void:
 		elif id != &"hand_l" and id != &"glove_r" and id != &"cuff_r":
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for id: StringName in STIFF:
+		if not ResourceLoader.exists(BODIES[body].at + id + ".res"): # Hale has no cap, and Sterling's hair never shows
+			continue
 		var m: MeshInstance3D = _piece(id)
 		figure.add_child(m)
 		if id == &"strands": # thin hair would draw dark fingers on the white back
@@ -64,14 +73,22 @@ func put_on(figure: Node3D, hidden_from_you: bool) -> void:
 			parts[id].layers = PEOPLE_LAYER
 
 
+## Takes everything away again: somebody with another body comes.
+func take_off() -> void:
+	for id: StringName in parts:
+		parts[id].queue_free()
+	parts.clear()
+	bones.queue_free()
+
+
 func dress(who: StringName) -> void:
 	var w: Dictionary = WEARS[who]
-	for id: StringName in STIFF:
+	for id: StringName in parts:
 		var name: String = id
-		parts[id].visible = not (name.begins_with("club_") or name.begins_with("own_")) or name.begins_with(String(w.mask) + "_")
-	parts[&"cap"].visible = w.head == &"cap"
-	parts[&"hair"].visible = w.head == &"hair"
-	parts[&"strands"].visible = w.head == &"hair"
+		if name.begins_with("club_") or name.begins_with("own_"):
+			parts[id].visible = name.begins_with(String(w.mask) + "_")
+	if parts.has(&"cap"):
+		parts[&"cap"].visible = w.head == &"cap"
 	parts[&"jacket"].material_override = cloth(w.jacket)
 	parts[&"breeches"].material_override = cloth(w.breeches)
 	parts[&"strap"].material_override = cloth(w.breeches)
@@ -97,22 +114,23 @@ func move(frames: Dictionary[StringName, Transform3D], lunge: float, stand: floa
 	for id: StringName in frames:
 		bones.set_bone_pose(_index[id], frames[id])
 	for id: StringName in STIFF:
-		parts[id].transform = frames[STIFF[id]]
-	var body := Vector3((1.0 - lunge) * (1.0 - stand), lunge * (1.0 - stand), stand)
+		if parts.has(id):
+			parts[id].transform = frames[STIFF[id]]
+	var whole := Vector3((1.0 - lunge) * (1.0 - stand), lunge * (1.0 - stand), stand)
 	var sleeve := Vector3((1.0 - arm) * (1.0 - stand), arm * (1.0 - stand), stand)
 	for id: StringName in parts:
-		parts[id].set_instance_shader_parameter(&"pose", body)
+		parts[id].set_instance_shader_parameter(&"pose", whole)
 	for id: StringName in [&"jacket", &"breeches", &"strap", &"patch_name", &"patch_arm", &"patch_thigh_r", &"patch_thigh_l"]:
 		var m: MeshInstance3D = parts[id]
 		for i: int in 3: # guard, guard_arm, lunge, lunge_arm, stand, stand_arm
-			m.set_blend_shape_value(i * 2, body[i])
+			m.set_blend_shape_value(i * 2, whole[i])
 			m.set_blend_shape_value(i * 2 + 1, sleeve[i])
 
 
 func _piece(id: StringName) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.name = String(id).to_pascal_case()
-	m.mesh = load(AT + id + ".res")
+	m.mesh = load(BODIES[body].at + id + ".res")
 	m.material_override = material_of(id)
 	parts[id] = m
 	return m
@@ -135,13 +153,15 @@ static func material_of(id: StringName) -> Material:
 		&"club_trim":
 			return cloth(Color(0.045, 0.048, 0.055), 0.0, 0.0, 0.5, 0.4)
 		&"club_strap":
-			return cloth(Color(0.52, 0.54, 0.58), 0.5, 1.0)
+			return cloth(Color(0.98, 0.98, 0.96), 0.5, 1.0)
 		&"club_lining":
 			return cloth(Color(0.62, 0.64, 0.68), 0.6)
 		&"own_frame", &"own_shell":
 			return lacquer()
-		&"hair", &"strands":
+		&"hair":
 			return dark_hair()
+		&"strands":
+			return strips(Color(0.026, 0.028, 0.038), Color(0.085, 0.092, 0.120), 0.085, 0.030)
 	return cloth(Color(0.93, 0.935, 0.94))
 
 
@@ -166,7 +186,7 @@ static func leather() -> ShaderMaterial:
 static func knit(colour: Color) -> ShaderMaterial:
 	return _once("knit%s" % colour, func() -> Material:
 		var mat: ShaderMaterial = cloth(colour, 1.0, 0.0, 0.96, 0.10).duplicate()
-		mat.set_shader_parameter("knitted", 1.0)
+		mat.set_shader_parameter("knitted", 0.55)
 		return mat)
 
 
@@ -175,6 +195,21 @@ static func face() -> ShaderMaterial:
 	return _once("face", func() -> Material:
 		var mat: ShaderMaterial = cloth(Color.WHITE, 0.0, 0.0, 0.62, 0.12).duplicate()
 		mat.set_shader_parameter("skin", 1.0)
+		return mat)
+
+
+## Hair in strips with soft ends: see person_hair.gdshader.
+static func strips(dark: Color, light: Color, shine: float, hangs: float = 0.0, soft_root: float = 0.0) -> ShaderMaterial:
+	return _once("strips%s" % light, func() -> Material:
+		var mat := ShaderMaterial.new()
+		mat.shader = load(AT + ("person_hair_combed.gdshader" if soft_root > 0.0 else "person_hair.gdshader"))
+		mat.set_shader_parameter("strands", load(AT + "hair_strips.png"))
+		mat.set_shader_parameter("dark", dark)
+		mat.set_shader_parameter("light", light)
+		mat.set_shader_parameter("shine_power", shine)
+		mat.set_shader_parameter("hangs", hangs)
+		mat.set_shader_parameter("soft_root", soft_root)
+		mat.set_meta(&"on_person", true)
 		return mat)
 
 
@@ -211,7 +246,7 @@ static func lacquer() -> StandardMaterial3D:
 
 static func dark_hair() -> StandardMaterial3D:
 	return _once("dark_hair", func() -> Material:
-		var m: StandardMaterial3D = ClubParts.paint(Color(0.052, 0.052, 0.066), 0.66)
+		var m: StandardMaterial3D = ClubParts.paint(Color(0.024, 0.026, 0.034), 0.80)
 		m.vertex_color_use_as_albedo = true
 		m.metallic_specular = 0.10
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -279,6 +314,41 @@ static func _person_shader(path: String, words: String) -> Shader:
 		s.code = code
 		_shaders[key] = s
 	return _shaders[key]
+
+
+## A blade or a cord that stays a clean line from far away: see thin_line.gdshader.
+static func thin(light: Color, dark: Color) -> ShaderMaterial:
+	return _once("thin%s" % light, func() -> Material:
+		var mat := ShaderMaterial.new()
+		mat.shader = load(AT + "thin_line.gdshader")
+		mat.set_shader_parameter("light_side", light)
+		mat.set_shader_parameter("dark_side", dark)
+		return mat)
+
+
+## The band for it, as the arrays of a mesh. wide = half the width in metres, at the beginning and at the end.
+static func line(path: PackedVector3Array, wide_from: float, wide_to: float) -> Array:
+	var verts := PackedVector3Array()
+	var ways := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var index := PackedInt32Array()
+	var n: int = path.size()
+	for i: int in range(n):
+		var way: Vector3 = (path[mini(i + 1, n - 1)] - path[maxi(i - 1, 0)]).normalized()
+		for s: float in [-1.0, 1.0]:
+			verts.append(path[i])
+			ways.append(way)
+			uv.append(Vector2(s, lerpf(wide_from, wide_to, float(i) / float(n - 1))))
+		if i > 0:
+			var k: int = i * 2
+			index.append_array([k - 2, k - 1, k, k - 1, k + 1, k])
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = ways
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_INDEX] = index
+	return arrays
 
 
 static func _once(id: String, make: Callable) -> Material:

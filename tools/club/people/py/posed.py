@@ -1,5 +1,5 @@
 from person import *; import json
-def poses(path='/tmp/poses.json'):
+def poses(path=f'/tmp/poses_{WHO}.json'):
     d=json.load(open(path)); o={}
     for k,b in d.items():
         o[k]={}

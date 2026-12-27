@@ -22,23 +22,24 @@ const WINDOW_FROM: float = 1.15
 const ARCH_FROM: float = 3.0
 
 const BENCH := Rect2(-1.90, 2.64, 1.95, 0.42) # x, z, long, deep. It stands a little away from the wall, as in picture 01
-const TABLE := Rect2(0.08, 2.00, 0.58, 0.44) # with the two boxes of the hit machine (club_box.gd)
+const TABLE := Rect2(0.08, 2.00, 0.58, 0.44) # with the light box (club_box.gd)
 const REFEREE_PLACE := Vector3(-0.42, FLOOR, 2.36)
 const COME_IN := Vector3(4.0, FLOOR, 2.75) # just inside the door
 
 const OPEN := Vector3(0.30, 0.23, 0.052) # a window: how deep the hole is, where the frame stands, how wide its wood is
 const PIER := Vector2(0.76, 0.09) # the flat pillars between the windows: how wide, how far they stand out
 const SILL_WOOD: float = 0.045
+const FLOOR_LAYER: int = 64 # the floor and the strip
 const WALL_LAYER: int = 32 # the walls and their wood: one weak light shines only on them
-const WAY := Vector3(0.50, -0.80, 1.0) # where the light from outside goes
+const WAY := Vector3(0.50, -1.10, 1.0) # where the light from outside goes
 
 ## All light of this room in one table.
 const LOOK: Dictionary = {
-	"outside": Color(0.80, 0.89, 1.0), "outside_energy": 4.9,
+	"outside": Color(0.80, 0.89, 1.0), "outside_energy": 5.6,
 	"top": Color(0.92, 0.95, 1.0), "top_energy": 1.65,
-	"air": Color(0.78, 0.84, 0.90), "air_energy": 0.56,
-	"back": Color(1.0, 0.90, 0.80), "back_energy": 0.42,
-	"shaft": 0.036,
+	"air": Color(0.66, 0.81, 0.98), "air_energy": 0.52,
+	"back": Color(1.0, 0.90, 0.80), "back_energy": 0.46,
+	"shaft": 0.022, "patch": 1.45,
 }
 
 var own_world: bool = true # false: the game's own camera takes "air", because the game has its own world light
@@ -110,9 +111,9 @@ func _build_walls() -> void:
 	walls.add_to(self, "Walls", _plaster).layers = 1 | WALL_LAYER
 	# under the ceiling
 	var top := ClubShapes.new()
-	top.moulding(_around(), [Vector2(0.0, HIGH - 0.46), Vector2(0.018, HIGH - 0.46), Vector2(0.022, HIGH - 0.43), Vector2(0.022, HIGH - 0.30), Vector2(0.05, HIGH - 0.275), Vector2(0.06, HIGH - 0.24), Vector2(0.10, HIGH - 0.21), Vector2(0.155, HIGH - 0.13), Vector2(0.19, HIGH - 0.105), Vector2(0.19, HIGH - 0.06), Vector2(0.225, HIGH - 0.045), Vector2(0.225, HIGH)], true)
-	top.add_to(self, "Cornice", _white)
-	_block(Vector3(l * 2.0 + 1.0, 0.3, BENCH_WALL - WINDOW_WALL + 1.0), Vector3(0, HIGH + 0.152, (BENCH_WALL + WINDOW_WALL) * 0.5))
+	top.moulding(_around(), [Vector2(0.0, HIGH - 0.46), Vector2(0.018, HIGH - 0.46), Vector2(0.022, HIGH - 0.43), Vector2(0.022, HIGH - 0.30), Vector2(0.05, HIGH - 0.275), Vector2(0.06, HIGH - 0.24), Vector2(0.10, HIGH - 0.21), Vector2(0.155, HIGH - 0.13), Vector2(0.19, HIGH - 0.105), Vector2(0.19, HIGH - 0.06), Vector2(0.225, HIGH - 0.045), Vector2(0.225, HIGH + 0.02)], true)
+	top.add_to(self, "Cornice", _white).layers = FLOOR_LAYER # the light of the windows never gets up here
+	_block(Vector3(l * 2.0 + 1.0, 0.3, BENCH_WALL - WINDOW_WALL + 1.0), Vector3(0, HIGH + 0.095, (BENCH_WALL + WINDOW_WALL) * 0.5))
 	for side: float in [-1.0, 1.0]: # thick ends, or the light from outside comes through the corners
 		_block(Vector3(0.4, HIGH + 0.6, 7.0), Vector3(side * (l + 0.21), HIGH * 0.5, 0.45))
 	for wall: Array in [[Vector3(l * 2.0, HIGH, 0.3), Vector3(0, HIGH * 0.5, WINDOW_WALL - 0.15 + 0.03)], [Vector3(0.3, HIGH, 5.8), Vector3(-l - 0.12, HIGH * 0.5, 0.45)], [Vector3(0.3, HIGH, 5.8), Vector3(l + 0.12, HIGH * 0.5, 0.45)], [Vector3(l + DOOR.x, HIGH, 0.3), Vector3((DOOR.x - l) * 0.5, HIGH * 0.5, BENCH_WALL + 0.12)], [Vector3(l - DOOR.y, HIGH, 0.3), Vector3((DOOR.y + l) * 0.5, HIGH * 0.5, BENCH_WALL + 0.12)]]:
@@ -224,7 +225,7 @@ func _build_windows() -> void:
 		frame.box(Vector3(x, ARCH_FROM - 0.02, z - 0.022), Vector3(wide, 0.070, 0.064))
 		for k: int in [1, 2]: # two thin bars in each half
 			frame.box(Vector3(x, lerpf(WINDOW_FROM, ARCH_FROM, float(k) / 3.0), z - 0.030), Vector3(wide, 0.026, 0.034))
-	frame.add_to(self, "WindowFrames", paint)
+	frame.add_to(self, "WindowFrames", paint).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # the thin bars throw no lines on the floor: the patches of light stay soft
 	panes.add_to(self, "WindowGlass", glass, false)
 	_build_outside()
 	_build_shafts()
@@ -329,7 +330,11 @@ func _build_floor() -> void:
 	var b := BoxMesh.new()
 	b.size = size
 	floor_mesh.mesh = b
-	floor_mesh.material_override = ClubParts.boards()
+	var boards: ShaderMaterial = ClubParts.boards().duplicate()
+	boards.set_shader_parameter("patch_from", at)
+	boards.set_shader_parameter("patch_strong", LOOK.patch)
+	floor_mesh.material_override = boards
+	floor_mesh.layers = FLOOR_LAYER
 	floor_mesh.position = at
 	floor_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(floor_mesh)
@@ -351,7 +356,9 @@ func _build_floor() -> void:
 	dirt.generate_mipmaps = true
 	dirt.noise = noise
 	steel.set_shader_parameter("dirt", dirt)
+	steel.set_shader_parameter("patch_strong", LOOK.patch)
 	strip.material_override = steel
+	strip.layers = FLOOR_LAYER
 	strip.position.y = -0.015
 	strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(strip)
@@ -370,18 +377,18 @@ func _build_things() -> void:
 func _build_bench() -> void:
 	var w := ClubShapes.new()
 	var c: Vector2 = BENCH.get_center()
-	var deep: float = (BENCH.size.y - 0.024) / 3.0
+	var deep: float = (BENCH.size.y - 0.032) / 3.0
 	for i: int in 3:
-		w.box(Vector3(c.x, FLOOR + 0.445, BENCH.position.y + deep * (float(i) + 0.5) + 0.012 * float(i)), Vector3(BENCH.size.x, 0.035, deep))
-	w.box(Vector3(c.x, FLOOR + 0.36, c.y), Vector3(BENCH.size.x - 0.36, 0.09, 0.03))
+		w.box(Vector3(c.x, FLOOR + 0.4345, BENCH.position.y + deep * (float(i) + 0.5) + 0.016 * float(i)), Vector3(BENCH.size.x, 0.056, deep)) # thick boards with a gap between them
+	w.box(Vector3(c.x, FLOOR + 0.350, c.y), Vector3(BENCH.size.x - 0.30, 0.085, BENCH.size.y - 0.13)) # what holds the boards: it keeps the gaps dark
 	var legs := ClubShapes.new()
 	for side: float in [-1.0, 1.0]:
 		var x: float = c.x + side * (BENCH.size.x * 0.5 - 0.17)
-		legs.box(Vector3(x, FLOOR + 0.40, c.y), Vector3(0.055, 0.055, BENCH.size.y - 0.04))
+		legs.box(Vector3(x, FLOOR + 0.372, c.y), Vector3(0.070, 0.070, BENCH.size.y - 0.05))
 		for z: float in [-1.0, 1.0]:
-			legs.box(Vector3(x, FLOOR + 0.19, c.y + z * (BENCH.size.y * 0.5 - 0.055)), Vector3(0.055, 0.38, 0.055))
+			legs.box(Vector3(x, FLOOR + 0.19, c.y + z * (BENCH.size.y * 0.5 - 0.065)), Vector3(0.070, 0.38, 0.070))
 		legs.box(Vector3(x, FLOOR + 0.12, c.y), Vector3(0.035, 0.045, BENCH.size.y - 0.12))
-	var bench: StandardMaterial3D = ClubParts.wood(false, Color(0.54, 0.58, 0.57))
+	var bench: StandardMaterial3D = ClubParts.wood(false, Color(0.63, 0.68, 0.64))
 	w.add_to(self, "Bench", bench)
 	legs.add_to(self, "BenchLegs", bench)
 	ClubParts.stop(self, Vector3(BENCH.size.x, 0.46, BENCH.size.y), Vector3(c.x, FLOOR + 0.23, c.y))
@@ -412,26 +419,26 @@ func _build_book(at: Vector3, turn: float) -> void:
 				pages.quad(Vector3(a.x, a.y, z), Vector3(b.x, b.y, z), Vector3(b.x, 0.007, z), Vector3(a.x, 0.007, z), Vector3(0, 0, z))
 		var end: float = side * 0.174
 		pages.quad(Vector3(end, 0.007, 0.118), Vector3(end, 0.007, -0.118), Vector3(end, 0.0165, -0.118), Vector3(end, 0.0165, 0.118), Vector3(side, 0, 0))
-	pages.add_to(book, "Pages", ClubParts.paint(Color(0.74, 0.73, 0.69), 0.9))
+	pages.add_to(book, "Pages", ClubParts.paint(Color(0.62, 0.60, 0.53), 0.9))
 	_write_book(book)
 
 
 ## Rows of an old, careful hand on both pages. From here you can't read them: the page to read is in club_book.gd.
 func _write_book(book: Node3D) -> void:
 	var img: Image = Image.create(512, 320, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0.12, 0.14, 0.22, 0.0))
+	img.fill(Color(0.07, 0.08, 0.13, 0.0))
 	var random := RandomNumberGenerator.new()
 	random.seed = 21
 	for page: int in 2:
-		for row: int in range(13):
-			var y: int = 34 + row * 21
+		for row: int in range(11):
+			var y: int = 36 + row * 25
 			var x: int = 28 + page * 256
 			var end: int = x + random.randi_range(120, 196)
 			while x < end: # one word
 				var word: int = random.randi_range(10, 34)
 				for i: int in range(word):
 					var h: int = 2 + int(absf(sin(float(x + i) * 0.9)) * 5.0) + (4 if random.randf() < 0.10 else 0)
-					img.fill_rect(Rect2i(x + i, y - h, 1, 2), Color(0.12, 0.14, 0.22, 0.85))
+					img.fill_rect(Rect2i(x + i, y - h, 1, 4), Color(0.07, 0.08, 0.13, 1.0))
 				x += word + 7
 	img.generate_mipmaps()
 	var st := SurfaceTool.new()
@@ -471,16 +478,16 @@ func _build_light() -> void:
 	outside.basis = Basis.looking_at(WAY.normalized())
 	outside.light_color = LOOK.outside
 	outside.light_energy = LOOK.outside_energy
-	outside.light_angular_distance = 1.6
+	outside.light_angular_distance = 0.0 # a wide sun makes grain in every soft shadow
 	outside.light_specular = 0.25
 	outside.shadow_enabled = true
 	outside.shadow_bias = 0.06
 	outside.shadow_normal_bias = 2.0
-	outside.shadow_blur = 2.2
+	outside.shadow_blur = 3.0
 	outside.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	outside.directional_shadow_max_distance = 22.0
-	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
-	outside.light_cull_mask = 0xFFFFF & ~(8 | 2) # not the people: see on_person() in fencer_clothes.gd
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_ULTRA)
+	outside.light_cull_mask = 0xFFFFF & ~(8 | 2 | FLOOR_LAYER) # not the people: see on_person() in fencer_clothes.gd. And not the floor: club_patch.gdshaderinc makes the light of the windows there
 	outside.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	add_child(outside)
 	for x: float in [-6.2, -2.1, 2.1, 6.2]: # soft light from above, so that you can read arms and feet
@@ -546,4 +553,6 @@ func _build_light() -> void:
 func _block(size: Vector3, at: Vector3) -> void:
 	var s := ClubShapes.new()
 	s.box(at, size)
-	s.add_to(self, "Roof", _plaster).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	var both := StandardMaterial3D.new()
+	both.cull_mode = BaseMaterial3D.CULL_DISABLED # both sides stop the light, so nothing shines in at the edge
+	s.add_to(self, "Roof", both).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY

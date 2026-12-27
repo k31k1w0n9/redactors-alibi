@@ -9,7 +9,7 @@ def back(V,N,W,P,R):
     """from a pose back to the quiet pose, so that bending it again gives exactly V"""
     A=np.einsum('vb,bij->vij',W,mats(P,R)); M=np.linalg.inv(A[:,:3,:3]); return np.einsum('vij,vj->vi',M,V-A[:,:3,3]),norm3(np.einsum('vij,vj->vi',M,N))
 from light import *
-from drape import neat,outside,around; import folds
+from drape import neat,outside,around; import folds,hair as HR
 from bodymap import *
 def shade(pieces,rays=28,far=.35,seed=1):
     """how much light from around reaches each point. pieces: list of (V,F,N)"""
@@ -66,8 +66,8 @@ def tau(V,F,rounds):
         for a in (.5,-.53): V=V+(A@V-V)*a*k
     return V
 def finish(pose,s,Sb,Fb,Sj,Fj):
-    raw=np.load(f'/tmp/raw_{pose}.npz'); V,F,X=s.breeches; V2,F2,X2=s.jacket; low=X[1][:,0]; iw=X2[1][:,0]; arm=sum(X2[0][:,ix(k+q)] for k in ('upperarm','lowerarm','hand') for q in ('_r','_l'))
-    b=tau(raw['b'],F,1); b=neat(b,F,low,.022,3); j=tau(raw['j'],F2,2); back=(arm<.5)&(X2[3][:,0]>.97); h=np.where(back|(arm>.5),iw,.06+0*iw); j=neat(j,F2,h,.045,7); b=Sb@b; Q=poses()[pose]; armF=Sj@arm; j=even(Sj@j,Fj,14); j=folds.fuller(j,Fj,Q,armF,{'guard':.62,'lunge':.40,'stand':.60}[pose]); b=folds.draw(b,Fb,Q,folds.breeches(pose)); bn=normals(b,Fb)
+    raw=np.load(f'/tmp/raw_{WHO}_{pose}.npz'); V,F,X=s.breeches; V2,F2,X2=s.jacket; low=X[1][:,0]; iw=X2[1][:,0]; arm=sum(X2[0][:,ix(k+q)] for k in ('upperarm','lowerarm','hand') for q in ('_r','_l'))
+    b=tau(raw['b'],F,1); b=neat(b,F,low,.022,3); j=tau(raw['j'],F2,2); back=(arm<.5)&(X2[3][:,0]>.97); h=np.where(back|(arm>.5),iw,.06+0*iw); j=neat(j,F2,h,.045,7); b=Sb@b; Q=poses()[pose]; armF=Sj@arm; j=even(Sj@j,Fj,14); j=folds.fuller(j,Fj,Q,armF,{'guard':.95,'lunge':.62,'stand':.92}[pose]); sl=sm(.5,.95,armF)*sm(.004,.05,Sj@iw); j0=tau(j,Fj,10); j=j+(j0-j)*sl[:,None]; j=j+normals(j,Fj)*(sl*.0050)[:,None]; b=folds.draw(b,Fb,Q,folds.breeches(pose)); bn=normals(b,Fb)
     edge=rim_far(Sj@V2,Fj); gap=.0034+.0040*sm(.030,.006,edge); A=around(Fj,len(j)); j=outside(j,Sj@V2,b,bn,Sb@V,gap,A,5); j=even(outside(even(j,Fj,10),Sj@V2,b,bn,Sb@V,gap,A,3),Fj,12); j=folds.draw(j,Fj,Q,folds.jacket(pose),sm(.006,.030,edge)); j=outside(j,Sj@V2,b,bn,Sb@V,gap*.8,A,2); j=hemline(j,Fj,edge); return b,outside(j,Sj@V2,b,bn,Sb@V,.0030+.0062*sm(.034,.004,edge)*sm(.88,.985,Sj@X2[3][:,0]),A,3)
 def hemline(V,F,edge,rounds=22):
     """the cut edges run in one even line, and the cloth beside them follows"""
@@ -137,16 +137,15 @@ def main(path):
         for k in SHAPES: v,n=t.at(*g['pose'][k]); n=normals(v,F) if two else n; vr,nr=back(v,n,W,Q[k],R); sh[k]=((vr-V0)*(1-m),(nr-N0)*(1-m)); sh[k+'_arm']=((vr-V0)*m,(nr-N0)*m)
         o.put(name,V0,F,N0,W,None,None,uv,col,sh,lamp[on][cKDTree(g['V']).query(P)[1]])
     # one white strap: from under the jacket's back edge, down the middle, between the legs. Two loops hold it
-    g=big['breeches']; c=np.array([0,ny(.905),-.012]); v=g['V'][np.abs(g['V'][:,0])<.010]-c; an=np.arctan2(v[:,1],v[:,2]); an=np.where(an>2.4,an-2*np.pi,an); r=np.hypot(v[:,1],v[:,2]); ord_=np.argsort(an); an,r=an[ord_],r[ord_]; ta=np.linspace(1.02,-1.56,60); tr=np.interp(ta,an,r); tr=np.convolve(np.r_[[tr[0]]*3,tr,[tr[-1]]*3],np.ones(7)/7,'valid'); path_=c+np.stack([0*ta,np.sin(ta)*tr,np.cos(ta)*tr],1); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(path_,axis=0),axis=1))]
+    g=big['breeches']; c=np.array([0,ny(.905),-.012]); v=g['V'][np.abs(g['V'][:,0])<.010]-c; an=np.arctan2(v[:,1],v[:,2]); an=np.where(an>2.4,an-2*np.pi,an); r=np.hypot(v[:,1],v[:,2]); ord_=np.argsort(an); an,r=an[ord_],r[ord_]; ta=np.linspace(1.16,-1.56,64); tr=np.interp(ta,an,r); tr=np.convolve(np.r_[[tr[0]]*3,tr,[tr[-1]]*3],np.ones(7)/7,'valid'); path_=c+np.stack([0*ta,np.sin(ta)*tr,np.cos(ta)*tr],1); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(path_,axis=0),axis=1))]
     P=[];F=[];O=[];C=[];n=0
     def band(pa,wide,prof):
         nonlocal n
         pa=np.asarray(pa); T=norm3(np.gradient(pa,axis=0)); nn=norm3(pa-c); Sd=norm3(np.cross(T,nn)); wide=np.broadcast_to(wide,len(pa)); A=np.stack([pa+Sd*(wide*a)[:,None] for a,b,d in prof],1); vv,ff=grid(A); P.append(vv);F.append(ff+n);O.append(np.tile([b for a,b,d in prof],len(pa)));C.append(np.tile([d for a,b,d in prof],len(pa))); n+=len(vv)
-    flat=[(-.5,.0002,.40),(-.5,.0026,.42),(-.38,.0038,.46),(-.33,.0040,1),(.33,.0040,1),(.38,.0038,.46),(.5,.0026,.42),(.5,.0002,.40)]; y_=path_[:,1]; w=np.interp(y_,[ny(.935),ny(.950)],[.042,.052]); band(path_,w,flat)
-    for yy,hh in ((.957,.010),(.938,.008)):
-        i0=np.argmin(np.abs(y_-ny(yy))+(path_[:,2]<0)); l=np.linspace(L[i0]-hh/2,L[i0]+hh/2,5); pa=np.stack([np.interp(l,L,path_[:,q]) for q in range(3)],1); band(pa,.060,[(a,b+.0030,d) for a,b,d in flat]); C[-1]=(C[-1].reshape(5,8)*np.array([.45,1,1,1,.45])[:,None]).ravel()
-    for sg in (-1,1): # two thin tapes from the jacket's edge to the strap
-        u=np.linspace(0,1,12)[:,None]; band(np.array([sg*.092,ny(1.004),.10])*(1-u)+np.array([sg*.016,ny(.949),.115])*u,.0070,[(a,b*.6,.42) for a,b,d in flat])
+    flat=[(-.74,.0004,1),(-.60,.0008,.90),(-.545,.0012,.40),(-.485,.0034,.42),(-.42,.0050,1.),(0,.0054,1.05),(.42,.0050,1.),(.485,.0034,.42),(.545,.0012,.40),(.60,.0008,.90),(.74,.0004,1)]; y_=path_[:,1]; w=np.interp(y_,[ny(.900),ny(.935),ny(.962),ny(.966)],[.030,.033,.036,.026]); band(path_,w,flat)
+    i0=np.argmin(np.abs(y_-ny(.952))+(path_[:,2]<0)); l=np.linspace(L[i0]-.013,L[i0]+.013,7); pa=np.stack([np.interp(l,L,path_[:,q]) for q in range(3)],1); band(pa,np.linspace(.040,.052,7)[::-1],[(a,b+.0022*(abs(a)<.5),d) for a,b,d in flat]); C[-1]=(C[-1].reshape(7,11)*np.array([.45,.95,1,1,1,.95,.45])[:,None]).ravel()
+    for sg in (-1,1): # two thin tapes from under the jacket's edge to the plate
+        u=np.linspace(0,1,18)[:,None]; band(np.array([sg*.088,ny(1.036),.095])*(1-u)+np.array([sg*.018,ny(.957),.118])*u+np.array([0,-.006,.012])*np.sin(np.pi*u),.0060,[(a,b*.42+.0006,.42 if abs(a)<.5 else 1.) for a,b,d in flat])
     P=np.concatenate(P); F=np.concatenate(F); stick('strap','breeches',P,np.concatenate(O),F if (normals(P,F)*(P-c)).sum()>0 else F[:,::-1],col=np.concatenate(C)[:,None]*np.ones(3),two=True)
     # places for a name and for badges
     def patch(name,on,centre,right,up,wide,high,n,k,out=.0012):
@@ -164,9 +163,13 @@ def main(path):
         P=shoes[q]; V,F=join(P['upper'],P['laces']); n=len(P['upper'][0]); c=np.ones((len(V),3)); u=V[:n]; c[n:]=1.08; S=np.full((len(V),8),.06); S[:n,0]=u[:,0]-6.4*u[:,2]**2-.128; S[:n,1]=np.where((u[:,0]>.004)&(u[:,0]<.112),np.abs(u[:,2])-.0205-.05*np.clip(.05-u[:,0],0,1),.06); S[:n,2]=u[:,0]+.012-.35*(u[:,1]+.02); N=normals(V,F); vs,fs=P['sole']; aa=own([(V,F),(vs,fs)],.06); o.put('shoe'+q,V,F,N,None,S,None,None,c,None,aa[0]); o.put('sole'+q,vs,fs,None,None,None,None,None,None,None,aa[1])
     def head(name,V,F,**k): o.put(name,V,F,**k)
     for kind in ('club','own'):
+        if kind=='own' and WHO=='hale': continue
         M=masks[kind]; L=[(V,F) for n,(V,F) in M.parts]; b=own(L,.16)
         for (n,(V,F)),a in zip(M.parts,b): o.put(f'{kind}_{n}',V,F,None,None,None,None,np.stack([V[:,0],V[:,1]-.4*V[:,2]],1),None,None,a)
-    V,F=cap(p); o.put('cap',V,F,None,None,np.full((len(V),8),.06)); (V,F),(v2,f2,c2)=hair(p); a=own([(V,F),(v2,f2)],.05); o.put('hair',V,F,light=a[0]); o.put('strands',v2,f2,col=c2,light=a[1])
+    
+    if WHO!='hale': V,F=cap(p); o.put('cap',V,F,None,None,np.full((len(V),8),.06))
+    else:
+        (V,F),(v2,f2,n2,u2,c2)=HR.bob(p,MASK['hale'][0]); a=own([(V,F),(v2,f2)],.05); o.put('hair',V,F,light=a[0]); o.put('strands',v2,f2,n2,uv=u2,col=c2,light=pack([bake(v2,n2,[(V-normals(V,F)*.003,F)]+[(v,f) for n,(v,f) in masks['club'].parts if n in ('bib','strap','tongue','wire')],far=.07,n=48,eps=.004)]*3))
     # an empty glove that lies on its palm: fingers to +x
     H=Hand(p,'_r'); V=H.pose(FLAT,-6.0,(8,6,8,6)); V=V+normals(V,H.F)*.0052; V=smooth(V,H.F,4,.45); q=(V-H.o)@np.stack([H.y,-H.palm,-H.x],1); keep=q[:,0]>-.045; F=H.F[np.all(keep[H.F],1)]; q[:,1]*=.80; q[:,1]-=q[keep,1].min(); an=np.linspace(0,2*np.pi,40,endpoint=False); e=q[keep]; e=e[e[:,0]<-.03]; cy,cz=(e[:,1].min()+e[:,1].max())/2,(e[:,2].min()+e[:,2].max())/2; ry,rz=np.ptp(e[:,1])/2+.001,np.ptp(e[:,2])/2+.0015; rows=[]
     for k in np.linspace(0,1,18): rr=rz*(1+.36*k**1.1); hy=ry*(1+.18*k**.8); rows.append(np.stack([np.full(40,-.036-.125*k)+.006*np.sin(an)*k,np.sin(an)*hy*(1+.10*np.sin(k*7)*np.cos(an))+hy+.0008+ (cy-ry)*(1-k),np.cos(an)*rr+cz],1))

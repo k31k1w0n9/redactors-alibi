@@ -6,6 +6,7 @@ uniform vec3 tint : source_color = vec3(1.0);
 uniform float board_wide = 0.160;
 uniform float board_long = 3.0;
 varying vec3 place;
+#include "res://scenes/club/club_patch.gdshaderinc"
 
 float rnd(vec2 p) {
 	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
@@ -35,4 +36,5 @@ void fragment() {
 	NORMAL_MAP_DEPTH = 0.10;
 	ROUGHNESS = mix(0.50, 0.56, own) + 0.3 * gap;
 	SPECULAR = 0.34;
+	EMISSION = ALBEDO * patch_light * patch_strong * patch_of(place + patch_from);
 }

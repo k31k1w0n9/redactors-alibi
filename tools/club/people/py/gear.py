@@ -81,6 +81,7 @@ rad=np.radians
 def ring_ip(psi,X,Y):
     """a smooth value around a circle. X in degrees from -90 (chin) to 90 (crown), the same on both sides"""
     a=np.degrees(np.arcsin(np.clip(np.sin(psi),-1,1))); return smoothip(a,X,Y)
+MASK=dict(hale=(.965,.965,.965),sterling=(1.03,1.09,1.05),member=(1.05,1.05,1.05)) # measured in Keiki's picture 01: Hale's mask is smaller than ours was
 class Mask:
     """kind: 'club' = the normal one, 'own' = the special one of Corinne Sterling. psi: 0 = right ear, 90 = crown, -90 = chin"""
     C=np.array([0,.046,-.014]); R=np.array([.106,.136,.152])
@@ -121,7 +122,7 @@ class Mask:
         if not s.own:
             q=rad(np.linspace(100,260,33)); hy=.052; pa=np.stack([np.sin(q)*.092,hy+.004*np.cos(2*q),-.004-np.cos(q)*.1125],1); out.append(('strap',ribbon(pa,np.stack([np.sin(q)/.089,0*q,-np.cos(q)/.108],1),.040,.0025)))
             t0=s.shell(np.array(s.edge(np.array(np.pi/2))-.06),np.array(np.pi/2),.004); pa=spline([[0,.166,.044],[0,.153,.074],[0,.124,.100],[0,.088,.1160],[0,.054,.1185],[0,.026,.1130]],30); T=norm3(np.gradient(pa,axis=0)); nn=np.stack([0*T[:,0],-T[:,2],T[:,1]],1)*-1; nn*=np.sign((nn*(pa-[0,.05,0])).sum(1))[:,None]; w=np.interp(np.linspace(0,1,30),[0,.3,.6,.88,.96,1],[.050,.056,.062,.058,.046,.022]); out.append(('tongue',ribbon(pa,nn,w,.0045)))
-        k=1.075; c=np.array([0,.030,.0]); s.parts=[(n,((V-c)*k+c,F)) for n,(V,F) in out]
+        k=np.array(MASK[WHO] if s.own or WHO=='hale' else MASK['member']); c=np.array([0,.030,.0]); s.parts=[(n,((V-c)*k+c,F)) for n,(V,F) in out]
 def head_part(p,keep,out,n=1):
     """a cap or a hair shape from the head itself. keep: function of the place in the head's frame"""
     h=p.J['head']; V,F,W=subdiv(p.V,[f for f in p.faces('body') if all(p.V[i,1]>h[1]-.10 for i in f)],p.W,n); N=normals(V,F); q=V-h; m=np.all(keep(q)[F]>0,1); F=F[m]; u=np.unique(F); new=-np.ones(len(V),int); new[u]=np.arange(len(u)); return q[u]+N[u]*out,new[F],N[u]

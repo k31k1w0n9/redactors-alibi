@@ -10,7 +10,7 @@ class Wear:
         h=np.where(isarm,np.where(fa[:,1]>.02,Lf-.002-fa[:,1],1.),np.minimum(y-(J['pelvis'][1]+.082),np.where(np.abs(x)<.12,ny+.004+.020*front*-1-y,1.))); d=np.where(isarm,.0045+.0045*sm(-.20,-.04,fa[:,1])*sm(Lf,.12,fa[:,1])-.0045*sm(Lf-.05,Lf-.02,fa[:,1]),.0030); Vs=smooth(V,F,4,.5,fix=arm*.4); W0=W; W=W.copy(); W[:,b('pelvis')]+=W[:,b('thigh_r')]+W[:,b('thigh_l')]; W[:,[b('thigh_r'),b('thigh_l')]]=0     # shirt and vest follow the hip, not the legs
         s.shirt=clip(Vs+N*d[:,None],F,h,[W,h[:,None],np.where(isarm,fa[:,1]-(Lf-.055),-.06)[:,None],np.where(isarm&(fa[:,1]<=.02),ua[:,1]-.025,np.where(isarm,.06,-.06))[:,None]],.007)
         # vest: no sleeves, a deep V in front
-        yv=ny-.235; vee=np.where(front>.0,(y-yv)*.42,-1.); vee=np.where((front>0)&(y>yv),np.abs(x)-vee,1.); hole=(.30-arm)*.16; hole=np.where(isarm,-1.,np.minimum(hole,np.where(y>J['upperarm_r'][1]-.16,.158-np.abs(x)+.35*np.clip(y-J['upperarm_r'][1],0,.1),1.))); hem=y-(J['pelvis'][1]+.028); h=np.minimum(np.minimum(vee,hole),np.minimum(hem,np.where(np.abs(x)<.12,ny-.004-y+.02*np.clip(-front,0,1),1.))); Vv=smooth(V,F,7,.5); s.vest=clip(Vv+N*(.0095+.004*sm(1.10,1.0,y))[:,None],F,h,[W,h[:,None],hem[:,None]],.007)
+        yv=ny-.235; vee=np.where(front>.0,(y-yv)*.42,-1.); vee=np.where((front>0)&(y>yv),np.abs(x)-vee,1.); hole=(.30-arm)*.16; hole=np.where(isarm,-1.,np.minimum(hole,np.where(y>J['upperarm_r'][1]-.16,.158-np.abs(x)+.35*np.clip(y-J['upperarm_r'][1],0,.1),1.))); hem=y-(J['pelvis'][1]+np.interp(front,[-1,-.2,.6,1],[-.050,-.040,.012,.018])); h=np.minimum(np.minimum(vee,hole),np.minimum(hem,np.where(np.abs(x)<.12,ny-.004-y+.02*np.clip(-front,0,1),1.))); Vv=smooth(V,F,7,.5); s.vest=clip(Vv+N*(.0095+.004*sm(1.10,1.0,y))[:,None],F,h,[W,h[:,None],hem[:,None]],.007)
         # trousers: straight legs
         top=J['pelvis'][1]+.090-y; h=np.where(isarm,-1.,np.minimum(top,np.where(y<.6,Lc-.012-ca[:,1],1.))); d=.0015+.0075*sm(.86,.62,y)+.0060*sm(.50,.34,y)+.0100*sm(.26,.08,y); Vt=smooth(V,F,6,.5); s.trousers=clip(Vt+N*d[:,None],F,h,[W0,h[:,None]],.007)
 def settle_all(w,P,sits):
@@ -24,9 +24,13 @@ def settle_all(w,P,sits):
     return out
 def collar(w):
     """a soft shirt collar that lies down, with two points in front"""
-    ny=w.p.J['neck_01'][1]; an=rad(np.linspace(14,346,64)); A=np.degrees(np.minimum(an,2*np.pi-an)); f=np.cos(an); rx=.0665; rz=.0720; c=np.array([0,ny,-.018]); rows=[]; lo=smoothip(A,[14,40,90,180],[-.066,-.054,-.040,-.030]); base=smoothip(A,[14,60,120,180],[-.044,-.028,-.010,-.002]); hi=smoothip(A,[14,60,120,180],[-.022,-.006,.010,.017])
-    ring=lambda y,o:np.stack([np.sin(an)*(rx+o),c[1]+y,c[2]-np.cos(an)*(rz+o+.012*np.clip(f,0,1))],1)
-    for y,o in ((base-.012,.006),(base,.001),(hi*.6+base*.4,-.002),(hi,-.001),(hi+.0025,.0025),(hi-.001,.0065),(hi*.5+lo*.5,.0105),(lo,.0150),(lo-.0005,.0163),(lo*.6+hi*.4,.0125)): rows.append(ring(y,o))
+    ny=w.p.J['neck_01'][1]; an=rad(np.linspace(14,346,64)); A=np.degrees(np.minimum(an,2*np.pi-an)); f=np.cos(an); c=np.array([0,ny,-.018]); rows=[]; lo=smoothip(A,[14,40,90,180],[-.050,-.046,-.036,-.026]); base=smoothip(A,[14,60,120,180],[-.044,-.028,-.010,-.002]); hi=smoothip(A,[14,60,120,180],[-.022,-.004,.013,.021])
+    # as wide as the neck, so that it lies flat
+    fb=np.unique([i for q in w.p.faces('body') for i in q]); B=w.p.V[fb]; B=B[(np.abs(B[:,1]-ny-.004)<.024)&(np.abs(B[:,0])<.085)&(np.abs(B[:,2]-c[2])<.095)]; ba=np.arctan2(B[:,0],-(B[:,2]-c[2]))%(2*np.pi); br=np.hypot(B[:,0],B[:,2]-c[2]); R_=[]
+    for q in an: m=np.abs(np.arctan2(np.sin(ba-q),np.cos(ba-q)))<.30; R_.append(np.percentile(br[m],70))
+    R_=np.convolve(np.r_[[R_[0]]*5,R_,[R_[-1]]*5],np.ones(11)/11,'valid'); print('neck',R_.min().round(4),R_.max().round(4))
+    ring=lambda y,o:np.stack([np.sin(an)*(R_+o),c[1]+y,c[2]-np.cos(an)*(R_+o+.006*np.clip(f,0,1))],1)
+    for y,o in ((base-.012,.0065),(base,.0040),(hi*.6+base*.4,.0025),(hi,.0025),(hi+.0022,.0048),(hi-.001,.0078),(hi*.5+lo*.5,.0112),(lo,.0150),(lo-.0005,.0160),(lo*.6+hi*.4,.0125)): rows.append(ring(y,o))
     return grid(np.array(rows))
 def one(a): want,block=a; return [(bake_open if thin else bake)(V,N,block,n=n) for V,N,n,thin in want]
 def main(poses_file,path):
@@ -40,19 +44,34 @@ def main(poses_file,path):
             S,F1=Sm[n]; q=d[n]; V0=S@getattr(w,n)[0]; A=around(F1,len(q))
             for u in under: Su,Fu=Sm[u]; q=outside(q,V0,d[u],normals(d[u],Fu),Su@getattr(w,u)[0],.0050,A,4)
             d[n]=even(q,F1,10)
+            from scipy.spatial import cKDTree; vn=normals(d[n],F1); rimv=rim_far(d[n],F1); Tv=cKDTree(d[n])
+            for u in under:
+                g=d[u]; dd,ii=Tv.query(g,k=8); wt=1/(dd+2e-3)**2; wt/=wt.sum(1,keepdims=True); q0=(d[n][ii]*wt[...,None]).sum(1); m0=norm3((vn[ii]*wt[...,None]).sum(1)); hh=((g-q0)*m0).sum(1); in_=sm(.004,.020,rimv[ii[:,0]])*(dd[:,0]<.035)*((m0*normals(g,Sm[u][1])).sum(1)>.2); push=np.clip(hh+.0085,0,.04)*in_; Au=around(Sm[u][1],len(g))
+                for _ in range(3): push=np.maximum(push,Au@push*.98)
+                d[u]=g-m0*push[:,None]
         D[k]=d
     for n in N3:
         V,F,X=getattr(w,n); S,F1=Sm[n]; V=S@V; W=four(S@X[0])[2]; F2,e=thick(F1,len(V)); big.append((n,V,F1,F2,e,W,[S@q for q in X]))
-    Vc,Fc=collar(w); Wc=np.zeros((len(Vc),len(BODY))); Wc[:,ix('spine_03')]=.72; Wc[:,ix('neck_01')]=.28
+    Vc,Fc=collar(w); Wc=np.zeros((len(Vc),len(BODY))); kc=sm(.012,-.050,Vc[:,1]-p.J['neck_01'][1])*sm(.02,-.06,Vc[:,2]+.018); Wc[:,ix('spine_03')]=.55+.40*kc; Wc[:,ix('neck_01')]=.45-.40*kc
+    def lie(v,k):
+        """the points of the collar lie on the shirt and the vest, also when he leans forward"""
+        from scipy.spatial import cKDTree; q0=np.concatenate([D[k][n] for n in ('shirt','vest')]); m0=np.concatenate([normals(D[k][n],Sm[n][1]) for n in ('shirt','vest')]); nn=normals(v,Fc); T=cKDTree(q0); nr=10; na=len(v)//nr; low=np.repeat([0,0,0,0,0,.20,.75,1,1,.8],na)*kc_f; gap=np.repeat([0,0,0,0,0,.007,.0050,.0035,.0025,.0010],na)
+        for _ in range(6):
+            d,i=T.query(v,k=16); w=1/(d+4e-3)**2; w/=w.sum(1,keepdims=True); q=(q0[i]*w[...,None]).sum(1); m=norm3((m0[i]*w[...,None]).sum(1)); h=((v-q)*m).sum(1); step=(m*((gap-h)*low)[:,None]).reshape(nr,na,3)
+            for _ in range(3): step[:,1:-1]=.5*step[:,1:-1]+.25*(step[:,2:]+step[:,:-2])
+            v=v+step.reshape(-1,3)
+        d,i=T.query(v,k=16); w=1/(d+4e-3)**2; w/=w.sum(1,keepdims=True); q=(q0[i]*w[...,None]).sum(1); print(k,'collar over the shirt, front half, rows 5 to 9, mm',[(np.linalg.norm(v-q,axis=1).reshape(nr,na)[r,:12]*1000).round(1).tolist() for r in range(5,10)])
+        return v
+    kc_f=np.tile(sm(120,70,np.degrees(np.minimum(rad(np.linspace(14,346,64)),2*np.pi-rad(np.linspace(14,346,64))))),10); Cp={k:lie(move(Vc,Wc,R,Q[k]),k) for k in P2}
     hands={}
     for q in ('_r','_l'): h=Hand(p,q); V=h.pose(((22,34,20),(28,40,22),(32,42,24),(36,44,24)),1.,(14,0,14,10)); W=np.zeros((len(V),len(BODY))); W[:,ix('lowerarm'+q)]=h.W[:,-1]; W[:,ix('hand'+q)]=1-h.W[:,-1]; hands['hand'+q]=(V,h.F,four(W)[2])
-    fl=p.J['foot_r'][1]; sk=(w.trousers[0]-p.J['foot_r'])[w.trousers[0][:,0]>0]; shoes={q:dict(shoe(fl,sg,-.066,.214)) for q,sg in (('_r',1),('_l',-1))}; nk=np.all(H.V[:,1][H.F]<-.030,1); up=np.all(H.V[:,1][H.F]>-.062,1); (hv,hf,hc),(bv,bf,bc)=H.strands()
+    fl=p.J['foot_r'][1]; sk=(w.trousers[0]-p.J['foot_r'])[w.trousers[0][:,0]>0]; shoes={q:dict(shoe(fl,sg,-.066,.214)) for q,sg in (('_r',1),('_l',-1))}; nk=np.all(H.V[:,1][H.F]<-.030,1); up=np.all(H.V[:,1][H.F]>-.062,1); (bv,bf),(hv,hf,hn,hu,hc)=HR.combed(H)
     jobs=[]; seat=(np.array([[-.95,.462,-.10],[.95,.462,-.10],[.95,.462,.32],[-.95,.462,.32]]),np.array([[0,2,1],[0,3,2]]))
     for k in P2:
-        P=Q[k]; block=[(D[k][n],Sm[n][1]) for n in N3]+[(move(Vc,Wc,R,P),Fc)]+[(move(v,W,R,P),f) for v,f,W in hands.values()]+[(at(P,'head',H.V),H.F[up]),(at(P,'head',bv),bf)]+[(at(P,'foot'+q,v),f) for q in shoes for v,f in (shoes[q]['upper'],shoes[q]['sole'])]+([seat] if k=='sit' else [])
+        P=Q[k]; block=[(D[k][n],Sm[n][1]) for n in N3]+[(Cp[k],Fc)]+[(move(v,W,R,P),f) for v,f,W in hands.values()]+[(at(P,'head',H.V),H.F[up]),(at(P,'head',bv),bf)]+[(at(P,'foot'+q,v),f) for q in shoes for v,f in (shoes[q]['upper'],shoes[q]['sole'])]+([seat] if k=='sit' else [])
         want=[]
         for n in N3: c=Sm[n][0].shape[1]; want.append((D[k][n][:c],normals(D[k][n],Sm[n][1])[:c],72,False))
-        v=move(Vc,Wc,R,P); want.append((v,normals(v,Fc),40,True))
+        v=Cp[k]; want.append((v,normals(v,Fc),40,True))
         for v,f,W in hands.values(): v=move(v,W,R,P); want.append((v,normals(v,f),40,False))
         v=move(H.V+p.J['head'],H.W,R,P); want.append((v+normals(v,H.F)*.004,normals(v,H.F),40,False)); M=P['head']; want.append((at(P,'head',H.V),H.N@M[:3,:3].T,56,False)); want.append((at(P,'head',bv),normals(at(P,'head',bv),bf),40,False)); jobs.append((want,block))
     with mp.get_context('fork').Pool(2) as pool: got=pool.map(one,jobs)
@@ -66,18 +85,20 @@ def main(poses_file,path):
         o.put(n,V0,F2,ex(N0),ex(W),ex(S),None,ex(uv),None,sh,ex(a))
     for i,(n,V,F,F2,e,W,X) in enumerate(big):
         x,y,z=V.T; an=np.arctan2(x/.14,-(z)/.11); S=np.full((len(V),8),.06); uv=np.stack([x,y],1); q=rim_far(V,F)
-        if n=='shirt': S[:,0]=np.where(y<1.25,q-.010,.06); S[:,2]=X[2][:,0]; S[:,3]=X[3][:,0]
+        if n=='shirt': S[:,0]=np.where(y<1.25,q-.010,.06); S[:,2]=X[2][:,0]
         if n=='vest': uv=np.stack([an*.125,y],1); S[:,0]=q-.018
         if n=='trousers': S[:,0]=np.where(y<.4,q-.028,.06)
         put(n,V,F,F2,e,W,S,{k:D[k][n] for k in P2},lamp(i,Sm[n][0]),uv,.0030)
-    o.put('collar',Vc,Fc,None,Wc,None,light=lamp(3))
+    N0=normals(Vc,Fc); Wc4=four(Wc)[2]; sh={}
+    for k in P2: vr,nr=back(Cp[k],normals(Cp[k],Fc),Wc4,Q[k],R); sh[k]=(vr-Vc,nr-N0)
+    o.put('collar',Vc,Fc,N0,Wc4,None,None,None,None,sh,lamp(3))
     V,F,W=w.V,w.F,w.W; V=smooth(V,F,3,.5); o.put('shadow',V-normals(V,F)*.008,F,None,four(W)[2])
     # skin: the head turns stiffly, the neck bends
-    c=H.paint()
+    c=H.paint(); rr=np.random.default_rng(8); hk=.80*sm(-.007,.018,H.hairy+rr.normal(0,.0022,len(H.V))); c=c*(1-hk[:,None])+np.array([.47,.48,.50])*hk[:,None]
     def part(name,m,W=None,off=0.,a=None): u=np.unique(H.F[m]); new=-np.ones(len(H.V),int); new[u]=np.arange(len(u)); o.put(name,H.V[u]+(p.J['head'] if W is not None else 0)-H.N[u]*off,new[H.F[m]],H.N[u],None if W is None else four(W[u])[2],None,None,None,c[u],None,a[u])
     part('head',up,a=lamp(7,None,'head')); part('neck',nk,H.W,.0008,lamp(6))
     for i,(n,(V,F,W)) in enumerate(hands.items()): o.put(n,V,F,None,W,None,col=np.tile([.52,.345,.262],(len(V),1)),light=lamp(4+i))
-    from scipy.spatial import cKDTree; la=lamp(8,None,'head'); o.put('hair_base',bv,bf,col=bc,light=la); o.put('hair',hv,hf,col=hc,light=la[cKDTree(bv).query(hv)[1]]); lh=lamp(7,None,'head'); v,f=H.brows(); o.put('brows',v,f,col=np.tile([.60,.60,.61],(len(v),1)),light=lh[cKDTree(H.V).query(v)[1]]); v,f=H.glasses(); o.put('glasses',v,f)
+    from scipy.spatial import cKDTree; la=lamp(8,None,'head'); o.put('hair_base',bv,bf,col=np.tile([.50,.515,.535],(len(bv),1)),light=la); o.put('hair',hv,hf,hn,uv=hu,col=hc,light=la[cKDTree(bv).query(hv)[1]]); lh=lamp(7,None,'head'); v,f=H.brows(); o.put('brows',v,f,col=np.tile([.27,.26,.26],(len(v),1)),light=lh[cKDTree(H.V).query(v)[1]]); v,f,n,u=H.glasses(); o.put('glasses',v,f,n,uv=u)
     for (e,V,F,k),q in zip(H.eyeballs(),('_r','_l')): o.put('eye'+q,V,F,None,None,None,None,None,k*.8)
     own=lambda L,far=.10:[pack([q]*3) for q in [bake_open(V,normals(V,F),L,far=far,n=48,eps=.002) for V,F in L]]
     for q,sg in (('_r',1),('_l',-1)): S=shoes[q]; V,F=join(S['upper'],S['laces']); vs,fs=S['sole']; aa=own([(V,F),(vs,fs)],.06); o.put('shoe'+q,V,F,light=aa[0]); o.put('sole'+q,vs,fs,light=aa[1])

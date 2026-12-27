@@ -1,13 +1,15 @@
 """a person from the CC0 MakeHuman base body, turned into the game's axes: +x = the right side, y up, -z = where the chest looks. Feet at y = 0."""
-from mhbase import *
+import os; from mhbase import *
 BODY=['pelvis','spine_01','spine_02','spine_03','neck_01','head']+[b+s for s in ('_r','_l') for b in ('clavicle','upperarm','lowerarm','hand','thigh','calf','foot')]
-def shape(fem=.5,old=0.,thin=.5,muscle='averagemuscle',extra=()):
+def shape(fem=.5,old=0.,thin=.5,muscle='averagemuscle',extra=(),strong=0.):
     V,F,G,T,FT=base()
     for s,k in (('female',fem),('male',1-fem)):
         for a,q in (('young',1-old),('old',old)):
             if k*q<=0: continue
             V=V+tgt(f'macrodetails/caucasian-{s}-{a}')*k*q
-            for w,z in (('averageweight',1-thin),('minweight',thin)): V=V+tgt(f'macrodetails/universal-{s}-{a}-{muscle}-{w}')*k*q*z
+            for w,z in (('averageweight',1-thin),('minweight',thin)):
+                for mm,u in ((muscle,1-strong),('maxmuscle',strong)):
+                    if u*z>0: V=V+tgt(f'macrodetails/universal-{s}-{a}-{mm}-{w}')*k*q*z*u
     for n,k in extra: V=V+tgt(n)*k
     return V,F,G,T,FT
 def both(n,k): return [(n.replace('*','l'),k),(n.replace('*','r'),k)]
@@ -42,6 +44,12 @@ def rest(p):
 FENCER=dict(high=1.72,fem=.62,old=0.,thin=.62,extra=both('arms/*-upperarm-scale-vert-incr',.55)+both('arms/*-lowerarm-scale-vert-incr',.45)+[('torso/torso-muscle-pectoral-decr',.4)])
 # slim, with long legs, as in Keiki's picture 01
 FENCER=dict(high=1.765,fem=.62,old=0.,thin=.75,extra=both('arms/*-upperarm-scale-vert-incr',1.15)+both('arms/*-lowerarm-scale-vert-incr',1.0)+[('torso/torso-muscle-pectoral-decr',.6),('legs/upperlegs-height-incr',.55),('legs/lowerlegs-height-incr',.55),('torso/measure-napetowaist-dist-decr',.45),('torso/measure-waist-circ-decr',.55),('torso/torso-muscle-dorsi-decr',1.),('torso/measure-hips-circ-decr',.30),('buttocks/buttocks-volume-incr',.55)]+both('legs/*-upperleg-fat-decr',.7)+both('legs/*-lowerleg-fat-decr',.6)+both('legs/*-lowerleg-muscle-incr',.55)+both('legs/*-upperleg-muscle-decr',.4)+both('arms/*-upperarm-shoulder-muscle-decr',.9)+both('arms/*-upperarm-fat-decr',.8)+both('arms/*-upperarm-muscle-decr',.6)+both('arms/*-lowerarm-fat-decr',.6)+both('arms/*-lowerarm-muscle-decr',.5))
+FENCER_3=FENCER # the thin one of the third picture
+# Keiki, Dec 27: "Too skinny". Two strong bodies, not the same one, measured against the mask in Keiki's picture 01
+HALE=dict(high=1.765,fem=.45,old=0.,thin=.50,strong=.30,extra=[('stomach/stomach-tone-incr',.6)]+both('arms/*-upperarm-scale-vert-incr',.9)+both('arms/*-lowerarm-scale-vert-incr',.9)+[('legs/upperlegs-height-incr',.5),('legs/lowerlegs-height-incr',.5),('buttocks/buttocks-volume-incr',.8),('torso/torso-muscle-dorsi-decr',.7),('torso/torso-muscle-pectoral-decr',.6),('legs/measure-thigh-circ-incr',.5),('torso/measure-shoulder-dist-incr',.25)]+both('arms/*-upperarm-muscle-incr',.35)+both('arms/*-lowerarm-muscle-incr',.4)+both('legs/*-lowerleg-muscle-incr',.35))
+STERLING=dict(high=1.80,fem=.55,old=0.,thin=.25,strong=.40,extra=[('stomach/stomach-tone-incr',.8),('stomach/stomach-pregnant-decr',1.),('torso/torso-scale-depth-decr',.7)]+both('arms/*-upperarm-scale-vert-incr',.9)+both('arms/*-lowerarm-scale-vert-incr',.8)+[('legs/upperlegs-height-incr',.45),('legs/lowerlegs-height-incr',.45),('torso/measure-shoulder-dist-incr',.9),('torso/measure-waist-circ-incr',.5),('torso/torso-scale-horiz-incr',.65),('torso/torso-muscle-pectoral-decr',.5),('legs/measure-thigh-circ-incr',.3)]+both('arms/*-upperarm-muscle-incr',.3)+both('arms/*-lowerarm-muscle-incr',.5))
+WHO=os.environ.get('WHO','sterling') # which of the two bodies the other files work on
+FENCER={'hale':HALE,'sterling':STERLING}[WHO]
 if __name__=='__main__':
     import look; p=Person(**FENCER); R=rest(p)
     for a,b in (('upperarm_r','lowerarm_r'),('lowerarm_r','hand_r'),('hand_r','middle_01_r'),('thigh_r','calf_r'),('calf_r','foot_r'),('pelvis','spine_01'),('spine_01','spine_02'),('spine_02','spine_03'),('spine_03','neck_01'),('neck_01','head'),('upperarm_r','upperarm_l'),('thigh_r','thigh_l')): print(a,b,np.linalg.norm(p.J[a]-p.J[b]).round(4))

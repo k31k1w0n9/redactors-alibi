@@ -22,11 +22,12 @@ var wears: StringName = &"member": # who it is: see fencer_clothes.gd
 		if who != wears or _clothes == null:
 			wears = who
 			if _clothes != null:
-				_clothes.dress(who)
+				_put_on()
 var stand: float = 0.0 # 0..1: stands upright and waits, the sword points to the floor
 var salute: float = 0.0 # 0..1: the sword goes up to the mask
 var flinch: float = 0.0 # 1 = just hit: the body gives way a little
 
+var _joint: Dictionary = {} # the joints of this body in the quiet pose
 var _bone: Dictionary[StringName, Transform3D] = {} # where every bone is now
 var _parts: Dictionary[StringName, MeshInstance3D] = {}
 var _clothes: Clothes = null
@@ -44,12 +45,25 @@ var _time: float = 0.0
 
 func _ready() -> void:
 	_time = randf() * 9.0
-	for id: StringName in Rest.FRAME:
-		_bone[id] = Rest.FRAME[id]
 	_make_sword()
-	_clothes = Clothes.new()
-	_clothes.put_on(self, is_you)
+	_put_on()
+
+
+## The body and the clothes of this person. Hale and Sterling don't have the same body.
+func _put_on() -> void:
+	var body: StringName = Clothes.WEARS[wears].body
+	if _clothes == null or _clothes.body != body:
+		if _clothes != null:
+			_clothes.take_off()
+		_joint = Clothes.BODIES[body].rest.JOINT
+		_bone = Clothes.BODIES[body].rest.FRAME.duplicate()
+		_clothes = Clothes.new()
+		_clothes.put_on(self, is_you, body)
 	_clothes.dress(wears)
+
+
+func _long(from: StringName, to: StringName) -> float:
+	return (_joint[to] as Vector3).distance_to(_joint[from])
 
 
 ## The place of the eyes, in the world.
@@ -67,9 +81,9 @@ func arm_place() -> Vector3:
 	return to_global(_bone[&"lowerarm_r"] * Vector3(0.0, 0.11, 0.0))
 
 
-## Where the cord comes out under the jacket, at the back, in the world.
+## Where the cord comes out under the edge of the jacket, at the back, in the world.
 func cord_place() -> Vector3:
-	return to_global(_bone[&"pelvis"] * Vector3(-0.095, 0.050, 0.110))
+	return to_global(_bone[&"pelvis"] * Vector3(-0.070, 0.108, 0.114))
 
 
 func tip() -> Vector3:
@@ -150,9 +164,9 @@ func _move_body(f: Bout.Fencer, p: float) -> void:
 
 func _leg(side: StringName, foot: Vector3, knee_to: Vector3, toes: Vector3, toe_up: float) -> void:
 	var hip: Vector3 = _bone[&"pelvis"] * _step(&"pelvis", &"thigh" + side)
-	var ankle: Vector3 = foot + Vector3(0.0, Rest.JOINT[&"foot" + side].y + 0.02 * toe_up, 0.0)
-	var thigh: float = Rest.long(&"thigh" + side, &"calf" + side)
-	var shin: float = Rest.long(&"calf" + side, &"foot" + side)
+	var ankle: Vector3 = foot + Vector3(0.0, _joint[&"foot" + side].y + 0.02 * toe_up, 0.0)
+	var thigh: float = _long(&"thigh" + side, &"calf" + side)
+	var shin: float = _long(&"calf" + side, &"foot" + side)
 	var knee: Vector3 = Rest.bend(hip, ankle, thigh, shin, knee_to)
 	_bone[&"thigh" + side] = Rest.frame(hip, knee, knee_to)
 	_bone[&"calf" + side] = Rest.frame(knee, ankle, knee_to)
@@ -188,7 +202,7 @@ func _move_sword_arm(f: Bout.Fencer, delta: float, quick: float, aim: Vector3, t
 	var knuckles: Vector3 = (_dir - up * 0.38).normalized()
 	var wrist: Vector3 = _hand - _dir * 0.030 - knuckles * 0.070
 	_arm(&"_r", from, wrist, Vector3(-0.15, -1.0, 0.45).lerp(Vector3(-1.0, -0.05, 0.35), stand * (1.0 - salute))) # where the elbow points. The sleeve must not turn around itself
-	_bone[&"hand_r"] = Rest.frame(_bone[&"lowerarm_r"] * Vector3(0.0, Rest.long(&"lowerarm_r", &"hand_r"), 0.0), _hand - _dir * 0.030, _dir.cross(up) + up * 0.25)
+	_bone[&"hand_r"] = Rest.frame(_bone[&"lowerarm_r"] * Vector3(0.0, _long(&"lowerarm_r", &"hand_r"), 0.0), _hand - _dir * 0.030, _dir.cross(up) + up * 0.25)
 	_bend_blade(_hand + _dir * 0.055, aim_local, touching)
 	_parts[&"bell"].transform = _along(_hand + _dir * 0.02, _dir)
 
@@ -199,7 +213,7 @@ func _move_other_arm(p: float) -> void:
 	var hand: Vector3 = from + guard.lerp(Vector3(-0.485, -0.215, -0.08), smoothstep(0.1, 0.9, p)).lerp(Vector3(0.055, -0.36, -0.03), stand) # long in the lunge, on the hip to wait
 	_arm(&"_l", from, hand, Vector3(-0.45, -0.40, 0.85).lerp(Vector3(-0.90, 0.0, -0.75), stand))
 	var way: Vector3 = (_bone[&"lowerarm_l"].basis.y).normalized()
-	_bone[&"hand_l"] = Rest.frame(_bone[&"lowerarm_l"] * Vector3(0.0, Rest.long(&"lowerarm_l", &"hand_l"), 0.0), hand + way + Vector3(0.0, 0.25, 0.0), Vector3(0.0, 1.0, 0.0))
+	_bone[&"hand_l"] = Rest.frame(_bone[&"lowerarm_l"] * Vector3(0.0, _long(&"lowerarm_l", &"hand_l"), 0.0), hand + way + Vector3(0.0, 0.25, 0.0), Vector3(0.0, 1.0, 0.0))
 
 
 ## The shoulder goes along when the arm reaches far.
@@ -207,15 +221,15 @@ func _shoulder(side: StringName, to: Vector3, much: float) -> Vector3:
 	var chest: Transform3D = _bone[&"spine_03"]
 	var from: Vector3 = chest * _step(&"spine_03", &"clavicle" + side)
 	var shoulder: Vector3 = chest * _step(&"spine_03", &"upperarm" + side)
-	var long: float = Rest.long(&"clavicle" + side, &"upperarm" + side)
+	var long: float = _long(&"clavicle" + side, &"upperarm" + side)
 	shoulder = from + (shoulder - from).normalized().lerp(to.normalized(), much).normalized() * long
 	_bone[&"clavicle" + side] = Rest.frame(from, shoulder, chest.basis.y)
 	return shoulder
 
 
 func _arm(side: StringName, from: Vector3, hand: Vector3, elbow_to: Vector3) -> void:
-	var upper: float = Rest.long(&"upperarm" + side, &"lowerarm" + side)
-	var fore: float = Rest.long(&"lowerarm" + side, &"hand" + side)
+	var upper: float = _long(&"upperarm" + side, &"lowerarm" + side)
+	var fore: float = _long(&"lowerarm" + side, &"hand" + side)
 	hand = from + (hand - from).limit_length(upper + fore - 0.003)
 	var elbow: Vector3 = Rest.bend(from, hand, upper, fore, elbow_to)
 	_bone[&"upperarm" + side] = Rest.frame(from, elbow, elbow_to)
@@ -230,8 +244,8 @@ static func _upright(lean: float, turn: float) -> Basis:
 	return Basis(right, up, -up.cross(right).normalized())
 
 
-static func _step(from: StringName, to: StringName) -> Vector3:
-	return Rest.JOINT[to] - Rest.JOINT[from]
+func _step(from: StringName, to: StringName) -> Vector3:
+	return _joint[to] - _joint[from]
 
 
 static func _along(from: Vector3, way: Vector3) -> Transform3D:
@@ -251,32 +265,14 @@ func _bend_blade(from: Vector3, aim: Vector3, touching: bool) -> void:
 			end = from + (end - from).normalized() * BLADE
 		bow = sqrt(0.375 * BLADE * maxf(0.0, BLADE - d))
 	var rings: int = 16
-	var sides: int = 5
-	var verts := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var index := PackedInt32Array()
 	var way: Vector3 = (end - from).normalized()
 	var side: Vector3 = way.cross(Vector3.UP).normalized()
 	var top: Vector3 = side.cross(way).normalized()
+	var path := PackedVector3Array()
 	for i: int in range(rings + 1):
 		var u: float = float(i) / float(rings)
-		var c: Vector3 = from.lerp(end, u) + top * (sin(PI * pow(u, 1.25)) * bow - 0.012 * sin(PI * u) * (1.0 if bow <= 0.0 else 0.0))
-		var r: float = lerpf(0.0075, 0.0032, u)
-		for s: int in range(sides):
-			var a: float = TAU * float(s) / float(sides)
-			var n: Vector3 = side * cos(a) + top * sin(a)
-			verts.append(c + n * r)
-			normals.append(n)
-	for i: int in range(rings):
-		for s: int in range(sides):
-			var p: int = i * sides + s
-			var q: int = i * sides + (s + 1) % sides
-			index.append_array([p, q, p + sides, q, q + sides, p + sides])
-	var arrays: Array = []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = verts
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_INDEX] = index
+		path.append(from.lerp(end, u) + top * (sin(PI * pow(u, 1.25)) * bow - 0.012 * sin(PI * u) * (1.0 if bow <= 0.0 else 0.0)))
+	var arrays: Array = Clothes.line(path, 0.0056, 0.0026)
 	_blade_mesh.clear_surfaces()
 	_blade_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_parts[&"button"].transform = Transform3D(Basis.IDENTITY, end)
@@ -288,7 +284,8 @@ func _make_sword() -> void:
 	_add(&"bell", Shapes.loft([[0.030, 0.0005, 0.0005, 0.0, 0.0], [0.029, 0.018, 0.018, 0.0, 0.0], [0.022, 0.038, 0.038, 0.0, 0.0], [0.010, 0.054, 0.054, 0.0, 0.0], [-0.008, 0.064, 0.064, 0.0, 0.0], [-0.026, 0.067, 0.067, 0.0, 0.0], [-0.026, 0.064, 0.064, 0.0, 0.0], [-0.006, 0.060, 0.060, 0.0, 0.0], [0.014, 0.040, 0.040, 0.0, 0.0], [0.022, 0.0005, 0.0005, 0.0, 0.0]], 28), _steel(Color(0.80, 0.81, 0.83), 0.40))
 	_blade = MeshInstance3D.new()
 	_blade.mesh = _blade_mesh
-	_blade.material_override = _steel(Color(0.86, 0.88, 0.90), 0.45)
+	_blade.material_override = Clothes.thin(Color(0.60, 0.64, 0.70), Color(0.13, 0.16, 0.20))
+	_blade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_blade)
 	var button := SphereMesh.new()
 	button.radius = 0.0065

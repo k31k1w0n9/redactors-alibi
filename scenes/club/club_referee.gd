@@ -18,7 +18,7 @@ const HIPS_SIT := Vector3(0.0, SEAT_HIGH + 0.105, 0.03)
 const STEP_AFTER: float = 0.11 # metres: a foot moves when it is so far from where it should be
 const STEP_TIME: float = 0.30
 const TURN_MOST := Vector2(0.95, 0.42) # how far he turns his head: to the side, up and down
-const LEAN: float = 0.54 # how far he leans forward when he watches
+const LEAN: float = 0.37 # how far he leans forward when he watches
 
 ## Where his right hand is in each sign, from the middle between his shoulders: [to his side, up, in front], and where the back of the hand looks.
 ## The left hand does the same on the other side.
@@ -30,7 +30,7 @@ const SIGNS: Dictionary[StringName, Array] = {
 	&"halte": [Vector3(0.265, 0.440, 0.210), Vector3(0.1, 0.1, -1.0)], # one hand up
 	&"award": [Vector3(0.420, 0.290, 0.080), Vector3(0.3, 0.2, -1.0)], # one arm up, on the side of the person who hit
 }
-const KNEES: Array = [Vector3(0.075, 0.655, 0.385), Vector3(0.25, 1.0, 0.10)] # he sits and watches: both hands lie on his knees, from the floor
+const KNEES: Array = [Vector3(0.075, 0.655, 0.345), Vector3(0.25, 1.0, 0.10)] # he sits and watches: both hands lie on his knees, from the floor
 
 var _sign: StringName = &"rest"
 var _side: int = 1 # for the signs with one arm: 1 = his right, -1 = his left
@@ -65,9 +65,9 @@ func _ready() -> void:
 		_index[id] = _bones.add_bone(id)
 		_bones.set_bone_rest(_index[id], Rest.FRAME[id])
 		skin.add_bind(_index[id], Rest.FRAME[id].affine_inverse())
-	var shirt: ShaderMaterial = Clothes.cloth(Color(0.72, 0.705, 0.68), 1.0)
+	var shirt: ShaderMaterial = Clothes.cloth(Color(0.62, 0.61, 0.59), 1.0)
 	var vest: ShaderMaterial = Clothes.knit(Color(0.20, 0.20, 0.215))
-	var trousers: ShaderMaterial = Clothes.cloth(Color(0.300, 0.275, 0.255), 1.0, 0.0, 0.95, 0.03)
+	var trousers: ShaderMaterial = Clothes.cloth(Color(0.185, 0.175, 0.172), 1.0, 0.0, 0.98, 0.0)
 	var skin_look: ShaderMaterial = Clothes.face()
 	for row: Array in [["shirt", shirt], ["collar", shirt], ["vest", vest], ["trousers", trousers], ["neck", skin_look], ["hand_r", skin_look], ["hand_l", skin_look], ["shadow", shirt]]:
 		var m: MeshInstance3D = _thing(_bones, row[0], row[1])
@@ -81,11 +81,12 @@ func _ready() -> void:
 	_head.name = "Head"
 	add_child(_head)
 	_thing(_head, "head", skin_look)
-	for id: String in ["hair", "hair_base", "brows"]:
+	for id: String in ["hair_base", "brows"]:
 		_thing(_head, id, Clothes.white_hair())
-	var frame: StandardMaterial3D = ClubParts.paint(Color(0.022, 0.024, 0.028), 0.32)
-	frame.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_thing(_head, "glasses", frame)
+	_thing(_head, "hair", Clothes.strips(Color(0.36, 0.375, 0.40), Color(0.80, 0.82, 0.85), 0.16, 0.0, 1.0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var frame: ShaderMaterial = Clothes.thin(Color(0.060, 0.062, 0.070), Color(0.006, 0.007, 0.010))
+	frame.render_priority = 1 # over the hair at his ear
+	_thing(_head, "glasses", frame).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for id: String in ["eye_r", "eye_l"]:
 		_thing(_head, id, Clothes.eye()).position = Rest.EYES[0 if id == "eye_r" else 1]
 	var leather: ShaderMaterial = Clothes.cloth(Color(0.150, 0.105, 0.078), 0.0, 0.0, 0.72, 0.12)
@@ -241,7 +242,7 @@ func _show(delta: float) -> void:
 		_parts[StringName("sole" + side)].transform = _bone[StringName("foot" + side)]
 	for id: StringName in _parts:
 		_parts[id].set_instance_shader_parameter(&"pose", Vector3(_down, 1.0 - _down, 0.0))
-	for id: StringName in [&"shirt", &"vest", &"trousers"]:
+	for id: StringName in [&"shirt", &"collar", &"vest", &"trousers"]:
 		for i: int in _parts[id].get_blend_shape_count(): # sit, stand
 			_parts[id].set_blend_shape_value(i, _down if i == 0 else 1.0 - _down)
 

@@ -85,9 +85,9 @@ def jacket(pose):
         for q in (1,-1): o.append((*W,[(t+.018,(0.05,0,s)),(t+.006,(.7*q,0,.7*s)),(t-.004,(1*q,0,.25*s))],h,.0125))
     for E_ in (LE,RE): o+=fan(*E_,(.85,.45,0),(0,0,1),(-.050,-.012,.024),(.0026,.0034,.0028),.0086,(1.1,1.2,1.1)); o+=fan(*E_,(.85,.45,0),(0,0,-1),(-.038,.002,.040),(.0026,.0034,.0024),.0086,(1.1,1.2,1.))
     return o
-def fuller(V,F,P,arm,much):
+def fuller(V,F,P,arm,much,out_=.004):
     """a thick cotton jacket does not go in at the waist as the body does: fills a part of every hollow between hip and chest"""
-    a,b=P['pelvis'][:3,3],P['neck_01'][:3,3]; ax=norm(b-a); L=np.linalg.norm(b-a); o=norm(np.cross(ax,(0,0,1))); w=np.cross(ax,o); q=V-a; t=(q@ax)/L; r=np.hypot(q@o,q@w); f=np.arctan2(q@w,q@o); m=arm<.35; nt,nf=30,40; ts=np.linspace(-.10,.80,nt); fs=np.linspace(-np.pi,np.pi,nf,endpoint=False); M=np.full((nt,nf),np.nan)
+    a,b=P['pelvis'][:3,3],P['neck_01'][:3,3]; ax=norm(b-a); L=np.linalg.norm(b-a); o=norm(np.cross(ax,(0,0,1))); w=np.cross(ax,o); q=V-a; t=(q@ax)/L; r=np.hypot(q@o,q@w); f=np.arctan2(q@w,q@o); m=arm<.35; nt,nf=36,40; ts=np.linspace(-.10,.98,nt); fs=np.linspace(-np.pi,np.pi,nf,endpoint=False); M=np.full((nt,nf),np.nan)
     d=cKDTree(np.stack([t[m]*L,np.cos(f[m])*.11,np.sin(f[m])*.11],1)); 
     for i,x in enumerate(ts): dd,ii=d.query(np.stack([np.full(nf,x*L),np.cos(fs)*.11,np.sin(fs)*.11],1),k=4); g=1/(dd+.004)**2; M[i]=np.where(dd[:,0]<.03,(r[m][ii]*g).sum(1)/g.sum(1),np.nan)
     H=np.zeros_like(M)
@@ -99,7 +99,8 @@ def fuller(V,F,P,arm,much):
             while len(hull)>1 and (hull[-1][0]-hull[-2][0])*(p[1]-hull[-2][1])-(hull[-1][1]-hull[-2][1])*(p[0]-hull[-2][0])>=0: hull.pop()
             hull.append(p)
         h=np.array(hull); H[k,j]=np.interp(x,h[:,0],h[:,1])-y
-    from scipy.ndimage import gaussian_filter,map_coordinates; H=np.clip(gaussian_filter(H,(1.2,1.6),mode=('nearest','wrap')),0,.05); add=map_coordinates(H,[(t+.10)/.90*(nt-1),(f+np.pi)/(2*np.pi)*nf],order=1,mode='grid-wrap')*sm(.35,.05,arm)*sm(-.10,.0,t)*sm(.80,.72,t); out=norm3((q@o)[:,None]*o+(q@w)[:,None]*w); return V+out*(add*much)[:,None]
+    from scipy.ndimage import gaussian_filter,map_coordinates; ok=(~np.isnan(M)).astype(float); T=np.where(ok>0,np.nan_to_num(M)+H,0.); g=lambda A:gaussian_filter(A,(1.8,2.2),mode=('nearest','wrap')); T=g(T)/np.maximum(g(ok),1e-3)     # one calm shape: no chest, ribs or belly to see
+    q2=[(t+.10)/1.08*(nt-1),(f+np.pi)/(2*np.pi)*nf]; want=map_coordinates(T,q2,order=1,mode='grid-wrap'); has=map_coordinates(ok,q2,order=1,mode='grid-wrap'); add=(np.clip(want-r,-.010,.055)*much+out_)*np.clip(has*2-1,0,1)*sm(.35,.05,arm)*sm(-.17,-.03,t)*sm(.94,.64,t); way=norm3((q@o)[:,None]*o+(q@w)[:,None]*w); return V+way*add[:,None]
 
 def bend(P,K):
     """the inner side of a bend and the side of it"""

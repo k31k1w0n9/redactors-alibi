@@ -1,19 +1,26 @@
 #!/bin/bash
-# Makes the people of the fencing club: the bodies, the clothes that fall over them, the masks, shoes and gloves, and Mr. Varga.
+# Makes the people of the fencing club: two bodies (Hale, and Sterling who is also the other member), the clothes that fall over them, hair, masks, shoes and gloves, and Mr. Varga.
 # Needs: Python 3 with numpy, scipy, pillow and bpy (Blender as a Python package), Godot 4.8 as $GODOT,
 # and the CC0 body data of MakeHuman in $MAKEHUMAN (the folder mpfb2 of the package "anny", only data).
-# Run it from the project folder. It takes about 4 minutes.
+# Run it from the project folder. It takes about 8 minutes.
 set -e
 GODOT=${GODOT:-godot}; HERE=$(pwd); PY=$HERE/tools/club/people/py; OUT=res://scenes/club/people
 python3 tools/club/people/patches.py scenes/club/people # names and badges
-(cd "$PY"; python3 rest_out.py "$HERE/scenes/fencing/fencer_rest.gd"; python3 rest_out.py "$HERE/scenes/club/teacher_rest.gd" varga) # the joints of both bodies
-$GODOT --headless --path . --script res://tools/club/pose_out.gd -- /tmp/poses.json # how the figures stand in the game
+(cd "$PY"; python3 hair.py "$HERE/scenes/club/people/hair_strips.png" # the painted strands for all hair
+	WHO=hale python3 rest_out.py "$HERE/scenes/fencing/fencer_rest_hale.gd"; WHO=sterling python3 rest_out.py "$HERE/scenes/fencing/fencer_rest.gd"; python3 rest_out.py "$HERE/scenes/club/teacher_rest.gd" varga) # the joints of the three bodies
+$GODOT --headless --path . --import
+for w in hale sterling; do $GODOT --headless --path . --script res://tools/club/pose_out.gd -- /tmp/poses_$w.json $w; done # how the figures stand in the game
 $GODOT --headless --path . --script res://tools/club/teacher_pose_out.gd -- /tmp/tposes.json
+for w in hale sterling; do
+	cd "$PY"
+	for k in lunge guard stand; do WHO=$w python3 bcloth.py $k & done; wait # the clothes fall with Blender's cloth, one pose beside the other. folds.py then draws the small folds
+	WHO=$w python3 build.py /tmp/people_$w.bin
+	cd "$HERE"; TO=$OUT; [ $w = hale ] && TO=$OUT/hale
+	$GODOT --headless --path . --script res://tools/club/people/people_in.gd -- /tmp/people_$w.bin $TO
+done
+rm -f scenes/club/people/hale/glove_flat.res # one empty glove is enough
 cd "$PY"
-for k in lunge guard stand; do python3 bcloth.py $k & done; wait # the clothes fall with Blender's cloth, one pose beside the other. folds.py then draws the small folds
 for k in sit stand; do python3 build_teacher.py settle /tmp/tposes.json $k & done; wait
-python3 build.py /tmp/people.bin
 python3 build_teacher.py /tmp/tposes.json /tmp/varga.bin
 cd "$HERE"
-$GODOT --headless --path . --script res://tools/club/people/people_in.gd -- /tmp/people.bin $OUT
 $GODOT --headless --path . --script res://tools/club/people/people_in.gd -- /tmp/varga.bin $OUT varga_

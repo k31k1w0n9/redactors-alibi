@@ -34,7 +34,7 @@ def calm(V,F,rest0,body,bn,brest,gap,rounds=45,near=.075):
     return V
 def finish(pose,s,p,save=True):
     """the raw settled cloth becomes thick and clean"""
-    P=poses()[pose]; ix=BODY.index; B=move(s.V,s.W,s.R,P); B=soft(B,s,P); BN=normals(B,s.F); raw=np.load(f'/tmp/raw_{pose}.npz'); b,j=raw['b'],raw['j']; V,F,X=s.breeches; W,low,kn=X; V2,F2,X2=s.jacket; W2,h,a=X2; iw=h[:,0]
+    P=poses()[pose]; ix=BODY.index; B=move(s.V,s.W,s.R,P); B=soft(B,s,P); BN=normals(B,s.F); raw=np.load(f'/tmp/raw_{WHO}_{pose}.npz'); b,j=raw['b'],raw['j']; V,F,X=s.breeches; W,low,kn=X; V2,F2,X2=s.jacket; W2,h,a=X2; iw=h[:,0]
     g=.0052; b=neat(b,F,low[:,0],.02,4); b=calm(b,F,V,B,BN,s.V,g,14); b=neat(b,F,low[:,0],.02,4); b=calm(b,F,V,B,BN,s.V,g,5); b=outside(b,V,B,BN,s.V,.0045,around(F,len(b)),3)
     hip=V[:,1]>.70; bn=normals(b,F); arm=sum(W2[:,ix(k+q)] for k in ('upperarm','lowerarm','hand') for q in ('_r','_l')); col=np.concatenate([B,b[hip]]); cn=np.concatenate([BN,bn[hip]]); cr=np.concatenate([s.V,V[hip]]); g=.0066+.0045*sm(.55,1.,arm)*sm(0.,.06,iw)+.0030*sm(.05,.01,iw)*(arm<.5)*(V2[:,1]<1.2); A=around(F2,len(j))
     j=neat(j,F2,iw,.05,14); j=calm(j,F2,V2,col,cn,cr,g,18); j=neat(j,F2,iw,.03,8); j=calm(j,F2,V2,col,cn,cr,g,7); j=crook(j,F2,P); j=outside(j,V2,col,cn,cr,np.maximum(.0055,g-.0015),A,4)
@@ -45,7 +45,7 @@ def dress(pose,s,p,steps=110,save=True):
     V,F,X=s.breeches; W,low,kn=X; pin=np.maximum(np.maximum(sm(.026,.012,low[:,0]),sm(.93,.975,V[:,1])*.9),.012); T=move(V,W,s.R,P); T=soft(T,PartOf(V,F),P); b=settle(V,T,F,pin,T,B,BN,.0045,steps,extra_len=lambda E,r:1.02)
     V2,F2,X2=s.jacket; W2,h,a=X2; iw=h[:,0]; h_arm=sum(W2[:,ix(k+q)] for k in ('upperarm','lowerarm','hand') for q in ('_r','_l')); fore=W2[:,[ix('lowerarm_r'),ix('lowerarm_l')]].sum(1)>.6; pin=np.maximum(sm(.012,.0,iw)*np.where(fore|(V2[:,1]>1.4),1.,.6),.012); T2=move(V2,W2,s.R,P); hip=(b[:,1]>-9)&(V[:,1]>.70); bn=normals(b,F)
     j=settle(V2,T2,F2,pin,T2,np.concatenate([B,b[hip]]),np.concatenate([BN,bn[hip]]),.0055,steps,extra_len=lambda E,r:1.025)
-    np.savez(f'/tmp/raw_{pose}.npz',b=b,j=j); return finish(pose,s,p,save)
+    np.savez(f'/tmp/raw_{WHO}_{pose}.npz',b=b,j=j); return finish(pose,s,p,save)
 if __name__=='__main__':
     import look; look.clear(); p=Person(**FENCER); s=Suit(p)
     for k in sys.argv[1:]:

@@ -38,7 +38,7 @@ static func boards() -> ShaderMaterial:
 		mat.shader = load("res://scenes/club/club_floor.gdshader")
 		mat.set_shader_parameter("wood", calm_picture(PROPS + "prop_wall_panel_mo_wood2_albedo.png", 0.42))
 		mat.set_shader_parameter("wood_normal", load(PROPS + "prop_wall_panel_mo_wood2_normal.png"))
-		mat.set_shader_parameter("tint", Color(0.86, 1.05, 1.13))
+		mat.set_shader_parameter("tint", Color(0.86, 1.02, 1.09))
 		return mat)
 
 
@@ -200,7 +200,10 @@ static func glove(parent: Node3D, is_left: bool, at: Transform3D) -> Node3D:
 	var m := MeshInstance3D.new()
 	m.name = "GloveFlat"
 	m.mesh = _left_glove() if is_left else load("res://scenes/club/people/glove_flat.res")
-	m.material_override = (load("res://scenes/fencing/fencer_clothes.gd") as GDScript).leather()
+	m.material_override = _once("glove_that_lies", func() -> Material:
+		var old: ShaderMaterial = (load("res://scenes/fencing/fencer_clothes.gd") as GDScript).leather().duplicate()
+		old.set_shader_parameter("tint", Color(0.60, 0.555, 0.51)) # it lies flat under the lamps, so it needs less white than one on a hand
+		return old)
 	g.add_child(m)
 	return g
 
