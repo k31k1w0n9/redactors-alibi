@@ -26,31 +26,49 @@ def smoothip(x,X,Y):
     from scipy.interpolate import PchipInterpolator
     return PchipInterpolator(X,Y)(np.clip(x,X[0],X[-1]))
 # --- the shoe: x = to the toes, y = up, z = right. The ankle joint is at 0, the floor at -floor ------------------
-def shoe(floor,side,back=-.068,front=.192):
+def shoe(floor,side,back=-.068,front=.192,sock=None):
     """side: +1 right shoe, -1 left. Gives upper, sole, laces, toe cap"""
     L=front-back; T=np.linspace(0,1,54); t=.5-.5*np.cos(T*np.pi); X=back+L*t
-    wo=smoothip(t,[0,.012,.04,.12,.30,.50,.68,.84,.93,.975,1],[.0,.013,.024,.032,.034,.041,.0485,.0455,.036,.022,.0]); wi=smoothip(t,[0,.012,.04,.12,.30,.50,.68,.84,.93,.975,1],[.0,.013,.024,.031,.028,.031,.0425,.0430,.037,.024,.0]); mid=smoothip(t,[0,.3,.6,.85,1],[0,.001,-.001,-.006,-.009])*-1
+    wo=smoothip(t,[0,.012,.04,.12,.30,.50,.68,.84,.93,.975,1],[.0,.016,.028,.0375,.0385,.0425,.0485,.0455,.036,.022,.0]); wi=smoothip(t,[0,.012,.04,.12,.30,.50,.68,.84,.93,.975,1],[.0,.016,.028,.0365,.0355,.0360,.0425,.0430,.037,.024,.0]); mid=smoothip(t,[0,.3,.6,.85,1],[0,.001,-.001,-.006,-.009])*-1
     top=smoothip(t,[0,.03,.10,.22,.34,.46,.60,.74,.88,.96,1],[.056,.070,.075,.065,.0675,.0595,.050,.044,.039,.030,.018]); y0=.020; rows=[]; U=np.linspace(0,1,29)
     for x,a,b,h,m in zip(X,wo,wi,top,mid):
         th=np.pi*U; c,s=np.cos(th),np.sin(th); w=np.where(c>0,a,b); e=.62; z=np.sign(c)*np.abs(c)**e*w*(1+.05*s*(1-s)); y=y0+(h-y0)*np.abs(s)**.72; z=z*(1-.16*(s**3)); rows.append(np.stack([np.full_like(z,x),y-floor,(z+m)*side],1))
-    up=grid(np.array(rows),False,side<0); out=[('upper',up)]
+    rows_up=rows; up=grid(np.array(rows),False,side<0); out=[('upper',up)]
     # sole: outline a little wider, 22 mm thick, thin line along it
     n=len(X); O=np.concatenate([np.stack([X,(wo+.0035+mid)],1),np.stack([X[::-1],(-wi-.0035+mid)[::-1]],1)]); O[0,0]=O[-1,0]=back-.0030; O[n-1,0]=O[n,0]=front+.0030; rows=[]
     cen=O.mean(0)
     for y,k in ((.0,.965),(.003,.992),(.010,1.),(.0195,1.),(.023,.985),(.0235,.93)): 
         lift=.010*np.clip((O[:,0]-.13)/.06,0,1)**2; rows.append(np.stack([cen[0]+(O[:,0]-cen[0])*(1-(1-k)*.4),y+lift*(1-y/.03)-floor,(cen[1]+(O[:,1]-cen[1])*k)*side],1))
     bottom=rows[0].copy(); bottom[:,0]=cen[0]; bottom[:,2]=cen[1]*side; out.append(('sole',grid(np.array([bottom]+rows),True,side>0)))
-    # laces: five rows across, and a bow
-    H=lambda x:np.interp(x,X,top); la=[]
-    for i,x in enumerate(np.linspace(.030,.088,5)):
+    # laces: five rows across, and a bow. They lie on the leather
+    G=np.array(rows_up)
+    def on(x,z,up=.0016):
+        """the height of the leather at a place (z without the side)"""
+        x=np.atleast_1d(x); z=np.broadcast_to(z,x.shape); out=[]
+        for a,b in zip(x,z):
+            k=np.clip(np.searchsorted(X,a),1,len(X)-1); w=(a-X[k-1])/(X[k]-X[k-1]); hh=[]
+            for q in (k-1,k): zz=G[q,:,2]*side; o=np.argsort(zz); hh.append(np.interp(b,zz[o],G[q,o,1]))
+            out.append(hh[0]*(1-w)+hh[1]*w+up)
+        return np.array(out)
+    la=[]
+    for i,x in enumerate(np.linspace(.034,.100,6)):
         for k in (-1,1):
-            z=np.linspace(-1,1,9); w=.0165-.0008*i; hh=H(x)-floor+.0022-.0075*np.abs(z)**2.2; la.append(tube(np.stack([x+k*z*.0055,hh,z*w],1),.0021,6))
-    x=.024; h=H(x)-floor+.004
+            z=np.linspace(-1,1,11)*.0165; xx=x+k*z*.32; la.append(tube(np.stack([xx,on(xx,z,.0018+.0008*(k>0)),z*side],1),.0021,6))
+    x=.026
     for k in (-1,1):
-        la.append(tube(spline([[x,h,0],[x-.006,h+.006,k*.012],[x+.004,h+.002,k*.030],[x+.016,h-.006,k*.030],[x+.012,h,k*.014],[x+.002,h+.002,0]],20),.0018,6)); la.append(tube(spline([[x,h,0],[x+.010,h-.002,k*.010],[x+.024,h-.013,k*.027],[x+.030,h-.021,k*.036]],12),.0017,6))
+        q=np.array([[x,.004],[x+.004,k*.014],[x+.016,k*.027],[x+.027,k*.028],[x+.024,k*.015],[x+.006,k*.004]]); c=spline(np.column_stack([q[:,0],[.004,.009,.006,.003,.005,.004],q[:,1]]),22); la.append(tube(np.stack([c[:,0],on(c[:,0],c[:,2],0.)+c[:,1],c[:,2]*side],1),.0019,6)); q=spline([[x,0,.004],[x+.012,0,k*.012],[x+.034,0,k*.030],[x+.048,0,k*.037]],14); la.append(tube(np.stack([q[:,0],on(q[:,0],q[:,2],.002),q[:,2]*side],1),.0018,6))
     out.append(('laces',join(*la)))
-    # the soft edge at the ankle
-    th=np.linspace(0,2*np.pi,40,endpoint=False); cx=-.014; rx=.047; rz=.031; px=cx+rx*np.cos(th); py=np.interp(px,X,top)-floor+.001; rim=np.stack([px,py-.004*np.sin(th)**2,rz*np.sin(th)*(1-.12*np.cos(th))],1); rim=np.concatenate([rim,rim[:1]]); out.append(('rim',tube(rim,.0048,8,False))); return out
+    # the soft edge at the ankle: it lies around the sock
+    th=np.linspace(0,2*np.pi,48,endpoint=False); cx=-.012; r=np.full(48,.040)
+    if sock is not None:
+        a=np.arctan2(sock[:,2],sock[:,0]-cx); d=np.hypot(sock[:,0]-cx,sock[:,2])
+        for _ in range(4):
+            h=np.interp(cx+r*np.cos(th),X,top)-floor; new=[]
+            for q,hh in zip(th,h): m=(np.abs(sock[:,1]-hh)<.010)&(np.abs(np.arctan2(np.sin(a-q),np.cos(a-q)))<.22); new.append(np.percentile(d[m],80) if m.any() else np.nan)
+            new=np.array(new); new=np.where(np.isnan(new),np.nanmean(new),new); r=np.convolve(np.r_[new[-3:],new,new[:3]],np.ones(7)/7,'valid')
+    r=np.minimum(r+.0015,.052); px=cx+r*np.cos(th); rim=np.stack([px,np.interp(px,X,top)-floor-.002+.004*np.cos(th)**2*(np.cos(th)<0),r*np.sin(th)*(side if sock is None else 1)],1); rim=np.concatenate([rim,rim[:1]]); 
+    if sock is not None: rim[:,2]*=side
+    out.append(('rim',tube(rim,.0046,8,False))); return out
 # --- masks. Frame of the head: x = right, y = up, -z = where the face looks. Origin = the head joint --------------
 norm3=lambda n:n/np.maximum(np.linalg.norm(n,axis=-1,keepdims=True),1e-12)
 def ribbon(path,normal,wide,thick,thin=False):
@@ -82,7 +100,7 @@ class Mask:
             b=s.shell(e+rad(15)*k*sm(.62,.10,np.sin(psi)),psi,-.002); b[...,0]*=1-.05*k; out.append(('lining',grid(b,True)))
         else:
             near=lambda c,k:np.exp(-np.abs(np.arctan2(np.sin(psi-c),np.cos(psi-c)))/k)
-            into=rad(ring_ip(psi,[-90,-60,-30,0,30,60,90],[50,49,52,57,58,55,52])-26*near(np.pi/2,.20)-17*near(-.40,.20)-17*near(np.pi+.40,.20))     # where the blue ends and the mesh begins: a point on the forehead and one at each cheek
+            into=rad(ring_ip(psi,[-90,-60,-30,0,30,60,90],[50,49,52,57,58,55,52])-9*near(np.pi/2,.16))     # where the blue ends and the mesh begins: a point on the forehead and one at each cheek
             rows=[s.shell(into+(e*a[0]-into)*a[1],psi,a[2]) for a in ((1.012,1.,-.004),(1.012,1.,.003),(1.,.97,.0060),(1.,.80,.0068),(1.,.55,.0070),(1.,.30,.0066),(1.,.06,.0058),(1.,0.,.0034),(1.,0.,-.001))]
             out.append(('frame',grid(np.array(rows),True,True)))
             q=np.linspace(0,1,64); R2=np.array([.099,.130,.118])
@@ -90,7 +108,7 @@ class Mask:
             path=np.concatenate([s.shell(np.linspace(.40,1,22)*s.edge(np.array(np.pi/2)),np.pi/2,.0068)]); a=np.linspace(s.edge(np.array(np.pi/2)),rad(182),26)[1:]; path=np.concatenate([path,s.C+np.stack([0*a,np.sin(a)*(R2[1]+.0035),-np.cos(a)*(R2[2]+.0035)],1)]); nn=norm3(path-s.C); w=np.interp(np.linspace(0,1,len(path)),[0,.05,.5,1],[.001,.0065,.0075,.006]); out.append(('silver',ribbon(path,nn,w,.0032)))
         # the bib
         al=rad(np.linspace(-112,112,61) if not s.own else np.linspace(-98,98,61)); A=np.abs(al); yt=smoothip(np.degrees(A),[0,30,60,90,112],[-.056,-.045,-.018,.012,.022]); yb=smoothip(np.degrees(A),[0,25,55,85,112],[-.158,-.150,-.118,-.088,-.074]); k=np.linspace(0,1,16)[:,None]
-        y=yt+(yb-yt)*k; ax=smoothip(k,[0,.35,.7,1],[.0990,.0930,.0905,.0960]); az=smoothip(k,[0,.35,.7,1],[.1360,.1210,.1165,.1260]); zc=-.012-.006*k
+        y=yt+(yb-yt)*k; ax=smoothip(k,[0,.35,.7,1],[.0980,.0900,.0850,.0865]); az=smoothip(k,[0,.35,.7,1],[.1340,.1170,.1090,.1130]); zc=-.012-.006*k
         def bib(o): return np.stack([np.sin(al)*(ax+o),y,zc-np.cos(al)*(az+o)*np.where(np.cos(al)>0,1,.62)],-1)
         ou=bib(.0045); inn=bib(-.0015); lip=(ou[-1]+inn[-1])/2-[0,.003,0]; out.append(('bib',grid(np.concatenate([ou,lip[None],inn[::-1]]),False,True)))
         if not s.own:
@@ -102,15 +120,10 @@ def head_part(p,keep,out,n=1):
     h=p.J['head']; V,F,W=subdiv(p.V,[f for f in p.faces('body') if all(p.V[i,1]>h[1]-.10 for i in f)],p.W,n); N=normals(V,F); q=V-h; m=np.all(keep(q)[F]>0,1); F=F[m]; u=np.unique(F); new=-np.ones(len(V),int); new[u]=np.arange(len(u)); return q[u]+N[u]*out,new[F],N[u]
 def cap(p):
     f=lambda q:np.minimum(q[:,1]+.030-.25*np.clip(q[:,2]-.02,0,1)*0,q[:,2]+.055+.6*np.clip(q[:,1]-.08,0,1)); V,F,N=head_part(p,f,.0055); V=smooth(V,F,10,.5); return V+normals(V,F)*.004,F
-def hair(p,seed=4,count=1100):
-    """short dark hair at the back of the head: a base, and thin strands that all end in one soft line above the collar"""
-    f=lambda q:np.minimum(q[:,1]+.038,q[:,2]+.055+.6*np.clip(q[:,1]-.08,0,1)); V,F,N=head_part(p,f,.006); V=smooth(V,F,8,.5); N=normals(V,F); base=(V+N*.004,F); from scipy.spatial import cKDTree; T=cKDTree(V); r=np.random.default_rng(seed); c=np.nonzero((V[:,2]>-.03)&(V[:,1]>-.012)&(V[:,1]<.115))[0]; L=[]
-    for i in r.choice(c,count):
-        x=V[i]+N[i]*.006; path=[]; n=10; end=-.047+.10*abs(x[0])**1.4+r.normal(0,.0022); long=x[1]-end if x[1]<.045 else r.uniform(.05,.08); way=np.array([r.normal(0,.05),-1,r.normal(0,.03)]); lift=r.uniform(.008,.0135)
-        for k in range(n):
-            path.append(x.copy()); d,j=T.query(x); nn=N[j]; w=way-nn*np.dot(way,nn) if x[1]>-.012 else way+np.array([-x[0]*2.2,0,-.10]); w=norm(w); x=x+w*max(long,.012)/(n-1)
-            d,j=T.query(x)
-            if x[1]>-.018: x=V[j]+N[j]*(lift+.003*np.clip((.03-x[1])/.05,0,1))
-            x[1]=max(x[1],end)
-        path=np.array(path); path+=np.arange(n)[:,None]*1e-6*np.array([0,-1,0]); T2=norm3(np.gradient(path,axis=0)); nn=np.array([N[T.query(a)[1]] for a in path]); nn[:,1]*=.3; L.append(ribbon(path,nn,np.interp(np.linspace(0,1,n),[0,.2,.8,1],[.003,.0070,.0066,.0036]),.0010,True))
-    return base,join(*L)
+def hair(p):
+    """short dark hair: a smooth base on the head, and a bob that hangs from under the strap to the collar in soft thick locks"""
+    f=lambda q:np.minimum(q[:,1]+.038,q[:,2]+.055+.6*np.clip(q[:,1]-.08,0,1)); V,F,N=head_part(p,f,.006); V=smooth(V,F,8,.5); base=(V+normals(V,F)*.004,F)
+    n=220; ph=rad(np.linspace(-116,116,n)); m=22; t=np.linspace(0,1,m); r=np.random.default_rng(3); k=30; edge=np.sort(np.linspace(0,1,k+1)+np.r_[0,r.normal(0,.007,k-1),0]); u=np.linspace(0,1,n); lock=np.clip(np.searchsorted(edge,u,side='right')-1,0,k-1); w=(u-edge[lock])/np.maximum(edge[lock+1]-edge[lock],1e-6); bump=np.sin(np.pi*np.clip(w,0,1))**.7; long=r.normal(0,.0035,k)[lock]; push=r.normal(0,.0016,k)[lock]; tone=r.uniform(.80,1.20,k)[lock]; rows=[];col=[]
+    for q in t:
+        rx=np.interp(q,[0,.35,.75,1],[.0855,.0925,.0905,.0800]); rz=np.interp(q,[0,.35,.75,1],[.1120,.1185,.1125,.0960]); o=(.0008+.0042*q)*bump+push*q; tip=(1-.55*(1-bump)*q**3); y=.060-(.126+long*q+.0035*bump*q)*q; back=np.clip(np.cos(ph),0,1); a=ph+.05*np.sin(q*2.2)*np.sin(ph*3); rows.append(np.stack([np.sin(a)*(rx+o),y+.010*(1-back)*q,-.004+np.cos(a)*(rz+o)],1)); col.append(tone*(.72+.55*bump))
+    inn=[rows[-1]*[.93,1,.93]+[0,.004,0],rows[-4]*[.90,1,.90]]; V2,F2=grid(np.array(rows+inn)); c=np.concatenate(col+[np.full(n,.4)]*2)[:,None]*np.ones(3); return base,(V2,F2,c)

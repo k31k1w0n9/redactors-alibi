@@ -1,5 +1,10 @@
 shader_type spatial;
+#ifdef PERSON
+render_mode cull_disabled, unshaded;
+#include "res://scenes/club/people/person_light.gdshaderinc"
+#else
 render_mode cull_disabled, diffuse_lambert_wrap;
+#endif
 // The cloth and the leather of the fencers. The folds are in the shape. The seams come from here: every point knows how far it is to eight seams.
 uniform vec3 tint : source_color = vec3(0.95);
 uniform sampler2D crease : filter_linear_mipmap, repeat_enable;
@@ -8,23 +13,30 @@ uniform float threads = 1.0; // 1 = cotton, 0 = smooth leather
 uniform float ribs = 0.0; // long socks have thin ribs
 uniform float knitted = 0.0; // thick ribs, 9 mm apart
 uniform float skin = 0.0;
+uniform float metal = 0.0; // the guard and the blade of a sword
 uniform float rough = 0.9;
 uniform float gloss = 0.18;
+#ifdef PATCH
+uniform sampler2D picture : source_color, filter_linear_mipmap_anisotropic;
+#endif
 varying vec4 near_a;
 varying vec4 near_b;
 
 void vertex() {
 	near_a = CUSTOM0;
 	near_b = CUSTOM1;
+#ifdef PERSON
+	open_to = opening(CUSTOM2, CUSTOM3, COLOR.a);
+#endif
 }
 
 // x = how dark, y = how deep. A jump from "far on this side" to "far on the other side" is no seam.
 vec2 seam(float f, float metre) {
 	float px = length(vec2(dFdx(f), dFdy(f))) + 1e-6;
 	float real = 1.0 - smoothstep(1.8, 3.2, px / metre); // a thin line keeps its strength a little longer when it is far away
-	float dark = (1.0 - smoothstep(0.0006, 0.0006 + px * 2.0, abs(f))) * clamp(0.0030 / px, 0.0, 1.0);
+	float dark = (1.0 - smoothstep(0.0005, 0.0005 + px * 1.5, abs(f))) * clamp(0.0036 / px, 0.0, 1.0);
 	float deep = exp(-f * f / 0.0000085) * clamp(0.004 / px, 0.0, 1.0);
-	return vec2(dark, deep) * real;
+	return vec2(dark, deep * (1.0 - smoothstep(0.0006, 0.0014, metre))) * real;
 }
 
 void fragment() {
@@ -38,7 +50,7 @@ void fragment() {
 	}
 	float far = clamp(0.0012 / metre, 0.0, 1.0);
 	float h = (texture(crease, UV * 1.7).r * 0.00022 + texture(crease, UV * 11.0).r * 0.00003 * far) * threads;
-	h += sin(UV.x * 1900.0) * 0.00016 * ribs * far;
+	h += sin(UV.x * 1500.0) * 0.00014 * ribs * smoothstep(0.0011, 0.0004, metre);
 	float rib = UV.x / 0.009;
 	float rib_far = clamp(1.0 - fwidth(rib) * 1.4, 0.0, 1.0);
 	float wool = 0.5 + 0.5 * cos(rib * 6.2832);
@@ -51,17 +63,31 @@ void fragment() {
 	vec3 r2 = cross(n, px);
 	float det = dot(px, r1);
 	vec3 grad = sign(det) * (hx * r1 + hy * r2);
-	NORMAL = normalize(abs(det) * n - bumps * grad);
+	vec3 fine = normalize(abs(det) * n - bumps * grad);
+	NORMAL = fine;
+	vec3 colour = tint * COLOR.rgb * (1.0 - 0.46 * s.x);
+	colour *= mix(1.0, mix(0.55, 1.12, wool), knitted * rib_far);
+#ifdef PATCH
+	vec4 print = texture(picture, UV);
+	colour = print.rgb;
+	ALPHA = print.a;
+#endif
+#ifdef PERSON
+	vec3 way = normalize((INV_VIEW_MATRIX * vec4(fine, 0.0)).xyz);
+	vec3 eye = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+	vec3 shine;
+	vec3 e = person_light(way, eye, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, MODEL_MATRIX, rough, gloss, shine);
+	e = mix(e, e * vec3(1.03, 0.97, 0.94) + vec3(0.030, 0.010, 0.006), skin); // light goes a little through skin
+	vec3 look = reflect(-eye, way);
+	vec3 room = mix(vec3(0.050, 0.046, 0.050), vec3(0.17, 0.24, 0.34), smoothstep(-0.35, 0.35, look.y));
+	room += vec3(0.62, 0.62, 0.60) * smoothstep(0.55, 1.0, look.y) + vec3(0.16, 0.24, 0.36) * smoothstep(0.55, 0.95, dot(look, normalize(TO_WINDOW)));
+	ALBEDO = mix(colour * e + shine, colour * (room * 0.75 + e * 0.35), metal);
+#else
 	float shade = COLOR.a;
-	ALBEDO = tint * COLOR.rgb * mix(vec3(0.42, 0.47, 0.56), vec3(1.0), smoothstep(0.05, 0.80, shade)) * (1.0 - 0.34 * s.x);
-	ALBEDO *= mix(1.0, mix(0.55, 1.12, wool), knitted * rib_far);
-	ALBEDO += skin * vec3(0.045, 0.012, 0.006) * (1.0 - shade); // light goes a little through skin
-	// what looks up and to the windows is light, what looks down is dark: so that a white body stays round
-	vec3 way = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
-	float lit = smoothstep(-0.75, 0.85, dot(way, normalize(vec3(-0.15, 0.80, -0.35))));
-	ALBEDO *= mix(mix(vec3(0.36, 0.39, 0.45), vec3(0.60, 0.48, 0.44), skin), vec3(1.0), lit);
+	ALBEDO = colour * mix(vec3(0.42, 0.47, 0.56), vec3(1.0), smoothstep(0.05, 0.80, shade));
 	AO = mix(0.45, 1.0, shade);
 	AO_LIGHT_AFFECT = 0.4;
 	ROUGHNESS = rough;
 	SPECULAR = gloss;
+#endif
 }

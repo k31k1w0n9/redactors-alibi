@@ -17,8 +17,8 @@ const FAR_AWAY: float = 7.0 # metres: this far away you hear the two people only
 const END_WAIT: float = 1.6 # both stand still after the last hit, before the result
 
 ## The view of Keiki's picture 01, measured in the picture: how far behind you, how high, how far beside the strip, and how it looks.
-const VIEW_AT := Vector3(-2.35, 1.25, 2.44)
-const VIEW_TURN: float = 24.0 # degrees to the wall with the windows
+const VIEW_AT := Vector3(-2.25, 1.25, 2.62)
+const VIEW_TURN: float = 28.0 # degrees to the wall with the windows
 const VIEW_DOWN: float = 2.0
 const VIEW_WIDE: float = 44.3
 const VIEW_CLOSE: float = 1.62 # beside the strip: here it goes past the table and the bench

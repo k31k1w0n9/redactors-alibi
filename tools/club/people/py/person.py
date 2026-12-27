@@ -13,10 +13,10 @@ def shape(fem=.5,old=0.,thin=.5,muscle='averagemuscle',extra=()):
 def both(n,k): return [(n.replace('*','l'),k),(n.replace('*','r'),k)]
 G2=lambda v: np.stack([-v[...,0],v[...,2],v[...,1]],-1)
 class Person:
-    def __init__(s,high,**kw):
+    def __init__(s,high=None,scale=None,**kw):
         V,F,G,T,FT=shape(**kw); B,names,W=rig(V)
-        body=np.unique([i for f,g in zip(F,G) if g=='body' for i in f]); lo=V[body,2].min(); k=high/(V[body,2].max()-lo)
-        s.k=k; t=lambda v:G2((v-[0,0,lo])*k); s.V=t(V); s.F=F; s.G=G; s.T=T; s.FT=FT
+        body=np.unique([i for f,g in zip(F,G) if g=='body' for i in f]); lo=V[body,2].min(); k=scale or high/(V[body,2].max()-lo)
+        s.k=k; s.high=k*(V[body,2].max()-lo); t=lambda v:G2((v-[0,0,lo])*k); s.V=t(V); s.F=F; s.G=G; s.T=T; s.FT=FT
         s.J={b:t(B[b]['h']) for b in B}; s.E={b:t(B[b]['t']) for b in B}; s.par={b:B[b]['p'] for b in B}; s.fine=names; s.Wf=W
         def up(b):
             while b not in BODY: b=s.par[b]
@@ -40,6 +40,8 @@ def rest(p):
         M=np.eye(4); f=norm((J['ball'+s]-J['foot'+s])*[1,0,1]); M[:3,0]=f; M[:3,1]=(0,1,0); M[:3,2]=np.cross(f,(0,1,0)); M[:3,3]=J['foot'+s]; R['foot'+s]=M
     return R
 FENCER=dict(high=1.72,fem=.62,old=0.,thin=.62,extra=both('arms/*-upperarm-scale-vert-incr',.55)+both('arms/*-lowerarm-scale-vert-incr',.45)+[('torso/torso-muscle-pectoral-decr',.4)])
+# slim, with long legs, as in Keiki's picture 01
+FENCER=dict(high=1.765,fem=.62,old=0.,thin=.75,extra=both('arms/*-upperarm-scale-vert-incr',1.15)+both('arms/*-lowerarm-scale-vert-incr',1.0)+[('torso/torso-muscle-pectoral-decr',.6),('legs/upperlegs-height-incr',.55),('legs/lowerlegs-height-incr',.55),('torso/measure-napetowaist-dist-decr',.45),('torso/measure-waist-circ-decr',.55),('torso/torso-muscle-dorsi-decr',1.),('torso/measure-hips-circ-decr',.40)]+both('legs/*-upperleg-fat-decr',.7)+both('legs/*-lowerleg-fat-decr',.6)+both('legs/*-upperleg-muscle-decr',.4)+both('arms/*-upperarm-shoulder-muscle-decr',.9)+both('arms/*-upperarm-fat-decr',.8)+both('arms/*-upperarm-muscle-decr',.6)+both('arms/*-lowerarm-fat-decr',.6)+both('arms/*-lowerarm-muscle-decr',.5))
 if __name__=='__main__':
     import look; p=Person(**FENCER); R=rest(p)
     for a,b in (('upperarm_r','lowerarm_r'),('lowerarm_r','hand_r'),('hand_r','middle_01_r'),('thigh_r','calf_r'),('calf_r','foot_r'),('pelvis','spine_01'),('spine_01','spine_02'),('spine_02','spine_03'),('spine_03','neck_01'),('neck_01','head'),('upperarm_r','upperarm_l'),('thigh_r','thigh_l')): print(a,b,np.linalg.norm(p.J[a]-p.J[b]).round(4))

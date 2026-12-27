@@ -14,7 +14,7 @@ const BLADE: float = 0.90
 const SELF_LAYER_BIT: int = Clothes.SELF_LAYER_BIT
 
 ## Where the point can land, from the floor under the other fencer: [forward, up, right]. Only for the picture.
-const TARGETS: Array[Vector3] = [Vector3(0.10, 1.20, 0.08), Vector3(0.09, 1.06, 0.02), Vector3(0.09, 1.27, 0.04), Vector3(0.12, 0.97, 0.03)]
+const TARGETS: Array[Vector3] = [Vector3(0.10, 1.25, 0.08), Vector3(0.09, 1.11, 0.02), Vector3(0.09, 1.32, 0.04), Vector3(0.12, 1.02, 0.03)]
 
 var is_you: bool = false # then your own head is hidden from your own eyes
 var wears: StringName = &"member": # who it is: see fencer_clothes.gd
@@ -117,7 +117,7 @@ func _move_feet(f: Bout.Fencer, p: float, fencing: bool, quick: float) -> void:
 		Bout.Foot.RECOVER:
 			front.x += 0.86 * p
 			front.y = 0.03 * sin(PI * clampf(p, 0.0, 1.0))
-	rear.x += 0.20 * smoothstep(0.4, 1.0, p) # the back foot slides along
+	rear.x += -0.04 + 0.16 * smoothstep(0.4, 1.0, p) # the back foot slides along
 	front = front.lerp(Vector3(0.10, 0.0, 0.10), stand)
 	rear = rear.lerp(Vector3(-0.03, 0.0, -0.11), stand)
 	_front = _front.lerp(front, quick)
@@ -128,8 +128,8 @@ func _move_feet(f: Bout.Fencer, p: float, fencing: bool, quick: float) -> void:
 func _move_body(f: Bout.Fencer, p: float) -> void:
 	var still: bool = f.foot == Bout.Foot.STILL and f.arm == Bout.Arm.GUARD
 	var bounce: float = 0.010 * sin(_time * 7.0) * (1.0 - p) * (1.0 - stand) if still else 0.0
-	var hips := Vector3(-0.01, 0.800 + bounce, -0.02).lerp(Vector3(0.60, 0.575, -0.03), p).lerp(Vector3(0.02, 0.893 + 0.003 * sin(_time * 1.7), 0.0), stand)
-	var lean: float = lerpf(0.05 + 0.13 * p + 0.04 * f.ext - 0.17 * sin(PI * flinch), 0.0, stand)
+	var hips := Vector3(-0.01, 0.850 + bounce, -0.02).lerp(Vector3(0.60, 0.605, -0.03), p).lerp(Vector3(0.02, 0.976 + 0.003 * sin(_time * 1.7), 0.0), stand)
+	var lean: float = lerpf(0.05 + 0.17 * p + 0.04 * f.ext - 0.17 * sin(PI * flinch), 0.0, stand)
 	var forward: float = maxf(f.ext, p)
 	var hip_turn: float = deg_to_rad(lerpf(lerpf(40.0, 52.0, p), 12.0, stand))
 	var chest_turn: float = deg_to_rad(lerpf(lerpf(44.0, 66.0, forward), 14.0, stand))
@@ -168,10 +168,10 @@ func _move_sword_arm(f: Bout.Fencer, delta: float, quick: float, aim: Vector3, t
 	var reach: float = maxf(f.ext, _block * 0.4) * (1.0 - stand)
 	var from: Vector3 = _shoulder(&"_r", Vector3(1.0, 0.25, 0.0), 0.35 * reach)
 	var bent: Vector3 = from + (Vector3(0.33, -0.11, 0.07) if is_you else Vector3(0.30, -0.19, 0.04)) # a little higher, so that you see your own hand
-	var hand: Vector3 = bent.lerp(from + Vector3(0.578, 0.015, 0.0), f.ext)
+	var hand: Vector3 = bent.lerp(from + Vector3(0.640, 0.015, 0.0), f.ext)
 	hand = hand.lerp(from + Vector3(0.36, -0.13, -0.06), _block)
 	hand = hand.lerp(from + Vector3(0.37, 0.06, 0.13), _caught)
-	hand = hand.lerp(from + Vector3(0.12, -0.46, 0.11), stand)
+	hand = hand.lerp(from + Vector3(0.12, -0.50, 0.11), stand)
 	hand = hand.lerp(from + Vector3(0.235, 0.0, -0.10) if stand > 0.5 else from + Vector3(0.20, 0.06, -0.06), salute)
 	_hand = _hand.lerp(hand, quick if f.ext < 0.99 else 1.0 - exp(-delta * 60.0))
 	var aim_local: Vector3 = to_local(aim)
@@ -195,8 +195,8 @@ func _move_sword_arm(f: Bout.Fencer, delta: float, quick: float, aim: Vector3, t
 
 func _move_other_arm(p: float) -> void:
 	var from: Vector3 = _shoulder(&"_l", Vector3(-1.0, 0.0, -0.3), 0.25 * p)
-	var guard := Vector3(-0.345, -0.265, -0.115)
-	var hand: Vector3 = from + guard.lerp(Vector3(-0.44, -0.17, -0.10), smoothstep(0.1, 0.9, p)).lerp(Vector3(0.055, -0.36, -0.03), stand) # long in the lunge, on the hip to wait
+	var guard := Vector3(-0.31, -0.375, -0.10)
+	var hand: Vector3 = from + guard.lerp(Vector3(-0.485, -0.215, -0.08), smoothstep(0.1, 0.9, p)).lerp(Vector3(0.055, -0.36, -0.03), stand) # long in the lunge, on the hip to wait
 	_arm(&"_l", from, hand, Vector3(-0.45, -0.40, 0.85).lerp(Vector3(-0.90, 0.0, -0.75), stand))
 	var way: Vector3 = (_bone[&"lowerarm_l"].basis.y).normalized()
 	_bone[&"hand_l"] = Rest.frame(_bone[&"lowerarm_l"] * Vector3(0.0, Rest.long(&"lowerarm_l", &"hand_l"), 0.0), hand + way + Vector3(0.0, 0.25, 0.0), Vector3(0.0, 1.0, 0.0))
@@ -285,10 +285,10 @@ func _bend_blade(from: Vector3, aim: Vector3, touching: bool) -> void:
 # --- the clothes and the sword ---------------------------------------------------------------------------------
 
 func _make_sword() -> void:
-	_add(&"bell", Shapes.loft([[0.030, 0.0005, 0.0005, 0.0, 0.0], [0.029, 0.018, 0.018, 0.0, 0.0], [0.022, 0.038, 0.038, 0.0, 0.0], [0.010, 0.054, 0.054, 0.0, 0.0], [-0.008, 0.064, 0.064, 0.0, 0.0], [-0.026, 0.067, 0.067, 0.0, 0.0], [-0.026, 0.064, 0.064, 0.0, 0.0], [-0.006, 0.060, 0.060, 0.0, 0.0], [0.014, 0.040, 0.040, 0.0, 0.0], [0.022, 0.0005, 0.0005, 0.0, 0.0]], 28), _steel(Color(0.80, 0.82, 0.86), 0.30))
+	_add(&"bell", Shapes.loft([[0.030, 0.0005, 0.0005, 0.0, 0.0], [0.029, 0.018, 0.018, 0.0, 0.0], [0.022, 0.038, 0.038, 0.0, 0.0], [0.010, 0.054, 0.054, 0.0, 0.0], [-0.008, 0.064, 0.064, 0.0, 0.0], [-0.026, 0.067, 0.067, 0.0, 0.0], [-0.026, 0.064, 0.064, 0.0, 0.0], [-0.006, 0.060, 0.060, 0.0, 0.0], [0.014, 0.040, 0.040, 0.0, 0.0], [0.022, 0.0005, 0.0005, 0.0, 0.0]], 28), _steel(Color(0.80, 0.81, 0.83), 0.40))
 	_blade = MeshInstance3D.new()
 	_blade.mesh = _blade_mesh
-	_blade.material_override = _steel(Color(0.86, 0.88, 0.92), 0.34)
+	_blade.material_override = _steel(Color(0.86, 0.88, 0.90), 0.45)
 	add_child(_blade)
 	var button := SphereMesh.new()
 	button.radius = 0.0065
@@ -304,11 +304,10 @@ func _add(id: StringName, mesh: Mesh, material: Material) -> void:
 	_parts[id] = m
 
 
-func _steel(colour: Color, rough: float) -> StandardMaterial3D:
+func _steel(colour: Color, rough: float) -> Material:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = colour
 	m.metallic = 0.75
-	m.metallic_specular = 0.6
+	m.metallic_specular = 0.5
 	m.roughness = rough
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return m
+	return Clothes.on_person(m)

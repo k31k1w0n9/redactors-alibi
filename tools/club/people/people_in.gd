@@ -34,6 +34,16 @@ func _initialize() -> void:
 			a[Mesh.ARRAY_CUSTOM0] = one
 			a[Mesh.ARRAY_CUSTOM1] = two
 			flags = (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+		if seams > 1: # how the light reaches this point in three poses, see light.py
+			var s: PackedFloat32Array = f.get_buffer(n * 32).to_float32_array()
+			var one := PackedFloat32Array()
+			var two := PackedFloat32Array()
+			for i: int in range(n):
+				one.append_array(s.slice(i * 8, i * 8 + 4))
+				two.append_array(s.slice(i * 8 + 4, i * 8 + 8))
+			a[Mesh.ARRAY_CUSTOM2] = one
+			a[Mesh.ARRAY_CUSTOM3] = two
+			flags |= (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT)
 		if bones > 0:
 			a[Mesh.ARRAY_BONES] = f.get_buffer(n * 16).to_int32_array()
 			a[Mesh.ARRAY_WEIGHTS] = f.get_buffer(n * 16).to_float32_array()

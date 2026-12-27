@@ -22,7 +22,7 @@ def normals(V,F):
     n=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); N=np.zeros_like(V)
     for i in range(3): np.add.at(N,F[:,i],n)
     return N/np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-12)
-def clip(V,F,h,extra):
+def clip(V,F,h,extra,short=.0035):
     """keeps the part with h>0 and cuts the triangles exactly on the line. extra: arrays that go along"""
     A=[V]+list(extra); keep=h>0; inn=keep[F].sum(1); out=[F[inn==3]]; edge={}; add=[]; n=len(V)
     def cut(a,b):
@@ -35,7 +35,7 @@ def clip(V,F,h,extra):
         if k.sum()==1: i=int(np.argmax(k)); a,b,c=f[i],f[(i+1)%3],f[(i+2)%3]; more.append((a,cut(a,b),cut(a,c)))
         else: i=int(np.argmin(k)); a,b,c=f[i],f[(i+1)%3],f[(i+2)%3]; p,q=cut(a,b),cut(a,c); more+=[(p,b,c),(p,c,q)]
     if add: I=np.array([x[:2] for x in add]); t=np.array([x[2] for x in add])[:,None]; A=[np.concatenate([x,x[I[:,0]]*(1-t)+x[I[:,1]]*t]) for x in A]
-    F=np.concatenate([out[0],np.array(more,int).reshape(-1,3)]); u=np.unique(F); new=-np.ones(len(A[0]),int); new[u]=np.arange(len(u)); V,F,X=tidy(A[0][u],new[F],[x[u] for x in A[1:]]); return even(V,F),F,X
+    F=np.concatenate([out[0],np.array(more,int).reshape(-1,3)]); u=np.unique(F); new=-np.ones(len(A[0]),int); new[u]=np.arange(len(u)); V,F,X=tidy(A[0][u],new[F],[x[u] for x in A[1:]],short); return even(V,F),F,X
 def tidy(V,F,extra,short=.0035,rounds=6):
     """no tiny triangles along a cut: short edges there become one point, and the edge gets an even line"""
     A=[V]+list(extra)
@@ -65,30 +65,40 @@ def smooth(V,F,rounds,amount=.5,fix=None):
 def border(F,n):
     """points on an open edge"""
     E=np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); k=np.sort(E,1); u,c=np.unique(k,axis=0,return_counts=True); b=np.zeros(n,bool); b[u[c==1].ravel()]=True; return b
+def loop(F,n):
+    """one round of smooth subdivision (Loop): a matrix from the old points to the new ones, and the new triangles"""
+    from scipy.sparse import coo_matrix
+    E=np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); O=np.concatenate([F[:,2],F[:,0],F[:,1]]); k=np.sort(E,1); u,inv,c=np.unique(k,axis=0,return_inverse=True,return_counts=True); inv=inv.ravel(); m=len(u); rim=c==1
+    r=[];q=[];w=[]; e=np.arange(m)
+    for j in (0,1): r.append(n+e); q.append(u[:,j]); w.append(np.where(rim,.5,.375))
+    a=~rim[inv]; r.append(n+inv[a]); q.append(O[a]); w.append(np.full(a.sum(),.125))
+    b=np.zeros(n,bool); b[u[rim].ravel()]=True; D=np.concatenate([u,u[:,::-1]]); val=np.bincount(D[:,0],minlength=n); beta=np.where(val==3,3/16,3/(8*np.maximum(val,1)))
+    i=np.arange(n); r.append(i); q.append(i); w.append(np.where(b,.75,1-val*beta)); g=~b[D[:,0]]; r.append(D[g,0]); q.append(D[g,1]); w.append(beta[D[g,0]])
+    B=np.concatenate([u[rim],u[rim][:,::-1]]); r.append(B[:,0]); q.append(B[:,1]); w.append(np.full(len(B),.125))
+    S=coo_matrix((np.concatenate(w),(np.concatenate(r),np.concatenate(q))),shape=(n+m,n)).tocsr(); t=len(F); e0,e1,e2=n+inv[:t],n+inv[t:2*t],n+inv[2*t:]
+    return S,np.concatenate([np.stack([F[:,0],e0,e2],1),np.stack([F[:,1],e1,e0],1),np.stack([F[:,2],e2,e1],1),np.stack([e0,e1,e2],1)])
 class Suit:
-    """the pieces in the quiet pose"""
-    def __init__(s,p,level=2,loose=0.):
+    """the pieces in the quiet pose. y is measured on the first body (bodymap.py), so the cut stays the same on every body"""
+    def __init__(s,p,level=1):
+        from bodymap import old_y,new_y
         s.p=p; s.R=rest(p); V,F,W=subdiv(p.V,p.faces('helper-tights'),p.W,level); s.V,s.F,s.W=V,F,W; b=lambda n:BODY.index(n); J=p.J
         s.arm=sum(W[:,b(k+q)] for k in ('upperarm','lowerarm','hand') for q in ('_r','_l'))
-        x,y,z=V.T; N=normals(V,F); c=np.array([0,0,-.015]); s.N=N
-        up=lambda q:((V-J['upperarm'+q])@s.R['upperarm'+q][:3,1]); fo=lambda q:((V-J['lowerarm'+q])@s.R['lowerarm'+q][:3,1]); q=np.where(x>0,0,1)
-        s.fore=np.where(x>0,fo('_r'),fo('_l')); s.upper=np.where(x>0,up('_r'),up('_l')); s.side=q
-        isarm=s.arm>.5
-        # --- jacket ---
-        a=np.arctan2(x/.135,-(z+.02)/.10)   # 0 = front, pi = back
-        front=np.cos(a); hem=.962-.155*np.clip(front,0,1)**2.2+.004*np.cos(2*a)
-        L=np.linalg.norm(J['hand_r']-J['lowerarm_r']); wrist=L-.012-s.fore; neck=1.505+.02*np.cos(a)-y
+        x,_,z=V.T; y=old_y(p,V[:,1]); N=normals(V,F); s.N=N
+        up=lambda q:((V-J['upperarm'+q])@s.R['upperarm'+q][:3,1]); fo=lambda q:((V-J['lowerarm'+q])@s.R['lowerarm'+q][:3,1]); s.fore=np.where(x>0,fo('_r'),fo('_l')); s.upper=np.where(x>0,up('_r'),up('_l')); isarm=s.arm>.5
+        s.skin=smooth(V,F,1,.5)-N*.0060                                   # what the clothes lie on
+        # --- jacket: the back ends at the waist, the front goes down to a point between the legs ---
+        a=np.arctan2(x/.135,-(z+.02)/.10); front=np.cos(a); side=np.abs(np.sin(a)); f=sm(-.30,.35,front)
+        hem=(1.002-.010*np.clip(-front,0,1))*(1-f)+f*np.minimum(1.000,.802+1.16*np.maximum(np.abs(x)-.022,0)+.05*np.clip(.022-np.abs(x),0,1)*0)
+        L=np.linalg.norm(J['hand_r']-J['lowerarm_r']); wrist=L-.010-s.fore; neck=1.500+.022*np.cos(a)-y
         h=np.where(isarm,np.where(s.fore>0.02,wrist,1.),np.minimum(y-hem,np.where(np.abs(x)<.11,neck,1.)))
-        d=np.where(isarm,.0080,.0105)+.004*sm(1.06,.97,y)*(~isarm)+.0015*sm(.03,.0,np.abs(s.fore))
-        Vj=smooth(V,F,14,.5,fix=s.arm*0.4)
-        s.jacket=clip(Vj+N*(d+loose)[:,None],F,h,[W,h[:,None],a[:,None]])
+        d=np.where(isarm,.0010+.0035*sm(-.24,-.05,s.fore)*sm(.24,.05,s.fore)+.004*sm(.16,.24,s.fore),.0018+.0030*sm(1.10,1.02,y)); Vj=smooth(V,F,7,.55,fix=s.arm*.55)
+        s.jacket=clip(Vj+N*d[:,None],F,h,[W,h[:,None],a[:,None],y[:,None]],.007)
         # --- breeches: from the waist to under the knee ---
-        leg=W[:,[b('thigh_r'),b('calf_r'),b('thigh_l'),b('calf_l')]].sum(1); kn=np.where(x>0,(V-J['calf_r'])@s.R['calf_r'][:3,1],(V-J['calf_l'])@s.R['calf_l'][:3,1])
-        s.kn=kn; low=.088-kn; h=np.where(isarm,-1.,np.minimum(1.005-y,np.where(y<.75,low,1.)))
-        d=.0075-.0045*sm(.93,.98,y)+.012*sm(-.32,-.10,kn)*sm(.078,.03,kn)*(y<.8); Vb=smooth(V,F,10,.5)
-        s.breeches=clip(Vb+N*(d+loose)[:,None],F,h,[W,low[:,None],kn[:,None]])
+        kn=np.where(x>0,(V-J['calf_r'])@s.R['calf_r'][:3,1],(V-J['calf_l'])@s.R['calf_l'][:3,1]); s.kn=kn; low=.088-kn; h=np.where(isarm,-1.,np.minimum(1.045-y,np.where(y<.75,low,1.)))
+        d=-.0025+.0065*sm(.93,.80,y)+.0085*sm(-.24,-.06,kn)*sm(.080,.030,kn)*(y<.8)-.0035*sm(.060,.082,kn)*(y<.8); Vb=smooth(V,F,4,.55)
+        s.breeches=clip(Vb+N*d[:,None],F,h,[W,low[:,None],kn[:,None],y[:,None]],.007)
         # --- socks ---
-        h=np.where((y<.6)&~isarm,np.minimum(kn-.055,y-.055),-1.); s.socks=clip(V+N*.0028,F,h,[W,kn[:,None],h[:,None]])
+        h=np.where((y<.6)&~isarm,np.minimum(kn-.050,y-.055),-1.); s.socks=clip(V-N*.0045,F,h,[W,kn[:,None],h[:,None]])
 if __name__=='__main__':
     import look,sys; look.clear(); look.light(); p=Person(**FENCER); s=Suit(p); Q=poses(); P=Q['lunge']; n=0
     for i,k in enumerate(('rest','lunge','guard')):

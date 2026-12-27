@@ -1,7 +1,7 @@
 """Mr. Varga: the body, the face and the hair"""
 from gear import *
 def mask(name): d=np.linalg.norm(tgt(name),axis=1); return d/max(np.percentile(d[d>1e-6],96),1e-9)
-VARGA=dict(high=1.735,fem=0.,old=.90,thin=.46,muscle='averagemuscle',extra=[('nose/nose-scale-vert-incr',.35),('nose/nose-hump-incr',.45),('nose/nose-scale-horiz-incr',.25),('head/head-rectangular',.35),('head/head-fat-decr',.25),('chin/chin-width-incr',.25),('mouth/mouth-lowerlip-volume-decr',.3),('mouth/mouth-upperlip-volume-decr',.3),('neck/neck-double-incr',.12),('torso/torso-muscle-pectoral-decr',.4)]+both('eyes/*-eye-bag-incr',.40)+both('ears/*-ear-scale-incr',.25)+both('cheek/*-cheek-volume-decr',.35)+both('cheek/*-cheek-bones-incr',.25)+both('arms/*-upperarm-scale-vert-incr',.25)+both('arms/*-lowerarm-scale-vert-incr',.25))
+VARGA=dict(high=1.735,fem=0.,old=.90,thin=.74,muscle='averagemuscle',extra=[('nose/nose-scale-vert-incr',.35),('nose/nose-hump-incr',.45),('nose/nose-scale-horiz-incr',.25),('head/head-rectangular',.35),('head/head-fat-decr',.25),('chin/chin-width-incr',.25),('mouth/mouth-lowerlip-volume-decr',.3),('mouth/mouth-upperlip-volume-decr',.3),('neck/neck-double-incr',.12),('torso/torso-muscle-pectoral-decr',.6),('torso/torso-muscle-dorsi-decr',.6)]+both('arms/*-upperarm-shoulder-muscle-decr',.7)+both('arms/*-upperarm-muscle-decr',.4)+both('arms/*-upperarm-fat-decr',.5)+both('legs/*-upperleg-fat-decr',.5)+both('eyes/*-eye-bag-incr',.40)+both('ears/*-ear-scale-incr',.25)+both('cheek/*-cheek-volume-decr',.35)+both('cheek/*-cheek-bones-incr',.25)+both('arms/*-upperarm-scale-vert-incr',.25)+both('arms/*-lowerarm-scale-vert-incr',.25))
 class Head:
     """everything in the frame of the head: x = right, y = up, -z = the face"""
     def __init__(s,p):
@@ -14,9 +14,9 @@ class Head:
         s.V=V-h; s.F=F; s.W=W; s.lips,s.nose,s.bag,s.cheek,s.brow,s.ear=[np.clip(m,0,1) for m in M]; s.N=normals(s.V,F); g=groups(); s.eyes=[p.V[g[f'helper-{q}-eye']]-h for q in 'rl']
         s.eye=[(e.mean(0),np.linalg.norm(e-e.mean(0),axis=1).max()) for e in s.eyes]
     def paint(s):
-        V,N=s.V,s.N; n=len(V); c=np.tile(np.array([.50,.285,.195]),(n,1)); mix=lambda c,to,k:c*(1-k[:,None])+np.asarray(to)*k[:,None]
+        V,N=s.V,s.N; n=len(V); c=np.tile(np.array([.52,.345,.262]),(n,1)); mix=lambda c,to,k:c*(1-k[:,None])+np.asarray(to)*k[:,None]
         r=np.random.default_rng(1); from scipy.spatial import cKDTree; P=r.uniform(V.min(0),V.max(0),(260,3)); T=cKDTree(P); d,i=T.query(V); spot=r.uniform(-1,1,260)[i]*np.exp(-(d/.012)**2)
-        c=mix(c,(.66,.36,.30),.55*s.cheek*sm(-.02,.03,V[:,1])); c=mix(c,(.68,.34,.28),.55*s.nose); c=mix(c,(.68,.36,.31),.45*s.ear); c=mix(c,(.55,.28,.25),.75*sm(.35,.9,s.lips)); c=mix(c,(.50,.33,.30),.55*s.bag)
+        c=mix(c,(.62,.37,.30),.45*s.cheek*sm(-.02,.03,V[:,1])); c=mix(c,(.62,.36,.29),.45*s.nose); c=mix(c,(.62,.38,.31),.40*s.ear); c=mix(c,(.55,.28,.25),.75*sm(.35,.9,s.lips)); c=mix(c,(.50,.33,.30),.55*s.bag)
         c=mix(c,(.60,.47,.40),.35*sm(-.035,-.075,V[:,1])*(V[:,2]<0)); c*=(1+.05*spot)[:,None]
         for e,k in s.eye: d=np.linalg.norm(V-e,axis=1); c=mix(c,(.45,.28,.24),.55*sm(k*1.65,k*1.10,d))
         return np.clip(c,0,1)
@@ -26,19 +26,20 @@ class Head:
             a=np.linspace(0,np.pi,24); b=np.linspace(0,2*np.pi,28,endpoint=False); A,B=np.meshgrid(a,b,indexing='ij'); d=np.stack([np.sin(A)*np.cos(B),np.sin(A)*np.sin(B),-np.cos(A)],-1); V,F=grid(d,True); t=np.arccos(np.clip(-V[:,2],-1,1)); c=np.where((t<.17)[:,None],(.012,.012,.014),np.where((t<.42)[:,None],np.array([.20,.24,.27])*(1-.4*sm(.30,.42,t))[:,None],(.66,.62,.58))); out.append((e+[0,0,.0006],V*k*.985,F,c))
         return out
     def strands(s,seed=7):
-        """white hair, thick, combed back"""
+        """white hair, combed back: one soft shape with fine lines, thin at the hairline, and some loose hairs on it"""
         from scipy.spatial import cKDTree; V,N=s.V,s.N; top=V[:,1].max(); T=cKDTree(V); r=np.random.default_rng(seed); x,y,z=V.T; front=-.066+.018*sm(.035,.065,np.abs(x))      # the edge of the hair on the forehead
-        line=np.minimum(z-front+.0*x,1); low=np.where(z>.005,y+.020-.02*sm(.0,.05,z),y-.058-1.1*np.clip(.004-z,0,1)*0); ok=(line>0)&(low>0)&(s.ear<.25)&(y>-.03)&((y>.085)|(z>-.045)); s.hairy=ok
-        c=np.nonzero(ok)[0]; w=np.ones(len(c)); L=[]; shade=[]
-        part=lambda a:sm(-.030,-.050,a)      # the parting is on his left
-        for i in r.choice(c,3000):
-            p=V[i]+N[i]*.002; up=max(0,(p[1]-.07)/(top-.07)); side=p[0]; pa=[p.copy()]; long=r.uniform(.070,.110)*(.55+.60*up); n=8; lift=r.uniform(.003,.0135)*(.55+.75*up)+.0015
-            for k in range(1,n+1):
-                left=part(p[0]); comb=np.array([.16,.02,1.0]); down=np.array([.05*np.sign(side),-.52,.85]); g=np.clip((p[1]-.085)/.045,0,1); way=comb*g+down*(1-g)+r.normal(0,.035,3); d,j=T.query(p); nn=N[j]; way=norm(way-nn*np.dot(way,nn)); p=p+way*long/n; d,j=T.query(p); u=k/n; p=V[j]+N[j]*(lift*np.sin(np.pi*min(1,u*.72+.10))+.001)
-                if p[1]<-.034: p[1]=-.034
-                pa.append(p.copy())
-            pa=np.array(pa); nn=np.array([N[T.query(a)[1]] for a in pa]); L.append(ribbon(pa,nn,np.interp(np.linspace(0,1,n+1),[0,.15,.7,1],[.0026,.0060,.0052,.0010],),.0008,True)); shade.append(r.uniform(.84,1.04))
-        V2,F2=join(*L); col=np.repeat(shade,(n+1)*3)[:,None]*np.array([[.66,.68,.71]]); u=np.unique(s.F[np.all(ok[s.F],1)]); new=-np.ones(len(V),int); new[u]=np.arange(len(u)); base=(V[u]+N[u]*.0035,new[s.F[np.all(ok[s.F],1)]]); return (V2,F2,col),base
+        line=np.minimum(z-front,1); low=y-np.interp(z,[-.070,-.046,-.034,-.024,-.004,.012,.06],[.085,.060,.030,.002,-.004,-.026,-.044]); ok=(line>0)&(low>0)&(s.ear<.25)&(y>-.036)&((y>.085)|(z>-.048)); u=np.unique(s.F[np.all(ok[s.F],1)]); new=-np.ones(len(V),int); new[u]=np.arange(len(u)); f=new[s.F[np.all(ok[s.F],1)]]; v,n=V[u],N[u]; de=cKDTree(V[~ok]).query(v)[0]
+        up=np.clip((v[:,1]-.05)/(top-.05),0,1); S,F=loop(f,len(v)); v,n,de,up=S@v,norm3(S@n),S@de,S@up; side=np.sign(v[:,0]); g=np.clip((v[:,1]-.075)/.05,0,1)
+        # the lines go the way the comb went: back on the top, back and down at the sides
+        across=np.where(g>.5,v[:,0]+.10*v[:,2]*0,v[:,1]+.62*v[:,2]); k=r.normal(size=(5,3)); wave=lambda q,w:sum(np.sin(q*f_+a)*b for f_,a,b in zip((210,390,640,980,1500),r.uniform(0,6.28,5),(.6,.8,.8,.5,.4)))/1.6; l=wave(v[:,0]*1.+.0,1)*g+wave(v[:,1]+.62*v[:,2],1)*(1-g)
+        lift=(.0045+.0085*up)*sm(.0,.026,de)+.0010+.0011*l*sm(.004,.02,de); v=v+n*lift[:,None]; v[:,1]=np.maximum(v[:,1],-.040); tone=np.clip(.92+.085*l,.72,1.08)*(.80+.20*sm(.0,.02,de)); base=(v,F,tone[:,None]*np.array([[.70,.72,.745]])); tb=cKDTree(v); nb=normals(v,F); L=[]; shade=[]
+        c=np.nonzero(de>.006)[0]
+        for i in r.choice(c,420):
+            p=v[i]+nb[i]*.0004; pa=[p.copy()]; long=r.uniform(.030,.060); m=6
+            for q in range(1,m+1):
+                gg=np.clip((p[1]-.075)/.05,0,1); way=np.array([.05,.0,1.0])*gg+np.array([.03*np.sign(p[0]),-.55,.85])*(1-gg)+r.normal(0,.03,3); nn=nb[tb.query(p)[1]]; way=norm(way-nn*np.dot(way,nn)); p=p+way*long/m; b=tb.query(p)[1]; p=v[b]+nb[b]*(.0004+.0011*np.sin(np.pi*q/m)); pa.append(p.copy())
+            pa=np.array(pa); L.append(ribbon(pa,np.array([nb[tb.query(a)[1]] for a in pa]),np.interp(np.linspace(0,1,m+1),[0,.2,.7,1],[.0006,.0022,.0020,.0004]),.0004,True)); shade.append(r.uniform(.90,1.06))
+        V2,F2=join(*L); return (V2,F2,np.repeat(shade,(m+1)*3)[:,None]*np.array([[.70,.72,.745]])),base
     def brows(s,seed=5):
         V,N=s.V,s.N; r=np.random.default_rng(seed); L=[]
         for e,k in s.eye:

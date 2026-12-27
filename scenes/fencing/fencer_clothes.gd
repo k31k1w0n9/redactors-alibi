@@ -8,7 +8,7 @@ const AT: String = "res://scenes/club/people/"
 const SELF_LAYER_BIT: int = 2 # what your own eyes don't see: your head
 
 ## Pieces that bend with the body, and pieces that sit on one bone.
-const SOFT: Array[StringName] = [&"jacket", &"breeches", &"strap", &"buckle", &"socks", &"neck", &"hand_l", &"glove_r", &"cuff_r", &"patch_name", &"patch_arm", &"patch_thigh_r", &"patch_thigh_l", &"shadow"]
+const SOFT: Array[StringName] = [&"jacket", &"breeches", &"strap", &"socks", &"neck", &"hand_l", &"glove_r", &"cuff_r", &"patch_name", &"patch_arm", &"patch_thigh_r", &"patch_thigh_l", &"shadow"]
 const STIFF: Dictionary[StringName, StringName] = {
 	&"shoe_r": &"foot_r", &"sole_r": &"foot_r", &"shoe_l": &"foot_l", &"sole_l": &"foot_l",
 	&"club_wire": &"head", &"club_dark": &"head", &"club_trim": &"head", &"club_lining": &"head", &"club_bib": &"head", &"club_strap": &"head", &"club_tongue": &"head",
@@ -20,8 +20,8 @@ const SKIN := Color(0.78, 0.63, 0.55)
 
 ## jacket, breeches, socks, shoes, mask, hair or cap, what is on the back, and the badge.
 const WEARS: Dictionary[StringName, Dictionary] = {
-	&"hale": {"jacket": Color(0.92, 0.89, 0.82), "breeches": Color(0.90, 0.885, 0.86), "socks": Color(0.88, 0.87, 0.85), "shoes": Color(0.84, 0.85, 0.87), "mask": &"club", "head": &"hair", "name": "patch_guest", "badge": "", "thighs": false},
-	&"sterling": {"jacket": Color(0.94, 0.92, 0.89), "breeches": Color(0.94, 0.92, 0.89), "socks": Color(0.95, 0.935, 0.91), "shoes": Color(0.97, 0.975, 0.98), "mask": &"own", "head": &"", "name": "patch_sterling", "badge": "patch_shield", "thighs": true},
+	&"hale": {"jacket": Color(0.955, 0.952, 0.945), "breeches": Color(0.955, 0.952, 0.945), "socks": Color(0.94, 0.938, 0.932), "shoes": Color(0.88, 0.885, 0.88), "mask": &"club", "head": &"hair", "name": "patch_guest", "badge": "", "thighs": false},
+	&"sterling": {"jacket": Color(0.972, 0.970, 0.966), "breeches": Color(0.972, 0.970, 0.966), "socks": Color(0.965, 0.963, 0.958), "shoes": Color(0.97, 0.975, 0.98), "mask": &"own", "head": &"", "name": "patch_sterling", "badge": "patch_shield", "thighs": true},
 	&"member": {"jacket": Color(0.89, 0.87, 0.83), "breeches": Color(0.89, 0.87, 0.83), "socks": Color(0.85, 0.85, 0.84), "shoes": Color(0.76, 0.75, 0.71), "mask": &"club", "head": &"cap", "name": "", "badge": "patch_club", "thighs": false},
 }
 
@@ -74,7 +74,7 @@ func dress(who: StringName) -> void:
 	parts[&"strands"].visible = w.head == &"hair"
 	parts[&"jacket"].material_override = cloth(w.jacket)
 	parts[&"breeches"].material_override = cloth(w.breeches)
-	parts[&"strap"].material_override = cloth((w.breeches as Color).darkened(0.04))
+	parts[&"strap"].material_override = cloth(w.breeches)
 	parts[&"socks"].material_override = cloth(w.socks, 0.6, 1.0)
 	for id: StringName in [&"shoe_r", &"shoe_l"]:
 		parts[id].material_override = cloth(w.shoes, 0.0, 0.0, 0.55, 0.4)
@@ -100,7 +100,9 @@ func move(frames: Dictionary[StringName, Transform3D], lunge: float, stand: floa
 		parts[id].transform = frames[STIFF[id]]
 	var body := Vector3((1.0 - lunge) * (1.0 - stand), lunge * (1.0 - stand), stand)
 	var sleeve := Vector3((1.0 - arm) * (1.0 - stand), arm * (1.0 - stand), stand)
-	for id: StringName in [&"jacket", &"breeches", &"strap", &"buckle", &"patch_name", &"patch_arm", &"patch_thigh_r", &"patch_thigh_l"]:
+	for id: StringName in parts:
+		parts[id].set_instance_shader_parameter(&"pose", body)
+	for id: StringName in [&"jacket", &"breeches", &"strap", &"patch_name", &"patch_arm", &"patch_thigh_r", &"patch_thigh_l"]:
 		var m: MeshInstance3D = parts[id]
 		for i: int in 3: # guard, guard_arm, lunge, lunge_arm, stand, stand_arm
 			m.set_blend_shape_value(i * 2, body[i])
@@ -118,7 +120,7 @@ func _piece(id: StringName) -> MeshInstance3D:
 
 static func material_of(id: StringName) -> Material:
 	match id:
-		&"buckle", &"own_silver":
+		&"own_silver":
 			return _metal(Color(0.72, 0.74, 0.78), 0.32)
 		&"neck", &"hand_l":
 			return skin_colour()
@@ -171,7 +173,7 @@ static func knit(colour: Color) -> ShaderMaterial:
 ## A face or old hands: the colours are in the points.
 static func face() -> ShaderMaterial:
 	return _once("face", func() -> Material:
-		var mat: ShaderMaterial = cloth(Color.WHITE, 0.0, 0.0, 0.56, 0.32).duplicate()
+		var mat: ShaderMaterial = cloth(Color.WHITE, 0.0, 0.0, 0.62, 0.12).duplicate()
 		mat.set_shader_parameter("skin", 1.0)
 		return mat)
 
@@ -194,24 +196,24 @@ static func eye() -> StandardMaterial3D:
 
 static func skin_colour() -> StandardMaterial3D:
 	return _once("skin", func() -> Material:
-		var m: StandardMaterial3D = ClubParts.paint(SKIN, 0.52)
-		m.metallic_specular = 0.35
+		var m: StandardMaterial3D = ClubParts.paint(SKIN, 0.60)
+		m.metallic_specular = 0.12
 		return m)
 
 
 static func lacquer() -> StandardMaterial3D:
 	return _once("lacquer", func() -> Material:
-		var m: StandardMaterial3D = ClubParts.paint(Color(0.045, 0.095, 0.27), 0.26)
-		m.metallic_specular = 0.6
+		var m: StandardMaterial3D = ClubParts.paint(Color(0.040, 0.070, 0.185), 0.55)
+		m.metallic_specular = 0.22
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		return m)
 
 
 static func dark_hair() -> StandardMaterial3D:
 	return _once("dark_hair", func() -> Material:
-		var m: StandardMaterial3D = ClubParts.paint(Color(0.040, 0.034, 0.032), 0.50)
+		var m: StandardMaterial3D = ClubParts.paint(Color(0.060, 0.060, 0.076), 0.42)
 		m.vertex_color_use_as_albedo = true
-		m.metallic_specular = 0.42
+		m.metallic_specular = 0.16
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		return m)
 
@@ -241,25 +243,42 @@ static func _patch(file: String) -> StandardMaterial3D:
 		return m)
 
 
-## Light from above slides along a standing body, and then every small fold makes a hard spot of shadow.
-## So a person throws a shadow on the floor, but takes none. The shape of the body comes from the shader.
+## People get their light from person_light.gdshaderinc: soft, with soft shadows that are baked for each pose.
+## They still throw a real shadow on the floor.
 static func on_person(from: Material) -> Material:
 	if from == null or from.has_meta(&"on_person"):
 		return from
 	return _once("person%d" % from.get_instance_id(), func() -> Material:
-		var m: Material = from.duplicate()
+		var m := ShaderMaterial.new()
+		if from is ShaderMaterial:
+			m = from.duplicate()
+			m.shader = _person_shader((from as ShaderMaterial).shader.resource_path, "PERSON")
+		else:
+			var old: BaseMaterial3D = from
+			var print_: Texture2D = old.albedo_texture
+			m.shader = _person_shader(AT + "fencer_cloth.gdshader", "PERSON" if print_ == null else "PERSON PATCH")
+			m.set_shader_parameter("tint", old.albedo_color)
+			m.set_shader_parameter("threads", 0.0)
+			m.set_shader_parameter("rough", old.roughness)
+			m.set_shader_parameter("gloss", old.metallic_specular)
+			m.set_shader_parameter("metal", 1.0 if old.metallic > 0.5 else 0.0)
+			if print_ != null:
+				m.set_shader_parameter("picture", print_)
+				m.render_priority = 1
 		m.set_meta(&"on_person", true)
-		if m is ShaderMaterial:
-			var base: Shader = (m as ShaderMaterial).shader
-			var key: String = base.resource_path
-			if not _shaders.has(key):
-				var s := Shader.new()
-				s.code = base.code.replace("diffuse_lambert_wrap;", "diffuse_lambert_wrap, shadows_disabled;")
-				_shaders[key] = s
-			(m as ShaderMaterial).shader = _shaders[key]
-		elif m is BaseMaterial3D:
-			(m as BaseMaterial3D).disable_receive_shadows = true
 		return m)
+
+
+static func _person_shader(path: String, words: String) -> Shader:
+	var key: String = path + words
+	if not _shaders.has(key):
+		var s := Shader.new()
+		var code: String = (load(path) as Shader).code
+		for word: String in words.split(" "):
+			code = code.replace("shader_type spatial;", "shader_type spatial;\n#define %s" % word)
+		s.code = code
+		_shaders[key] = s
+	return _shaders[key]
 
 
 static func _once(id: String, make: Callable) -> Material:

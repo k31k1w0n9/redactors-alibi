@@ -67,7 +67,7 @@ func _ready() -> void:
 		skin.add_bind(_index[id], Rest.FRAME[id].affine_inverse())
 	var shirt: ShaderMaterial = Clothes.cloth(Color(0.72, 0.705, 0.68), 1.0)
 	var vest: ShaderMaterial = Clothes.knit(Color(0.20, 0.20, 0.215))
-	var trousers: ShaderMaterial = Clothes.cloth(Color(0.25, 0.225, 0.20), 1.0, 0.0, 0.92, 0.12)
+	var trousers: ShaderMaterial = Clothes.cloth(Color(0.215, 0.200, 0.185), 1.0, 0.0, 0.92, 0.06)
 	var skin_look: ShaderMaterial = Clothes.face()
 	for row: Array in [["shirt", shirt], ["collar", shirt], ["vest", vest], ["trousers", trousers], ["neck", skin_look], ["hand_r", skin_look], ["hand_l", skin_look], ["shadow", shirt]]:
 		var m: MeshInstance3D = _thing(_bones, row[0], row[1])
@@ -88,7 +88,7 @@ func _ready() -> void:
 	_thing(_head, "glasses", frame)
 	for id: String in ["eye_r", "eye_l"]:
 		_thing(_head, id, Clothes.eye()).position = Rest.EYES[0 if id == "eye_r" else 1]
-	var leather: ShaderMaterial = Clothes.cloth(Color(0.115, 0.070, 0.045), 0.0, 0.0, 0.42, 0.5)
+	var leather: ShaderMaterial = Clothes.cloth(Color(0.115, 0.078, 0.056), 0.0, 0.0, 0.6, 0.22)
 	var sole: ShaderMaterial = Clothes.cloth(Color(0.045, 0.035, 0.030), 0.0, 0.0, 0.7, 0.3)
 	for side: String in ["_r", "_l"]:
 		_thing(self, "shoe" + side, leather)
@@ -239,6 +239,8 @@ func _show(delta: float) -> void:
 	for side: String in ["_r", "_l"]:
 		_parts[StringName("shoe" + side)].transform = _bone[StringName("foot" + side)]
 		_parts[StringName("sole" + side)].transform = _bone[StringName("foot" + side)]
+	for id: StringName in _parts:
+		_parts[id].set_instance_shader_parameter(&"pose", Vector3(_down, 1.0 - _down, 0.0))
 	for id: StringName in [&"shirt", &"vest", &"trousers"]:
 		for i: int in _parts[id].get_blend_shape_count(): # sit, stand
 			_parts[id].set_blend_shape_value(i, _down if i == 0 else 1.0 - _down)
