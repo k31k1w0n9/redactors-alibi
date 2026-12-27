@@ -1,0 +1,10 @@
+"""writes the new head of Reyes into his model"""
+from finish import *; from people import *; from glbfix import Glb
+A='/home/user/redactors-alibi/assets/characters/'
+def go(m=None,out='/tmp/faces/char_reyes_1968_v2.glb',ratio=.26,flat=.62):
+    m=m or reyes(); O,B=old_parts('reyes'); oh=O['ReyesHead']; V,F=m.V,m.F; UV=PL['U']; Lc=PL['L']; h=B['head'][:3,3]
+    ok=~((V[F][:,:,1]<-.134).any(1)|((V[F][:,:,1]<-.098)&(np.abs(V[F][:,:,0])>.058)).any(1)); F=F[ok]; Lc=Lc[ok]; M=masks(); eye=np.min([np.linalg.norm(V-c,axis=1)/r for c,r in m.EY],0); keep=np.maximum.reduce([sm(1.7,1.2,eye),sm(.1,.5,M['lips']),.7*sm(.1,.5,M['nose']),.6*M['ear'],.35*sm(-.02,-.06,V[:,2])*sm(-.07,-.05,V[:,1])]); keep=np.where((V[:,1]>.10)|(V[:,2]>.03),0.,keep); v,f,u=thin(V,F,Lc,UV,keep,ratio); N=m.T.vn(V); d,i=cKDTree(V).query(v); fd=nz(np.array([-.28,.42,-1.])); soft=m.T.smooth(N,6,.6); n=nz((1-flat)*soft[i]+flat*fd); vv,ff,nn,uu,p=corners(v,f,u,n)
+    d,i=cKDTree(oh['V']).query(vv); J=oh['J'][i]; W=oh['Wt'][i]; g=Glb(FILES['reyes']); un=lambda q:q*TT+h; g.mesh('ReyesHead',un(vv),ff,nn*TT,uu*[1,-1]+[0,1],J,W); H=O['ReyesHair']; hv,hf,hu=m.hair; T=Topo(hf,len(hv)); hn=nz(.55*T.vn(hv)+.45*fd); hv,hf,hn,hu=thinhair(hv,hf,hn,hu,24000); d,i=cKDTree(H['V']).query(hv); g.mesh('ReyesHair',un(hv),hf,hn*TT,hu*[1,-1]+[0,1],H['J'][i],H['Wt'][i])
+    for k,w,q in m.glass: G=O[k]; g.mesh(k,un(w),q,G['N']*TT,G['UV'],G['J'],G['Wt'])
+    from PIL import Image; Image.open(OUTF+'reyes/skin.png').save(OUTF+'reyes/skin_o.png',optimize=True); a=np.asarray(Image.open('/root/work/faces/orig/char_reyes_1968_v2_g3_eye.png').convert('RGB'),float); b=np.asarray(Image.open(D0+'long_eye.png').convert('RGB'),float); Image.fromarray((a*.35+b*.65).astype(np.uint8)).save(OUTF+'reyes/eye.png'); g.picture('eye',OUTF+'reyes/eye.png'); print(g.picture('skin',OUTF+'reyes/skin_o.png'),g.picture('hair',m.hairtex)); g.save(out); print('triangles of the head',len(oh['F']),'->',len(ff)); np.savez('/tmp/faces/reyes_small.npz',V=vv,F=ff); return out
+if __name__=='__main__': go()
