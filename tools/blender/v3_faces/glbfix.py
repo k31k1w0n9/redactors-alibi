@@ -15,6 +15,15 @@ class Glb:
         if UV is not None: at['TEXCOORD_0']=s.acc(UV.astype('<f4'),'VEC2',5126)
         if J is not None: at['JOINTS_0']=s.acc(J.astype('u1'),'VEC4',5121); at['WEIGHTS_0']=s.acc(W.astype('<f4'),'VEC4',5126)
         p['attributes']=at; p['indices']=s.acc(F.astype('<u4').ravel(),'SCALAR',5125,target=34963); p.pop('targets',None)
+    def add(s,name,like,V,F,N,J,W,material,color=None):
+        """a new part beside the node `like`, on the same bones, with its own material (dict)"""
+        s.j['materials'].append(material); at=dict(POSITION=s.acc(V.astype('<f4'),'VEC3',5126,True),NORMAL=s.acc(N.astype('<f4'),'VEC3',5126),JOINTS_0=s.acc(J.astype('u1'),'VEC4',5121),WEIGHTS_0=s.acc(W.astype('<f4'),'VEC4',5126))
+        if color is not None: at['COLOR_0']=s.acc(color.astype('<f4'),'VEC4',5126)
+        s.j['meshes'].append(dict(name=name,primitives=[dict(attributes=at,indices=s.acc(F.astype('<u4').ravel(),'SCALAR',5125,target=34963),material=len(s.j['materials'])-1)])); k=next(i for i,n in enumerate(s.j['nodes']) if n.get('name')==like); n=dict(s.j['nodes'][k]); n.update(name=name,mesh=len(s.j['meshes'])-1); s.j['nodes'].append(n); q=len(s.j['nodes'])-1
+        for p in s.j['nodes']:
+            if k in p.get('children',[]): p['children'].append(q); return
+        for c in s.j['scenes']:
+            if k in c['nodes']: c['nodes'].append(q)
     def picture(s,part,png):
         for i in s.j['images']:
             if part in i.get('name',''): i['bufferView']=s.view(open(png,'rb').read()); i['mimeType']='image/png'; return i['name']

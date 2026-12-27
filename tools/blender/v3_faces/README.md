@@ -7,7 +7,10 @@ Builds a head with a real skull and a simple drawn skin, and writes it into the 
 - `facepaint.py`: the skin tones, eyes, lips, brows and folds
 - `hairs.py`: hair as one solid shape with a few broad locks
 - `finish.py`, `glbfix.py`: fewer triangles, then the new head goes into the .glb
-- `reyes_glb.py`, `varga_glb.py`: make the two test files
+- `jaw.py`: finds the edge of the jaw at every angle, cuts under it, so that it can be seen
+- `glasses.py`: the glasses of Reyes and Victor, with nose pads, hinges, arms and lenses
+- `fit.py`, `reyes2.py`, `reyes2_glb.py A|B`: Reyes from his old face, two versions
+- `varga_glb.py`: the test file of Mr. Varga
 
 Body data: MakeHuman, CC0 (data of MPFB). Why it is made this way: `look/faces-research.md` in the project files.
 The paths at the top of the files are those of the build computer.

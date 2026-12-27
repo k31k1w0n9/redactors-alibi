@@ -10,6 +10,9 @@ def neck(V,oldV,oldF,y0=-.066,y1=-.100,low=-.128,axis=(0,.012),shrink=0.):
         if h is None: continue
         ro=np.hypot(h[0]-axis[0],h[2]-axis[1])-shrink; w=sm(y0,y1,y); q=r*(1-w)+ro*w; V[k,0]=axis[0]+d[0]*q; V[k,2]=axis[1]+d[2]*q
     return V
+def slim(V,k=.12):
+    """the neck between jaw and collar gets thinner from the front. The jaw, the throat and the place in the collar stay"""
+    V=V.copy(); y=V[:,1]; w=sm(-.058,-.076,y)*sm(-.116,-.098,y)*sm(-.080,-.052,V[:,2]); V[:,0]*=1-k*w; return V
 FACTOR=.12
 def thin(V,F,L,U,keep,ratio):
     """keep: 0..1 per point, how much of the detail must stay"""
