@@ -26,6 +26,7 @@ class Fencer extends RefCounted:
 	var foot_t: float = 0.0
 	var disp: float = 0.0 # how far the body is forward in the lunge
 	var disp_from: float = 0.0
+	var is_calm: bool = false # after a touch: the body comes up again. Only for the picture
 	var lunge_time: float = 0.42
 	var arm: Arm = Arm.GUARD
 	var arm_t: float = 0.0
@@ -486,6 +487,7 @@ func _walk() -> void:
 
 func _calm(f: Fencer) -> void:
 	f.disp = move_toward(f.disp, 0.0, TICK * 1.8)
+	f.is_calm = true
 	f.ext = move_toward(f.ext, 0.0, TICK * 3.0)
 	f.attack_asked = -9.0
 	f.block_asked = -9.0
@@ -506,6 +508,7 @@ func _go(next: Phase) -> void:
 func _foot(f: Fencer, next: Foot) -> void:
 	f.foot = next
 	f.foot_t = 0.0
+	f.is_calm = false
 
 
 func _arm(f: Fencer, next: Arm) -> void:

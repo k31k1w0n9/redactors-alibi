@@ -151,7 +151,7 @@ func _build_things() -> void:
 	_thing(&"club_varga", "PERSON_VARGA_NAME", SEAT + Vector3(0, 0.70, -0.12), Vector3(0.56, 1.40, 0.80))
 	_thing(&"club_marsh", "CLUB_GOAL_FENCE", Vector3(2.0, 0.9, 0.0), Vector3(0.55, 1.8, 0.60))
 	_thing(&"club_member", "CLUB_GOAL_FENCE", MEMBER_AT + Vector3(0, 0.9, 0), Vector3(0.55, 1.8, 0.60))
-	_bench_glove = ClubParts.glove(world, true, Transform3D(Basis(Vector3.UP, deg_to_rad(108.0)), BENCH_GLOVE))
+	_bench_glove = ClubParts.glove(world, true, Transform3D(Basis(Vector3.UP, deg_to_rad(118.0)), BENCH_GLOVE))
 	_table_glove = ClubParts.glove(world, false, Transform3D(Basis(Vector3.UP, deg_to_rad(24.0)), TABLE_GLOVE))
 	var body := StaticBody3D.new()
 	body.collision_layer = PlayerController.LAYER_FEET

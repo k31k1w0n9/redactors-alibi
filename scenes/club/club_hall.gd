@@ -500,6 +500,7 @@ func _build_light() -> void:
 	outside.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	outside.directional_shadow_max_distance = 22.0
 	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_ULTRA)
+	RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_ULTRA)
 	outside.light_cull_mask = 0xFFFFF & ~(8 | 2 | FLOOR_LAYER | WALL_LAYER) # not the people: see on_person() in fencer_clothes.gd. And not the floor and the walls: club_patch.gdshaderinc makes the light of the windows there
 	outside.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	add_child(outside)
@@ -512,7 +513,7 @@ func _build_light() -> void:
 		light.spot_attenuation = 0.7
 		light.spot_range = 8.0
 		light.light_energy = LOOK.top_energy
-		light.light_size = 0.4
+		light.light_size = 0.0 # a wide lamp makes dots in the soft shadows. The blur does the same work
 		light.light_specular = 0.25
 		light.light_color = LOOK.top
 		light.shadow_enabled = true

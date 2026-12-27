@@ -196,7 +196,20 @@ func _move_feet(f: Bout.Fencer, p: float, fencing: bool, delta: float, quick: fl
 	var toe: float = 0.0
 	var u: float = clampf(f.foot_t / Num.STEP_TIME, 0.0, 1.0)
 	var part: float = 0.62 * Num.STEP_TIME # so long one foot is in the air. The two overlap a little
-	match f.foot:
+	var how: int = f.foot
+	if f.is_calm and how in [Bout.Foot.LUNGE, Bout.Foot.RECOVER]: # after a touch the body comes up again, and the front foot goes back with it
+		how = -1
+		if _front.stands() and _front.at.x > f.own + front.x + 0.06:
+			_front.go(body + front, maxf(0.20, 0.40 * p), 0.045)
+		elif not _front.stands():
+			_front.turn_to(body + front, delta)
+	elif not fencing and how == Bout.Foot.RECOVER: # "Halte!" on the way back: the foot comes down under the knee and waits
+		how = -1
+		if not _front.stands() and _front.time > 0.13:
+			_front.go(body + front + Vector3(0.86 * p, 0.0, 0.0), 0.13, 0.01)
+	match how:
+		-1:
+			pass
 		Bout.Foot.FORWARD, Bout.Foot.BACK:
 			var is_back: bool = f.foot == Bout.Foot.BACK
 			var end: Vector3 = body + Vector3((-Num.STEP_BACK if is_back else Num.STEP_FORWARD) * (1.0 - smoothstep(0.0, 1.0, u)), 0.0, 0.0)
@@ -217,15 +230,13 @@ func _move_feet(f: Bout.Fencer, p: float, fencing: bool, delta: float, quick: fl
 			var land: Vector3 = body + front + Vector3(0.86, 0.0, 0.0)
 			if fencing and f.arm != Bout.Arm.CAUGHT:
 				if is_new:
-					_front.go(land, f.lunge_time * 0.94, 0.15, true)
+					_front.go(land, f.lunge_time * 0.94, 0.095, true) # a real attack goes low over the floor, with the toes up
 				if not _front.stands():
-					toe = 0.72 * (1.0 - smoothstep(0.55, 0.95, _front.t)) * smoothstep(0.0, 0.10, _front.t)
+					toe = 0.66 * (1.0 - smoothstep(0.55, 0.95, _front.t)) * smoothstep(0.0, 0.10, _front.t)
 			elif _front.kick and not _front.stands(): # blocked, or somebody hit: the foot comes down where it is
 				_front.go(Vector3(maxf(_front.at.x, f.own + front.x + 0.86 * p), 0.0, front.z), 0.10, 0.0)
-			elif _front.stands() and p < 0.97 and _front.at.x > f.own + front.x + 0.86 * p + 0.06: # after a hit the body comes up again
-				_front.go(body + front, maxf(0.20, 0.44 * p), 0.045)
-			elif not _front.stands():
-				_front.turn_to(body + front, delta)
+			elif _front.stands() and _front.at.x > f.own + front.x + 0.86 * p + 0.16: # two bodies came too close: the foot goes back under the knee, not further
+				_front.go(body + front + Vector3(0.86 * p, 0.0, 0.0), 0.16, 0.03)
 			if _rear.stands() and _front.kick: # the back foot rolls along at the end of a long attack
 				_rear.at.x = maxf(_rear.at.x, move_toward(_rear.at.x, f.own + rear.x + 0.16 * smoothstep(0.4, 1.0, p), delta * 1.2))
 		Bout.Foot.RECOVER:
@@ -315,7 +326,7 @@ func _move_sword_arm(f: Bout.Fencer, delta: float, quick: float, aim: Vector3, t
 	dir = dir.lerp(Vector3(0.10, 1.0, 0.0), salute).normalized()
 	_dir = _dir.lerp(dir, quick).normalized()
 	_press = move_toward(_press, 1.0 if touching else 0.0, delta * (18.0 if touching else 7.0))
-	var near: float = BLADE_AT + BLADE * 0.985
+	var near: float = BLADE_AT + BLADE * 0.955
 	if _press > 0.0 and _hand.distance_to(aim_local) < near: # the arm gives way, or the blade would break
 		_hand = _hand.lerp(aim_local - (aim_local - _hand).normalized() * near, _press)
 	# the thumb is on top, a little to the right, like a fencer holds it

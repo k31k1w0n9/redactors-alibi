@@ -101,6 +101,9 @@ def main(poses_file,path):
         for _ in range(8): both_=.4*both_+.6*(An@both_)
         kb_=sm(-.030,-.055,H.V[:,1])[:,None]; g_[6]=both_; g_[7]=np.asarray(g_[7])*(1-kb_)+both_*kb_     # under the ears and the chin it is dark, but never a spot, and the neck starts with the light of the head
         g_[1][:,0]=np.maximum(g_[1][:,0],.34); g_[2][:,0]=np.maximum(g_[2][:,0],.16)     # a white shirt beside the collar is never black
+    from build import border as bo_
+    for g_,k in zip(got,P2): # where the sleeve goes in under the edge of the vest it is dark: one clean edge
+        vv=D[k]['vest']; e_=np.nonzero(bo_(Sm['vest'][1],len(vv)))[0]; ar_=np.min([np.linalg.norm(vv[e_]-Q[k]['upperarm'+q][:3,3],axis=1) for q in ('_r','_l')],0)<.16; n_=len(g_[1]); d_=cKDTree(vv[e_[ar_]]).query(D[k]['shirt'][:n_])[0]; g_[1]=np.asarray(g_[1])*(1-.80*np.exp(-(d_/.0135)**2))[:,None]
         for a_ in (6,7): v_=np.asarray(g_[a_]); v_[rim_]=(v_[good_[ig]]*.80).mean(1) if v_.ndim>1 else (v_[good_[ig]]*.80).mean(1); g_[a_]=v_
     from scipy.ndimage import gaussian_filter as gf_
     for g_ in got: # the collar: soft light, and never a black smear on the side that people see
