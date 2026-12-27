@@ -74,7 +74,7 @@ func _ready() -> void:
 		_bones.set_bone_rest(_index[id], Rest.FRAME[id])
 		skin.add_bind(_index[id], Rest.FRAME[id].affine_inverse())
 	var shirt: ShaderMaterial = Clothes.cloth(Color(0.71, 0.675, 0.622), 1.0)
-	var vest: ShaderMaterial = Clothes.cloth(Color(0.085, 0.092, 0.110), 1.0, 0.0, 0.98, 0.05)
+	var vest: ShaderMaterial = Clothes.knit(Color(0.135, 0.132, 0.142))
 	var trousers: ShaderMaterial = Clothes.cloth(Color(0.215, 0.205, 0.200), 1.0, 0.0, 0.98, 0.0)
 	var skin_look: ShaderMaterial = Clothes.face()
 	for row: Array in [["shirt", shirt], ["collar", shirt], ["vest", vest], ["trousers", trousers], ["neck", skin_look], ["hand_r", skin_look], ["hand_l", skin_look], ["shadow", shirt]]:

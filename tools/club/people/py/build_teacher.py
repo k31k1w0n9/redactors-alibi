@@ -8,11 +8,11 @@ class Wear:
         ua,fa,th,ca=limb('upperarm'),limb('lowerarm'),limb('thigh'),limb('calf'); Lf=np.linalg.norm(J['hand_r']-J['lowerarm_r']); Lc=np.linalg.norm(J['foot_r']-J['calf_r']); ny=J['neck_01'][1]; a=np.arctan2(x/.14,-(z-.0)/.11); front=np.cos(a)
         # shirt: a little wide, narrow at the wrist
         h=np.where(isarm,np.where(fa[:,1]>.02,Lf-.002-fa[:,1],1.),np.minimum(y-(J['pelvis'][1]+.082),np.where(np.abs(x)<.12,np.where(front>0,np.minimum(ny+.004-.006*front-y,(ny-.105+np.abs(x)*1.9-y)*.47),ny+.004-.006*front-y),1.))); d=np.where(isarm,.0070+.0075*sm(-.24,-.04,fa[:,1])*sm(Lf+.02,.14,fa[:,1])-.0060*sm(Lf-.055,Lf-.025,fa[:,1]),.0045+.0040*sm(ny-.02,ny-.16,y)); Vs=smooth(V,F,4,.5,fix=arm*.4); W0=W; W=W.copy(); W[:,b('pelvis')]+=W[:,b('thigh_r')]+W[:,b('thigh_l')]; W[:,[b('thigh_r'),b('thigh_l')]]=0     # shirt and vest follow the hip, not the legs
-        k_=sm(.147,.198,np.abs(x))[:,None]*np.ones(2)
+        k_=sm(.156,.208,np.abs(x))[:,None]*np.ones(2)
         for q in ('_r','_l'): j=[b('upperarm'+q),b('lowerarm'+q)]; lost=(W[:,j]*(1-k_)).sum(1); W[:,j]*=k_; W[:,b('clavicle'+q)]+=lost*.35; W[:,b('spine_03')]+=lost*.65     # what lies under the vest stays there when an arm goes up
         s.shirt=clip(Vs+N*d[:,None],F,h,[W,h[:,None],np.where(isarm,fa[:,1]-(Lf-.055),-.06)[:,None],np.where(isarm&(fa[:,1]<=.02),ua[:,1]-.025,np.where(isarm,.06,-.06))[:,None]],.007)
         # vest: no sleeves, a deep V in front
-        yv=ny-.215; turn=sm(.35,-.35,front); wide=(y-yv)*.38*(1-turn)+.090*turn; wide=wide-.010*np.logaddexp(0,(wide-.074)/.010); vee=np.where(((front>-.35)&(y>yv-.03))|(y>ny-.10),np.hypot(x,(z+.018)*turn)-wide,1.); hole=(.30-arm)*.16; hole=np.where(isarm,-1.,np.minimum(hole,np.where(y>J['upperarm_r'][1]-.16,.158-np.abs(x)+.35*np.clip(y-J['upperarm_r'][1],0,.1),1.))); hem=y-(J['pelvis'][1]+np.interp(front,[-1,-.2,.6,1],[-.034,-.046,-.012,.008])); h=np.minimum(np.minimum(vee,hole),hem); Vv=smooth(V,F,7,.5); s.vest=clip(Vv+N*(.0095+.004*sm(.128,.028,y-J['pelvis'][1]))[:,None],F,h,[W,h[:,None],hem[:,None]],.007)
+        yv=ny-.215; turn=sm(.35,-.35,front); wide=(y-yv)*.345*(1-turn)+.090*turn; wide=wide-.010*np.logaddexp(0,(wide-.074)/.010); vee=np.where(((front>-.35)&(y>yv-.03))|(y>ny-.10),np.hypot(x,(z+.018)*turn)-wide,1.); hole=(.42-arm)*.16; hole=np.where(isarm,-1.,np.minimum(hole,np.where(y>J['upperarm_r'][1]-.16,.171-np.abs(x)+.35*np.clip(y-J['upperarm_r'][1],0,.1),1.))); hem=y-(J['pelvis'][1]+np.interp(front,[-1,-.2,.6,1],[-.034,-.046,-.012,.008])); h=np.minimum(np.minimum(vee,hole),hem); Vv=smooth(V,F,7,.5); s.vest=clip(Vv+N*(.0095+.004*sm(.128,.028,y-J['pelvis'][1]))[:,None],F,h,[W,h[:,None],hem[:,None]],.007)
         # trousers: straight legs
         top=J['pelvis'][1]+.090-y; h=np.where(isarm,-1.,np.minimum(top,np.where(y<J['calf_r'][1]+.07,Lc-.020-ca[:,1],1.))); d=.0030+.0085*sm(.33,.09,y-J['calf_r'][1])+.0070*sm(-.05,-.20,y-J['calf_r'][1])+.0110*sm(.24,.08,y); Vt=smooth(V,F,6,.5); s.trousers=clip(Vt+N*d[:,None],F,h,[W0,h[:,None]],.007)
 def settle_all(w,P,sits):
@@ -26,17 +26,19 @@ def settle_all(w,P,sits):
     return out
 def collar(w):
     """a soft shirt collar that lies down, with two points in front"""
-    ny=w.p.J['neck_01'][1]; an=rad(np.linspace(14,346,64)); A=np.degrees(np.minimum(an,2*np.pi-an)); f=np.cos(an); c=np.array([0,ny,-.018]); rows=[]; lo=smoothip(A,[14,40,90,180],[-.120,-.084,-.036,-.022]); base=smoothip(A,[14,60,120,180],[-.060,-.026,-.002,.006]); hi=smoothip(A,[14,60,120,180],[-.034,.005,.030,.043])
+    ny=w.p.J['neck_01'][1]; an=rad(np.linspace(14,346,64)); A=np.degrees(np.minimum(an,2*np.pi-an)); f=np.cos(an); c=np.array([0,ny,-.018]); rows=[]; lo=smoothip(A,[14,40,90,135,180],[-.120,-.084,-.036,-.015,-.006]); base=smoothip(A,[14,60,120,180],[-.060,-.026,-.002,.006]); hi=smoothip(A,[14,60,110,150,180],[-.034,.005,.024,.018,.018]); near=1-.62*sm(105,145,A)
     # as wide as the neck, so that it lies flat
     fb=np.unique([i for q in w.p.faces('body') for i in q]); B=w.p.V[fb]; B=B[(np.abs(B[:,1]-ny-.004)<.024)&(np.abs(B[:,0])<.085)&(np.abs(B[:,2]-c[2])<.095)]; ba=np.arctan2(B[:,0],-(B[:,2]-c[2]))%(2*np.pi); br=np.hypot(B[:,0],B[:,2]-c[2]); R_=[]
     for q in an: m=np.abs(np.arctan2(np.sin(ba-q),np.cos(ba-q)))<.30; R_.append(np.percentile(br[m],70))
     R_=np.convolve(np.r_[[R_[0]]*5,R_,[R_[-1]]*5],np.ones(11)/11,'valid'); print('neck',R_.min().round(4),R_.max().round(4))
-    def ring(y,o,k=1.): a_=np.pi+(an-np.pi)*k; q=np.interp(a_,an,R_)+o; return np.stack([np.sin(a_)*q,c[1]+y,c[2]-np.cos(a_)*(q+.006*np.clip(np.cos(a_),0,1))],1)      # k: the points of the collar go to the sides, not down in the middle
+    def ring(y,o,k=1.): a_=np.pi+(an-np.pi)*k; q=np.interp(a_,an,R_)+o*near; return np.stack([np.sin(a_)*q,c[1]+y,c[2]-np.cos(a_)*(q+.006*np.clip(np.cos(a_),0,1))],1)      # k: the points of the collar go to the sides, not down in the middle
     for y,o,k in ((base-.012,.0065,1.),(base,.0040,1.),(hi*.6+base*.4,.0025,1.),(hi,.0025,1.),(hi+.0022,.0048,.995),(hi-.001,.0078,.985),(hi*.5+lo*.5,.0112,.930),(lo,.0150,.870),(lo-.0005,.0160,.872),(lo*.6+hi*.4,.0125,.915)): rows.append(ring(y,o,k))
     return grid(np.array(rows))
 def one(a): want,block=a; return [(bake_open if thin else bake)(V,N,block,n=n) for V,N,n,thin in want]
 def main(poses_file,path):
     import look,multiprocessing as mp; look.clear(); import pickle; p=varga(); hip=p.J['pelvis'][1]; w=Wear(p); w.__dict__.update(pickle.load(open('/tmp/tcut_sit.pkl','rb'))); R=w.R;       # the cut of the clothes that fell: the face can change later
+    for n in ('shirt','vest'): # cloth on the shoulders doesn't follow the neck, so the shirt stays under the vest when he looks down
+        W_=getattr(w,n)[2][0]; j=[ix('neck_01'),ix('head')]; print(n,'neck',W_[:,j].max(0)); lost=.75*W_[:,j].sum(1); W_[:,j]*=.25; W_[:,ix('spine_03')]+=lost
     Q=poses(poses_file); o=Out(path); H=Head(p); big=[]; N3=('trousers','shirt','vest'); Sm={n:loop(getattr(w,n)[1],len(getattr(w,n)[0])) for n in N3}; D={}
     for k in P2:
         r=np.load(f'/tmp/traw_{k}.npz'); d={}
@@ -68,7 +70,7 @@ def main(poses_file,path):
         D[k]=d
     for n in N3:
         V,F,X=getattr(w,n); S,F1=Sm[n]; V=S@V; W=four(S@X[0])[2]; F1=F1[~np.all((V[F1][:,:,1]<p.J['pelvis'][1]+.140)&(np.abs(V[F1][:,:,0])<.24),1)] if n=='shirt' else F1; F2,e=thick(F1,len(V)); big.append((n,V,F1,F2,e,W,[S@q for q in X]))
-    Vc,Fc=collar(w); Wc=np.zeros((len(Vc),len(BODY))); kc=sm(.012,-.050,Vc[:,1]-p.J['neck_01'][1])*sm(.02,-.06,Vc[:,2]+.018); Wc[:,ix('spine_03')]=.55+.40*kc; Wc[:,ix('neck_01')]=.45-.40*kc
+    Vc,Fc=collar(w); Wc=np.zeros((len(Vc),len(BODY))); kc=sm(.012,-.050,Vc[:,1]-p.J['neck_01'][1])*sm(.02,-.06,Vc[:,2]+.018); Wc[:,ix('spine_03')]=.72+.24*kc; Wc[:,ix('neck_01')]=.28-.24*kc
     def lie(v,k):
         """the points of the collar lie on the shirt and the vest, also when he leans forward"""
         from scipy.spatial import cKDTree; sh_,ve_=D[k]['shirt'],D[k]['vest']; ns_,nv_=normals(sh_,Sm['shirt'][1]),normals(ve_,Sm['vest'][1]); dv_,iv_=cKDTree(ve_).query(sh_); free=~((dv_<.012)&(((ve_[iv_]-sh_)*ns_).sum(1)>.55*dv_)); q0=np.concatenate([sh_[free],ve_]); m0=np.concatenate([ns_[free],nv_]); nn=normals(v,Fc); T=cKDTree(q0); nm=np.all((np.abs(H.V[H.F][:,:,1]+.075)<.115)&(np.abs(H.V[H.F][:,:,0])<.095)&(H.V[H.F][:,:,2]>-.075),1); u_=np.unique(H.F[nm]); w_n=-np.ones(len(H.V),int); w_n[u_]=np.arange(len(u_)); sv,sf,sw=H.V[u_]+p.J['head'],w_n[H.F[nm]],H.W[u_]; sv=move(sv,sw,R,Q[k]); sn=normals(sv,sf); Tn=cKDTree(sv); na_=len(v)//10; deg=np.degrees(np.minimum(rad(np.linspace(14,346,64)),2*np.pi-rad(np.linspace(14,346,64)))); hug=np.repeat([.6,1,1,1,1,1,.45,.1,.1,.2],na_)*np.tile(.75+.25*sm(150,70,deg),10); gn=np.repeat([.004,.0035,.003,.003,.0050,.0085,.013,.02,.02,.016],na_)
@@ -104,6 +106,7 @@ def main(poses_file,path):
     for g_ in got: # the skin under the collar gets a soft edge of shadow, and the corners of the eyes are no holes
         for _ in range(10): g_[6]=.4*g_[6]+.6*(An@g_[6])
         g_[7][:,0]=np.maximum(g_[7][:,0],.62*lid)
+        g_[1][:,0]=np.maximum(g_[1][:,0],.34); g_[2][:,0]=np.maximum(g_[2][:,0],.16)     # a white shirt beside the collar is never black
         for a_ in (6,7): v_=np.asarray(g_[a_]); v_[rim_]=(v_[good_[ig]]*.80).mean(1) if v_.ndim>1 else (v_[good_[ig]]*.80).mean(1); g_[a_]=v_
     def lamp(i,S=None,turn=None,arm=None):
         q=[got[a][i] for a in (0,1)]

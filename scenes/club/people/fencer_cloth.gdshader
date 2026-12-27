@@ -11,7 +11,7 @@ uniform sampler2D crease : filter_linear_mipmap, repeat_enable;
 uniform float bumps = 1.0;
 uniform float threads = 1.0; // 1 = cotton, 0 = smooth leather
 uniform float ribs = 0.0; // long socks have thin ribs
-uniform float knitted = 0.0; // thick ribs, 9 mm apart
+uniform float knitted = 0.0; // thick ribs, 11 mm apart, with rows of stitches
 uniform float skin = 0.0;
 uniform float metal = 0.0; // the guard and the blade of a sword
 uniform float rough = 0.9;
@@ -51,10 +51,12 @@ void fragment() {
 	float far = clamp(0.0012 / metre, 0.0, 1.0);
 	float h = (texture(crease, UV * 1.7).r * 0.00022 + texture(crease, UV * 11.0).r * 0.00003 * far) * threads;
 	h += sin(UV.x * 1500.0) * 0.00014 * ribs * smoothstep(0.0011, 0.0004, metre);
-	float rib = UV.x / 0.009;
-	float rib_far = clamp(1.0 - fwidth(rib) * 1.4, 0.0, 1.0);
+	float rib = UV.x / 0.011;
+	float rib_far = clamp(1.0 - fwidth(rib) * 1.5, 0.0, 1.0);
+	float row = UV.y / 0.0055 + abs(fract(rib) - 0.5);
+	float row_far = clamp(1.0 - fwidth(UV.y / 0.0055) * 1.9, 0.0, 1.0); // far away the rows are too thin to draw
 	float wool = 0.5 + 0.5 * cos(rib * 6.2832);
-	h += knitted * rib_far * (wool * 0.0012 + 0.00035 * sin(UV.y / 0.0042 * 6.2832 + rib * 3.1416));
+	h += knitted * rib_far * (wool * 0.0012 + 0.00045 * row_far * sin(row * 6.2832));
 	h -= s.y * 0.0011;
 	float pores = texture(crease, UV * 31.0).r - 0.5; // skin is never quite even
 	h += skin * (pores * 0.00016 * far + (texture(crease, UV * 9.0).r - 0.5) * 0.00030);
