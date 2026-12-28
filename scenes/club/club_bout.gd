@@ -303,7 +303,7 @@ func _read_events() -> void:
 				_you.flinch = 1.0 if bout.last_hit[1] else 0.0
 				_other.flinch = 1.0 if bout.last_hit[0] else 0.0
 				other_hits_taken += int(bout.last_hit[0] and not _was_off_strip())
-				_sign(&"halte")
+				_sign(&"halte", _you if bout.last_hit[0] and not bout.last_hit[1] else _other) # the hand goes up on the side of the person who hit, and stays there
 				_sounds.play(&"clap", -9.0, 0.8)
 				_say_call(&"CLUB_HALTE", 1.0, &"CLUB_HALTE_SMALL")
 			&"time":
@@ -348,7 +348,9 @@ func _award() -> void:
 		_say_call(&"CLUB_DOUBLE", 1.2)
 	if referee == null:
 		return
-	if bout.last_hit[0] == bout.last_hit[1]:
+	if bout.last_hit[0] and bout.last_hit[1]:
+		referee.show_sign(&"award" if bout.last_counted else &"double", 0)
+	elif not bout.last_hit[0] and not bout.last_hit[1]:
 		referee.show_sign(&"rest")
 	else:
 		referee.show_sign(&"award", referee.side_of((_you if bout.last_hit[0] else _other).global_position))
@@ -363,9 +365,9 @@ func _was_off_strip() -> bool:
 	return false
 
 
-func _sign(sign_name: StringName) -> void:
+func _sign(sign_name: StringName, whose_side: Node3D = _other) -> void:
 	if referee != null:
-		referee.show_sign(sign_name, referee.side_of(_other.global_position))
+		referee.show_sign(sign_name, referee.side_of(whose_side.global_position))
 
 
 ## A call in big letters. small = one easy word under it, only the first time (or always).
@@ -426,6 +428,8 @@ func _draw_fencers(delta: float) -> void:
 	_you.position.x = bout.a.own
 	_other.position.x = -bout.b.own
 	var fencing: bool = bout.phase == Bout.Phase.FENCE
+	_you.blade_time = delta if _freeze > 0.0 and bout.phase == Bout.Phase.HALT else 0.0
+	_other.blade_time = _you.blade_time
 	if _freeze > 0.0:
 		delta = 0.0001
 	_draw_one(0, _you, _other, delta, fencing)
@@ -437,13 +441,16 @@ func _draw_one(who: int, me: Figure, foe: Figure, delta: float, fencing: bool) -
 	var g: Bout.Fencer = bout.fencer(1 - who)
 	var aim: Vector3 = foe.to_global(Vector3(0.20 + g.disp * 0.8, 1.16 - 0.2 * g.disp, 0.03))
 	var touching: bool = f.hit_at > 0.0 and bout.phase == Bout.Phase.HALT and bout.phase_t < 0.56 or (f.hit_at > 0.0 and fencing)
+	me.further = _go_further(who, f, g, touching)
+	if me.mark_from != f.arm_out_at:
+		me.mark_from = f.arm_out_at
+		me.mark = foe.open_target(f.target, _camera.global_position) if who == 0 else f.target # you see her from the front, and Hale from behind
 	if f.ext > 0.3:
-		var place: Vector3 = me.landing_place(foe, f.target) if touching else foe.target_place(f.target)
+		var place: Vector3 = me.landing_place(foe, me.mark, f, g.ext > 0.6) if touching else foe.target_place(me.mark)
 		if g.ext > 0.5 and g.arm != Bout.Arm.CAUGHT and not touching:
 			place = foe.arm_place()
 		aim = aim.lerp(place, smoothstep(0.3, 0.9, f.ext))
-		if g.arm == Bout.Arm.BLOCK and g.arm_t > Num.BLOCK_START and not touching: # the block pushes the blade up and to the side, so that the two blades cross
-			aim += Vector3(0.0, 0.42, 0.40)
+	me.away = _blade_away(who, f, touching)
 	me.stand = move_toward(me.stand, 1.0 if is_waiting else 0.0, delta * 2.4)
 	me.rest = move_toward(me.rest, 1.0 if _is_between_touches() else 0.0, delta * 3.4)
 	if is_waiting:
@@ -451,6 +458,44 @@ func _draw_one(who: int, me: Figure, foe: Figure, delta: float, fencing: bool) -
 		return
 	me.salute = move_toward(me.salute, 1.0 if who == 1 and _said_left > 0.35 and bout.phase_t > 0.62 else 0.0, delta * 4.0)
 	me.show_fencer(f, delta, fencing, aim, touching)
+
+
+## An arm that is not quite back counts as easier to hit (see fencing_numbers.gd), so a hit can come a little before the point is there. Then the body goes further into the lunge, and the point lands on the body. On the guard it would be no hit.
+func _go_further(who: int, f: Bout.Fencer, g: Bout.Fencer, touching: bool) -> float:
+	if not touching and (bout.phase != Bout.Phase.FENCE or not bout.is_live(f) or f.is_fake):
+		return 0.0
+	var is_long: bool = g.arm == Bout.Arm.OUT or g.arm == Bout.Arm.STRAIGHT # a long arm is in front of the body: the point lands there
+	return clampf(bout.gap() - Num.REACH_STRAIGHT - Num.BODY + (0.08 if is_long else 0.24), 0.0, 0.15 if is_long else 0.58) * (1.0 if touching else (1.0 - smoothstep(0.02, 0.20, bout.missing(who))) * (1.0 - smoothstep(-0.05, 0.0, _short_by(who))))
+
+
+## How near does this attack come, when the other one goes on like now? So much is missing at the best moment. 0 or less = it will hit.
+func _short_by(who: int) -> float:
+	var f: Bout.Fencer = bout.fencer(who)
+	var g: Bout.Fencer = bout.fencer(1 - who)
+	var best: float = bout.missing(who)
+	for i: int in range(1, 13):
+		var later: float = i * (f.lunge_time + Num.LUNGE_HOLD - f.foot_t) / 12.0
+		var comes: float = maxf(f.disp, Num.LUNGE_LENGTH * Bout.lunge_curve((f.foot_t + later) / f.lunge_time)) - f.disp
+		var goes: float = 0.0
+		if g.foot == Bout.Foot.RECOVER:
+			goes = g.disp - minf(g.disp, g.disp_from * (1.0 - smoothstep(0.0, 1.0, (g.foot_t + later) / bout._recover_time(g))))
+		elif g.foot == Bout.Foot.BACK:
+			goes = Num.STEP_BACK * clampf(minf(later, Num.STEP_TIME - g.foot_t) / Num.STEP_TIME, 0.0, 1.0)
+		if g.arm == Bout.Arm.HOME or g.arm == Bout.Arm.GUARD: # the arm that is easy to hit goes home too
+			goes += Num.STRAIGHT_ARM_OPEN * (g.ext - minf(g.ext, g.ext_from * (1.0 - smoothstep(0.0, 1.0, (g.arm_t + later) / Num.ARM_HOME_TIME))))
+		best = minf(best, bout.missing(who) - comes + goes)
+	return best
+
+
+## The mask and the whole body count in epee. So a blade that can't score any more must not lie over the other person on the screen: it goes up and to the side.
+func _blade_away(who: int, f: Bout.Fencer, touching: bool) -> float:
+	if touching:
+		return 0.0
+	if bout.phase == Bout.Phase.FENCE and (f.arm == Bout.Arm.OUT or f.arm == Bout.Arm.STRAIGHT):
+		var short: float = _short_by(who)
+		return smoothstep(0.0, 0.04, short) * smoothstep(0.50, 0.70, f.foot_t / f.lunge_time) * (1.0 - smoothstep(0.75, 0.95, short)) if f.foot == Bout.Foot.LUNGE else 0.0
+	var free: float = bout.gap() - bout.reach(f) - Num.BODY # from the point to the other body
+	return 2.0 - smoothstep(0.25, 0.60, free) - smoothstep(-0.10, 0.25, free)
 
 
 ## After "Halte!" both stand up and walk back to their lines. At "En garde!" they are ready again.

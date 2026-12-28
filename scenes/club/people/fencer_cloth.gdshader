@@ -14,6 +14,7 @@ uniform float ribs = 0.0; // long socks have thin ribs
 uniform float knitted = 0.0; // a few broad, flat ribs from top to bottom
 uniform float skin = 0.0;
 uniform float metal = 0.0; // the guard and the blade of a sword
+uniform float bowl = 0.0; // the guard of a sword: a dark steel bowl, with one small light spot and a dark edge
 uniform float rough = 0.9;
 uniform float gloss = 0.18;
 uniform float shoe = 0.0; // 1 = the points know where the leather guards of a shoe are: seams 0 to 2, and seam 3 is the small piece at the heel
@@ -100,6 +101,16 @@ void fragment() {
 	vec3 room = mix(vec3(0.050, 0.046, 0.050), vec3(0.17, 0.24, 0.34), smoothstep(-0.35, 0.35, look.y));
 	room += vec3(0.62, 0.62, 0.60) * smoothstep(0.55, 1.0, look.y) + vec3(0.16, 0.24, 0.36) * smoothstep(0.55, 0.95, dot(look, normalize(TO_WINDOW)));
 	ALBEDO = mix(colour * e + shine, colour * (room * 0.75 + e * 0.35), metal);
+	if (bowl > 0.5) {
+		float up = smoothstep(-0.75, 0.85, fine.y * 0.80 - fine.x * 0.45); // on the screen: light at the top left, dark at the bottom right
+		float front = clamp(dot(fine, VIEW), 0.0, 1.0);
+		vec3 steel = mix(vec3(0.012, 0.015, 0.022), vec3(0.098, 0.116, 0.148), up);
+		steel += vec3(0.020, 0.030, 0.048) * smoothstep(0.35, 0.95, dot(look, normalize(TO_WINDOW)));
+		steel *= mix(0.42, 1.0, smoothstep(0.10, 0.55, front));
+		float at = dot(fine, normalize(vec3(-0.36, 0.44, 0.82)));
+		steel += vec3(0.055, 0.062, 0.072) * smoothstep(0.84, 0.985, at) + vec3(0.50, 0.52, 0.54) * smoothstep(0.983, 0.995, at);
+		ALBEDO = tint * steel * mix(0.75, 1.10, clamp(open_to.x, 0.0, 1.0));
+	}
 #else
 	float shade = COLOR.a;
 	ALBEDO = colour * mix(vec3(0.42, 0.47, 0.56), vec3(1.0), smoothstep(0.05, 0.80, shade));

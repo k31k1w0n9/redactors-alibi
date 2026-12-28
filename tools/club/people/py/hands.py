@@ -24,13 +24,14 @@ class Hand:
                     ax=norm(np.cross(d,s.palm)); R=(rot(s.y,np.radians(thumb[1]))@rot(ax,np.radians(thumb[0]))) if i==1 else rot(norm(np.cross(d,norm(s.palm*.35-s.x))),np.radians(thumb[i]))
                 else:
                     ax=norm(np.cross(d,s.palm)); R=rot(ax,np.radians(curl[k-1][i-1]))
-                    if i==1: R=rot(s.palm,np.radians(spread*(2.5-k))*(1 if q=='_r' else -1))@R
+                    if i==1: R=rot(s.palm,np.radians(spread*(2.5-k) if np.isscalar(spread) else spread[k-1])*(1 if q=='_r' else -1))@R
                 m=m@turn(o,R); M[n]=m
         T=np.stack([M.get(n,np.eye(4)) for n in s.names]+[np.eye(4)]); A=np.einsum('vb,bij->vij',s.W,T); return np.einsum('vij,vj->vi',A[:,:3,:3],s.V)+A[:,:3,3]
     def frame(s): return s.p and rest(s.p)['hand'+s.q]
 LOOSE=((8,14,8),(14,22,12),(20,26,14),(24,28,14))
 GRIP=((62,78,40),(76,82,45),(80,84,46),(84,80,42)); THUMB=(-52,8,63,24.5) # the thumb lies on the first finger and points at the guard, the other fingers close around the bar of the grip
 FLAT=((6,8,5),(8,10,6),(9,11,6),(10,12,7))
+OPEN=((-11.7, -10.4, -5.8), (-16.9, -3.7, -2.4), (-13.2, -2.9, -4.4), (-14.0, -6.6, 1.8)); OPEN_SIDE=(17.0, -0.7, -12.9, -22.0); OPEN_THUMB=(-48,-19,40,-8) # a referee's flat, open hand: the fingers are straight and lie together, the thumb lies beside them
 if __name__=='__main__':
     import look; look.clear(); look.light(); p=Person(**FENCER); H={q:Hand(p,q) for q in ('_r','_l')}; k=0
     for q,c,sp,th in (('_l',LOOSE,3,(6,0,8,6)),('_r',GRIP,0,(20,-25,18,14)),('_r',FLAT,2,(4,0,6,4))):

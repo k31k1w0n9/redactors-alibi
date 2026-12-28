@@ -27,24 +27,27 @@ const LOOKS_DOWN := Vector2(0.04, 0.154) # his head: when he sits up, and when h
 
 ## Where his right hand is in each sign, from the middle between his shoulders: [to his side, up, in front], and where the back of the hand looks.
 ## The left hand does the same on the other side.
+# As in the pictures of the FIE rule book (technical rules, the page with the referee's hand signs): the hands are always flat and open, with the fingers together.
 const SIGNS: Dictionary[StringName, Array] = {
 	&"rest": [Vector3(0.262, -0.525, 0.050), Vector3(1.0, 0.0, 0.35)],
-	&"en_garde": [Vector3(0.700, -0.155, 0.150), Vector3(0.0, 1.0, 0.25)], # both arms out, palms down
-	&"prets": [Vector3(0.610, -0.260, 0.300), Vector3(0.1, -1.0, 0.30)], # both arms out, palms up
-	&"allez": [Vector3(0.050, -0.230, 0.420), Vector3(1.0, 0.25, 0.10)], # both hands come together
-	&"halte": [Vector3(0.265, 0.440, 0.210), Vector3(0.1, 0.1, -1.0)], # one hand up
-	&"award": [Vector3(0.420, 0.290, 0.080), Vector3(0.3, 0.2, -1.0)], # one arm up, on the side of the person who hit
+	&"en_garde": [Vector3(0.515, -0.170, 0.170), Vector3(0.0, 1.0, 0.0)], # both lower arms out to the sides, palms down
+	&"prets": [Vector3(0.515, -0.170, 0.170), Vector3(0.0, -1.0, 0.0)], # the same, and the palms turn up
+	&"allez": [Vector3(0.075, -0.225, 0.390), Vector3(1.0, 0.15, 0.0)], # both hands come together
+	&"halte": [Vector3(0.270, 0.330, 0.170), Vector3(0.0, 0.0, -1.0)], # one hand up beside the head, the palm to the fencers
+	&"award": [Vector3(0.375, 0.330, 0.060), Vector3(0.0, 0.0, -1.0)], # one arm straight up, on the side of the person who hit. Both arms, when each one gets a point
+	&"double": [Vector3(0.620, 0.000, 0.060), Vector3(0.0, -1.0, 0.0)], # both arms straight out: both were hit
 }
 const SIGN_SIZE: float = 1.15 # his arms are long
 ## He watches: both arms lie on his legs, and the hands hang folded between the knees. For each side, from the floor: the hand, where the elbow points.
 const FOLDED: Dictionary[int, Array] = {1: [Vector3(0.036, 0.650, -0.392), Vector3(1.0, -0.50, -0.10)], -1: [Vector3(-0.050, 0.634, -0.360), Vector3(-0.55, -1.0, 0.45)]}
 
 var _sign: StringName = &"rest"
-var _side: int = 1 # for the signs with one arm: 1 = his right, -1 = his left
+var _side: int = 1 # for the signs with one arm: 1 = his right, -1 = his left, 0 = both arms
 var _sits: bool = false
 var _down: float = 0.0 # 1 = sits
 var _lean: float = 0.0 # 1 = he leans forward and watches
 var _free: float = 0.0 # 1 = he gives a sign: his arms are away from the body
+var _open: Dictionary[int, float] = {1: 0.0, -1: 0.0} # for each hand: 0 = folded, 1 = flat and open, because it gives a sign
 var _hands: Dictionary[int, Vector3] = {}
 var _backs: Dictionary[int, Vector3] = {}
 var _place: Vector3 = Vector3.INF # what he looks at, in the world
@@ -142,7 +145,7 @@ func _thing(parent: Node3D, id: String, material: Material) -> MeshInstance3D:
 
 # --- what the club asks for -----------------------------------------------------------------------------------
 
-## sign_name is one of SIGNS. side is only for halte and award: 1 = his right, -1 = his left.
+## sign_name is one of SIGNS. side is only for halte and award: 1 = his right, -1 = his left, 0 = both.
 func show_sign(sign_name: StringName, side: int = 1) -> void:
 	_sign = sign_name
 	_side = side
@@ -306,7 +309,7 @@ func _show_arm(side: int, delta: float, watches: bool) -> void:
 	var shoulder: Vector3 = chest * _way(&"spine_03", &"upperarm" + s) + Vector3(0.0, -0.010, 0.020) * _lean
 	var middle: Vector3 = chest * ((_way(&"spine_03", &"upperarm_r") + _way(&"spine_03", &"upperarm_l")) * 0.5)
 	var one_arm: bool = _sign == &"halte" or _sign == &"award"
-	var now: StringName = _sign if not one_arm or side == _side else &"rest"
+	var now: StringName = _sign if not one_arm or side == _side or _side == 0 else &"rest"
 	var to: Vector3
 	var back: Vector3
 	if watches:
@@ -319,6 +322,8 @@ func _show_arm(side: int, delta: float, watches: bool) -> void:
 		var p: Vector3 = SIGNS[now][0] * SIGN_SIZE
 		to = middle + Vector3(p.x * side, p.y, -p.z)
 		back = Vector3(SIGNS[now][1].x * side, SIGNS[now][1].y, -SIGNS[now][1].z)
+	_open[side] = lerpf(_open[side], 0.0 if now == &"rest" else 1.0, 1.0 if delta <= 0.0 else 1.0 - exp(-delta * 14.0))
+	_parts[&"hand" + s].set_blend_shape_value(0, _open[side])
 	var speed: float = 16.0 if _sign == &"allez" or _sign == &"halte" else 9.0
 	if _hands[side] == Vector3.INF or delta <= 0.0:
 		_hands[side] = to

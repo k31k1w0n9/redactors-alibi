@@ -19,6 +19,8 @@ const TARGETS: Array[Array] = [[&"spine_03", Vector3(0.187, 0.188, -0.096)], [&"
 ## The front half of the fist is inside the guard, and the thumb nearly touches it. TILT = how far the blade points up from the line of the hand.
 const PINCH := Vector3(-0.030, 0.104, -0.027)
 const TILT: float = 0.367
+const ASIDE := Vector3(0.590, 0.700, -0.402) # where the blade goes when it can't score any more: up, and to the left of the person who holds it
+const UPRIGHT := Vector3(0.170, 0.955, -0.243) # the same, when the two stand very close
 const GUARD_AT: float = 0.002
 const BLADE_AT: float = 0.027
 
@@ -73,6 +75,11 @@ var wears: StringName = &"member": # who it is: see fencer_clothes.gd
 var stand: float = 0.0 # 0..1: stands upright and waits, the sword points to the floor
 var salute: float = 0.0 # 0..1: the sword goes up to the mask
 var flinch: float = 0.0 # 1 = just hit: the body gives way a little
+var away: float = 0.0 # where the blade should be. 1 = up and beside the other person, so that a miss never looks like a hit. 2 = nearly upright, because the two stand very close
+var mark: int = 0 # which place on the other body the point goes to: see TARGETS
+var mark_from: float = -9.0 # the attack for which this place was chosen
+var further: float = 0.0 # the body goes so many metres further than the numbers say, so that the point really lands on the body and not beside the guard
+var blade_time: float = 0.0 # when the picture stands still for a moment after a hit, the blade of the person who was hit still goes aside: so much time for it
 var rest: float = 0.0 # 0..1: between two touches the legs are nearly straight, and the sword hangs a little
 
 var _joint: Dictionary = {} # the joints of this body in the quiet pose
@@ -92,6 +99,7 @@ var _second: bool = false # the second foot of this step went
 var _toe: float = 0.0
 var _block: float = 0.0
 var _caught: float = 0.0
+var _away: float = 0.0
 var _press: float = 0.0 # 0..1: the point stands on the other body, and the blade bends
 var _landed: int = -1 # which place of the other fencer the point stands on
 var _hand := Vector3(0.40, 1.08, 0.15)
@@ -133,23 +141,49 @@ func target_place(which: int) -> Vector3:
 	return to_global(_bone[place[0]] * (place[1] as Vector3))
 
 
+## Which place on this body should the other point go to? The wanted one, or the next one that the guard of this sword doesn't hide from the eye of the camera: everybody has to see that a hit is no touch on the guard.
+func open_target(which: int, eye: Vector3) -> int:
+	var guard: Vector3 = _parts[&"bell"].global_position - eye
+	var best: int = which
+	var widest: float = 0.0
+	for i: int in TARGETS.size():
+		var free: float = (target_place(which + i) - eye).angle_to(guard) * guard.length()
+		if free > 0.16:
+			return which + i
+		if free > widest:
+			widest = free
+			best = which + i
+	return best
+
+
 ## A place on top of the sword arm, in the world: a straight arm is what the point meets first. along = metres from the elbow.
 func arm_place(along: float = 0.11) -> Vector3:
 	return to_global(_bone[&"lowerarm_r"] * Vector3(0.0, along, 0.0) + Vector3(0.0, 0.046, 0.0))
 
 
-## Can the point of this sword get there, with a straight arm?
-func can_touch(place: Vector3) -> bool:
-	return (_bone[&"upperarm_r"].origin as Vector3).distance_to(to_local(place)) < _long(&"upperarm_r", &"lowerarm_r") + _long(&"lowerarm_r", &"hand_r") + 0.095 + BLADE_AT + BLADE - 0.012
+func _lunge_to(f: Bout.Fencer) -> float:
+	return clampf((f.disp + further) / Num.LUNGE_LENGTH, 0.0, 1.05)
 
 
-## Where this sword lands on the other fencer: the body. If that is too far away, the arm, and then the hand. It stays the same place until the touch is over.
-func landing_place(foe: Node3D, which: int) -> Vector3:
-	var places: Array[Vector3] = [foe.target_place(which), foe.arm_place(0.02), foe.arm_place(0.11), foe.arm_place(0.20), foe.arm_place(0.29)]
+## Can the point of this sword get there, with a straight arm? still = the body still comes so many metres nearer.
+func can_touch(place: Vector3, still: float = 0.0) -> bool:
+	return -still + (_bone[&"upperarm_r"].origin as Vector3).distance_to(to_local(place)) < _long(&"upperarm_r", &"lowerarm_r") + _long(&"lowerarm_r", &"hand_r") + 0.095 + BLADE_AT + BLADE - 0.012
+
+
+## Where this sword lands on the other fencer: the body. If the wanted place is too far away, another place on the body, then the arm. It stays the same place until the touch is over.
+func landing_place(foe: Node3D, which: int, f: Bout.Fencer, arm_is_long: bool) -> Vector3:
+	var places: Array[Vector3] = []
+	for i: int in TARGETS.size():
+		places.append(foe.target_place(which + i))
+	for along: float in [0.02, 0.11, 0.20, 0.29]:
+		places.append(foe.arm_place(along))
 	if _landed < 0:
+		var still: float = maxf(0.0, _lunge_to(f) - _far) * Num.LUNGE_LENGTH
 		_landed = 0
-		while _landed < places.size() - 1 and not can_touch(places[_landed]):
+		while _landed < places.size() - 1 and not can_touch(places[_landed], still):
 			_landed += 1
+			if arm_is_long and _landed > 0 and _landed < TARGETS.size(): # a long arm is in front of the body
+				_landed = TARGETS.size()
 	return places[_landed]
 
 
@@ -165,7 +199,7 @@ func tip() -> Vector3:
 ## Call it every picture. aim = where the point goes (in the world). touching = the point is on the other body now.
 func show_fencer(f: Bout.Fencer, delta: float, fencing: bool, aim: Vector3, touching: bool) -> void:
 	_time += delta
-	_far = move_toward(_far, clampf(f.disp / Num.LUNGE_LENGTH, 0.0, 1.05), delta * 5.5) # two bodies that push each other away do it in one moment. Here it takes a little longer
+	_far = move_toward(_far, _lunge_to(f), delta * (8.0 if further > 0.0 else 5.5)) # two bodies that push each other away do it in one moment. Here it takes a little longer
 	var p: float = _far
 	var quick: float = 1.0 - exp(-delta * 34.0)
 	flinch = move_toward(flinch, 0.0, delta * 2.2)
@@ -307,12 +341,16 @@ func _leg(side: StringName, foot: Vector3, knee_to: Vector3, toes: Vector3, toe_
 func _move_sword_arm(f: Bout.Fencer, delta: float, quick: float, aim: Vector3, touching: bool) -> void:
 	_block = lerpf(_block, 1.0 if f.arm == Bout.Arm.BLOCK and f.arm_t < Num.BLOCK_START + Num.BLOCK_WORKS + 0.06 else 0.0, 1.0 - exp(-delta * (42.0 if f.arm == Bout.Arm.BLOCK else 12.0)))
 	_caught = lerpf(_caught, 1.0 if f.arm == Bout.Arm.CAUGHT else 0.0, 1.0 - exp(-delta * (40.0 if f.arm == Bout.Arm.CAUGHT else 9.0)))
+	if blade_time > delta:
+		delta = blade_time
+		quick = 1.0 - exp(-delta * 34.0)
+	_away = 0.0 if touching else lerpf(_away, away, 1.0 - exp(-delta * (30.0 if away > _away else 16.0)))
 	var reach: float = maxf(f.ext, _block * 0.4) * (1.0 - stand)
 	var from: Vector3 = _shoulder(&"_r", Vector3(1.0, 0.25, 0.0), 0.35 * reach)
 	var bent: Vector3 = from + (Vector3(0.33, -0.11, 0.07) if is_you else Vector3(0.30, -0.19, 0.04)) # a little higher, so that you see your own hand
 	var hand: Vector3 = bent.lerp(from + Vector3(0.600, 0.015, 0.0), f.ext)
 	hand = hand.lerp(from + Vector3(0.36, -0.18, 0.12), _block) # sixte: the hand goes a little out, and the elbow stays close to the body
-	hand = hand.lerp(from + Vector3(0.37, 0.06, 0.13), _caught)
+	hand = hand.lerp(from + Vector3(0.35, 0.00, 0.03), _caught)
 	hand = hand.lerp(from + Vector3(0.24, -0.36, 0.09), rest * (1.0 - f.ext))
 	hand = hand.lerp(from + Vector3(0.12, -0.50, 0.11), stand)
 	hand = hand.lerp(from + Vector3(0.235, 0.0, -0.10) if stand > 0.5 else from + Vector3(0.20, 0.06, -0.06), salute)
@@ -320,7 +358,7 @@ func _move_sword_arm(f: Bout.Fencer, delta: float, quick: float, aim: Vector3, t
 	var aim_local: Vector3 = to_local(aim)
 	var dir: Vector3 = (aim_local - _hand).normalized()
 	dir = dir.lerp(Vector3(0.74, 0.62, -0.20), _block * 0.9).normalized()
-	dir = dir.lerp(Vector3(0.72, 0.30, 0.62), _caught).normalized()
+	dir = dir.slerp(ASIDE.normalized().slerp(UPRIGHT.normalized(), clampf(_away - 1.0, 0.0, 1.0)), maxf(minf(_away, 1.0) * (1.0 - _block), _caught)).normalized() # a block in sixte pushes the other blade up and to the left of the person who holds it. On the screen that is beside the body, for both of them
 	dir = dir.lerp(Vector3(0.84, -0.52, 0.10), rest * (1.0 - f.ext) * (1.0 - salute)).normalized()
 	dir = dir.lerp(Vector3(0.62, -0.78, 0.06), stand * (1.0 - salute)).normalized()
 	dir = dir.lerp(Vector3(0.10, 1.0, 0.0), salute).normalized()
@@ -340,6 +378,7 @@ func _move_sword_arm(f: Bout.Fencer, delta: float, quick: float, aim: Vector3, t
 	_bone[&"hand_r"] = Transform3D(fist, wrist)
 	_bend_blade(_hand + _dir * BLADE_AT, aim_local)
 	_parts[&"bell"].transform = _along(_hand + _dir * GUARD_AT, _dir)
+	_parts[&"rim"].transform = _parts[&"bell"].transform
 	_parts[&"pad"].transform = _parts[&"bell"].transform
 	_parts[&"stem"].transform = _parts[&"bell"].transform
 	_parts[&"bar"].transform = _bone[&"hand_r"] * Rest.frame(Vector3(-0.034, 0.100, -0.026), Vector3(0.058, 0.088, -0.024), Vector3(0.0, 1.0, 0.0))
@@ -421,7 +460,8 @@ func _bend_blade(from: Vector3, aim: Vector3) -> void:
 # --- the clothes and the sword ---------------------------------------------------------------------------------
 
 func _make_sword() -> void:
-	_add(&"bell", Shapes.loft([[0.026, 0.0005, 0.0005, 0.0, 0.0], [0.0255, 0.016, 0.016, 0.0, 0.0], [0.0215, 0.034, 0.034, 0.0, 0.0], [0.0125, 0.0500, 0.0500, 0.0, 0.0], [0.0000, 0.0605, 0.0605, 0.0, 0.0], [-0.0140, 0.0660, 0.0660, 0.0, 0.0], [-0.0205, 0.0672, 0.0672, 0.0, 0.0], [-0.0222, 0.0666, 0.0666, 0.0, 0.0], [-0.0205, 0.0650, 0.0650, 0.0, 0.0]], 40), _steel(Color(0.93, 0.94, 0.96), 0.27))
+	_add(&"bell", Shapes.loft([[0.026, 0.0005, 0.0005, 0.0, 0.0], [0.0255, 0.016, 0.016, 0.0, 0.0], [0.0215, 0.034, 0.034, 0.0, 0.0], [0.0125, 0.0500, 0.0500, 0.0, 0.0], [0.0000, 0.0605, 0.0605, 0.0, 0.0], [-0.0140, 0.0660, 0.0660, 0.0, 0.0], [-0.0205, 0.0672, 0.0672, 0.0, 0.0], [-0.0222, 0.0666, 0.0666, 0.0, 0.0], [-0.0205, 0.0650, 0.0650, 0.0, 0.0]], 40), Clothes.on_person(Clothes.bowl()))
+	_add(&"rim", Shapes.loft([[-0.0190, 0.0669, 0.0669, 0.0, 0.0], [-0.0186, 0.0684, 0.0684, 0.0, 0.0], [-0.0205, 0.0690, 0.0690, 0.0, 0.0], [-0.0224, 0.0684, 0.0684, 0.0, 0.0], [-0.0230, 0.0666, 0.0666, 0.0, 0.0], [-0.0222, 0.0648, 0.0648, 0.0, 0.0]], 40), Clothes.cloth(Color(0.060, 0.064, 0.075), 0.0, 0.0, 0.55, 0.25)) # its edge is a thin dark line
 	_add(&"pad", Shapes.loft([[-0.0205, 0.0651, 0.0651, 0.0, 0.0], [-0.0130, 0.0635, 0.0635, 0.0, 0.0], [0.0000, 0.0580, 0.0580, 0.0, 0.0], [0.0110, 0.0470, 0.0470, 0.0, 0.0], [0.0165, 0.0300, 0.0300, 0.0, 0.0], [0.0180, 0.0005, 0.0005, 0.0, 0.0]], 40), Clothes.cloth(Color(0.050, 0.052, 0.060), 0.0, 0.0, 0.85, 0.10)) # the inside: dark metal in the shadow, with a thin dark pad
 	var black: Material = Clothes.cloth(Color(0.045, 0.047, 0.052), 0.0, 0.0, 0.70, 0.14)
 	_add(&"stem", Shapes.loft([[0.018, 0.0075, 0.0075, 0.0, 0.0], [-0.012, 0.0085, 0.0085, 0.0, 0.0], [-0.024, 0.0075, 0.0075, 0.0, 0.0], [-0.027, 0.0005, 0.0005, 0.0, 0.0]], 16), black)

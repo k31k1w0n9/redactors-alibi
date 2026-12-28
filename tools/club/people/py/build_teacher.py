@@ -79,8 +79,8 @@ def main(poses_file,path):
     for k in P2: # the collar is built on his neck in both poses
         nv_=move(H.V[u_]+p.J['head'],H.W[u_],R,Q[k]); f_=Sm['shirt'][1]; S_=CO.build((D[k]['shirt'],V0_,f_,normals(D[k]['shirt'],f_),p.J['neck_01'][1]),(D[k]['vest'],normals(D[k]['vest'],Sm['vest'][1])),(nv_,normals(nv_,nf_)),Q[k]['head'][:3,3],Q[k]['spine_03'][:3,0],high=H.V[u_][:,1]>-.066)[0]; Cp[k],Fc=grid(S_); out_=((S_[8]-S_[2])*normals(Cp[k],Fc).reshape(S_.shape)[8]).sum(); Fc=Fc if out_>0 else Fc[:,::-1]     # the leaf looks away from his neck
     nr_,nc_=S_.shape[:2]; ang=np.linspace(OPEN,360-OPEN,nc_); ang=np.minimum(ang,360-ang); kn=(np.array([.10,.16,.26,.36,.40,.40,.38,.32,.24,.18,.15,.15,.16])[:,None]*(.25+.75*sm(45,110,ang))[None]).ravel(); Wc=np.zeros((nr_*nc_,len(BODY))); Wc[:,ix('neck_01')]=kn; Wc[:,ix('spine_03')]=1-kn; Wc4=four(Wc)[2]; Vc=back(Cp['stand'],normals(Cp['stand'],Fc),Wc4,Q['stand'],R)[0]
-    hands={}
-    for q in ('_r','_l'): h=Hand(p,q); V=h.pose(((30,38,22),(36,42,24),(40,44,26),(44,46,26)),1.,(18,0,16,10)); W=np.zeros((len(V),len(BODY))); W[:,ix('lowerarm'+q)]=h.W[:,-1]; W[:,ix('hand'+q)]=1-h.W[:,-1]; hands['hand'+q]=(V,h.F,four(W)[2])
+    import hands as HD_; hands={}; opens={}
+    for q in ('_r','_l'): h=Hand(p,q); V=h.pose(((30,38,22),(36,42,24),(40,44,26),(44,46,26)),1.,(18,0,16,10)); W=np.zeros((len(V),len(BODY))); W[:,ix('lowerarm'+q)]=h.W[:,-1]; W[:,ix('hand'+q)]=1-h.W[:,-1]; hands['hand'+q]=(V,h.F,four(W)[2]); O_=h.pose(HD_.OPEN,HD_.OPEN_SIDE,HD_.OPEN_THUMB); opens['hand'+q]={'open':(O_-V,normals(O_,h.F)-normals(V,h.F))}
     fl=p.J['foot_r'][1]; sk=(w.trousers[0]-p.J['foot_r'])[w.trousers[0][:,0]>0]; shoes={q:dict(shoe(fl,sg,-.066,.214)) for q,sg in (('_r',1),('_l',-1))}; nk=np.all(H.V[:,1][H.F]<-.030,1)&~np.all((H.V[:,1][H.F]<-.098)&((np.abs(H.V[:,0][H.F])>.050)|(H.V[:,2][H.F]>.025)),1); up=np.all(H.V[:,1][H.F]>-.062,1); (bv,bf),(hv,hf,hn,hu,hc)=HR.swept(H)
     jobs=[]; seat=(np.array([[-.95,.499,-.163],[.62,.499,-.163],[.62,.499,.297],[-.95,.499,.297]]),np.array([[0,2,1],[0,3,2]]))
     for k in P2:
@@ -141,7 +141,7 @@ def main(poses_file,path):
     H.paint(); from PIL import Image; Image.fromarray(H.img).save(path.replace('.bin','_skin.png')); vs,us,fs_=H.split()
     def part(name,m,W=None,off=0.,a=None): u=np.unique(fs_[m]); new=-np.ones(len(vs),int); new[u]=np.arange(len(u)); i=vs[u]; o.put(name,H.V[i]+(p.J['head'] if W is not None else 0)-H.N[i]*(off[i] if np.ndim(off) else off),new[fs_[m]],H.N[i],None if W is None else four(W[i])[2],None,None,us[u]*[1,-1]+[0,1],np.ones((len(u),3)),None,a[i])
     part('head',up,a=lamp(7,None,'head')); part('neck',nk,H.W,(.0008+.0050*sm(-.098,-.122,H.V[:,1])*sm(.0,-.03,H.V[:,2])+.0110*sm(-.126,-.146,H.V[:,1]))[:,None],lamp(6))
-    for i,(n,(V,F,W)) in enumerate(hands.items()): o.put(n,V,F,None,W,None,col=np.tile([.60,.385,.290],(len(V),1)),light=lamp(4+i,arm=np.ones(len(V))),arm=np.ones(len(V)))
+    for i,(n,(V,F,W)) in enumerate(hands.items()): o.put(n,V,F,None,W,None,col=np.tile([.60,.385,.290],(len(V),1)),light=lamp(4+i,arm=np.ones(len(V))),arm=np.ones(len(V)),shapes=opens[n])
     from scipy.spatial import cKDTree; la=lamp(8,None,'head'); o.put('hair_base',bv,bf,col=np.tile([.50,.475,.44],(len(bv),1)),light=la); o.put('hair',hv,hf,hn,uv=hu,col=hc,light=la[cKDTree(bv).query(hv)[1]]); lh=lamp(7,None,'head'); v,f,t_=H.brows(); o.put('brows',v,f,col=np.clip(t_[:,None]*[.300,.272,.250],0,1),light=lh[cKDTree(H.V).query(v)[1]]); v,f,n,u=H.glasses(); o.put('glasses',v,f,n,uv=u)
     for (e,V,F,k),q in zip(H.eyeballs(),('_r','_l')): o.put('eye'+q,V,F,None,None,None,None,None,k*.8)
     own=lambda L,far=.10:[pack([q]*3) for q in [bake_open(V,normals(V,F),L,far=far,n=48,eps=.002) for V,F in L]]

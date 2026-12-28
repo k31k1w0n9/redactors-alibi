@@ -225,6 +225,14 @@ static func leather(colour := Color(0.90, 0.90, 0.885)) -> ShaderMaterial:
 	return cloth(colour, 0.25, 0.0, 0.82, 0.12) # old, dull leather
 
 
+## The guard of a sword: a dark steel bowl, see fencer_cloth.gdshader.
+static func bowl() -> ShaderMaterial:
+	return _once("bowl", func() -> Material:
+		var mat: ShaderMaterial = cloth(Color(1.0, 1.0, 1.0), 0.0, 0.0, 0.3, 0.5).duplicate()
+		mat.set_shader_parameter("bowl", 1.0)
+		return mat)
+
+
 ## One mesh, three colours: the points know where the leather guards around the toe, the laces and the heel begin.
 static func shoe(main: Color, guard: Color, heel: Color, rough: float, gloss: float) -> ShaderMaterial:
 	return _once("shoe%s%s%s" % [main, guard, heel], func() -> Material:
