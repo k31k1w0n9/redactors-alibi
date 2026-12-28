@@ -417,8 +417,8 @@ func _hang_up() -> void:
 	_look(t.parallel(), &"leah", 1.1).set_delay(0.20)
 	t.parallel().tween_method(world.set_focus, 0.95, 3.6, 0.7).set_delay(0.25)
 	t.parallel().tween_method(world.walk_leah_in, 0.0, 1.0, 2.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).set_delay(0.45)
-	for i: int in range(4):
-		t.parallel().tween_callback(AudioManager.play_footstep.bind(false)).set_delay(1.15 + i * 0.36)
+	for down: float in [1.03, 1.40, 1.73, 2.07, 2.43]: # when her feet come down
+		t.parallel().tween_callback(AudioManager.play_footstep.bind(false)).set_delay(down)
 	t.parallel().tween_method(world.set_door, 1.0, 0.0, 0.80).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN).set_delay(2.05) # it falls shut behind her
 	t.parallel().tween_method(world.set_focus, 3.6, 1.9, 0.9).set_delay(1.75)
 	t.parallel().tween_callback(AudioManager.play_mug).set_delay(2.80)

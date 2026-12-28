@@ -10,7 +10,7 @@ This is Step A of HANDOFF.md. It is only a test. Nothing in the game opens it, a
 | `fencing_bout.gd` | The rules, without pictures: who moves, who hits, who has how many touches |
 | `fencing_person.gd` | Person A (always attacks first) and person B (only waits) |
 | `fencing_figure.gd`, `fencing_shapes.gd`, `fencing_mask.gdshader` | The white fencer, made in code |
-| `fencer_motion.gd` | What makes the body look alive: breath, weight on one leg, and what comes a little later than the rest. Every person has an own line in `WAYS` |
+| `fencer_motion.gd` | What makes the body look alive: breath, weight on one leg, and what comes a little later than the rest. Every person has an own line in `WAYS`. After a new pose (`GUARD_BACK`, `ATTACK_BACK`, `EASY_BACK` in `fencing_figure.gd`) run `tools/club/people/make_people.sh` again, or the folds don't fit |
 | `fencing_room.gd` | The grey room and the strip |
 | `fencing_board.gd` | The score with the two lamps |
 | `fencing_sounds.gd` | All sounds, made in code |

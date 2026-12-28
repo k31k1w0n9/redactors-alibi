@@ -159,7 +159,10 @@ Hale's thoughts in Office 304 are not in a file of their own: `_think()` in `sce
 | `world/city_hall_set.gd` | **What every room of the building shares:** wall, floor, skirting, ceiling height, hanging lamp, window, door |
 | `world/written_cards.gd` | Words on small cards in a room: name cards, tape labels, key labels. The blank cards are parts of the model with the names `Card0`, `Card1` ... |
 | `world/interrogation_bay_3d.gd`, `interrogation_bay_look.gd` | The room with Reyes, both people who sit there, and the light on their faces |
-| `world/seated_body.gd` | **How a person at a desk moves:** breath, lean, nods, one hand while speaking, very still while lying, a shock from the head down. Every person has an own line in `WAYS`. Only Reyes has arm joints until now (`tools/blender/bodies/seat_body.py`) |
+| `world/living_body.gd` | **What every person of the talk scenes has in common:** breath, a back that bends, shoulders, arms that find their hands, eyes that go before the head |
+| `world/seated_body.gd` | **How Reyes and Sterling move at the desk:** lean, nods, one hand while speaking, very still while lying, a shock from the head down and calm again after some seconds. Every person has an own line in `WAYS`, and `OWN` says where a mood looks different |
+| `world/standing_body.gd` | **How Leah walks and stands,** and the person behind the glass of Office 304: a foot that carries the body stays on the floor, the hips go over it, the chest turns against them |
+| `world/soft_hand.gd` | The fingers of one hand: each one bends in its own way and stops at the desk or the book |
 | `world/soft_follow.gd` | A number that follows another one softly. All bodies use it |
 | `world/marsh_office_3d.gd` | Sterling's office around her. It stands in the same place as the room with Reyes, and only one of them shows |
 | `world/first_minute_3d.gd`, `morning_desk_3d.gd`, `title_desk_3d.gd` | The rooms of the start. Leah blinks and talks in `morning_desk_3d.gd` (`_live`) |
@@ -397,7 +400,7 @@ Every model is CC0 or made for this game. `ASSETS_LICENSES.md` has the list. Add
 ### Sterling, Reyes and Leah
 
 - **Sterling was called Marsh until 27 December.** Every text, sign and comment has the new name. File names, folders, node names and ids keep the old one (`char_marsh_office.glb`, `face_marsh.png`, `C1_BAY_MARSH_00`), and that is fine: no player sees them. `_check_the_old_name_is_gone` in `test_texts.gd` looks for the old name as a word of its own.
-- Files: `assets/characters/char_marsh_office.glb` (hair up, grey jacket), `char_marsh_1968_v2.glb` (before 26 December), `char_reyes_1968_v2.glb`, `char_leah_1968.glb`.
+- Files: `assets/characters/char_marsh_office.glb` (hair up, grey jacket), `char_marsh_1968_v2.glb` (before 26 December), `char_reyes_1968_v2.glb`, `char_leah_1968.glb`. The game uses the ones with joints in arms and fingers: `char_marsh_office_v2.glb`, `char_reyes_1968_v3.glb`, `char_leah_1968_v2.glb` (her legs are in the same file). `tools/blender/bodies/give_joints.py` makes them from the files before, and no point of a face or a jacket moves.
 - The head starts from the CC0 MakeHuman head. Then the shape is changed, and the skin is painted by code: every light and dark plane is a shape with corner points in a Python file.
 - The scripts: `tools/blender/v2/marsh_second/`, `marsh_third/` (her new hair and jacket), `reyes/`, `leah/`. They run with Blender's Python module (`bpy`) and numpy.
 - **Weak point:** the scripts have fixed paths to my work folder (`/home/user/work`, `/tmp/mm`). You must change these paths before you can run them. There is no `.blend` file for the new models.
@@ -448,7 +451,6 @@ xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver vulkan
 
 ### Not finished
 
-- Sterling and Reyes sit still. Only Leah moves (`_live` in `morning_desk_3d.gd`)
 - Case 3, 4 and 5 don't exist. F8 shows an early test of the broken glass for Case 3
 - The end of Case 1 with the pen (HANDOFF.md, Step 1)
 

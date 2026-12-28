@@ -19,8 +19,8 @@ const WAYS: Dictionary[StringName, Dictionary] = {
 	},
 }
 const LEGS: Array[String] = ["_l", "_r"]
-const LANDS: float = -0.46 # a foot comes down nearly half a step before the body is over it,
-const LEAVES: float = 0.57 # and goes a little more than half a step after that
+const LANDS: float = -0.55 # a real foot is on the floor for 60 of 100 parts of its way, and both feet together for about 20. It comes down half a step before the body is over it,
+const LEAVES: float = 0.65 # and leaves more than half a step after that
 
 var _path: Curve3D # the way over the floor
 var _gone: float = 0.0
