@@ -23,7 +23,7 @@ func _run() -> void:
 		"P-05": [Vector3(-.18, .74, 1.27), Vector3(-.41, 0, .955), 34.0, 1.6],
 		"P-06": [Vector3(-3.05, 1.20, -.40), Vector3(-2.74, 1.080, -.553), 26.0, .5],  # the side of the lock that the hall sees
 		"P-07": [Vector3(-3.84, 1.46, 6.86), Vector3(-3.80, .81, 7.375), 34.0, .35],
-		"P-08": [Vector3(-4.95, 1.50, 2.68), Vector3(-2.76, 1.46, 2.68), 50.0, .35],  # the glass of 305 and the map beside it
+		"P-08": [Vector3(-2.90, 1.50, 2.78), Vector3(-5.18, 1.46, 2.78), 52.0, .35],  # the glass of 305 and the map beside it
 		"S-glass": [Vector3(-1.32, 1.52, -.93), Vector3(-2.70, 1.44, -.97), 40.0, .0],
 		"S-desk": [Vector3(.1, 1.72, 1.95), Vector3(-.12, .84, -.2), 50.0, .0],
 		"S-door": [Vector3(-4.45, 1.50, .35), Vector3(-2.75, 1.22, -.90), 50.0, .0],
@@ -35,6 +35,7 @@ func _run() -> void:
 	for k in L:
 		if W != "" and not W.split(",").has(k): continue
 		walker.visible = k == "S-glass"; walker.position.z = -1.0
+		m._office.light_the_glass(0.0 if (L[k][0] as Vector3).x < -2.7 else 1.0) # in the hall all light comes from its lamps
 		await shot(k, L[k][0], L[k][1], L[k][2], L[k][3])
 	for who in {"reyes": Vector3(-.167, .034, -1), "marsh": Vector3(-.176, .080, -1)}:
 		if W != "" and not W.split(",").has(who): continue

@@ -9,7 +9,7 @@ const TEST_PROGRESS: String = "user://test_hall_and_closet.cfg"
 const TEST_SAVE: String = "user://test_hall_and_closet_save.json"
 const Plan := preload("res://tests/plan_view.gd")
 const STEP: float = 0.2
-const HALL := Rect2(-5.2, -6.4, 2.46, 11.6)           # from above: x and z in metres. North of Office 304 it goes on for 4 m
+const HALL := Rect2(-5.2, -9.0, 2.46, 14.2)           # from above: x and z in metres. Keiki, 28 December: "Version B"
 const BOXES: Array[String] = ["", "Hale", "Leah", "Novak", "Reyes", "Sterling", "Victor"] # from left to right, as you stand before them
 const CLUES: Array[String] = ["P-01", "P-02", "P-03", "P-04", "P-05", "P-06", "P-07", "P-08"]
 
@@ -31,7 +31,8 @@ func _initialize() -> void:
 		"_check_one_camera_and_what_it_sees", "_check_seven_post_boxes", "_check_the_full_box", "_check_one_tape_is_missing", "_check_the_recorder_is_broken",
 		"_check_the_key_board", "_check_nothing_new_is_a_clue", "_check_the_closet_is_a_room_of_city_hall", "_check_a_person_can_use_everything",
 		"_check_you_can_walk_to_everything", "_check_office_305_has_the_same_door", "_check_reyes_has_a_second_lock", "_check_every_letter_can_be_written", "_check_the_door_log_and_the_tape",
-		"_check_the_bar_says_where_you_are", "_check_the_wall_beside_304_is_too_long", "_check_the_empty_hook_says_nothing_new", "_check_the_house_is_american",
+		"_check_the_bar_says_where_you_are", "_check_a_door_is_missing", "_check_the_empty_hook_says_nothing_new", "_check_the_house_is_american", "_check_odd_and_even_sides",
+		"_check_two_ways_out", "_check_the_elevator", "_check_the_fire_things", "_check_the_light_comes_from_the_lamps", "_check_the_map_is_this_hall", "_check_why_the_hall_was_dark",
 	]:
 		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
 			continue
@@ -352,45 +353,54 @@ func _check_you_can_walk_to_everything() -> void:
 	_finished = true
 
 
-## Beside Office 304 the wall is too long, with room for one more door. Nothing hangs there, and nobody says why (Keiki, 26 December: "Build both").
-func _check_the_wall_beside_304_is_too_long() -> void:
-	var north := AABB(Vector3(-5.35, 0.02, -6.55), Vector3(2.72, 2.90, 4.10))
-	var wall: Dictionary = {}
+## Between 301 and 305 there is a long wall with room for one more door. Nothing hangs where that door would be, and nobody says why (Keiki, 28 December:
+## "Version B", and 26 December: "Build both").
+func _check_a_door_is_missing() -> void:
+	var from: float = (_constant("DOOR_301_Z") as float) + (_constant("DOOR_WIDTH") as float) * 0.5
+	var to: float = _box_of(_thing("PostBoxes")).position.z
+	_assert(to - from > 6.0, "Only %.1f m of empty wall between 301 and the post boxes" % (to - from))
+	_assert((_constant("DOOR_305_Z") as float) - (_constant("DOOR_301_Z") as float) > 8.6, "Room 303 with its 8.6 m does not fit between 301 and 305")
+	var empty := AABB(Vector3(-5.60, 0.02, from + 0.02), Vector3(0.90, 2.90, to - from - 0.04))
+	var wall: int = 0
 	for n: Node in _office().find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		if mi.mesh == null or not mi.is_visible_in_tree():
 			continue
 		var box: AABB = _office().global_transform.affine_inverse() * mi.global_transform * mi.get_aabb()
-		if not north.has_point(box.get_center()):
+		if not empty.has_point(box.get_center()):
 			continue
-		var flat: bool = minf(box.size.x, box.size.z) < 0.22 and maxf(box.size.x, box.size.z) > 0.9 # a wall, its low paint, its rail, its skirting
-		_assert(flat or box.position.y > 2.7, "%s is in the empty part of the hall: %s" % [mi.get_path().get_concatenated_names().get_slice("/Office", 1), box])
-		if flat and absf(box.end.x - box.position.x) < 0.22 and absf(box.get_center().x + 2.7) < 0.12:
-			wall[mi.name] = box
-	_assert(not wall.is_empty(), "There is no wall north of Office 304")
+		var flat: bool = box.size.x < 0.22 and box.size.z > 6.0 # the wall, its low paint, its rail, its skirting, its edge at the ceiling
+		_assert(flat, "%s is on the empty wall: %s" % [mi.get_path().get_concatenated_names().get_slice("/Office", 1), box])
+		wall += 1
+	_assert(wall >= 4, "The empty wall has only %d parts" % wall)
 	for n: Node in _office().find_children("*", "", true, false):
 		if n is Label3D or n.has_meta(&"words"):
-			_assert(not north.has_point(_office().to_local((n as Node3D).global_position)), "Something is written in the empty part of the hall")
-	var free: float = -1.48 - HALL.position.y
-	_assert(free > 4.0, "Only %.1f m of wall beside door 304, no room for one more door" % free)
-	# you can walk there, up to the end
-	var last: float = INF
+			_assert(not empty.has_point(_office().to_local((n as Node3D).global_position)), "Something is written on the empty wall")
+	for n: Node in _office().find_children("*", "", true, false): # and no word in the whole place names it
+		var said: String = (n as Label3D).text if n is Label3D else String(n.get_meta(&"words", ""))
+		_assert(not said.contains("303"), "%s says %s" % [n.name, said])
+	# you can walk to both ends
+	var north: float = INF
+	var south: float = -INF
 	for p: Vector3 in _walk().values():
 		if p.x < -2.8:
-			last = minf(last, p.z)
+			north = minf(north, p.z)
+			south = maxf(south, minf(p.z, HALL.end.y))
 	_office().call("hold_door_open", true)
 	await physics_frame
 	await physics_frame
 	for p: Vector3 in _walk().values():
 		if p.x < -2.8:
-			last = minf(last, p.z)
-	_assert(last < HALL.position.y + 0.6, "You can only walk to %.1f" % last)
-	# the lights hang in equal steps
+			north = minf(north, p.z)
+			south = maxf(south, minf(p.z, HALL.end.y))
+	_assert(north < HALL.position.y + 0.6 and south > HALL.end.y - 0.6, "You can only walk from %.1f to %.1f" % [north, south])
+	# the lights hang in equal steps, and as far from both ends as from each other
 	var lights: Array = (_constant("HALL_LIGHTS") as Array).duplicate()
 	lights.sort()
-	_assert(lights.size() == 3 and lights[0] > HALL.position.y + 0.8, "The lights hang at %s" % [lights])
-	for i: int in range(1, lights.size() - 1):
-		_assert(absf((lights[i] - lights[i - 1]) - (lights[i + 1] - lights[i])) < 0.12, "The lights do not hang in equal steps: %s" % [lights])
+	_assert(lights.size() == 4, "%d lights hang in the hall" % lights.size())
+	var step: float = HALL.size.y / lights.size()
+	for i: int in range(lights.size()):
+		_assert(absf(lights[i] - (HALL.position.y + step * (i + 0.5))) < 0.12, "The lights do not hang in equal steps: %s" % [lights])
 	_finished = true
 
 
@@ -400,7 +410,7 @@ func _check_office_305_has_the_same_door() -> void:
 	var map: Node3D = _thing("Clue_P-08")
 	if door != null and map != null:
 		_assert(door.find_child("DoorLeaf304", true, false) != null, "The door of 305 is another kind of door")
-		_assert(absf(door.global_position.x - (_constant("DOOR_AT") as Vector3).x) < 0.02, "The door of 305 is not in the wall of the hall")
+		_assert(absf(_box_of(door.find_child("DoorFrame304", true, false) as Node3D).end.x - _box_of(_thing("Door304").find_child("DoorFrame304", true, false) as Node3D).position.x - (HALL.position.x - HALL.end.x) - 0.03) < 0.01, "The door of 305 is not in the wall across from 304")
 		_assert(_box_of(door).size.y > 2.0, "The door of 305 is too low")
 		var shapes: Array[Node] = map.find_children("*", "CollisionShape3D", true, false)
 		_assert(shapes.size() == 2, "The clue should be the map and the glass of the door")
@@ -411,7 +421,9 @@ func _check_office_305_has_the_same_door() -> void:
 		var model: Rect2 = Plan.covers(map, 9.0)
 		var frame: Rect2 = Plan.covers(door)
 		_assert(Plan.between(model, frame) > 0.10, "The map hangs over the door frame")
-		_assert(Plan.between(model, Plan.covers(_thing("HallWindowOutside"), 9.0)) > 0.10, "The map hangs over the window of 304")
+		_assert(Plan.between(model, Plan.covers(_thing("PostBoxes"), 9.0)) > 0.10, "The map hangs over the post boxes")
+		_assert(Plan.between(model, Plan.covers(_thing("RoomSign305"), 9.0)) > 0.05, "The map hangs over the number of 305")
+		_assert(model.position.x > HALL.position.x - 0.03 and model.end.x < HALL.position.x + 0.12, "The map does not hang flat on the wall: %s" % model)
 	_finished = true
 
 
@@ -434,7 +446,7 @@ func _check_reyes_has_a_second_lock() -> void:
 	if not hit.is_empty():
 		wood = at.z - (hit["position"] as Vector3).z
 	_assert(absf(wood) < 0.0015, "The lock is %.4f m away from the wood" % wood)
-	_assert(box.position.x < leaf.to_global(Vector3(0.0, 0.0, 0.045)).x, "The lock is not on the side of the hall")
+	_assert(box.end.x > leaf.to_global(Vector3(0.0, 0.0, 0.045)).x, "The lock is not on the side of the hall")
 	for shape: Node in _thing("Clue_P-08").find_children("*", "CollisionShape3D", true, false):
 		var area: AABB = (shape as Node3D).global_transform * AABB(-((shape as CollisionShape3D).shape as BoxShape3D).size * 0.5, ((shape as CollisionShape3D).shape as BoxShape3D).size)
 		_assert(not area.intersects(box), "The second lock is a part of a clue")
@@ -506,7 +518,13 @@ func _check_the_house_is_american() -> void:
 		said.append((n as Label3D).text)
 		_assert(absf((n as Node3D).global_position.y - 1.524) < 0.05, "The sign %s does not hang 60 inches high" % said[-1])
 	said.sort()
-	_assert(said == (["304", "305"] as Array[String]), "The signs in the hall say %s" % [said])
+	_assert(said == (["301", "302", "304", "305", "CLOSET", "STAIR 1", "STAIR 2"] as Array[String]), "The signs in the hall say %s" % [said])
+	_office().call("_set_door", 0.0)
+	for id: String in ["301", "302", "304", "305"]: # beside the door on the side of its knob, on the same wall, with nothing over it
+		var knob: Vector3 = (_thing("Door" + id).find_child("DoorHandle304", true, false) as Node3D).global_position
+		var sign_at: Vector3 = _thing("RoomSign" + id).global_position
+		var beside: float = absf(sign_at.z - knob.z)
+		_assert(beside > 0.15 and beside < 0.45 and absf(sign_at.z - _thing("Door" + id).global_position.z) > 0.6, "The number %s hangs %.2f m from its knob" % [id, beside])
 	var door_side: float = _thing("Door304").global_position.z
 	for thing: String in ["RoomSign304", "CardReader304", "VictorsKey", "WallSwitch"]:
 		_assert(_thing(thing) != null and _thing(thing).global_position.z > door_side + 0.40, "%s is not on the side of the knob" % thing)
@@ -518,4 +536,145 @@ func _check_the_house_is_american() -> void:
 		_assert(int(from_to[0]) == last + 1 and int(from_to[1]) > int(from_to[0]), "The boxes do not hold every day: %s" % days)
 		last = int(from_to[1])
 	_assert(last == 284, "The last box ends with day %d, but Victor died on day 284" % last) # 11 October
+	_finished = true
+
+
+## Most American houses count like this: odd numbers on one side, even numbers on the other, and they go up in the same direction.
+func _check_odd_and_even_sides() -> void:
+	var last: Dictionary = {}
+	for id: String in ["301", "302", "304", "305"]:
+		var at: Vector3 = _thing("Door" + id).global_position
+		var west: bool = at.x < HALL.get_center().x
+		_assert(west == (int(id) % 2 == 1), "%s is on the wrong side of the hall" % id)
+		_assert(at.z > float(last.get(west, -INF)), "The numbers do not go up from north to south at %s" % id)
+		last[west] = at.z
+	_finished = true
+
+
+## 29 CFR 1910.36 and 37: two ways out, far from each other, with a red sign that shines by itself, letters 6 inches high, doors that nobody can lock. What could be
+## taken for a way out has its name on it.
+func _check_two_ways_out() -> void:
+	var one: Node3D = _thing("StairDoor1")
+	var two: Node3D = _thing("StairDoor2")
+	var far: float = Vector2(one.global_position.x - two.global_position.x, one.global_position.z - two.global_position.z).length()
+	_assert(far > HALL.size.length() * 0.5, "The two ways out are only %.1f m from each other" % far)
+	for pair: Array in [[one, "ExitFlatSign", "ExitFlat", "RoomSignStair1"], [two, "ExitFlagSign", "ExitFlag", "RoomSignStair2"]]:
+		var door: AABB = _box_of(pair[0])
+		var plate: MeshInstance3D = _thing(pair[1]).find_child(pair[2], true, false) as MeshInstance3D
+		_assert(plate != null and plate.is_visible_in_tree(), "No red sign over a way out")
+		if plate == null:
+			continue
+		var box: AABB = plate.global_transform * plate.get_aabb()
+		_assert(box.position.y > door.end.y + 0.02 and box.position.y > 2.03 and box.end.y < 2.80, "The sign %s hangs at %.2f m" % [pair[1], box.position.y])
+		_assert(Vector2(box.get_center().x - door.get_center().x, box.get_center().z - door.get_center().z).length() < 0.35, "The sign %s does not hang over its door" % pair[1])
+		_assert(box.size.y > 0.19, "Letters 6 inches high do not fit on the sign %s" % pair[1])
+		var shines: bool = false
+		for i: int in range(plate.mesh.get_surface_count()):
+			var m := plate.get_active_material(i) as StandardMaterial3D
+			shines = shines or m != null and m.emission_enabled and m.emission_energy_multiplier > 0.5
+		_assert(shines, "The sign %s does not shine" % pair[1])
+		_assert((pair[0] as Node3D).find_children("*Lock*", "", true, false).is_empty(), "A way out has a lock")
+		_assert(_thing(pair[3]).global_position.distance_to(Vector3(door.get_center().x, 1.524, door.get_center().z)) < 0.95, "%s is too far from its door" % pair[3])
+	# the one on the side wall stands out, so you read it from both ends of the hall
+	var flag: AABB = (_thing("ExitFlagSign").find_child("ExitFlag", true, false) as MeshInstance3D).global_transform * (_thing("ExitFlagSign").find_child("ExitFlag", true, false) as MeshInstance3D).get_aabb()
+	_assert(flag.size.x > flag.size.z * 2.0, "The sign over the second stairs lies flat on the wall")
+	# who leaves over the second stairs must pass the glass of Reyes's door: that is why he hears the heels and sees somebody tall
+	_assert(absf(two.global_position.z - _thing("Door305").global_position.z) < 0.60, "The second stairs are not across from 305")
+	_finished = true
+
+
+## Law of 1990 and the New York rule for the fire sign: door 36 inches, buttons 42 inches high, floor number and arrows in their places.
+func _check_the_elevator() -> void:
+	var door: Node3D = _thing("ElevatorDoor")
+	var box: AABB = _box_of(door)
+	_assert(absf(box.position.x - HALL.end.x) < 0.05 or absf(box.end.x - HALL.end.x) < 0.20, "The elevator is not in the wall of the hall: %s" % box)
+	_assert(box.end.y > 2.35 and box.end.y < 2.80, "The arrows over the elevator hang at %.2f m" % box.end.y)
+	_assert(box.position.z > HALL.position.y + 0.2 and box.end.z < _box_of(_thing("Door302")).position.z - 0.3, "The elevator stands in the way of something: %s" % box)
+	_finished = true
+
+
+## 29 CFR 1910.157: nobody walks more than 75 feet to an extinguisher. A fire alarm box hangs within 5 feet of each way out, 3 1/2 to 4 1/2 feet high.
+func _check_the_fire_things() -> void:
+	var red: AABB = _box_of(_thing("FireExtinguisher"))
+	_assert(red.position.y < 0.69 and red.end.y > 1.07 and red.end.y < 1.52, "The extinguisher hangs from %.2f to %.2f m" % [red.position.y, red.end.y])
+	_assert(absf(red.get_center().z - HALL.position.y) < 22.8 and absf(red.get_center().z - HALL.end.y) < 22.8, "The extinguisher is too far away")
+	_assert(HALL.end.x - red.position.x < 0.20, "The extinguisher stands %.2f m out of the wall" % (HALL.end.x - red.position.x))
+	for near: String in ["StairDoor2", "HallWindowOutside"]:
+		_assert(not red.intersects(_box_of(_thing(near)).grow(0.05)), "The extinguisher hangs over %s" % near)
+	var boxes: Array[Node] = _office().get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("AlarmBox"))
+	_assert(boxes.size() == 2, "%d fire alarm boxes for 2 ways out" % boxes.size())
+	for i: int in range(boxes.size()):
+		var at: Vector3 = (boxes[i] as Node3D).global_position
+		var near: float = minf(at.distance_to(_thing("StairDoor1").global_position + Vector3(0.0, at.y, 0.0)), at.distance_to(_thing("StairDoor2").global_position + Vector3(0.0, at.y, 0.0)))
+		_assert(near < 1.52 + 0.46 and at.y > 1.07 and at.y < 1.37, "A fire alarm box hangs %.2f m high, %.2f m from the way out" % [at.y, near])
+	_finished = true
+
+
+## Keiki's picture 3 of 26 December, and their no to a club film with weak light: in the hall every shadow comes from a lamp in the ceiling. The two lights that make the glass of
+## door 304 pale are only on while you are in the office and the door is shut.
+func _check_the_light_comes_from_the_lamps() -> void:
+	var lamps: Array = _constant("HALL_LIGHTS")
+	var spots: int = 0
+	for n: Node in _office().find_children("HallSpot*", "SpotLight3D", true, false):
+		var spot := n as SpotLight3D
+		spots += 1
+		_assert(spot.shadow_enabled and spot.global_position.y > 2.80, "%s makes no shadow or hangs too low" % spot.name)
+		_assert(lamps.any(func(z: float) -> bool: return absf(z - spot.global_position.z) < 0.02), "%s does not hang under a lamp" % spot.name)
+	_assert(spots == lamps.size(), "%d lights for %d lamps" % [spots, lamps.size()])
+	var player: Node3D = _main.get("_player")
+	for place: Array in [[Vector3(-4.0, 0.1, 1.5), false], [Vector3(0.6, 0.1, 1.5), true], [Vector3(-4.0, 0.1, -6.0), false]]:
+		player.global_position = place[0]
+		_office().call("_set_door", 0.0)
+		_office().set("_door_wanted", false)
+		for i: int in range(6):
+			await process_frame
+		for id: String in ["CorridorGlassLight", "PaleWallCorridor"]:
+			var light := _thing(id) as OmniLight3D
+			_assert(light.visible == place[1] and (light.light_energy > 0.05) == place[1], "At %s the light %s is %s" % [place[0], id, "on" if light.visible else "off"])
+	for n: Node in _office().find_children("*", "OmniLight3D", true, false): # small red lights of the signs, and the glow around each lamp: they are weak and make no shadow
+		var light := n as OmniLight3D
+		if HALL.has_point(Vector2(light.global_position.x, light.global_position.z)) and not light.name in ["CorridorGlassLight", "PaleWallCorridor"]:
+			_assert(not light.shadow_enabled and light.light_energy < 0.8, "%s is a lamp that nobody sees" % light.name)
+	_finished = true
+
+
+## The map beside 305 is a clue, so it must be this hall: the same numbers on the same sides. One old place on it would be a false clue. The drawing itself is made by
+## tools/pictures/city_hall.py, so this reads the numbers of that script.
+func _check_the_map_is_this_hall() -> void:
+	var script: String = FileAccess.get_file_as_string("res://tools/pictures/city_hall.py")
+	if script == "":
+		_finished = true # a build has no tools folder
+		return
+	var west: Array[String] = ["301", "305"]
+	var walls: Dictionary = {}
+	var find := RegEx.create_from_string("block\\((x0|h1), (-?[0-9.]+), (?:h0|x1), (-?[0-9.]+), '([^']*)'")
+	for hit: RegExMatch in find.search_all(script):
+		walls[hit.get_string(4).get_slice("|", 1) if hit.get_string(4).contains("|") else hit.get_string(4)] = [hit.get_string(1) == "x0", float(hit.get_string(2)), float(hit.get_string(3))]
+	for id: String in ["301", "302", "304", "305"]:
+		_assert(walls.has(id), "%s is not on the map" % id)
+		if walls.has(id):
+			var z: float = _thing("Door" + id).global_position.z
+			_assert(walls[id][0] == west.has(id) and z > walls[id][1] and z < walls[id][2], "On the map %s is in another place than in the hall" % id)
+	for pair: Array in [["ELEVATOR", "ElevatorDoor"], ["STAIRS", "StairDoor2"]]:
+		var z: float = _thing(pair[1]).global_position.z
+		_assert(walls.has(pair[0]) and z > walls[pair[0]][1] and z < walls[pair[0]][2], "On the map %s is in another place than in the hall" % pair[0])
+	_assert(walls.has("") and walls[""][0], "The room without a name is not on the map")
+	_assert(not script.contains("303"), "The map names Room 303")
+	_finished = true
+
+
+## A hall must not go black: a lamp with its own battery goes on when the light goes off. This one was broken that evening and stands on Novak's shelf. Not a clue.
+func _check_why_the_hall_was_dark() -> void:
+	var lamp: Node3D = _thing("BatteryLamp")
+	var box: AABB = _box_of(lamp)
+	var tapes: AABB = _box_of(_thing("DayTapes"))
+	_assert((_constant("CLOSET") as Rect2).has_point(Vector2(box.get_center().x, box.get_center().z)), "The battery lamp is not in the closet")
+	_assert(absf(box.position.y - 1.33) < 0.01 and box.position.x > tapes.position.x - 0.03 and box.end.x < tapes.end.x, "The battery lamp does not stand on the shelf: %s, the shelf is %s" % [box, tapes])
+	for card: Node3D in _cards(_thing("DayTapes")):
+		_assert(card.global_position.x > box.end.x + 0.05, "The battery lamp stands before the tapes")
+	_assert(_words_on(_cards(lamp)) == ["Waiting for a battery."], "Its tag says %s" % [_words_on(_cards(lamp))])
+	for n: Node in lamp.find_children("*", "MeshInstance3D", true, false):
+		for i: int in range((n as MeshInstance3D).mesh.get_surface_count()):
+			var m := (n as MeshInstance3D).get_active_material(i) as StandardMaterial3D
+			_assert(m == null or not m.emission_enabled, "The broken lamp shines")
 	_finished = true

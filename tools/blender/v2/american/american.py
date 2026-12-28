@@ -142,9 +142,9 @@ def stair_door():
         k = yy/n; c = [int(v*(1.0-.46*k)) for v in (176, 202, 216)]; d.line((0, yy, n, yy), fill=tuple(c))
     d.polygon([(0, 330), (n, 190), (n, 236), (0, 376)], fill=(74, 92, 106)); d.polygon([(0, 372), (n, 232), (n, n), (0, n)], fill=(96, 117, 131))                        # the hand rail and the next flight, out of focus
     im = im.filter(ImageFilter.GaussianBlur(13)); d = ImageDraw.Draw(im); q = n/20
-    for i in range(21): d.line((i*q, 0, i*q, n), fill=(52, 64, 74), width=3); d.line((0, i*q, n, i*q), fill=(52, 64, 74), width=3)
-    P.append(sheet('WiredGlass', g, g, (0, f+.010, zc), picmat('StairGlass', im, .25, .55)))
-    P.append(box('k', (W-.09,.0025,.24), (0, f-.001, .145), st, .001, 1)); lx = W/2-.066; dz = door_parts.KNOB
+    for i in range(21): d.line((i*q, 0, i*q, n), fill=(38, 48, 57), width=4); d.line((0, i*q, n, i*q), fill=(38, 48, 57), width=4)
+    P.append(sheet('WiredGlass', g, g, (0, f+.010, zc), picmat('StairGlass', im, .25, .30)))
+    P.append(box('k', (W-.09,.0025,.24), (0, f-.001, .145), mat('StairKick', color='#4C5962', rough=.42, metal=.15), .001, 1)); lx = W/2-.066; dz = door_parts.KNOB
     P.append(box('plate', (.070,.007,.200), (lx, f-.003, dz), br, .003, 3)); kn = door_parts.knob(T, br)
     for h in kn: off(h, lx, y, dz)
     return join('prop_door_stairs', P+kn)
@@ -169,7 +169,7 @@ def exit_sign():
 def elevator():
     """a shut elevator door of an old city hall: two plain metal panels that meet in the middle (as in the Racine County Courthouse, 1932), changed for the law
     of 1990: door 36 inches wide, a raised 3 on both sides 60 inches high, call buttons 42 inches high, two arrows over the door, and the fire sign over the buttons"""
-    fr = frame_mat(); st = mat('ElevatorSteel', tex=texset('elevatorsteel', '#66747E', .05, .40, .06, metal=0, grain=(1,18), bump=.05, seed=431, mottle=1.4), nstr=.25); pl = mat('ElevatorPlate', color='#8B969C', rough=.38, metal=.25); g = gap(); W, H = 36*INCH, 84*INCH; J = .085; P = []; dk = mat('ElevatorDark', color='#14191E', rough=.5)
+    fr = frame_mat(); st = mat('ElevatorSteel', color='#5D6C77', rough=.36, metal=.20, spec=.6); pl = mat('ElevatorPlate', color='#8B969C', rough=.38, metal=.25); g = gap(); W, H = 36*INCH, 84*INCH; J = .085; P = []; dk = mat('ElevatorDark', color='#14191E', rough=.5)
     for s in (-1, 1): P.append(box('j', (J,.165,H+J), (s*(W/2+J/2), .0675, (H+J)/2), fr, .004, 2))
     P.append(box('h', (W, .165, J), (0, .0675, H+J/2), fr, .004, 2)); y = .095
     for s in (-1, 1):
@@ -206,7 +206,10 @@ def extinguisher():
     def wrap(u, v): a = -pi/2+(u-.5)*2*a0; return ((R+.0006)*math.cos(a), y+(R+.0006)*math.sin(a), z0+.130+.140*v)
     P.append(grid('label', wrap, 24, 1, lab))
     zt = z0+.450; P.append(off(lathe('valve', [(.0165,0),(.0165,.022),(.0130,.026),(.0130,.040),(0,.040)], s, 28), 0, y, zt-.004)); P.append(off(lathe('gauge', [(0,.012),(.0145,.012),(.0160,.010),(.0160,0),(0,0)], s, 32), 0, y-.013, zt+.014, rx=90)); P.append(off(lathe('dial', [(0,.0004),(.0132,.0004),(.0132,0)], mat('ExtDial', color='#D8D9D2', rough=.4), 32), 0, y-.0252, zt+.014, rx=90)); P.append(box('needle', (.0012,.0006,.0100), (.001, y-.0262, zt+.018), k, 0))
-    for dz, tilt, l in ((.034, 7, .118), (.062, 16, .108)): P.append(off(box('lever', (l,.020,.005), (0,0,0), s if dz < .05 else k, .002, 2), -l*.30, y, zt+dz+.004, ry=tilt))                                          # carry handle and lever
+    for dz, up, m_ in ((.026, -.010, s), (.052, .014, k)):                                                                            # the carry handle, and over it the lever that you press
+        q = [(.016, y, zt+dz), (-.004, y, zt+dz+.003), (-.040, y, zt+dz+.006+up*.4), (-.078, y, zt+dz+.004+up), (-.096, y, zt+dz-.004+up)]
+        for e in (-.0062, 0, .0062): P.append(tube('lever', [(a, c+e, d) for a, c, d in q], .0042, m_, 10))
+    P.append(box('pivot', (.020, .024, .046), (.012, y, zt+.040), s, .003, 2))
     P.append(tube('ring', [(.017+.010*math.cos(a), y-.012, zt+.046+.010*math.sin(a)) for a in np.linspace(0, 2*pi, 25)[:-1]], .0011, s, 6, closed=True)); P.append(box('tag', (.040,.0010,.066), (.034, y-.024, zt-.010), mat('ExtTag', color='#B9A24A', rough=.8), .0004, 1, rot=(0, math.radians(-8), 0)))
     hose = [(.012, y, zt+.014), (.046, y, zt+.020), (.076, y, zt-.010), (.080, y, zt-.080), (.079, y, zt-.190), (.076, y, zt-.262)]; from_ = [Vector(p) for p in hose]; pts = []
     for i in range(len(from_)-1):
@@ -225,7 +228,7 @@ def alarm_box():
 
 def battery_lamp():
     """an old lamp with its own battery, taken down from the hall: two round heads on a metal box. They point in different ways. Origin: middle of its foot"""
-    b = mat('LampBox', tex=texset('lampbox', '#A7A48F', .07, .52, .07, bump=.10, seed=451, mottle=1.7), nstr=.4); k = mat('LampBlack', color='#17191B', rough=.55); gl = mat('LampGlass', color='#5E666A', rough=.18, spec=.6); rf = mat('LampRing', color='#8F989C', rough=.35, metal=.35); W, H, D = .285, .175, .100
+    b = mat('LampBox', tex=texset('lampbox', '#8E8C7C', .07, .52, .07, bump=.10, seed=451, mottle=1.7), nstr=.4); k = mat('LampBlack', color='#17191B', rough=.55); gl = mat('LampGlass', color='#434A4E', rough=.18, spec=.6); rf = mat('LampRing', color='#8F989C', rough=.35, metal=.35); W, H, D = .285, .175, .100
     P = [box('box', (W, D, H), (0, 0, H/2), b, .006, 3, uv=2.5), box('lid', (W+.003, .004, .012), (0, -D/2-.001, H-.024), b, .001, 1)]; P += [box('v', (.060,.001,.003), (.070, -D/2-.0006, .040+.010*i), gap(), 0) for i in range(4)]
     P.append(off(lathe('pilot', [(0,.003),(.0045,.0025),(.0055,0)], mat('PilotOff', color='#3A1012', rough=.3), 16), -.100, -D/2, .052, rx=90)); P.append(off(lathe('test', [(0,.004),(.0050,.004),(.0055,0)], k, 16), -.078, -D/2, .052, rx=90))
     for s, rz, rx in ((-1, 24, 68), (1, -34, 78)):

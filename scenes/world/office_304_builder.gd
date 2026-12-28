@@ -169,6 +169,7 @@ const CLOSET_LAMP := Vector3(-3.86, 2.03, 6.66)
 const TABLE_AT := Vector3(-3.50, 0.0, 7.385)
 ## Every day has a number, and that is all that stands on a tape. The place of 062 is free. Nobody speaks about it.
 const DAY_TAPES: Array[String] = ["059", "060", "061", "063", "064", "065"]
+const BATTERY_TAG: Array[String] = ["Waiting for a battery."]
 const YEAR_BOXES: Array[String] = ["001-100", "101-200", "201-284"] # yesterday was day 284
 ## MK-3 is not on its hook: it lies on the table. The last key has no name. Never a room number here: MK-3 opens many doors, and K-14 hangs on another list.
 const KEY_HOOKS: Array[String] = ["MK-1", "MK-2", "MK-3", "MK-4", "MK-5", ""]
@@ -191,6 +192,7 @@ var _door_open: float = 0.0
 var _door_wanted: bool = false
 var _door_held: bool = false                      # for tests and pictures: the door stays open
 var _door_spill: SpotLight3D = null               # the light of the hall that falls in while the door is open
+var _glass_lights: Array[OmniLight3D] = []        # they only stand for the glass of door 304 as you see it from inside
 var _door_blocks: Array[CollisionShape3D] = []    # the shut door, and the floor that it swings over
 var _clock_hands: Array[Node3D] = []              # hour, minute, second
 var _clock_evening: bool = false
@@ -290,6 +292,15 @@ func _work_door(delta: float) -> void:
 		_walker_fled = maxf(0.0, _walker_fled - delta / 5.0)
 	_corridor_walker.position.z = lerpf(WALKER_AT.z, WALKER_GONE, go) + _walker_fled * 2.0
 	_corridor_walker.visible = from.x > -2.6 and _door_open <= 0.0 and _walker_fled < 1.0
+	light_the_glass(1.0 - _door_open if from.x > -2.6 else 0.0)
+
+
+## The shape behind the ribbed glass needs a pale wall behind it. In the hall itself all light comes from the lamps in the ceiling, so there these two
+## lights are off: else the camera and the post boxes would throw a shadow that no lamp explains. 1 = you are in Office 304 and its door is shut
+func light_the_glass(amount: float) -> void:
+	for light: OmniLight3D in _glass_lights:
+		light.light_energy = float(light.get_meta(&"full")) * amount
+		light.visible = amount > 0.01
 
 
 func _set_door(amount: float) -> void:
@@ -383,11 +394,14 @@ static func painted_mat(dir: String, tint: Color, uv_scale: float, normal_str: f
 	return m
 
 
-## The red carpet of the offices
+## The stone floor of the hall. It must be hard: Reyes hears sharp heels on it
 static func hall_floor() -> StandardMaterial3D:
-	return pbr_mat("terrazzo_tiles", Color(0.47, 0.63, 0.80), Vector3(0.75, 0.75, 0.75), 0.62, 0.0, 0.35)
+	var m: StandardMaterial3D = pbr_mat("terrazzo_tiles", Color(0.42, 0.60, 0.83), Vector3(0.75, 0.75, 0.75), 0.62, 0.0, 0.35)
+	m.metallic_specular = 0.0 # stone with small stones in it, worn dull. A round white spot on it would look like a lamp that is not there
+	return m
 
 
+## The red carpet of the offices
 static func red_carpet() -> StandardMaterial3D:
 	return pbr_mat("dirty_carpet", Color(0.76, 0.07, 0.09), Vector3(1.15, 1.15, 1.15), 1.0, 0.0)
 
@@ -820,6 +834,8 @@ func _build_closet(cards: WrittenCards) -> void:
 	cards.put(_spawn_glb(self, GLB_TAPE_BOXES, "TapeBoxes", TABLE_AT + Vector3(0.0, 0.0, 0.01), turned), YEAR_BOXES, true)
 	_spawn_glb(self, GLB_VIDEO, "ClosetRecorder", TABLE_AT + Vector3(0.43, 0.75, -0.01), Vector3(0.0, 174.0, 0.0))
 	cards.put(_spawn_glb(self, GLB_TAPES, "DayTapes", Vector3(-3.40, 1.33, wall), turned), DAY_TAPES, true)
+	# why the hall was really dark: a lamp with its own battery must go on when the light goes off, and this one waited here (New York, 1987)
+	cards.put(_spawn_glb(self, GLB_BATTERY_LAMP, "BatteryLamp", Vector3(-3.70, 1.33, wall - 0.105), Vector3(0.0, 176.0, 0.0)), BATTERY_TAG, true)
 	_spawn_glb(self, GLB_BREAKER, "BreakerBox", Vector3(-4.62, 1.50, wall), turned)
 	_spawn_glb(self, GLB_BROOM, "ClosetBroom", Vector3(-5.00, 0.0, wall - 0.205), Vector3(8.2, 0.0, 3.0))
 	cards.put(_spawn_glb(self, GLB_KEYS, "KeyBoard", Vector3(CLOSET.position.x, 1.46, 6.52), Vector3(0.0, 90.0, 0.0)), KEY_HOOKS, false)
@@ -871,7 +887,7 @@ func _way_out(kind: String, over: Vector3, yaw: float, beside: Vector3, stair: S
 	glow.light_specular = 0.2
 	glow.light_volumetric_fog_energy = 0.0
 	CityHallSet.room_sign(self, beside, yaw, stair)
-	_spawn_glb(self, GLB_ALARM, "AlarmBox", Vector3(beside.x, ALARM_HIGH, beside.z), Vector3(0.0, yaw, 0.0))
+	_spawn_glb(self, GLB_ALARM, "AlarmBox" + stair.right(1), Vector3(beside.x, ALARM_HIGH, beside.z), Vector3(0.0, yaw, 0.0))
 
 
 func _build_lighting() -> void:
@@ -921,6 +937,9 @@ func _build_lighting() -> void:
 	pale.light_specular = 0.0
 	pale.light_volumetric_fog_energy = 0.0
 	pale.shadow_enabled = true # or it leaks through the wall into Office 304
+	_glass_lights = [back, pale]
+	for light: OmniLight3D in _glass_lights:
+		light.set_meta(&"full", light.light_energy)
 	for i: int in range(HALL_LIGHTS.size()): # one light under each flat lamp of the hall
 		var spot := SpotLight3D.new()
 		spot.name = "HallSpot%d" % (i + 1)
@@ -929,12 +948,12 @@ func _build_lighting() -> void:
 		spot.light_color = look["hall_color"]
 		spot.light_energy = look["hall_energy"]
 		spot.spot_range = 7.5
-		spot.spot_angle = 70.0
+		spot.spot_angle = 78.0
 		spot.shadow_enabled = true
-		spot.light_specular = 0.25
+		spot.light_specular = 0.4
 		add_child(spot)
 		# the milky pane also lights the ceiling around it a little, as in Keiki's picture 3
-		var around: OmniLight3D = _omni("HallGlow%d" % (i + 1), Vector3(-3.97, HALL_CEILING - 0.42, HALL_LIGHTS[i]), look["hall_color"], look["hall_glow"], 2.0, 1.0)
+		var around: OmniLight3D = _omni("HallGlow%d" % (i + 1), Vector3(-3.97, HALL_CEILING - 0.42, HALL_LIGHTS[i]), look["hall_color"], look["hall_glow"], 2.6, 1.0)
 		around.light_specular = 0.0
 		around.light_volumetric_fog_energy = 0.0
 

@@ -211,7 +211,7 @@ func _check_the_map_shows_the_way() -> void:
 	var map := (_main.get("_office") as Node3D).to_global(_const("res://scenes/world/office_304_builder.gd", "MAP_AT"))
 	var p: Variant = _player()
 	var aim: Callable = func() -> void:
-		p.global_position = map + Vector3(-1.5, -map.y, 0.0)
+		p.global_position = map + Vector3(1.5, -map.y, 0.0)
 		var way: Vector3 = map - (p.global_position + Vector3(0, 1.58, 0))
 		p.look(atan2(-way.x, -way.z), atan2(way.y, Vector2(way.x, way.z).length()))
 		for i: int in range(4):
