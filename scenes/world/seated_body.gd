@@ -1,81 +1,94 @@
 class_name SeatedBody
-extends Node
+extends LivingBody
 ## A person who sits at a table and talks. The hands lie on the table, and the body moves over them: it breathes, leans, nods and gets a shock.
-## Eyes go first, then the head, then the body. Real numbers and where they come from: look/body-movement.md in Keiki's files.
-## Somebody who lies gets very still and hardly breathes. Research says so: liars don't fidget more.
+## Eyes go first, then the head, then the body. Somebody who lies holds still on purpose: research says that liars don't fidget more. You see it in a short breath, tight shoulders and fingers that press.
 
-## Every person has an own way. breath = breaths in a minute, nod = how often this person nods while listening, head = a small lean of the head to the side while listening (degrees), hand = which hand talks, beat = how much the head goes along with the words (degrees)
+## Every person has an own way. breath = breaths in a minute, nod = how often this person nods while listening, head = how the head leans while listening (degrees), hand = which hand talks,
+## beat = how much the head goes along with the words (degrees), gesture = how high this hand goes (metres), shift = how much this person looks for another way to sit, shock = how much a shock shows,
+## calm = after so many seconds the shock is hidden again. wrist, bend and close = how the hands lie: see soft_hand.gd. table = the height of what the fingertips lie on, from the person's own floor. Without it they lie where the model has them.
 const WAYS: Dictionary[StringName, Dictionary] = {
-	&"reyes": {"breath": 14.0, "nod": 0.8, "head": Vector3(1.6, 0.0, 3.0), "hand": "_l", "beat": 2.6}, # smart and a little sly: he looks up at you from a lowered head
+	&"reyes": { # smart and a little sly: he looks up at you from a lowered head, and one finger waits for its moment
+		"breath": 14.0, "nod": 0.8, "head": Vector3(1.6, 0.0, 3.0), "hand": "_l", "beat": 2.8, "gesture": 0.042, "shift": 1.0, "shock": 1.0, "calm": 3.4,
+		"wrist": {"_l": Vector3(11.0, 0.0, 0.0), "_r": Vector3(8.0, 0.0, 3.0)}, "close": 0.45, "table": 1.107, "lies": {"finger": 1},
+		"bend": {"_l": [Vector3(4, 12, 14), Vector3(40, 24, 12), Vector3(40, 31, 16), Vector3(40, 37, 18), Vector3(40, 42, 22)], "_r": [Vector3(2, 16, 10), Vector3(40, 19, 9), Vector3(40, 28, 13), Vector3(40, 39, 20), Vector3(40, 46, 24)]},
+	},
+	&"marsh": { # posh and controlled: a straight back, a high chin, few words with the hands
+		"breath": 11.5, "nod": 0.30, "head": Vector3(-1.8, 0.0, -1.4), "hand": "_r", "beat": 1.7, "gesture": 0.026, "shift": 0.55, "shock": 0.80, "calm": 2.4,
+		"wrist": {"_l": Vector3.ZERO, "_r": Vector3.ZERO}, "close": 0.0, "lies": {"finger": 2},
+		"bend": {"_l": [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO], "_r": [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]},
+	},
 }
-## lean = from the hips, plus is towards you. turn = the body, shoulders = how much they are pulled up (all in degrees). breath and quiet: 1 = like always
+## lean = from the hips, plus is towards you. turn = the body, shoulders = how much they are pulled up, chin = plus is down (all in degrees). breath = how deep, quick = how fast, quiet = how still, hold = how much the fingers press (degrees)
 const STATES: Dictionary[StringName, Dictionary] = {
-	&"COMPOSED": {"lean": 0.0, "turn": 0.0, "shoulders": 0.0, "breath": 1.0, "quiet": 0.0},
-	&"EVASIVE": {"lean": -1.2, "turn": 2.0, "shoulders": 0.6, "breath": 0.8, "quiet": 0.45},
-	&"DECEPTION": {"lean": -3.0, "turn": 4.0, "shoulders": 1.4, "breath": 0.30, "quiet": 0.92},
-	&"TRAP_SPRUNG": {"lean": -6.5, "turn": -2.0, "shoulders": 1.8, "breath": 1.5, "quiet": 0.6},
+	&"COMPOSED": {"lean": 0.0, "turn": 0.0, "shoulders": 0.0, "chin": 0.0, "breath": 1.0, "quick": 1.0, "quiet": 0.0, "hold": 0.0},
+	&"EVASIVE": {"lean": -2.0, "turn": 5.0, "shoulders": 1.0, "chin": 0.8, "breath": 0.8, "quick": 1.1, "quiet": 0.45, "hold": 5.0},
+	&"DECEPTION": {"lean": -4.2, "turn": 7.0, "shoulders": 3.4, "chin": 1.5, "breath": 0.34, "quick": 1.45, "quiet": 0.92, "hold": 15.0},
+	&"TRAP_SPRUNG": {"lean": -5.0, "turn": -2.0, "shoulders": 2.4, "chin": 0.0, "breath": 1.35, "quick": 1.5, "quiet": 0.55, "hold": 9.0},
 }
-const SPINE: Array[StringName] = [&"spine_01", &"spine_02", &"spine_03"]
-const LETTERS_A_SECOND: float = 17.0
-const SHOCK_HOLDS: float = 1.3 # so long nobody breathes after a shock
+## Where somebody is different from that.
+const OWN: Dictionary[StringName, Dictionary] = {
+	&"marsh": { # she never leans away from a question. She sits up even more
+		&"EVASIVE": {"lean": -0.8, "turn": -4.0, "shoulders": 0.4, "chin": -1.8},
+		&"DECEPTION": {"lean": -2.4, "turn": -5.5, "shoulders": 1.8, "chin": -3.0, "hold": 11.0},
+		&"TRAP_SPRUNG": {"lean": -3.6, "turn": 2.0, "shoulders": 1.6, "chin": -1.5},
+	},
+}
+const SHOCK_HOLDS: float = 1.0 # so long nobody breathes after a shock
+const FREE: Array[Vector3] = [Vector3(-6, 4, 2), Vector3(2, 16, 8), Vector3(10, 24, 12), Vector3(18, 32, 16), Vector3(24, 36, 18)] # the fingers of a hand that talks, open and soft
 
 var state: StringName = &"COMPOSED"
-var talks: float = 0.0 # seconds that are left of this answer
 
-var _skel: Skeleton3D
-var _way: Dictionary
-var _bone: Dictionary[StringName, int] = {}
-var _rest: Dictionary[StringName, Transform3D] = {} # where every joint is in the quiet pose, in the skeleton's own space
-var _look := Vector3.ZERO # where the head should look: the talk scene decides that
-var _soft: Dictionary[StringName, SoftFollow] = {}
-var _time: float = 0.0
-var _air: float = 0.0
+var _states: Dictionary[StringName, Dictionary] = {}
 var _shock: float = 99.0 # seconds since the shock
+var _since: float = 99.0 # seconds in this state
 var _said: float = 0.0 # seconds since the first word
 var _nod_in: float = 2.2
 var _nod: float = 99.0
-var _shift_in: float = 9.0
+var _shift_in: float = 7.0
 var _shift := Vector3.ZERO # lean, tilt, side
 var _beat_in: float = 0.0
 var _beat: float = 0.0
 var _beat_side: float = 0.0
-var _hand_up: float = 0.0
-var _rng := RandomNumberGenerator.new()
+var _finger_in: float = 4.0
+var _finger: float = 99.0
 
 
-## Works only for a model whose jacket hangs on the arm joints. Returns null for the others.
+## Works only for a model with joints in its arms and fingers. Returns null for the others.
 static func for_person(who: StringName, skeleton: Skeleton3D) -> SeatedBody:
 	if skeleton == null or not WAYS.has(who):
 		return null
 	var b := SeatedBody.new()
 	b.name = "SeatedBody"
-	b._skel = skeleton
 	b._way = WAYS[who]
-	for id: String in ["spine_01", "spine_02", "spine_03", "neck_01", "head", "eye_l", "eye_r", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r"]:
-		var i: int = skeleton.find_bone(id)
-		if i == -1:
-			b.free()
-			return null
-		b._bone[StringName(id)] = i
-		b._rest[StringName(id)] = skeleton.get_bone_global_rest(i)
-	b._rng.seed = 7
+	if not b._take(skeleton, ["eye_l", "eye_r"]):
+		b.free()
+		return null
+	for id: StringName in STATES:
+		b._states[id] = STATES[id].merged(OWN.get(who, {}).get(id, {}), true)
+	for hand: String in ["_l", "_r"]:
+		if b._way.has("table"):
+			b._hands[hand].rest_on(Plane(Vector3.UP, b._way.table))
+		else:
+			b._hands[hand].rest_where_they_are(b._rest[StringName("hand" + hand)], Vector3.UP)
+		b._hands[hand].close = b._way.close
+	b._rng.seed = 7 + String(who).length()
+	b._time = b._rng.randf() * 9.0
 	return b
-
-
-## Where the head looks, in radians. It gets there by itself, eyes first.
-func look(euler: Vector3) -> void:
-	_look = euler
 
 
 func go_to(next: StringName, instant: bool) -> void:
 	if next == &"TRAP_SPRUNG" and state != next and not instant:
 		_shock = 0.0
+	if next != state:
+		_since = 0.0
 	state = next if STATES.has(next) else &"COMPOSED"
 	if instant:
 		_soft.clear()
 		_shock = 99.0
+		_since = 99.0
 		_shift = Vector3.ZERO
 		_nod = 99.0
+		_finger = 99.0
 		talks = 0.0
 		_beat = 0.0
 		_beat_side = 0.0
@@ -90,94 +103,67 @@ func says(letters: int) -> void:
 	_nod = 99.0
 
 
-func _process(delta: float) -> void:
-	if _skel.is_visible_in_tree():
-		_move(minf(delta, 0.05))
-
-
-func _follow(id: StringName, goal: float, quick: float, delta: float, round_out: float = 1.0) -> float:
-	if not _soft.has(id):
-		_soft[id] = SoftFollow.new()
-	return _soft[id].follow(goal, quick, delta, round_out)
-
-
 func _move(delta: float) -> void:
-	var s: Dictionary = STATES[state]
+	var s: Dictionary = _states[state]
 	_time += delta
 	_shock += delta
+	_since += delta
 	talks = maxf(0.0, talks - delta)
 	_said += delta
 	var free: float = 1.0 - _follow(&"quiet", s.quiet, 5.0, delta) # how freely this person moves now
 	var speaks: float = _follow(&"speaks", 1.0 if talks > 0.0 and _shock > 0.9 else 0.0, 5.0, delta)
+	var composed: float = _follow(&"composed", smoothstep(_way.calm - 1.6, _way.calm, _shock) if state == &"TRAP_SPRUNG" else 0.0, 4.0, delta) # after a shock this person pulls the face and the body together again
 	_small_things(delta, free)
 
-	# the breath. In 0.4, out 0.6 of the time. After a shock it stops, and then comes one long breath out
-	var hold: float = 1.0 if _shock < SHOCK_HOLDS else 0.0
-	if hold == 0.0:
-		_air = fposmod(_air + delta * float(_way.breath) / 60.0 * (1.5 if state == &"TRAP_SPRUNG" else 1.0), 1.0)
-	elif _shock < 0.02:
-		_air = 0.42 # a quick breath in
-	var full: float = _follow(&"full", smoothstep(0.0, 0.40, _air) - smoothstep(0.46, 0.98, _air), 14.0 if _shock < 0.4 else 9.0, delta)
+	# the breath. After a shock it stops, and then comes one long breath out. Somebody who lies takes short, small ones
+	var full: float = 0.0
+	if _shock < SHOCK_HOLDS:
+		if _shock < 0.02:
+			_air = 0.42 # a quick breath in
+		full = 1.0
+	else:
+		full = _breathe(delta, float(_way.breath) * s.quick)
+	full = _follow(&"full", full, 14.0 if _shock < 0.4 else 9.0, delta)
 	var breath: float = full * _follow(&"breath", s.breath, 4.0, delta)
 
-	# a shock goes from the eyes down: head, neck, shoulders, body, hands
-	var jolt: float = _jolt(0.03, 0.10, 0.85)
-	var up: float = _jolt(0.09, 0.13, 1.20)
-	var back: float = _jolt(0.14, 0.20, 1.30)
-	var pull: float = _jolt(0.20, 0.24, 1.60)
+	# a shock goes from the eyes down: head, shoulders, body, hands
+	var jolt: float = _jolt(0.03, 0.10, 0.80)
+	var up: float = _jolt(0.09, 0.14, 1.10)
+	var back: float = _jolt(0.15, 0.22, 1.20)
+	var pull: float = _jolt(0.22, 0.22, 1.50)
 
-	var lean: float = deg_to_rad(_follow(&"lean", s.lean + 3.2 * speaks * (1.0 if state != &"DECEPTION" else 0.25) + _shift.x * free, 5.5 if _shock > 0.6 else 13.0, delta, 0.9) - 2.4 * back - 0.80 * breath)
+	var tight: float = 1.0 - 0.55 * composed
+	var lean: float = deg_to_rad(_follow(&"lean", s.lean * tight + 3.4 * speaks * (1.0 if state != &"DECEPTION" else 0.3) + _shift.x * free, 5.5 if _shock > 0.6 else 13.0, delta, 0.9) - 4.2 * back - 1.0 * breath)
 	var tilt: float = deg_to_rad(_follow(&"tilt", _shift.y * free, 3.2, delta))
-	var turn: float = deg_to_rad(_follow(&"turn", s.turn + 0.8 * rad_to_deg(_look.y) * 0.18, 5.0, delta))
+	var turn: float = deg_to_rad(_follow(&"turn", s.turn + 0.8 * rad_to_deg(_look.y) * 0.18 + _shift.y * free, 5.0, delta))
 	var side: float = _follow(&"side", _shift.z * free, 3.0, delta)
 
-	# hips and back: the lower back bends, the chest turns
-	var last := Transform3D(Basis.IDENTITY, Vector3(side, 0.0, 0.0))
-	var moved: Dictionary[StringName, Transform3D] = {}
+	# hips and back: the lower back bends, the chest turns. A breath lifts the chest
+	var chest := Transform3D(Basis.IDENTITY, Vector3(side, 0.0, 0.0))
 	for i: int in 3:
 		var id: StringName = SPINE[i]
 		var bend := Basis.from_euler(Vector3(lean * [0.55, 0.25, 0.20][i], turn * [0.20, 0.25, 0.55][i], tilt * [1.0, -0.8, -0.9][i]))
 		var joint: Vector3 = _rest[id].origin
-		last = last * Transform3D(bend, joint - bend * joint)
-		moved[id] = last
-		_put(id, last * _rest[id])
+		chest = chest * Transform3D(bend, joint - bend * joint)
+		_put(id, chest * _rest[id])
 
-	# the shoulders go up with a breath, with a shock, and stay a little high when somebody is tense
-	var tense: float = _follow(&"shoulders", s.shoulders, 6.0, delta)
+	# the shoulders go up with a breath, with a shock, and stay high when somebody is tense
+	var tense: float = _follow(&"shoulders", s.shoulders * tight, 5.0, delta)
+	var hold: float = _follow(&"hold", s.hold * tight, 4.5, delta)
 	for hand: String in ["_l", "_r"]:
 		var sign: float = 1.0 if hand == "_l" else -1.0
-		var clavicle := StringName("clavicle" + hand)
-		var lift: float = deg_to_rad(tense + 1.9 * breath + 7.0 * up + 0.5 * sign * rad_to_deg(tilt))
-		var joint: Vector3 = _rest[clavicle].origin
-		var raise := Basis(Vector3.BACK, sign * lift)
-		var here: Transform3D = last * Transform3D(raise, joint - raise * joint)
-		_put(clavicle, here * _rest[clavicle])
-		_arm(hand, here, pull, delta)
+		var talks_now: float = _gesture(speaks, delta) if hand == _way.hand else 0.0
+		var here: Transform3D = _shoulder(hand, chest, deg_to_rad(tense + 2.2 * breath + 7.5 * _way.shock * up + 0.5 * sign * rad_to_deg(tilt) + 1.5 * talks_now), deg_to_rad(3.0 * talks_now + 2.5 * up))
+		_hand_and_arm(hand, here, pull, talks_now, hold, free, delta)
 
 	# the head: eyes first, then the head, the neck, and the body last
 	var listen: Vector3 = _way.head * (1.0 - speaks) * free * (0.0 if state == &"TRAP_SPRUNG" else 1.0)
 	var beat: float = _follow(&"beat", _beat, 11.0, delta, 0.8)
 	var aside: float = _follow(&"beat_side", _beat_side, 6.0, delta)
-	var nod: float = 2.6 * sin(TAU * _nod / 0.95) * (1.0 - smoothstep(0.9, 1.9, _nod)) if _nod < 1.9 else 0.0
-	var drift := Vector3(0.7 * sin(_time * 0.53) + 0.3 * sin(_time * 1.27), 0.9 * sin(_time * 0.41 + 1.0), 0.5 * sin(_time * 0.33 + 2.0)) * free
-	var want: Vector3 = _look + Vector3(deg_to_rad(listen.x + beat + nod + drift.x), deg_to_rad(aside + drift.y), deg_to_rad(listen.z + drift.z))
-	var quick: float = 9.0 if _shock > 0.6 else 24.0
-	var at := Vector3(_follow(&"head_x", want.x, quick * 1.2, delta, 0.85), _follow(&"head_y", want.y, quick, delta), _follow(&"head_z", want.z, quick * 0.55, delta))
-	at.x -= deg_to_rad(5.0 * jolt)
-	# the body leans and turns, but the eyes stay on you: the head takes most of it back
-	var level := Vector3(-0.75 * lean, -0.55 * turn, 0.55 * tilt)
-	var neck_turn := Basis.from_euler(at * 0.4 + level * 0.5)
-	var joint_n: Vector3 = _rest[&"neck_01"].origin
-	var neck: Transform3D = last * Transform3D(neck_turn, joint_n - neck_turn * joint_n)
-	_put(&"neck_01", neck * _rest[&"neck_01"])
-	var head_turn := Basis.from_euler(at * 0.6 + level * 0.5)
-	var joint_h: Vector3 = _rest[&"head"].origin
-	var head: Transform3D = neck * Transform3D(head_turn, joint_h - head_turn * joint_h)
-	_put(&"head", head * _rest[&"head"])
-	var eyes: float = _follow(&"eyes", _look.y, 38.0, delta) # they are there before the head, and go back a little when it comes
-	for eye: StringName in [&"eye_l", &"eye_r"]:
-		var place: Transform3D = head * _rest[eye]
-		_put(eye, Transform3D(place.basis * Basis(Vector3.UP, _look.y * 1.6 + clampf(eyes - at.y, -0.12, 0.12) + clampf(-deg_to_rad(drift.y + aside), -0.05, 0.05)), place.origin))
+	var nod: float = 3.0 * sin(TAU * _nod / 0.95) * (1.0 - smoothstep(0.9, 1.9, _nod)) if _nod < 1.9 else 0.0
+	var drift := Vector3(0.7 * sin(_time * 0.53) + 0.3 * sin(_time * 1.27), 1.1 * sin(_time * 0.41 + 1.0), 0.6 * sin(_time * 0.33 + 2.0)) * free
+	var want: Vector3 = _look + Vector3(deg_to_rad(s.chin * tight + listen.x + beat + nod + drift.x), deg_to_rad(aside + drift.y), deg_to_rad(listen.z + drift.z))
+	_head_and_eyes(chest, want, Vector3(-0.75 * lean, -0.55 * turn, 0.55 * tilt), 9.0 if _shock > 0.6 else 24.0, delta, deg_to_rad(6.0 * _way.shock * jolt), deg_to_rad(drift.y + aside))
 
 
 ## 0..1..0: starts late, is quick, and goes away slowly.
@@ -188,21 +174,27 @@ func _jolt(late: float, quick: float, slow: float) -> float:
 	return smoothstep(0.0, quick, t) * (1.0 - smoothstep(quick + slow * 0.6, quick + slow * 2.5, t))
 
 
-## Now and then: another way to sit, a small nod while listening, a word that gets some weight.
+## Now and then: another way to sit, a small nod while listening, a word that gets some weight, a finger that goes up and down.
 func _small_things(delta: float, free: float) -> void:
 	if delta <= 0.0:
 		return
 	_shift_in -= delta * free
 	if _shift_in <= 0.0:
-		_shift_in = _rng.randf_range(12.0, 21.0)
-		_shift = Vector3(_rng.randf_range(-1.6, 1.0), _rng.randf_range(1.0, 2.2) * (-1.0 if _shift.y > 0.0 else 1.0), 0.0)
+		_shift_in = _rng.randf_range(9.0, 17.0)
+		_shift = Vector3(_rng.randf_range(-2.2, 1.6), _rng.randf_range(1.4, 2.8) * (-1.0 if _shift.y > 0.0 else 1.0), 0.0) * _way.shift
 		_shift.z = 0.006 * _shift.y
 	_nod += delta
 	if talks <= 0.0 and free > 0.7:
 		_nod_in -= delta * float(_way.nod)
 		if _nod_in <= 0.0:
-			_nod_in = _rng.randf_range(6.0, 11.0)
+			_nod_in = _rng.randf_range(5.0, 9.0)
 			_nod = 0.0
+	_finger += delta
+	if talks <= 0.0:
+		_finger_in -= delta
+		if _finger_in <= 0.0:
+			_finger_in = _rng.randf_range(3.5, 8.0) if state != &"DECEPTION" else _rng.randf_range(1.6, 3.2)
+			_finger = 0.0
 	if talks > 0.0 and _shock > 1.0:
 		_beat_in -= delta
 		if _beat_in <= 0.0: # a word with weight: the head goes down with it and up again, never in a fixed rhythm
@@ -216,41 +208,27 @@ func _small_things(delta: float, free: float) -> void:
 		_beat_side = 0.0
 
 
-## The hand stays on the table. The elbow finds its place between it and the shoulder.
-func _arm(hand: String, shoulder_moves: Transform3D, pull: float, delta: float) -> void:
-	var u := StringName("upperarm" + hand)
-	var l := StringName("lowerarm" + hand)
-	var h := StringName("hand" + hand)
-	var a: Vector3 = _rest[u].origin
-	var b: Vector3 = _rest[l].origin
-	var c: Vector3 = _rest[h].origin
-	var from: Vector3 = shoulder_moves * a
-	var to: Vector3 = c + Vector3(0.0, 0.0, -0.030 * pull) # a shock pulls the hands back over the table
-	var wrist := Basis.IDENTITY
-	if hand == _way.hand:
-		var is_open: bool = talks > 0.7 and _said > 0.2 and state != &"DECEPTION" and _shock > 1.5
-		var on: float = 1.0 if is_open else 0.0
-		var lift: float = _follow(&"hand_up", on * (0.75 + 0.25 * sin(_said * 2.3)), 7.0, delta, 0.8)
-		to += Vector3(0.012 * signf(c.x), 0.024, -0.010) * lift
-		wrist = Basis.from_euler(Vector3(deg_to_rad(-7.0 * lift), 0.0, deg_to_rad(-16.0 * signf(c.x) * lift)))
-	var upper: float = a.distance_to(b)
-	var fore: float = b.distance_to(c)
-	var way: Vector3 = to - from
-	var d: float = clampf(way.length(), 0.05, upper + fore - 0.002)
-	way = way.normalized()
-	var along: float = (upper * upper - fore * fore + d * d) / (2.0 * d)
-	var out: Vector3 = b - a - (c - a) * ((b - a).dot(c - a) / (c - a).length_squared()) # where the elbow points in the quiet pose
-	var pole: Vector3 = (out - way * out.dot(way)).normalized()
-	var elbow: Vector3 = from + way * along + pole * sqrt(maxf(0.0, upper * upper - along * along))
-	_put(u, Transform3D(_turned(a, b, out, from, elbow, pole) * _rest[u].basis, from))
-	_put(l, Transform3D(_turned(b, c, out, elbow, to, pole) * _rest[l].basis, elbow))
-	_put(h, Transform3D(wrist * _rest[h].basis, to))
+## 0..1: how far the hand that talks is open. It goes up with the first words, moves with the heavy ones, and lies down before the last.
+func _gesture(speaks: float, delta: float) -> float:
+	var is_open: bool = talks > 0.55 and _said > 0.15 and state != &"DECEPTION" and _shock > 1.5
+	return _follow(&"hand_up", (0.80 + 0.20 * sin(_said * 2.3) - 0.10 * _beat) * float(is_open) * minf(1.0, speaks * 2.0), 6.5, delta, 0.8)
 
 
-## The turn that brings a limb from its quiet place (a to b) to its new place.
-static func _turned(a: Vector3, b: Vector3, out: Vector3, new_a: Vector3, new_b: Vector3, new_out: Vector3) -> Basis:
-	return Basis.looking_at(new_b - new_a, new_out) * Basis.looking_at(b - a, out).transposed()
-
-
-func _put(id: StringName, place: Transform3D) -> void:
-	_skel.set_bone_global_pose(_bone[id], place)
+func _hand_and_arm(hand: String, shoulder: Transform3D, pull: float, opens: float, hold: float, free: float, delta: float) -> void:
+	var rest: Transform3D = _rest[StringName("hand" + hand)]
+	var out: float = signf(rest.origin.x)
+	var first: float = 1.0 if hand == _way.hand else 0.85
+	var to: Vector3 = rest.origin + Vector3(0.010 * out, 0.020, -0.052) * pull * _way.shock * first # a shock pulls the hands back over the table
+	to += Vector3(0.018 * out, 1.0 * _way.gesture, -0.016) * opens
+	var lies: Vector3 = _way.wrist[hand]
+	var turn := Basis(Vector3.RIGHT, deg_to_rad(lies.x + 6.0 * pull)) * Basis(Vector3.UP, deg_to_rad(lies.z)) # the wrist lies on the table, and the knuckles are a little higher
+	var roll: float = deg_to_rad(34.0 * opens) # the thumb goes up and the palm looks to the middle
+	var place := Transform3D(rest.basis * Basis(Vector3.UP, -out * roll) * turn * Basis(Vector3.RIGHT, deg_to_rad(-6.0 * opens)), to)
+	var h: SoftHand = _hands[hand]
+	h.more = hold + 26.0 * pull * _way.shock
+	var idle: float = sin(PI * clampf(_finger / 0.55, 0.0, 1.0)) if hand == _way.hand else 0.0
+	for f: int in 5:
+		h.bend[f] = (_way.bend[hand][f] as Vector3).lerp(FREE[f] if _way.has("table") else Vector3(-4.0 - f, -4.0, -2.0), clampf(opens * 1.3, 0.0, 1.0)) + Vector3(0.0, 1.6 * sin(_time * (0.37 + 0.05 * f) + f * 1.7) * free, 0.0)
+		h.lift[f] = idle * (13.0 if state != &"DECEPTION" else 6.0) if f == _way.lies.finger else 0.0
+	_arm(hand, shoulder, place)
+	h.pose(place, delta)

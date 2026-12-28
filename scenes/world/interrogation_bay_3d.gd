@@ -6,8 +6,9 @@ extends Node3D
 ## rich office (marsh_office_3d.gd), there the glass of a framed honour breaks.
 
 const FLUTED_3D_SHADER_PATH: String = "res://fx/fluted_glass_3d.gdshader"
-const GLB_MARSH: String = "res://assets/characters/char_marsh_office.glb"
-const GLB_REYES: String = "res://assets/characters/char_reyes_1968_v3.glb" # the same model as v2, but its jacket hangs on real arm joints: tools/blender/bodies/seat_body.py
+# the same models as char_marsh_office and char_reyes_1968_v2, but with real joints in the arms, the hands and every finger: tools/blender/bodies/give_joints.py
+const GLB_MARSH: String = "res://assets/characters/char_marsh_office_v2.glb"
+const GLB_REYES: String = "res://assets/characters/char_reyes_1968_v3.glb"
 const GLB_BAY_DESK: String = "res://assets/environment/props/prop_interview_desk_v2.glb"
 const GLB_BAY_DOOR: String = "res://assets/environment/props/prop_bay_door_v2.glb"
 const GLB_BAY_FRAME: String = "res://assets/environment/props/prop_bay_glass_v2.glb"
@@ -45,13 +46,16 @@ var _current_head_rot: Vector3 = Vector3.ZERO
 var _marsh_skel: Skeleton3D
 var _reyes_skel: Skeleton3D
 var _reyes_body: SeatedBody
-var _body: SeatedBody # moves the person who sits here now. null = this model has no arm joints yet, so only the head moves
+var _marsh_body: SeatedBody
+var _body: SeatedBody # moves the person who sits here now. null = this model has no arm joints, so only the head moves
 var _tween: Tween
 var _rig_home_z: float = RIG_HOME_Z_MARSH
 var _face_light: OmniLight3D
 var _powder: Decal
 var _powder_light: OmniLight3D
 var _powder_shown: float = 0.0
+var _powder_home := Transform3D()
+var _powder_light_home := Vector3.ZERO
 var _state_crack: float = 0.0
 var _warrant_crack: float = 0.0
 var _shown_crack: float = 0.0
@@ -85,7 +89,7 @@ func set_suspect(suspect_id: StringName) -> void:
 	_active_rig = _reyes_rig if is_reyes else _marsh_rig
 	_rig_home_z = RIG_HOME_Z_REYES if is_reyes else RIG_HOME_Z_MARSH
 	_active_skel = _reyes_skel if is_reyes else _marsh_skel
-	_body = _reyes_body if is_reyes else null
+	_body = _reyes_body if is_reyes else _marsh_body
 	if _active_skel != null:
 		_head_idx = _find_bone_any(_active_skel, PackedStringArray(["head", "Head", "head_01"]))
 		_neck_idx = _find_bone_any(_active_skel, PackedStringArray(["neck_01", "neck", "Neck"]))
@@ -365,6 +369,9 @@ func _build_suspect_rigs() -> void:
 			_marsh_rig.add_child(folder)
 		_build_powder()
 		_add_layer(_marsh_rig, LAYER_PEOPLE)
+		_marsh_body = SeatedBody.for_person(&"marsh", _marsh_skel)
+		if _marsh_body != null:
+			_marsh_rig.add_child(_marsh_body)
 	else:
 		push_error("InterrogationBay3D: failed to load '%s'" % GLB_MARSH)
 
@@ -411,7 +418,17 @@ func _build_powder() -> void:
 	_powder_light.light_specular = 0.0
 	_powder_light.light_volumetric_fog_energy = 0.0
 	_marsh_rig.add_child(_powder_light)
+	_powder_home = _powder.transform
+	_powder_light_home = _powder_light.position
 	_set_powder(0.0)
+
+
+## The powder stays on the cuff when her arm moves.
+func _process(_delta: float) -> void:
+	if _powder != null and _powder.visible and _marsh_body != null:
+		var moved: Transform3D = _marsh_body.carried(&"lowerarm_l")
+		_powder.transform = moved * _powder_home
+		_powder_light.position = moved * _powder_light_home
 
 
 func _set_powder(amount: float) -> void:

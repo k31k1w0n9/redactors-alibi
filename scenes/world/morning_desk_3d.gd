@@ -55,8 +55,6 @@ const FOV: float = 44.0
 const FOV_AT_DOOR: float = 64.0             # as wide as the first look into Office 304
 ## Leah's way from the hall to your desk, on the floor: through the door, then past the visitor's chair
 const LEAHS_WAY: Array[Vector2] = [Vector2(0.95, -3.42), Vector2(0.95, -2.95), Vector2(0.90, -2.42), Vector2(0.38, -1.92), Vector2(0.04, -1.50), Vector2(-0.01, -1.02)]
-const STEP: float = 0.52                    # one step of Leah, in metres
-const LEG_SWING: float = 0.26
 
 var look: Dictionary = LOOK                 # TitleDesk3D brings its own light
 var camera: Camera3D
@@ -72,6 +70,9 @@ var _is_ringing: bool = false
 var _leah: Node3D
 var _face: MeshInstance3D
 var _skeleton: Skeleton3D
+var _leahs_body: StandingBody
+var _leahs_sheet: Node3D
+var _leahs_sheet_home := Transform3D()
 var _next_blink: float = 1.6
 var _blink: float = -1.0
 var _talk: float = 0.0
@@ -99,7 +100,6 @@ var _door_glass: StandardMaterial3D
 var _hall: Node3D                           # what you see of the hall through the open door
 var _spill: SpotLight3D
 var _way := Curve3D.new()
-var _legs: Array[Node3D] = []
 
 
 func _ready() -> void:
@@ -292,12 +292,11 @@ func walk_leah_in(k: float) -> void:
 	var gone: float = clampf(k, 0.0, 1.0) * full
 	var at: Vector3 = _way.sample_baked(gone, true)
 	var way: Vector3 = _way.sample_baked(minf(gone + 0.22, full), true) - _way.sample_baked(maxf(gone - 0.22, 0.0), true)
-	var steps: float = gone / STEP
 	var walks: float = smoothstep(0.0, 0.25, gone) * smoothstep(0.0, 0.45, full - gone) # she starts and stops softly
-	_leah.position = at + Vector3(0.0, absf(sin(steps * PI)) * 0.012 * walks, 0.0)
+	_leah.position = at
 	_leah.rotation.y = atan2(way.x, way.z) * 0.75 * smoothstep(0.0, 0.70, full - gone) # she looks where she goes, and then at you
-	for i: int in range(_legs.size()):
-		_legs[i].rotation.x = sin(steps * PI) * LEG_SWING * walks * (1.0 if i == 0 else -1.0)
+	if _leahs_body != null:
+		_leahs_body.walk(_way, gone, full, _leah.transform, walks) # her feet, her hips and all the rest
 
 
 ## The tea. Only while you do not look at the desk.
@@ -316,6 +315,8 @@ func is_mug_here() -> bool:
 func say(seconds: float, smile: float) -> void:
 	_talk_for = seconds
 	_smile_to = smile
+	if _leahs_body != null:
+		_leahs_body.says(seconds)
 
 
 ## Leah pushes the book over the desk. 0 = still on her side, above the picture, 1 = in front of you.
@@ -343,13 +344,8 @@ func _live(delta: float) -> void:
 	_shape("talk", _talk)
 	_smile = move_toward(_smile, _smile_to, delta * 1.6)
 	_shape("smile", _smile)
-	if _skeleton != null:
-		var busy: float = 1.0 if _talk_for > 0.0 else 0.35
-		var head: int = _skeleton.find_bone("head")
-		var chest: int = _skeleton.find_bone("chest")
-		var nod := Basis.from_euler(Vector3(0.030 + sin(_time * 1.9) * 0.014 * busy, sin(_time * 0.8) * 0.035, sin(_time * 1.1) * 0.012 * busy))
-		_skeleton.set_bone_pose_rotation(head, _skeleton.get_bone_rest(head).basis.get_rotation_quaternion() * nod.get_rotation_quaternion())
-		_skeleton.set_bone_pose_position(chest, _skeleton.get_bone_rest(chest).origin + Vector3(0.0, sin(_time * 1.6) * 0.0014, 0.0))
+	if _leahs_body != null: # the body lives by itself: standing_body.gd. The blue sheet goes along with the book
+		_leahs_sheet.transform = _leahs_body.carried(&"spine_03") * _leahs_sheet_home
 
 
 func _shape(shape: String, value: float) -> void:
@@ -565,12 +561,13 @@ func _build_things() -> void:
 
 
 ## Leah keeps a copy of everything: a thin blue sheet looks out at the top of her case book, one finger wide. Nobody speaks about it.
-func _blue_copy(book: Node3D, turned := Transform3D.IDENTITY) -> void:
+func _blue_copy(book: Node3D, turned := Transform3D.IDENTITY) -> Node3D:
 	var sheet: Node3D = (load(PROPS + "prop_copy_sheet.glb") as PackedScene).instantiate() as Node3D
 	book.add_child(sheet)
 	sheet.transform = turned * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.010, 0.0195, 0.0))
 	var paper := sheet.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	paper.name = "BlueCopy"
+	return sheet
 
 
 ## A paper that lies on the desk.
@@ -665,17 +662,18 @@ func _build_mug() -> void:
 
 
 func _build_leah() -> void:
-	_leah = (load("res://assets/characters/char_leah_1968.glb") as PackedScene).instantiate() as Node3D
+	_leah = (load("res://assets/characters/char_leah_1968_v2.glb") as PackedScene).instantiate() as Node3D # the same model as char_leah_1968 and prop_leah_legs, with real joints: tools/blender/bodies/give_joints.py
 	_leah.name = "Leah"
 	_leah.position = LEAH_AT
 	add_child(_leah)
 	_face = _leah.find_child("LeahFace", true, false) as MeshInstance3D
 	var skeletons: Array[Node] = _leah.find_children("*", "Skeleton3D", true, false)
 	_skeleton = skeletons[0] as Skeleton3D if not skeletons.is_empty() else null
-	var legs: Node3D = (load(PROPS + "prop_leah_legs.glb") as PackedScene).instantiate() as Node3D
-	_leah.add_child(legs)
-	_legs.assign([legs.find_child("LegLeft", true, false), legs.find_child("LegRight", true, false)])
-	_blue_copy(_leah.find_child("LeahBook", true, false) as Node3D, Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-8.0)), Vector3(0.0, 1.115, 0.165))) # as the book lies in her arms
+	_leahs_body = StandingBody.for_person(&"leah", _skeleton)
+	if _leahs_body != null:
+		_leah.add_child(_leahs_body)
+	_leahs_sheet = _blue_copy(_leah.find_child("LeahBook", true, false) as Node3D, Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-8.0)), Vector3(0.0, 1.115, 0.165))) # as the book lies in her arms
+	_leahs_sheet_home = _leahs_sheet.transform
 	for i: int in range(LEAHS_WAY.size()): # a smooth way through the points
 		var here: Vector2 = LEAHS_WAY[i]
 		var bend: Vector2 = (LEAHS_WAY[mini(i + 1, LEAHS_WAY.size() - 1)] - LEAHS_WAY[maxi(i - 1, 0)]) / 6.0
