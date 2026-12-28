@@ -3,7 +3,7 @@ extends SceneTree
 ## Checks the bout in the club (scenes/club): the real calls in the right order, the referee's arms, the lamps of the hit machine, the sizes of the hall, and the keys.
 ## godot --headless --path . --script res://tests/test_club_bout.gd
 
-const CHECKS: Array[StringName] = [&"_check_words", &"_check_sizes", &"_check_calls", &"_check_lamps", &"_check_bout_and_keys"]
+const CHECKS: Array[StringName] = [&"_check_words", &"_check_sizes", &"_check_calls", &"_check_lamps", &"_check_the_light", &"_check_bout_and_keys"]
 const WORDS: String = "res://data/locale/club_en.en.translation"
 
 var _bad: int = 0
@@ -164,6 +164,34 @@ func _check_lamps() -> void:
 	scene.start_bout(&"A", 3)
 	_frames(scene, 2.0)
 	_want(not box.is_lit(0) and not box.is_lit(1), "at \"En garde!\" the lamps must go out")
+	scene.queue_free()
+	await process_frame
+
+
+## One moon for everything: the hall and the shaders must have the same numbers, and the long shadows must follow the feet.
+func _check_the_light() -> void:
+	var code: String = FileAccess.get_file_as_string("res://scenes/club/club_patch.gdshaderinc")
+	if not code.is_empty(): # the packed game has no text of it
+		var way: Vector3 = ClubHall.WAY
+		_want(code.contains("WAY = vec2(%.1f, %.2f)" % [way.x, way.y]), "the way of the light must be the same in club_hall.gd and club_patch.gdshaderinc")
+		var back: Vector3 = -way.normalized()
+		_want(code.contains("TO_MOON = vec3(%.5f, %.5f, %.5f)" % [back.x, back.y, back.z]), "TO_MOON must be the way back")
+		_want(code.contains("WINDOW_WALL = %.2f;" % ClubHall.WINDOW_WALL), "the window wall must stand in the same place for the light")
+	var high: float = rad_to_deg(asin(-ClubHall.WAY.normalized().y))
+	_want(high > 25.0 and high < 35.0, "the moon stood about 29 degrees high that evening, here it is %.0f" % high)
+	var scene: Node = await _scene()
+	await _frames(scene, 0.3)
+	var shade: ClubShade = null
+	for n: Node in root.find_children("Shade", "ClubShade", true, false):
+		shade = n
+	_want(shade != null and shade.floors.size() == 2, "the floor and the strip must know the people")
+	if shade != null:
+		for m: ShaderMaterial in shade.floors:
+			var balls: PackedVector4Array = m.get_shader_parameter("person")
+			var ends: PackedVector4Array = m.get_shader_parameter("piece_b")
+			_want(balls.size() == ClubShade.MOST and ends.size() == ClubShade.MOST * ClubShade.PIECES, "four people, %d pieces each" % ClubShade.PIECES)
+			_want(balls[0].w > 0.6 and balls[0].w < 1.6, "the first person must be here, the ball is %.2f m" % balls[0].w)
+			_want(ends[13].y > -0.04 and ends[13].y < 0.25, "the shadow must start at the foot, it is %.2f m high" % ends[13].y)
 	scene.queue_free()
 	await process_frame
 

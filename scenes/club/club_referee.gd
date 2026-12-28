@@ -75,7 +75,13 @@ var _from: Dictionary[int, Vector3] = {}
 var _step: Dictionary[int, float] = {1: -1.0, -1: -1.0}
 
 
+## Where every bone is now, in the place of this person.
+func bones() -> Dictionary[StringName, Transform3D]:
+	return _bone
+
+
 func _ready() -> void:
+	add_to_group(&"club_people") # for its shadow on the floor: see club_shade.gd
 	_bones = Skeleton3D.new()
 	add_child(_bones)
 	var skin := Skin.new()

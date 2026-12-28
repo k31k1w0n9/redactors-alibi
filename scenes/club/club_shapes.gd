@@ -9,6 +9,7 @@ var _st := SurfaceTool.new()
 
 func _init() -> void:
 	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_st.set_color(Color.WHITE)
 
 
 ## A flat face with 4 corners, in order around the edge. out = the side that you see.
@@ -26,6 +27,16 @@ func tri(a: Vector3, b: Vector3, c: Vector3, out: Vector3) -> void:
 	_st.set_normal(-n if turn else n)
 	for p: Vector3 in ([a, c, b] if turn else [a, b, c]):
 		_st.add_vertex(p)
+
+
+## A piece of a round face: the first and last corner look along na, the two in the middle along nb. So the light goes over it without steps.
+func round_quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, na: Vector3, nb: Vector3) -> void:
+	var turn: bool = (c - a).cross(b - a).dot(na + nb) < 0.0
+	var at: Array[Vector3] = [a, b, c, d]
+	var looks: Array[Vector3] = [na, nb, nb, na]
+	for i: int in ([0, 2, 1, 0, 3, 2] if turn else [0, 1, 2, 0, 2, 3]):
+		_st.set_normal(looks[i])
+		_st.add_vertex(at[i])
 
 
 func box(at: Vector3, size: Vector3) -> void:
@@ -111,8 +122,10 @@ func panels(fields: ClubShapes, a: Vector2, b: Vector2, low: float, high: float,
 			var q: Vector2 = rings[r + 1]
 			var o: Array = [at.call(u0 + p.x, y0 + p.x, p.y), at.call(u1 - p.x, y0 + p.x, p.y), at.call(u1 - p.x, y1 - p.x, p.y), at.call(u0 + p.x, y1 - p.x, p.y)]
 			var w: Array = [at.call(u0 + q.x, y0 + q.x, q.y), at.call(u1 - q.x, y0 + q.x, q.y), at.call(u1 - q.x, y1 - q.x, q.y), at.call(u0 + q.x, y1 - q.x, q.y)]
+			fields._st.set_color(Color(0.42, 0.42, 0.42) if r == 1 or r == 2 else Color.WHITE) # the groove around a field is dark: see club_wall_light.gdshader
 			for k: int in 4:
 				fields.quad(o[k], o[(k + 1) % 4], w[(k + 1) % 4], w[k], out)
+		fields._st.set_color(Color.WHITE)
 		var l: Vector2 = rings[-1]
 		fields.quad(at.call(u0 + l.x, y0 + l.x, l.y), at.call(u1 - l.x, y0 + l.x, l.y), at.call(u1 - l.x, y1 - l.x, l.y), at.call(u0 + l.x, y1 - l.x, l.y), out)
 

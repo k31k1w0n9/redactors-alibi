@@ -10,7 +10,7 @@ instance uniform vec2 lift = vec2(0.0); // how high the two ends are above the f
 varying vec2 here;
 varying vec2 moved;
 
-const vec3 AWAY = vec3(0.45, 0.0, 0.89); // the light comes through the windows
+const vec3 AWAY = vec3(0.707, 0.0, 0.707); // the same way as WAY in club_patch.gdshaderinc: the light comes through the windows
 
 void vertex() {
 	vec2 all_of_it = half_size + vec2(wide * 3.2 + strong.z + 0.02);

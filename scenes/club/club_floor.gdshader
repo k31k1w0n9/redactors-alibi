@@ -7,6 +7,9 @@ uniform float board_wide = 0.160;
 uniform float board_long = 3.0;
 varying vec3 place;
 #include "res://scenes/club/club_patch.gdshaderinc"
+#include "res://scenes/club/club_shade.gdshaderinc"
+uniform float shade_strong = 0.70; // how dark the soft shadow of a person is
+uniform float sheen = 0.11; // the old varnish gives back a little of the windows
 
 float rnd(vec2 p) {
 	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
@@ -31,10 +34,16 @@ void fragment() {
 	float end = min(in_board.x, board_long - in_board.x);
 	float gap = 1.0 - smoothstep(0.0012, 0.0012 + px * 1.5, side) * smoothstep(0.0010, 0.0010 + fwidth(place.x) * 1.5, end);
 	gap *= clamp(0.0035 / px, 0.12, 1.0); // far away the thin gaps must not flicker
-	ALBEDO = c * (1.0 - 0.60 * gap);
+	vec3 here = place + patch_from;
+	vec2 left = light_left(here);
+	c *= 1.0 - 0.60 * gap;
+	ALBEDO = c * mix(1.0 - shade_strong, 1.0, left.y);
 	NORMAL_MAP = texture(wood_normal, uv).rgb;
 	NORMAL_MAP_DEPTH = 0.10;
 	ROUGHNESS = mix(0.50, 0.56, own) + 0.3 * gap;
 	SPECULAR = 0.34;
-	EMISSION = ALBEDO * patch_light * patch_strong * patch_of(place + patch_from);
+	vec3 way = normalize(here - (CAMERA_POSITION_WORLD - (MODEL_MATRIX[3].xyz - patch_from)));
+	float flat_look = pow(1.0 - clamp(-way.y, 0.0, 1.0), 3.0);
+	EMISSION = c * patch_light * patch_strong * patch_of(here) * left.x;
+	EMISSION += vec3(0.42, 0.60, 0.86) * sheen * (0.25 + flat_look) * windows_on(here, way, 0.16) * mix(0.75, 1.1, own) * (1.0 - gap) * mix(0.45, 1.0, left.y);
 }

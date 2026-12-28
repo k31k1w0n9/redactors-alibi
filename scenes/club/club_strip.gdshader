@@ -1,11 +1,14 @@
 shader_type spatial;
 // The metal strip: dull steel plates with old scratches from many shoes. The lines are painted.
 uniform sampler2D dirt : filter_linear_mipmap, repeat_enable;
-uniform vec3 steel : source_color = vec3(0.385, 0.405, 0.425);
+uniform vec3 steel : source_color = vec3(0.390, 0.412, 0.435);
 uniform vec3 paint : source_color = vec3(0.80, 0.83, 0.86);
 uniform float wide = 1.5;
 varying vec3 place;
 #include "res://scenes/club/club_patch.gdshaderinc"
+#include "res://scenes/club/club_shade.gdshaderinc"
+uniform float shade_strong = 0.70; // how dark the soft shadow of a person is
+uniform float sheen = 0.50; // dull metal gives back the windows, softly
 
 float line(float at, float from, float to) {
 	float px = fwidth(at);
@@ -38,5 +41,11 @@ void fragment() {
 	METALLIC = 0.35 * (1.0 - l);
 	ROUGHNESS = mix(0.40 + 0.18 * big + 0.10 * worn, 0.60, l);
 	SPECULAR = 0.5;
-	EMISSION = ALBEDO * patch_light * patch_strong * patch_of(place + patch_from) * (0.85 + 0.3 * big);
+	vec3 here = place + patch_from;
+	vec2 left = light_left(here);
+	vec3 way = normalize(here - (CAMERA_POSITION_WORLD - (MODEL_MATRIX[3].xyz - patch_from)));
+	float flat_look = pow(1.0 - clamp(-way.y, 0.0, 1.0), 2.0);
+	EMISSION = ALBEDO * patch_light * patch_strong * patch_of(here) * left.x * (0.80 + 0.4 * big);
+	EMISSION += vec3(0.50, 0.68, 0.90) * sheen * (0.35 + flat_look) * windows_on(here, way, 0.20 + 0.10 * fine) * (0.60 + 0.8 * big) * mix(0.35, 1.0, left.y) * (1.0 - l * 0.5);
+	ALBEDO *= mix(1.0 - shade_strong, 1.0, left.y);
 }

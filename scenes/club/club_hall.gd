@@ -32,21 +32,23 @@ const PIER := Vector2(0.76, 0.09) # the flat pillars between the windows: how wi
 const SILL_WOOD: float = 0.045
 const FLOOR_LAYER: int = 64 # the floor and the strip
 const WALL_LAYER: int = 32 # the walls and their wood: one weak light shines only on them, and the light of the windows is drawn on them softly (club_wall_light.gdshader)
-const WAY := Vector3(0.50, -1.10, 1.0) # where the light from outside goes
+const BEAM_LAYER: int = 128 # the light in the air: the mirror of the room must not see it
+const WAY := Vector3(1.0, -0.82, 1.0) # where the light of the moon goes. The same numbers are in club_patch.gdshaderinc, and everything takes them from there
 
 ## All light of this room in one table.
 const LOOK: Dictionary = {
-	"outside": Color(0.80, 0.89, 1.0), "outside_energy": 5.6,
-	"top": Color(0.92, 0.95, 1.0), "top_energy": 1.65,
-	"air": Color(0.66, 0.81, 0.98), "air_energy": 0.52,
-	"back": Color(1.0, 0.90, 0.80), "back_energy": 0.46,
-	"shaft": 0.022, "patch": 1.45,
+	"outside": Color(0.80, 0.89, 1.0), "outside_energy": 3.4,
+	"top": Color(0.92, 0.95, 1.0), "top_energy": 1.40,
+	"air": Color(0.65, 0.82, 0.95), "air_energy": 0.52,
+	"back": Color(1.0, 0.90, 0.80), "back_energy": 0.62,
+	"beam": 0.54, "patch": 4.0, "strip_patch": 1.6,
 }
 
 var own_world: bool = true # false: the game's own camera takes "air", because the game has its own world light
 var air: Environment
 var machine: ClubBox
 
+var _shade := ClubShade.new()
 var _wood_up: StandardMaterial3D
 var _wood_flat: StandardMaterial3D
 var _plaster: StandardMaterial3D
@@ -58,15 +60,18 @@ func _ready() -> void:
 	_white = ClubParts.pale_plaster()
 	_wood_up = ClubParts.wood(true)
 	_wood_flat = ClubParts.wood(false)
-	for paint: Array in [[&"_plaster", 2.3], [&"_wood_up", 0.9], [&"_wood_flat", 0.9]]: # the light of the windows on the walls: see club_wall_light.gdshader
+	for paint: Array in [[&"_plaster", 2.1, 0.0, 0.60], [&"_wood_up", 3.0, 1.0, 1.10], [&"_wood_flat", 3.0, 1.0, 1.10]]: # the light of the windows on the walls: see club_wall_light.gdshader
 		var own: StandardMaterial3D = (get(paint[0]) as StandardMaterial3D).duplicate()
 		var glow := ShaderMaterial.new()
 		glow.shader = load("res://scenes/club/club_wall_light.gdshader")
 		glow.set_shader_parameter("patch_strong", paint[1])
-		glow.set_shader_parameter("higher", 0.80)
+		glow.set_shader_parameter("carved", paint[2])
+		glow.set_shader_parameter("window_wall", paint[3]) # the wall with the windows is the darkest one, so the beams stand out in front of it
 		glow.render_priority = -20 # under everything that you can see through
 		own.next_pass = glow
 		set(paint[0], own)
+	(load("res://scenes/fencing/fencer_clothes.gd") as GDScript).call(&"stand_in", global_position)
+	_shade.name = "Shade"
 	_build_walls()
 	_build_wood()
 	_build_windows()
@@ -74,6 +79,7 @@ func _ready() -> void:
 	_build_floor()
 	_build_things()
 	_build_light()
+	add_child(_shade)
 
 
 # --- walls ----------------------------------------------------------------------------------------------------
@@ -103,8 +109,9 @@ func _build_walls() -> void:
 			if a.y >= ARCH_FROM and b.y >= ARCH_FROM:
 				walls.quad(at.call(x + a.x, a.y), at.call(x + b.x, b.y), at.call(x + b.x, HIGH), at.call(x + a.x, HIGH), Vector3.BACK)
 				outer.quad(at.call(x + a.x, a.y, OPEN.x), at.call(x + b.x, b.y, OPEN.x), at.call(x + b.x, HIGH, OPEN.x), at.call(x + a.x, HIGH, OPEN.x), Vector3.FORWARD)
-			var into := Vector3(-(a.x + b.x) * 0.5, (ARCH_FROM - minf(a.y, ARCH_FROM)) * 0.0 + (ARCH_FROM - (a.y + b.y) * 0.5 if a.y > ARCH_FROM - 0.001 and b.y > ARCH_FROM - 0.001 else 0.0), 0.0)
-			holes.quad(at.call(x + a.x, a.y), at.call(x + b.x, b.y), at.call(x + b.x, b.y, OPEN.x), at.call(x + a.x, a.y, OPEN.x), into)
+			var na := Vector3(-a.x, ARCH_FROM - maxf(a.y, ARCH_FROM), 0.0)
+			var nb := Vector3(-b.x, ARCH_FROM - maxf(b.y, ARCH_FROM), 0.0)
+			holes.round_quad(at.call(x + a.x, a.y), at.call(x + b.x, b.y), at.call(x + b.x, b.y, OPEN.x), at.call(x + a.x, a.y, OPEN.x), na.normalized(), nb.normalized())
 	holes.add_to(self, "WindowHoles", _white)
 	outer.add_to(self, "OuterWall", _plaster)
 	for side: float in [-1.0, 1.0]:
@@ -238,7 +245,7 @@ func _build_windows() -> void:
 	frame.add_to(self, "WindowFrames", paint).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # the thin bars throw no lines on the floor: the patches of light stay soft
 	panes.add_to(self, "WindowGlass", glass, false)
 	_build_outside()
-	_build_shafts()
+	_build_beams()
 
 
 ## The street at night behind the windows: a soft sky and dark houses. Cold, no warm lamp. The picture is made here, there is no file.
@@ -288,35 +295,22 @@ func _build_outside() -> void:
 	add_child(m)
 
 
-func _build_shafts() -> void:
+## The light in the air behind every window: see club_beam.gdshader. It is one flat square in front of the eye.
+func _build_beams() -> void:
 	var mat := ShaderMaterial.new()
-	mat.shader = load("res://scenes/club/club_shaft.gdshader")
-	mat.set_shader_parameter("strong", LOOK.shaft)
-	var edge := PackedVector2Array() # rounder than the window, so that the light has no hard line anywhere
-	for k: int in 40:
-		var a: float = TAU * float(k) / 40.0
-		edge.append(Vector2(cos(a) * WINDOW_WIDE * 0.56, (WINDOW_FROM + ARCH_FROM + WINDOW_WIDE * 0.5) * 0.5 + sin(a) * (ARCH_FROM + WINDOW_WIDE * 0.5 - WINDOW_FROM) * 0.54))
-	for x: float in WINDOWS:
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		st.set_smooth_group(0)
-		for v: Vector2 in edge:
-			var from := Vector3(x + v.x, v.y, WINDOW_WALL + 0.02)
-			for k: int in 2:
-				st.set_uv(Vector2(0, k))
-				st.add_vertex(from + WAY * 4.6 * float(k))
-		for k: int in range(edge.size()):
-			var a: int = k * 2
-			var b: int = ((k + 1) % edge.size()) * 2
-			for q: int in [a, b, a + 1, b, b + 1, a + 1]:
-				st.add_index(q)
-		st.generate_normals()
-		var m := MeshInstance3D.new()
-		m.name = "Shaft"
-		m.mesh = st.commit()
-		m.material_override = mat
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(m)
+	mat.shader = load("res://scenes/club/club_beam.gdshader")
+	mat.set_shader_parameter("strong", LOOK.beam)
+	mat.render_priority = 100 # it lies over the glass and the wires too
+	var m := MeshInstance3D.new()
+	m.name = "Beams"
+	var square := QuadMesh.new()
+	square.custom_aabb = AABB(Vector3(-HALF_LONG, FLOOR, WINDOW_WALL), Vector3(HALF_LONG * 2.0, HIGH, BENCH_WALL - WINDOW_WALL))
+	m.mesh = square
+	m.material_override = mat
+	m.layers = BEAM_LAYER
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
+	_shade.beam = mat
 
 
 ## The way to the lockers: only a frame. The door itself stands open on the other side.
@@ -343,6 +337,7 @@ func _build_floor() -> void:
 	var boards: ShaderMaterial = ClubParts.boards().duplicate()
 	boards.set_shader_parameter("patch_from", at)
 	boards.set_shader_parameter("patch_strong", LOOK.patch)
+	_lay_things(boards)
 	floor_mesh.material_override = boards
 	floor_mesh.layers = FLOOR_LAYER
 	floor_mesh.position = at
@@ -366,12 +361,23 @@ func _build_floor() -> void:
 	dirt.generate_mipmaps = true
 	dirt.noise = noise
 	steel.set_shader_parameter("dirt", dirt)
-	steel.set_shader_parameter("patch_strong", LOOK.patch)
+	steel.set_shader_parameter("patch_strong", LOOK.strip_patch)
+	_lay_things(steel)
 	strip.material_override = steel
 	strip.layers = FLOOR_LAYER
 	strip.position.y = -0.015
 	strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(strip)
+
+
+## The table and the bench throw their soft shadow on this floor too.
+func _lay_things(on: ShaderMaterial) -> void:
+	var flat := PackedVector4Array()
+	for r: Rect2 in [TABLE, Rect2(TABLE.get_center() - Vector2(0.17, 0.17), Vector2(0.34, 0.34)), BENCH]:
+		flat.append(Vector4(r.get_center().x, r.get_center().y, r.size.x * 0.5, r.size.y * 0.5))
+	on.set_shader_parameter("plate", flat)
+	on.set_shader_parameter("plate_high", Vector3(FLOOR + 0.735, FLOOR + 0.86, FLOOR + BENCH_HIGH))
+	_shade.floors.append(on)
 
 
 # --- the few things in the room -------------------------------------------------------------------------------
@@ -400,7 +406,7 @@ func _build_bench() -> void:
 			TouchShadow.under(self, Vector3(x, FLOOR, c.y + z * (BENCH.size.y * 0.5 - 0.065)), Vector2(0.070, 0.070), 0.0, 0.085, Vector3(0.95, 0.85, 0.03))
 		legs.box(Vector3(x, FLOOR + 0.12, c.y), Vector3(0.035, 0.045, BENCH.size.y - 0.12))
 	TouchShadow.under(self, Vector3(c.x, FLOOR, c.y), Vector2(BENCH.size.x - 0.10, BENCH.size.y - 0.06), 0.0, 0.16, Vector3(0.0, 0.60, 0.06), 0.08) # it is darker under the bench
-	var bench: StandardMaterial3D = ClubParts.wood(false, Color(0.63, 0.68, 0.64))
+	var bench: StandardMaterial3D = ClubParts.wood(false, Color(0.98, 1.02, 0.95))
 	w.add_to(self, "Bench", bench)
 	legs.add_to(self, "BenchLegs", bench)
 	ClubParts.stop(self, Vector3(BENCH.size.x, BENCH_HIGH, BENCH.size.y), Vector3(c.x, FLOOR + BENCH_HIGH * 0.5, c.y))
@@ -431,7 +437,7 @@ func _build_book(at: Vector3, turn: float) -> void:
 				pages.quad(Vector3(a.x, a.y, z), Vector3(b.x, b.y, z), Vector3(b.x, 0.007, z), Vector3(a.x, 0.007, z), Vector3(0, 0, z))
 		var end: float = side * 0.174
 		pages.quad(Vector3(end, 0.007, 0.118), Vector3(end, 0.007, -0.118), Vector3(end, 0.0165, -0.118), Vector3(end, 0.0165, 0.118), Vector3(side, 0, 0))
-	pages.add_to(book, "Pages", ClubParts.paint(Color(0.62, 0.60, 0.53), 0.9))
+	pages.add_to(book, "Pages", ClubParts.paint(Color(0.76, 0.67, 0.56), 0.9))
 	_write_book(book)
 	TouchShadow.under(book, Vector3(0, -0.0015, 0), Vector2(0.366, 0.256), 0.0, 0.030, Vector3(0.90, 0.85, 0.014))
 
@@ -558,6 +564,7 @@ func _build_light() -> void:
 	probe.interior = true
 	probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	probe.cull_mask = 0xFFFFF & ~BEAM_LAYER
 	add_child(probe)
 
 
