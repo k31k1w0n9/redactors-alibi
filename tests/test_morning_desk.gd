@@ -788,25 +788,33 @@ func _check_leah_comes_through_the_door() -> void:
 	world.set_leah_here(true)
 	world.walk_leah_in(1.0)
 	await process_frame
-	var legs: Array[Node3D] = [leah.find_child("LegLeft", true, false) as Node3D, leah.find_child("LegRight", true, false) as Node3D]
+	# her legs are a part of her body now, with hips, knees and feet
+	var body := leah.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var joint := func(id: String) -> Vector3:
+		return world.to_local(body.global_transform * body.get_bone_global_pose(body.find_bone(id)).origin)
+	var life: Node = leah.find_child("StandingBody", true, false)
 	_finished = true
-	_assert(legs[0] != null and legs[1] != null, "Leah has no legs")
-	if legs[0] == null or legs[1] == null:
+	_assert(life != null and body.find_bone("thigh_l") != -1 and body.find_bone("foot_r") != -1, "Leah has no legs")
+	if life == null or body.find_bone("thigh_l") == -1 or body.find_bone("foot_r") == -1:
 		return
-	var lowest := func() -> float:
-		var y: float = 9.0
-		for leg: Node3D in legs:
-			for n: Node in leg.find_children("*", "MeshInstance3D", true, false) + ([leg] if leg is MeshInstance3D else []):
-				y = minf(y, ((n as MeshInstance3D).global_transform * (n as MeshInstance3D).get_aabb()).position.y)
-		return y - world.global_position.y
-	_assert(absf(lowest.call()) < 0.012, "Her shoes are %.3f m over the floor" % lowest.call())
-	_assert(absf(legs[0].rotation.x) < 0.01 and absf(legs[1].rotation.x) < 0.01, "She stands with one leg in the air")
+	for i: int in range(60):
+		life._move(1.0 / 30.0)
+	var stands: float = minf(joint.call("foot_l").y, joint.call("foot_r").y)
+	_assert(stands > 0.03 and stands < 0.11, "Her ankles are %.3f m over the floor" % stands)
+	_assert(absf(joint.call("foot_l").y - joint.call("foot_r").y) < 0.012, "She stands with one leg in the air")
 	var swing: float = 0.0
-	for i: int in range(1, 20):
-		world.walk_leah_in(i / 20.0)
-		swing = maxf(swing, absf(legs[0].rotation.x - legs[1].rotation.x))
-		_assert(lowest.call() > -0.03 and lowest.call() < 0.05, "On her way in she is %.3f m over the floor" % lowest.call())
+	var lowest: float = 9.0
+	for i: int in range(1, 60):
+		world.walk_leah_in(i / 60.0)
+		life._move(1.0 / 30.0)
+		var ways: Array[Vector3] = [joint.call("foot_l") - joint.call("thigh_l"), joint.call("foot_r") - joint.call("thigh_r")]
+		swing = maxf(swing, ways[0].angle_to(ways[1]))
+		var low: float = minf(joint.call("foot_l").y, joint.call("foot_r").y)
+		lowest = minf(lowest, low)
+		_assert(low < stands + 0.05, "On her way in both feet are in the air at %.2f" % (i / 60.0))
+	_assert(lowest > stands - 0.02, "On her way in a foot goes %.3f m into the floor" % (stands - lowest))
 	_assert(swing > 0.35 and swing < 1.1, "Her legs swing %.2f" % swing)
+	world.walk_leah_in(1.0)
 	# the hall: a floor, a wall and a ceiling behind the open door, and nothing of it while the door is shut
 	var hall: Node3D = world.find_child("HallBehindDoor", true, false)
 	_assert(hall != null and not hall.is_visible_in_tree(), "The hall is drawn behind a shut door")

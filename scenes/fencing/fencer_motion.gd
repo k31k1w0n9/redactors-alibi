@@ -5,11 +5,12 @@ extends RefCounted
 
 ## Every person moves in an own way.
 ## breath = breaths in a minute, bounce = the small spring of the knees in metres, sway = how far the body goes from one foot to the other in metres,
-## tilt = how much lower the hip of the free leg is, in degrees, late = how long the chest, the head and the free arm wait (1 = like most people), proud = chest and chin up, in degrees
+## tilt = how much lower the hip of the free leg is, in degrees, late = how long the chest, the head and the free arm wait (1 = like most people), proud = chest and chin up, in degrees,
+## round = how round the back is in the guard (1 = like most fencers), sword = how much lower the shoulder of the sword arm hangs, in degrees
 const WAYS: Dictionary[StringName, Dictionary] = {
-	&"hale": {"breath": 15.0, "bounce": 0.007, "sway": 0.026, "tilt": 4.5, "late": 1.15, "proud": 0.0}, # quiet: soft knees, nothing extra
-	&"sterling": {"breath": 12.0, "bounce": 0.009, "sway": 0.017, "tilt": 2.5, "late": 0.85, "proud": 2.0}, # controlled: upright, and everything arrives in time
-	&"member": {"breath": 17.0, "bounce": 0.010, "sway": 0.030, "tilt": 5.0, "late": 1.35, "proud": -1.5},
+	&"hale": {"breath": 15.0, "bounce": 0.007, "sway": 0.026, "tilt": 4.5, "late": 1.15, "proud": 0.0, "round": 1.0, "sword": 5.0}, # quiet: soft knees, nothing extra
+	&"sterling": {"breath": 12.0, "bounce": 0.009, "sway": 0.017, "tilt": 2.5, "late": 0.85, "proud": 2.0, "round": 0.55, "sword": 3.0}, # controlled: upright, and everything arrives in time
+	&"member": {"breath": 17.0, "bounce": 0.010, "sway": 0.030, "tilt": 5.0, "late": 1.35, "proud": -1.5, "round": 1.25, "sword": 6.5},
 }
 const HARD_BREATH: float = 1.7 # so many times faster after a few attacks
 const CHANGE_LEG: float = 17.0 # somebody who waits changes the leg about every so many seconds
@@ -72,8 +73,8 @@ func move(delta: float, time: float, p: float, reach: float, front: float, rear:
 	chest_tilt = _follow(&"chest_tilt", -0.65 * tilt, 15.0 / late, delta)
 
 	going_home = _follow(&"home", 1.0 if home else 0.0, 14.0, delta)
-	chest = _follow(&"chest", p, lerpf(27.0, 21.0, going_home) / late, delta, 0.85) # on the way back the legs pull, and the chest comes after them
-	head = _follow(&"head", chest, 24.0 / late, delta)
+	chest = _follow(&"chest", p, lerpf(21.0, 15.0, going_home) / late, delta, 0.82) # on the way back the legs pull, and the chest comes after them
+	head = _follow(&"head", chest, 17.0 / late, delta)
 	blade = _follow(&"blade", reach, 30.0, delta)
 	free_arm = _follow(&"free_arm", smoothstep(0.12, 0.95, p), 14.5 / late, delta, 0.62)
 	drag = _follow(&"drag", -0.028 * clampf(speed / 1.3, -1.0, 1.0), 13.0, delta, 0.55)

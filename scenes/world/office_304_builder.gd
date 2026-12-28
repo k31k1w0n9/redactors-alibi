@@ -94,6 +94,7 @@ const HALL_CEILING: float = 2.985
 const HALL_NORTH: float = -6.4                    # the hall goes on for 4 m beside Office 304. There is room for one more door, and nobody says why
 const HALL_LIGHTS: Array[float] = [0.10, 3.20, -3.00] # the flat lights in the ceiling of the hall, along its length
 const WALKER_AT := Vector3(-3.05, 0.0, -1.20)     # somebody stands right behind the glass of the door, in the hall
+const WALKER_LOOKS: float = 52.0                  # half to the door
 const WALKER_GONE: float = 4.6                    # and walks off that far to the south
 const WALKER_FLEES: float = 1.95                  # when you come this close to the door, he goes. From the desk you still see him
 const WINDOW := Rect2(0.48, 0.98, 0.80, 1.36)     # beside the door, in the wall to the hall, blinds shut on both sides: z, sill, width, height
@@ -153,6 +154,9 @@ const COL_CRIMSON: Color = Color(0.7686, 0.0471, 0.0784)      # #C40C14
 
 var _glass_materials: Array[ShaderMaterial] = []
 var _corridor_walker: Node3D = null
+var _walkers_body: StandingBody = null
+var _hall_out := Curve3D.new()
+var _hall_back := Curve3D.new()
 var _walker_time: float = 0.0
 var _walker_fled: float = 0.0                     # 0 = he stands at the door, 1 = he is gone
 var _room: Node3D = null                          # all furniture of Office 304, with its lamps
@@ -253,13 +257,27 @@ func _work_door(delta: float) -> void:
 		return
 	# he stands behind the glass a while, walks off along the hall and comes back
 	_walker_time = fmod(_walker_time + delta, 26.0) if _walker_fled <= 0.0 else 0.0
-	var go: float = smoothstep(9.0, 16.0, _walker_time) - smoothstep(18.0, 26.0, _walker_time)
+	var out: float = smoothstep(9.0, 16.0, _walker_time)
+	var home: float = smoothstep(18.0, 26.0, _walker_time)
+	var was: float = _walker_fled
 	if way.length() < WALKER_FLEES or _door_open > 0.0:
 		_walker_fled = minf(1.0, _walker_fled + delta / 0.7)
 	elif way.length() > DOOR_FAR:
 		_walker_fled = maxf(0.0, _walker_fled - delta / 5.0)
-	_corridor_walker.position.z = lerpf(WALKER_AT.z, WALKER_GONE, go) + _walker_fled * 2.0
+	_corridor_walker.position.z = lerpf(WALKER_AT.z, WALKER_GONE, out - home) + _walker_fled * 2.0
+	_walk_in_the_hall(home > 0.0 or _walker_fled < was, delta)
 	_corridor_walker.visible = from.x > -2.6 and _door_open <= 0.0 and _walker_fled < 1.0
+
+
+## Whoever it is walks with real steps, and turns to where the way goes.
+func _walk_in_the_hall(comes_back: bool, delta: float) -> void:
+	if _walkers_body == null:
+		return
+	var full: float = WALKER_GONE - WALKER_AT.z + 2.0
+	var far: float = _corridor_walker.position.z - WALKER_AT.z # from his place behind the glass
+	var stands: float = 1.0 - smoothstep(0.0, 0.6, far)
+	_corridor_walker.rotation.y = lerp_angle(_corridor_walker.rotation.y, lerp_angle(PI if comes_back else 0.0, deg_to_rad(WALKER_LOOKS), stands), 1.0 - exp(-7.0 * delta))
+	_walkers_body.walk(_hall_back if comes_back else _hall_out, full - far if comes_back else far, full, _corridor_walker.transform, smoothstep(0.0, 0.3, far))
 
 
 func _set_door(amount: float) -> void:
@@ -907,7 +925,7 @@ func _bake_box(id: String, at: Vector3, box_size: Vector3, fine: VoxelGI.Subdiv)
 
 
 func _build_corridor_walker() -> void:
-	var walker: Node3D = _spawn_glb(self, GLB_MARSH_SIL, "CorridorSilhouette", WALKER_AT, Vector3(0.0, 52.0, 0.0))
+	var walker: Node3D = _spawn_glb(self, GLB_MARSH_SIL, "CorridorSilhouette", WALKER_AT, Vector3(0.0, WALKER_LOOKS, 0.0))
 	if walker != null:
 		# Sterling wears her hair up: the long hair of this first model goes, a round head with a knot at the back stays
 		(walker.find_child("Marsh_Body_toigo_curled_under_bob", true, false) as Node3D).visible = false
@@ -923,6 +941,20 @@ func _build_corridor_walker() -> void:
 		_apply_material_recursive(walker, _mat_void)
 		for n: Node in walker.find_children("*", "MeshInstance3D", true, false):
 			(n as MeshInstance3D).gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		var skeletons: Array[Node] = walker.find_children("*", "Skeleton3D", true, false)
+		_walkers_body = StandingBody.for_person(&"visitor", skeletons[0] as Skeleton3D if not skeletons.is_empty() else null)
+		if _walkers_body != null:
+			walker.add_child(_walkers_body)
+			var follow := BoneAttachment3D.new() # her knot of hair goes with her head
+			follow.bone_name = "head"
+			skeletons[0].add_child(follow)
+			hair.reparent(follow, false)
+			hair.transform = (skeletons[0] as Skeleton3D).get_bone_global_rest((skeletons[0] as Skeleton3D).find_bone("head")).affine_inverse()
+			var ends: Array[Vector3] = [Vector3(WALKER_AT.x, 0.0, WALKER_AT.z), Vector3(WALKER_AT.x, 0.0, WALKER_GONE + 2.0)]
+			for at: Vector3 in ends:
+				_hall_out.add_point(at)
+			for at: Vector3 in [ends[1], ends[0]] as Array[Vector3]:
+				_hall_back.add_point(at)
 	_corridor_walker = walker
 
 

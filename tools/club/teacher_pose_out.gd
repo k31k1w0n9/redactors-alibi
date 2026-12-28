@@ -14,6 +14,7 @@ func _run() -> void:
 	var out: Dictionary = {}
 	for pose: String in ["sit", "stand"]:
 		var r: Node3D = (load("res://scenes/club/club_referee.gd") as GDScript).new()
+		r.life = 0.0
 		root.add_child(r)
 		r.sit(pose == "sit")
 		for i: int in 90:

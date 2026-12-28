@@ -5,6 +5,7 @@ extends LivingBody
 
 ## step = the length of one step in metres. sway = how far the hips go over the foot that carries them, tilt = how much higher this hip is, turn = how far the hips turn with each step (degrees), wide = from the middle to one foot.
 ## holds = where each hand lies on the thing in the arms, moved from the model's own place, in the hand's own space (y = along the fingers, z = off the thing), wrist = how it is turned (degrees), and how its fingers bend: see soft_hand.gd.
+## swing = the arms hang, and swing so far against the legs (degrees).
 ## In Leah's model the fingers bend backwards, away from the book, which no finger can do. So the middle joints get about 50 degrees more, and the fingertips go around the edge of the book.
 const WAYS: Dictionary[StringName, Dictionary] = {
 	&"leah": { # warm and quick: she leans her head, nods while she thinks, and holds the book like something that belongs to her
@@ -12,11 +13,14 @@ const WAYS: Dictionary[StringName, Dictionary] = {
 		"holds": {"_l": Vector3(0.004, 0.036, -0.010), "_r": Vector3(0.0, 0.034, 0.012)}, "wrist": {"_l": -12.0, "_r": -13.0}, "close": 0.7,
 		"bend": {"_l": [Vector3(0, 8, 10), Vector3(-3, 44, 46), Vector3(-3, 50, 60), Vector3(-3, 53, 54), Vector3(-2, 40, 22)], "_r": [Vector3(0, 8, 10), Vector3(-5, 46, 46), Vector3(-4, 52, 60), Vector3(-4, 54, 54), Vector3(-3, 40, 24)]},
 	},
+	&"visitor": { # somebody in the hall: you only see a dark shape behind the glass, so the arms hang and swing
+		"breath": 13.2, "nod": 0.2, "head": Vector3(0.0, 0.0, 1.5), "beat": 0.0, "step": 0.60, "sway": 0.030, "tilt": 4.6, "turn": 6.0, "wide": 0.070, "change": Vector2(4.0, 7.0), "hand": "_l",
+		"swing": 19.0, "close": 0.6, "bend": {"_l": [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO], "_r": [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]},
+	},
 }
 const LEGS: Array[String] = ["_l", "_r"]
 const LANDS: float = -0.46 # a foot comes down nearly half a step before the body is over it,
 const LEAVES: float = 0.57 # and goes a little more than half a step after that
-const BALL: float = 0.125 # from the ankle to where the toes bend
 
 var _path: Curve3D # the way over the floor
 var _gone: float = 0.0
@@ -133,7 +137,8 @@ func _move(delta: float) -> void:
 		var high: float = _rest[StringName("foot" + name)].origin.y
 		var roll: float = heels[leg]
 		var pitch: float = deg_to_rad(38.0 * maxf(roll, 0.0) + 16.0 * minf(roll, 0.0))
-		var ankle: Vector3 = feet[leg] * (Vector3(0.0, 0.0, BALL) + Basis(Vector3.RIGHT, pitch) * Vector3(0.0, high, -BALL)) if pitch > 0.0 else feet[leg] * (Basis(Vector3.RIGHT, pitch) * Vector3(0.0, high, 0.03) - Vector3(0.0, 0.0, 0.03))
+		var ball: Vector3 = _rest[StringName("ball" + name)].origin - _rest[StringName("foot" + name)].origin # the heel goes up round the place where the toes bend, and that place stays on the floor
+		var ankle: Vector3 = feet[leg] * (Vector3(ball.x, high + ball.y, ball.z) - Basis(Vector3.RIGHT, pitch) * ball) if pitch > 0.0 else feet[leg] * (Basis(Vector3.RIGHT, pitch) * Vector3(0.0, high, 0.03) - Vector3(0.0, 0.0, 0.03))
 		ankles.append(ankle)
 		var joint: Vector3 = hip * _rest[StringName("thigh" + name)].origin
 		var leg_long: float = _length("thigh", "calf", name) + _length("calf", "foot", name) - 0.0015
@@ -158,9 +163,12 @@ func _move(delta: float) -> void:
 			chest.origin.y += 0.35 * bounce + 0.0022 * breath
 		_put(id, chest * _rest[id])
 
-	# the arms hold something in front of the chest
+	# the arms hold something in front of the chest, or they hang and swing against the legs
 	for hand: String in LEGS:
 		var here: Transform3D = _shoulder(hand, chest, deg_to_rad(2.0 * breath + 1.2 * speaks), 0.0)
+		if _way.has("swing"):
+			_hang(hand, here, _follow(StringName("swing" + hand), sin(PI * steps) * _walks * (1.0 if hand == "_l" else -1.0), 9.0, delta))
+			continue
 		var pats: float = _follow(&"pats", maxf(0.0, _beat) / 3.2, 10.0, delta) if hand == _way.hand else 0.0 # a heavy word: the upper hand opens a little on the book
 		var rest: Transform3D = _rest[StringName("hand" + hand)]
 		var place: Transform3D = chest * rest * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(_way.wrist[hand] + 5.0 * pats)), _way.holds[hand] + Vector3(0.0, 0.0, 0.004 * pats))
@@ -184,6 +192,16 @@ func _move(delta: float) -> void:
 	var want: Vector3 = _look + Vector3(deg_to_rad(1.0 + listen.x + beat + nod + drift.x), deg_to_rad(aside + drift.y), deg_to_rad(listen.z + drift.z))
 	var turns: Vector3 = chest.basis.get_euler()
 	_head_and_eyes(chest, want, Vector3(-0.85 * turns.x, -0.9 * turns.y, -0.8 * turns.z), 8.0, delta, 0.0, deg_to_rad(drift.y + aside))
+
+
+## An arm that hangs. swing: 1 = all the way to the front. Then the elbow bends more than behind the body.
+func _hang(hand: String, shoulder: Transform3D, swing: float) -> void:
+	var from: Vector3 = shoulder * _rest[StringName("upperarm" + hand)].origin
+	var long: float = _length("upperarm", "lowerarm", hand) + _length("lowerarm", "hand", hand)
+	var down := Vector3(0.10 * (1.0 if hand == "_l" else -1.0), -1.0, 0.0).normalized() * long * (0.985 - 0.035 * maxf(swing, 0.0))
+	_arm(hand, shoulder, Transform3D(_rest[StringName("hand" + hand)].basis, from + Basis(Vector3.RIGHT, deg_to_rad(-_way.swing * swing - 4.0)) * down))
+	var fore := StringName("lowerarm" + hand)
+	_put(StringName("hand" + hand), _skel.get_bone_global_pose(_bone[fore]) * _rest[fore].affine_inverse() * _rest[StringName("hand" + hand)])
 
 
 func _length(from: String, to: String, side: String) -> float:

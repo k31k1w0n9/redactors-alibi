@@ -47,6 +47,13 @@ const TWIST_SLEEVE: float = 0.50 # and so much of the turn of the upper arm at t
 ## He watches: both arms lie on his legs, and the hands hang folded between the knees. For each side, from the floor: the hand, where the elbow points.
 const FOLDED: Dictionary[int, Array] = {1: [Vector3(0.036, 0.650, -0.392), Vector3(1.0, -0.50, -0.10)], -1: [Vector3(-0.050, 0.634, -0.360), Vector3(-0.55, -1.0, 0.45)]}
 
+## How he lives while he sits and stands: an old man, slow and warm. breath = breaths in a minute, change = seconds until he puts his weight somewhere else.
+const BREATH: float = 12.5
+const CHANGE := Vector2(7.0, 13.0)
+## His body follows from the hips up: how quickly the hips, three parts of the back and the neck come along
+const COMES: Array[float] = [8.5, 7.6, 6.8, 6.1, 5.2]
+
+var life: float = 1.0 # 0 = no breath and no weight, to measure a pose
 var _sign: StringName = &"rest"
 var _side: int = 1 # for the signs with one arm: 1 = his right, -1 = his left, 0 = both arms
 var _since: float = 0.0 # seconds since this sign began: an arm starts slowly
@@ -64,6 +71,13 @@ var _gaze := Vector2.ZERO
 var _time: float = 0.0
 var _speaks: float = 0.0
 var _drop: float = 0.0
+var _breath: float = 0.0
+var _air: float = 0.3 # where this breath is, 0..1
+var _weight_to: float = 0.6 # which side carries him: 1 = his right
+var _change_in: float = 4.0
+var _word_in: float = 0.0
+var _word: float = 0.0 # a word with weight: his head goes down with it
+var _soft: Dictionary[StringName, SoftFollow] = {}
 
 var _bone: Dictionary[StringName, Transform3D] = {}
 var _index: Dictionary[StringName, int] = {}
@@ -193,6 +207,7 @@ func sit(is_down: bool) -> void:
 	_drop = 0.0
 	_down = 1.0 if _sits else 0.0
 	_lean = 1.0 if _sits else 0.0
+	_soft.clear()
 	if _bones != null:
 		for side: int in [1, -1]:
 			_hands[side] = Vector3.INF
@@ -264,23 +279,56 @@ func _foot_home(side: int) -> Vector3:
 	return Vector3(0.115 * side, high, 0.0)
 
 
+func _follow(id: StringName, goal: float, quick: float, delta: float, round_out: float = 1.0) -> float:
+	if not _soft.has(id):
+		_soft[id] = SoftFollow.new()
+	return _soft[id].follow(goal, quick, delta, round_out)
+
+
+## Now and then he puts his weight on the other side. While he speaks, some words get a small nod, never in a fixed rhythm.
+func _small_things(delta: float) -> void:
+	_change_in -= delta
+	if _change_in <= 0.0:
+		_change_in = randf_range(CHANGE.x, CHANGE.y)
+		_weight_to = -signf(_weight_to) * randf_range(0.7, 1.0)
+	_word_in -= delta
+	if _speaks <= 0.0:
+		_word = 0.0
+	elif _word_in <= 0.0:
+		var is_down: bool = _word <= 0.0
+		_word_in = randf_range(0.18, 0.30) if is_down else randf_range(0.35, 1.0)
+		_word = randf_range(0.6, 1.2) if is_down else -0.2
+
+
 func _show(delta: float) -> void:
-	var breath: float = sin(_time * 1.6)
-	var nod: float = 0.035 * sin(_time * 7.3) * sin(_time * 3.1) * minf(_speaks * 3.0, 1.0)
+	if delta > 0.0:
+		_small_things(delta)
+	_air = fposmod(_air + delta * BREATH / 60.0, 1.0)
+	var breath: float = (smoothstep(0.0, 0.42, _air) - smoothstep(0.48, 0.98, _air)) * life # in 0.4 of the time, out 0.6
+	var nod: float = 0.050 * _follow(&"word", _word, 10.0, delta, 0.8)
 	var watches: bool = _sits and _sign == &"rest"
 	var fast: float = 1.0 if delta <= 0.0 else 1.0 - exp(-delta * 7.0)
 	_lean = lerpf(_lean, 1.0 if watches else 0.0, fast)
 	_free = lerpf(_free, 0.0 if _sign == &"rest" else 1.0, fast)
+	var weight: float = _follow(&"weight", _weight_to, 1.9, delta) * life
 	var hips: Vector3 = HIPS_SIT if _sits else Vector3(0.0, Rest.JOINT[&"pelvis"].y - _drop, 0.0)
+	hips += Vector3((0.011 if _sits else 0.026) * weight, -0.003 * absf(weight), 0.0)
+	var tilt: float = (0.022 if _sits else 0.052) * weight # the hip that carries him is higher, and the shoulders go against it
 	var leans: Array[float] = SITS_UP if _sits else STANDS
+	var up: Array[float] = [] # the hips start, then the back, then the neck: nobody gets up like a board
+	for i: int in 5:
+		up.append(_follow(StringName("up%d" % i), 1.0 if watches else 0.0, COMES[i], delta, 0.85))
+	var turns: float = _follow(&"turns", _gaze.x, 3.4, delta) # his chest goes a little to where he looks, but later than his head
 	var last: StringName = &"pelvis"
-	_bone[last] = Transform3D(Basis(Vector3.RIGHT, -lerpf(leans[0], WATCHES[0], _lean)), hips)
+	_bone[last] = Transform3D(Basis.from_euler(Vector3(-lerpf(leans[0], WATCHES[0], up[0]), 0.03 * turns, tilt)), hips)
 	for i: int in 3:
 		var id := StringName("spine_0%d" % (i + 1))
-		_bone[id] = Transform3D(Basis(Vector3.RIGHT, -lerpf(leans[i + 1], WATCHES[i + 1], _lean) - 0.004 * breath), _bone[last] * _way(last, id))
+		_bone[id] = Transform3D(Basis.from_euler(Vector3(-lerpf(leans[i + 1], WATCHES[i + 1], up[i + 1]) + [0.003, 0.010, 0.020][i] * breath, [0.06, 0.11, 0.17][i] * turns, tilt * [0.35, -0.25, -0.70][i])), _bone[last] * _way(last, id))
 		last = id
-	_bone[&"neck_01"] = Transform3D(Basis.from_euler(Vector3(-lerpf(leans[4], WATCHES[4], _lean) + _gaze.y * 0.3, _gaze.x * 0.4, 0.0)), _bone[last] * _way(last, &"neck_01"))
-	_bone[&"head"] = Transform3D(Basis.from_euler(Vector3(_gaze.y + nod - lerpf(LOOKS_DOWN.x, LOOKS_DOWN.y, _lean) + 0.006 * breath, _gaze.x, 0.0)), _bone[&"neck_01"] * _way(&"neck_01", &"head"))
+	var neck_leans: float = lerpf(leans[4], WATCHES[4], up[4])
+	_bone[&"neck_01"] = Transform3D(Basis.from_euler(Vector3(-neck_leans + _gaze.y * 0.3, _gaze.x * 0.4, -0.25 * tilt)), _bone[last] * _way(last, &"neck_01"))
+	_bone[&"head"] = Transform3D(Basis.from_euler(Vector3(_gaze.y - nod - lerpf(LOOKS_DOWN.x, LOOKS_DOWN.y, _follow(&"looks", 1.0 if watches else 0.0, 5.8, delta, 0.85)) + (0.007 * breath + 0.010 * sin(_time * 0.47)) * life, _gaze.x + 0.018 * sin(_time * 0.31 + 1.0) * life, (0.022 * sin(_time * 0.23) - 0.6 * tilt) * life)), _bone[&"neck_01"] * _way(&"neck_01", &"head"))
+	_breath = breath
 	_show_legs()
 	_since += delta
 	for side: int in [1, -1]:
@@ -325,6 +373,7 @@ func _show_arm(side: int, delta: float, watches: bool) -> void:
 	var chest: Transform3D = _bone[&"spine_03"]
 	var clavicle: Vector3 = chest * _way(&"spine_03", &"clavicle" + s)
 	var shoulder: Vector3 = chest * _way(&"spine_03", &"upperarm" + s) + Vector3(0.0, -0.010, 0.020) * _lean
+	shoulder.y += 0.005 * _breath + 0.022 * _follow(StringName("lifts%d" % side), smoothstep(-0.15, 0.30, _hands[side].y - shoulder.y) if _hands[side] != Vector3.INF else 0.0, 9.0, delta) # a breath lifts the shoulders a little, an arm that goes up lifts its own
 	var middle: Vector3 = chest * ((_way(&"spine_03", &"upperarm_r") + _way(&"spine_03", &"upperarm_l")) * 0.5)
 	var one_arm: bool = _sign == &"halte" or _sign == &"award"
 	var now: StringName = _sign if not one_arm or side == _side or _side == 0 else &"rest"
