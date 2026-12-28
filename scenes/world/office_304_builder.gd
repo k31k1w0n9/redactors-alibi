@@ -932,7 +932,7 @@ func _build_corridor_walker() -> void:
 		var hair := Node3D.new()
 		hair.name = "HairUp"
 		walker.add_child(hair)
-		for part: Array in [[Vector3(0.0, 1.577, 0.026), Vector3(0.164, 0.190, 0.198)], [Vector3(0.0, 1.560, -0.082), Vector3(0.078, 0.078, 0.062)]]:
+		for part: Array in [[Vector3(0.0, 1.577, 0.026), Vector3(0.164, 0.190, 0.198)], [Vector3(0.0, 1.532, -0.070), Vector3(0.092, 0.092, 0.080)]]:
 			var ball := MeshInstance3D.new()
 			ball.mesh = SphereMesh.new()
 			ball.position = part[0]
