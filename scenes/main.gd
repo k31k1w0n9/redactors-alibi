@@ -92,7 +92,7 @@ func _ready() -> void:
 	_people.closed.connect(_on_people_closed)
 	var way := ClubWay.new() # the map of the house on the wall also shows the way to the club
 	way.position = Office304Builder.MAP_AT
-	way.rotation_degrees.y = -90.0
+	way.rotation_degrees.y = Office304Builder.MAP_TURN
 	_office.add_child(way)
 	show_title()
 

@@ -16,12 +16,14 @@ const LAMP_SIZE: float = 1.064
 const DOOR: String = "door_hall"            # a painted door with ribbed glass in its top half. Never door_304: its scratch and oil are clue P-06
 const WINDOW: String = "window_grey_blinds"
 const RAIL := Vector3(0.96, 0.034, 0.024)   # in the hall: how high it runs, how wide, how far it stands out
+const EDGE := Vector2(0.058, 0.030)         # under the ceiling of the hall: how high, how thick
 const LAYER_LAMP: int = 2                   # the metal shade is not lit by its own bulb
 const SIGN_HIGH: float = 1.524              # the middle of a room number: 60 inches over the floor, on the side of the door knob (American law since 1991)
 const SOCKET_HIGH: float = 0.42             # the middle of a wall socket
 const SWITCH_SIZE: float = 0.86             # so its plate is 2 3/4 x 4 1/2 inches, like every light switch in America
 ## The numbers for blind people, as raised dots: 1 2 3 go down on the left, 4 5 6 on the right. "#" says that a number comes
-const BRAILLE: Dictionary = {"#": [3, 4, 5, 6], "1": [1], "2": [1, 2], "3": [1, 4], "4": [1, 4, 5], "5": [1, 5], "6": [1, 2, 4], "7": [1, 2, 4, 5], "8": [1, 2, 5], "9": [2, 4], "0": [2, 4, 5]}
+const BRAILLE: Dictionary = {"#": [3, 4, 5, 6], "1": [1], "2": [1, 2], "3": [1, 4], "4": [1, 4, 5], "5": [1, 5], "6": [1, 2, 4], "7": [1, 2, 4, 5], "8": [1, 2, 5], "9": [2, 4], "0": [2, 4, 5],
+	"A": [1], "C": [1, 4], "E": [1, 5], "I": [2, 4], "L": [1, 2, 3], "O": [1, 3, 5], "R": [1, 2, 3, 5], "S": [2, 3, 4], "T": [2, 3, 4, 5], " ": []}
 
 
 static func wall() -> StandardMaterial3D:
@@ -62,6 +64,18 @@ static func dress_hall_wall(parent: Node3D, part_name: String, a: Vector3, b: Ve
 		parent.add_child(mi)
 
 
+## The thin dark edge between a wall of the hall and its ceiling (Keiki's picture 3 of 26 December). It runs over the doors too
+static func dark_edge(parent: Node3D, part_name: String, a: Vector3, b: Vector3, out: Vector3, ceiling: float) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = "Edge" + part_name
+	var box := BoxMesh.new()
+	box.size = (b - a).abs() + out.abs() * EDGE.y + Vector3(0.0, EDGE.x, 0.0)
+	mi.mesh = box
+	mi.material_override = skirting()
+	mi.position = (a + b) * 0.5 + out * EDGE.y * 0.5 + Vector3(0.0, ceiling - EDGE.x * 0.5, 0.0)
+	parent.add_child(mi)
+
+
 ## The light behind the ribbed glass: brighter where the lamp hangs, dark at the edges, broken by the ribs as in the other office doors.
 static func ribbed_glow() -> ImageTexture:
 	const RIBS: int = 38
@@ -82,10 +96,10 @@ static func ribbed_glow() -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-## The number beside a door, on the side of the knob. at = on the wall, yaw = where it looks. Never call it for 303 outside the first minute
+## The number or the name beside a door, on the side of the knob. at = on the wall, yaw = where it looks. Never call it for 303 outside the first minute
 static func room_sign(parent: Node3D, at: Vector3, yaw: float, number: String) -> Node3D:
 	var plate := (load(PROPS % "door_plate") as PackedScene).instantiate() as Node3D
-	plate.name = "RoomSign" + number
+	plate.name = "RoomSign" + number.to_pascal_case()
 	plate.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)).scaled_local(Vector3.ONE * 1.25), Vector3(at.x, SIGN_HIGH, at.z))
 	parent.add_child(plate)
 	var text := Label3D.new()
@@ -93,7 +107,7 @@ static func room_sign(parent: Node3D, at: Vector3, yaw: float, number: String) -
 	text.text = number
 	text.font = PaperLook.print_font()
 	text.font_size = 128
-	text.pixel_size = 0.00050
+	text.pixel_size = 0.00050 if number.length() < 4 else 0.00029 # letters 5/8 inch high at least
 	text.outline_size = 0
 	text.modulate = Color(0.62, 0.68, 0.72)
 	text.shaded = true
@@ -101,9 +115,10 @@ static func room_sign(parent: Node3D, at: Vector3, yaw: float, number: String) -
 	text.position = Vector3(0.0, 0.0085, 0.0108)
 	plate.add_child(text)
 	var dots: PackedVector2Array = []
-	for i: int in range(number.length() + 1):
-		for dot: int in BRAILLE[("#" + number)[i]]:
-			dots.append(Vector2((i - number.length() * 0.5) * 0.0062 + (0.0023 if dot > 3 else 0.0) - 0.00115, -0.0395 - 0.0023 * ((dot - 1) % 3)))
+	var written: String = "#" + number if number.is_valid_int() else number.replace(" ", " #")
+	for i: int in range(written.length()):
+		for dot: int in BRAILLE[written[i]]:
+			dots.append(Vector2((i - (written.length() - 1) * 0.5) * 0.0062 + (0.0023 if dot > 3 else 0.0) - 0.00115, -0.0395 - 0.0023 * ((dot - 1) % 3)))
 	var ball := SphereMesh.new()
 	ball.radius = 0.00075
 	ball.height = 0.0015
