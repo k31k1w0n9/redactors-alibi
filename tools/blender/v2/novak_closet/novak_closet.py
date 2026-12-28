@@ -108,21 +108,28 @@ def recorder(d=None):
     mon=join('m',Q); off(mon,-.020,.018,z+HH,rz=7); P.append(mon)
     P.append(tube('wire',bez([(.060,.150,.250),(.085,.200,.150),(.110,.215,.040),(.130,.205,.006),(.215,.190,.0045),(.270,.215,.0045)],10),.0032,g,8)); return [join('prop_closet_recorder',P)]
 
+def keyhead(m,w=.0118,h=.0140,hole=.0036,t=.0022):
+    """the flat filled head of an American door key, with one small hole. The hook goes through the origin"""
+    hz=-.0012; cz=hz+hole+.0036-h; k=40; O=[]; I=[]; f=lambda x,z:abs(x/w)**2.6+abs((z-cz)/h)**2.6
+    for a in np.linspace(0,2*pi,k,endpoint=False):
+        c,q=math.cos(a),math.sin(a); r=.001
+        while f(r*c,hz+r*q)<1: r+=.00005
+        O.append((r*c,hz+r*q)); I.append((hole*c,hz+hole*q))
+    V=[(x,y,z) for y in(-t/2,t/2) for P_ in(O,I) for x,z in P_]; F=[]
+    for i in range(k):
+        j=(i+1)%k; F+=[(i,j,k+j,k+i),(2*k+j,2*k+i,3*k+i,3*k+j),(j,i,2*k+i,2*k+j),(k+i,k+j,3*k+j,3*k+i)]
+    return _finish(new('head',V,F),m,.0004,1)
 def key(n,m,kind=0,L=.074):
-    """a door key that hangs down. Origin: the hole in its ring"""
-    r=.0125 if kind!=1 else .0140; P=[]; ring=[(r*math.cos(a),r*math.sin(a)) for a in np.linspace(0,2*pi,33)[:-1]]; P.append(tube('bow',[(x,0,-r+.0045+z) for x,z in ring],.0026 if kind!=1 else .0032,m,10,closed=True)); z=-2*r+.0045
-    if kind==1: P.append(tube('shaft',[(0,0,z+.002),(0,0,z-L*.72)],.0028,m,12)); P+= [box('bit',(.0130,.0022,.0065),(.0070,0,z-L*.72+.006),m,.0004,1),box('bit2',(.0100,.0022,.0045),(.0058,0,z-L*.72+.015),m,.0004,1),box('col',(.0080,.0080,.0030),(0,0,z-.004),m,.001,1)]
-    else:
-        e=[(-.0042,0),(-.0042,-.048),(-.0010,-.0525),(.0024,-.049),(.0040,-.045),(.0022,-.041),(.0042,-.037),(.0020,-.032),(.0042,-.027),(.0030,-.022),(.0042,-.017),(.0042,0)] if kind==0 else [(-.0042,0),(-.0042,-.044),(0,-.049),(.0038,-.045),(.0020,-.040),(.0040,-.034),(.0026,-.028),(.0040,-.023),(.0018,-.018),(.0042,-.013),(.0042,0)]
-        P.append(prism('blade',e,.0022,m,'y',.0004,1,center=(0,0,z+.003)))
-    return join(n,P)
+    """a flat door key for a round cylinder lock, hanging down. All keys of City Hall are like this since the 2005 check (look/whole-game-check.md, point 3). kind = another cut of the teeth"""
+    e=[(-.0042,0),(-.0042,-.048),(-.0010,-.0525),(.0024,-.049),(.0040,-.045),(.0022,-.041),(.0042,-.037),(.0020,-.032),(.0042,-.027),(.0030,-.022),(.0042,-.017),(.0042,0)] if kind==0 else [(-.0042,0),(-.0042,-.044),(0,-.049),(.0038,-.045),(.0020,-.040),(.0040,-.034),(.0026,-.028),(.0040,-.023),(.0018,-.018),(.0042,-.013),(.0042,0)]
+    return join(n,[keyhead(m,*((.0118,.0140) if kind==0 else (.0130,.0132))),prism('blade',e,.0022,m,'y',.0004,1,center=(0,0,-.0190))])
 def keyboard(d=None,W=.62,HH=.40):
     """a wooden board with six hooks, two rows of three. The third hook has no key. Origin: on the wall, middle"""
     w=wood(); b=brass(); P=[box('board',(W,.014,HH),(0,-.007,0),w,.002,2,uv=2)]; out=[]; km=[mat('KeyBrass',color='#C09A4C',rough=.36,metal=.45),mat('KeySteel',color='#AEB6BA',rough=.34,metal=.45),mat('KeyOld',color='#8C7043',rough=.42,metal=.45)]
     for sx,sz,ww,hh in((0,1,W+.020,.024),(0,-1,W+.020,.024),(1,0,.024,HH),(-1,0,.024,HH)): P.append(box('frame',(ww,.026,hh),(sx*W/2,-.013,sz*HH/2),w,.004,3,uv=2))
     for i in range(6):
         x=(-.195,0,.195)[i%3]; z=(.092,-.088)[i//3]; P.append(box('holder',(.128,.0030,.042),(x,-.0155,z+.048),b,.0008,1)); out.append(at(box('Card%d'%i,(.118,.0014,.033),(0,0,0),paper(),0),x,-.0176,z+.048)); P.append(disc('rose',.0085,.0020,(x,-.0142,z),b,'y-',20)); P.append(tube('hook',bez([(x,-.014,z),(x,-.026,z-.001),(x,-.033,z-.008),(x,-.040,z-.004),(x,-.041,z+.006)],6),.0021,b,8))
-        if i!=2: k=key('Key%d_0'%i,km[(0,1,None,2,0,1)[i] or 0],(0,2,0,1,2,0)[i]); k.data.transform(Matrix.Scale(1.18,4)@Matrix.Rotation(math.radians((8,-14,0,5,-9,12)[i]),4,'Z')@Matrix.Rotation(math.radians((2,-3,0,1,3,-2)[i]),4,'Y')); out.append(at(k,x,-.0335,z-.0100))
+        if i!=2: k=key('Key%d_0'%i,km[(0,1,None,2,0,1)[i] or 0],(0,2,0,0,2,0)[i]); k.data.transform(Matrix.Scale(1.18,4)@Matrix.Rotation(math.radians((8,-14,0,5,-9,12)[i]),4,'Z')@Matrix.Rotation(math.radians((2,-3,0,1,3,-2)[i]),4,'Y')); out.append(at(k,x,-.0335,z-.0100))
     return [join('KeyBoardWood',P)]+out
 
 def breaker(d=None,W=.32,HH=.47,D=.105,up=.98):

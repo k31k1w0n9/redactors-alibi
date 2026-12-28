@@ -40,7 +40,7 @@ def reader():
 def key_on_hook():
     """Victor's own key: a door key on a plain ring with a short leather strap, no name and no number. It hangs inside, beside the door"""
     from novak_closet import key
-    br = mat('HookBrass', color='#C2A56A', rough=.45, metal=.15); kb = mat('VictorKeyBrass', color='#E2C98A', rough=.42, metal=.12); st = mat('VictorKeyRing', color='#D5DBDE', rough=.35, metal=.2); le = mat('VictorKeyStrap', color='#4A2E22', rough=.72)
+    br = mat('HookBrass', color='#C2A56A', rough=.45, metal=.15); kb = mat('VictorKeyBrass', color='#F0DDA6', rough=.38, metal=.05, emis='#E2C98A', estr=.05); st = mat('VictorKeyRing', color='#D5DBDE', rough=.35, metal=.2); le = mat('VictorKeyStrap', color='#4A2E22', rough=.72)
     P = [off(lathe('rose', [(0,0),(.0130,0),(.0130,.0016),(.0110,.0032),(0,.0032)], br, 28), rx=90)]
     P.append(tube('hook', [(0,-.002,0),(0,-.014,0),(0,-.022,-.0015),(0,-.0275,-.0070),(0,-.0330,-.0095),(0,-.0390,-.0075),(0,-.0415,-.0010),(0,-.0418,.0045)], [.0026]*7+[.0032], br, 10))
     r = .0125; P.append(off(tube('ring', [(r*math.cos(a), 0, r*math.sin(a)) for a in np.linspace(0, 2*pi, 33)[:-1]], .0011, st, 8, closed=True), 0, -.0330, -.0205, rz=18))
