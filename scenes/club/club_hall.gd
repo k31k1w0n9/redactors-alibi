@@ -41,7 +41,7 @@ const LOOK: Dictionary = {
 	"top": Color(0.92, 0.95, 1.0), "top_energy": 1.40,
 	"air": Color(0.65, 0.82, 0.95), "air_energy": 0.52,
 	"back": Color(1.0, 0.90, 0.80), "back_energy": 0.62,
-	"beam": 0.54, "patch": 4.0, "strip_patch": 1.6,
+	"beam": 0.54, "patch": 1.9, "strip_patch": 1.6,
 }
 
 var own_world: bool = true # false: the game's own camera takes "air", because the game has its own world light
@@ -337,6 +337,7 @@ func _build_floor() -> void:
 	var boards: ShaderMaterial = ClubParts.boards().duplicate()
 	boards.set_shader_parameter("patch_from", at)
 	boards.set_shader_parameter("patch_strong", LOOK.patch)
+	boards.set_shader_parameter("patch_soft", 1.7) # on old wood the ends of the light are softer than on steel
 	_lay_things(boards)
 	floor_mesh.material_override = boards
 	floor_mesh.layers = FLOOR_LAYER
@@ -394,19 +395,22 @@ func _build_bench() -> void:
 	var w := ClubShapes.new()
 	var c: Vector2 = BENCH.get_center()
 	var deep: float = (BENCH.size.y - 0.032) / 3.0
-	for i: int in 3:
-		w.box(Vector3(c.x, FLOOR + BENCH_HIGH - 0.028, BENCH.position.y + deep * (float(i) + 0.5) + 0.016 * float(i)), Vector3(BENCH.size.x, 0.056, deep)) # thick boards with a gap between them
-	w.box(Vector3(c.x, FLOOR + BENCH_HIGH - 0.112, c.y), Vector3(BENCH.size.x - 0.30, 0.085, BENCH.size.y - 0.13)) # what holds the boards: it keeps the gaps dark
+	for i: int in 3: # thick boards with a dark gap between them. Every board has its own tone
+		var own: float = [0.94, 1.0, 0.88][i]
+		w.plank(Vector3(c.x + [0.006, -0.004, 0.003][i], FLOOR + BENCH_HIGH - 0.028, BENCH.position.y + deep * (float(i) + 0.5) + 0.016 * float(i)), Vector3(BENCH.size.x, 0.056, deep), 0.005, PackedFloat32Array([0.62 * own, 0.92 * own, 0.42 * own, 0.20]))
+	w.plank(Vector3(c.x, FLOOR + BENCH_HIGH - 0.112, c.y), Vector3(BENCH.size.x - 0.30, 0.085, BENCH.size.y - 0.13), 0.002, PackedFloat32Array([0.04, 0.04, 0.20, 0.10])) # what holds the boards: it keeps the gaps dark
 	var legs := ClubShapes.new()
 	for side: float in [-1.0, 1.0]:
 		var x: float = c.x + side * (BENCH.size.x * 0.5 - 0.17)
-		legs.box(Vector3(x, FLOOR + BENCH_HIGH - 0.090, c.y), Vector3(0.070, 0.070, BENCH.size.y - 0.05))
+		legs.plank(Vector3(x, FLOOR + BENCH_HIGH - 0.090, c.y), Vector3(0.070, 0.070, BENCH.size.y - 0.05), 0.003, PackedFloat32Array([0.04, 0.10, 0.18, 0.12]))
 		for z: float in [-1.0, 1.0]:
-			legs.box(Vector3(x, FLOOR + (BENCH_HIGH - 0.082) * 0.5, c.y + z * (BENCH.size.y * 0.5 - 0.065)), Vector3(0.070, BENCH_HIGH - 0.082, 0.070))
+			legs.plank(Vector3(x, FLOOR + (BENCH_HIGH - 0.082) * 0.5, c.y + z * (BENCH.size.y * 0.5 - 0.065)), Vector3(0.070, BENCH_HIGH - 0.082, 0.070), 0.003, PackedFloat32Array([0.10, 0.10, 0.20, 0.30])) # dark under the boards, a little lighter further down
 			TouchShadow.under(self, Vector3(x, FLOOR, c.y + z * (BENCH.size.y * 0.5 - 0.065)), Vector2(0.070, 0.070), 0.0, 0.085, Vector3(0.95, 0.85, 0.03))
-		legs.box(Vector3(x, FLOOR + 0.12, c.y), Vector3(0.035, 0.045, BENCH.size.y - 0.12))
+		legs.plank(Vector3(x, FLOOR + 0.12, c.y), Vector3(0.035, 0.045, BENCH.size.y - 0.12), 0.003, PackedFloat32Array([0.30, 0.36, 0.24, 0.12]))
 	TouchShadow.under(self, Vector3(c.x, FLOOR, c.y), Vector2(BENCH.size.x - 0.10, BENCH.size.y - 0.06), 0.0, 0.16, Vector3(0.0, 0.60, 0.06), 0.08) # it is darker under the bench
-	var bench: StandardMaterial3D = ClubParts.wood(false, Color(0.98, 1.02, 0.95))
+	var bench: StandardMaterial3D = ClubParts.wood(false, Color(0.98, 1.02, 0.95)).duplicate()
+	bench.albedo_color = Color(1.24, 1.29, 1.20) # the shading that is painted into the boards makes it darker again
+	bench.vertex_color_use_as_albedo = true
 	w.add_to(self, "Bench", bench)
 	legs.add_to(self, "BenchLegs", bench)
 	ClubParts.stop(self, Vector3(BENCH.size.x, BENCH_HIGH, BENCH.size.y), Vector3(c.x, FLOOR + BENCH_HIGH * 0.5, c.y))

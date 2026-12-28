@@ -88,6 +88,7 @@ var _parts: Dictionary[StringName, MeshInstance3D] = {}
 var _clothes: Clothes = null
 var _blade: MeshInstance3D
 var _blade_mesh := ArrayMesh.new()
+var _end := Vector3.ZERO # where the point of the sword is in the picture, also when the blade bends
 var _front := Shoe.new()
 var _rear := Shoe.new()
 var _own: float = INF # where the body was in the last picture
@@ -215,7 +216,7 @@ func show_fencer(f: Bout.Fencer, delta: float, fencing: bool, aim: Vector3, touc
 	_move_body(f, p)
 	_move_sword_arm(f, delta, quick, aim, touching)
 	_move_other_arm(p)
-	_clothes.move(_bone, clampf(p, 0.0, 1.0), stand, clampf(maxf(f.ext, _block * 0.4), 0.0, 1.0))
+	_clothes.move(_bone, clampf(p, 0.0, 1.0), stand, clampf(maxf(f.ext, _block * 0.4), 0.0, 1.0), 0.5 * rest * (1.0 - f.ext) * (1.0 - salute))
 
 
 ## Where the two feet belong. The step, the attack and the way back move them there through the air.
@@ -457,10 +458,11 @@ func _bend_blade(from: Vector3, aim: Vector3) -> void:
 	for i: int in range(rings + 1):
 		var u: float = float(i) / float(rings)
 		path.append(from.lerp(end, u) + top * (sin(PI * pow(u, 1.25)) * bow - 0.012 * sin(PI * u) * (1.0 if bow <= 0.0 else 0.0)))
-	var arrays: Array = Clothes.line(path, 0.0040, 0.0014)
+	_end = end
 	_blade_mesh.clear_surfaces()
-	_blade_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	_parts[&"button"].transform = Transform3D(Basis.IDENTITY, end)
+	_blade_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, Clothes.line(path, 0.0062, 0.0021)) # a real blade is wide at the guard (24 mm at most, m.16) and about 4 mm at the end (m.20)
+	var last: Vector3 = (path[rings] - path[rings - 1]).normalized()
+	_blade_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, Clothes.line(PackedVector3Array([end - last * 0.017, end]), 0.0039, 0.0039)) # the point that you press: a small steel cylinder, 8 mm wide (m.19)
 
 
 # --- the clothes and the sword ---------------------------------------------------------------------------------
@@ -474,13 +476,9 @@ func _make_sword() -> void:
 	_add(&"bar", Shapes.loft([[-0.006, 0.0005, 0.0005, 0.0, 0.0], [-0.004, 0.007, 0.007, 0.0, 0.0], [0.002, 0.009, 0.009, 0.0, 0.0], [0.030, 0.0095, 0.0095, 0.0, 0.0], [0.056, 0.0085, 0.0085, 0.0, 0.0], [0.071, 0.0080, 0.0080, 0.0, 0.0], [0.079, 0.0058, 0.0058, 0.0, 0.0], [0.082, 0.0005, 0.0005, 0.0, 0.0]], 16), black) # the bar that the fingers close around. You only see its end
 	_blade = MeshInstance3D.new()
 	_blade.mesh = _blade_mesh
-	_blade.material_override = Clothes.thin(Color(0.62, 0.66, 0.71), Color(0.085, 0.105, 0.135))
+	_blade.material_override = Clothes.thin(Color(0.66, 0.70, 0.75), Color(0.27, 0.31, 0.36), 0.42)
 	_blade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_blade)
-	var button := SphereMesh.new()
-	button.radius = 0.0042
-	button.height = 0.0084
-	_add(&"button", button, _steel(Color(0.25, 0.26, 0.28), 0.5))
 
 
 func _add(id: StringName, mesh: Mesh, material: Material) -> void:
@@ -489,12 +487,3 @@ func _add(id: StringName, mesh: Mesh, material: Material) -> void:
 	m.material_override = material
 	add_child(m)
 	_parts[id] = m
-
-
-func _steel(colour: Color, rough: float) -> Material:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = colour
-	m.metallic = 0.75
-	m.metallic_specular = 0.5
-	m.roughness = rough
-	return Clothes.on_person(m)

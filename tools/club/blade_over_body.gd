@@ -70,7 +70,7 @@ func _look(club: ClubBout, who: int) -> Array:
 	if hit or club.is_waiting or me.salute > 0.05:
 		return [false, 9.0]
 	var from: Vector3 = me.to_global(me._hand + me._dir * me.BLADE_AT)
-	var tip: Vector3 = me._parts[&"button"].global_position
+	var tip: Vector3 = me.to_global(me._end)
 	var tubes: Array[Array] = []
 	for t: Array in TUBES:
 		tubes.append([foe.to_global(foe._bone[t[0]].origin), foe.to_global(foe._bone[t[1]].origin), t[2]])

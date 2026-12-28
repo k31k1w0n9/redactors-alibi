@@ -10,6 +10,7 @@ const vec3 W_ARCH = vec3(0.230, 2.81, 0.573); // the middle of the arch and its 
 const vec4 W_BARS = vec4(2.79, 1.577, 2.193, 0.230); // the thick bar across, the two thin ones, and the upright one in the middle
 uniform vec3 patch_from = vec3(0.0); // where the middle of this thing stands in the hall
 uniform vec3 patch_light : source_color = vec3(0.80, 0.89, 1.0);
+uniform float patch_soft = 1.0; // more = softer ends
 uniform float patch_strong = 1.0;
 
 float bar_of(float w_away, float half_wide, float w_soft) {
@@ -37,5 +38,5 @@ float patch_of(vec3 p) {
 	if (way < 0.0 || way > 4.6) {
 		return 0.0;
 	}
-	return window_at(p.xy - WAY * way, 0.020 + 0.021 * way, 1.0) * exp(-0.06 * way);
+	return window_at(p.xy - WAY * way, (0.020 + 0.021 * way) * patch_soft, 1.0) * exp(-0.06 * way);
 }

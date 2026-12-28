@@ -5,6 +5,8 @@ render_mode unshaded, cull_disabled, skip_vertex_transform, depth_draw_never, sh
 // The mesh: VERTEX = the middle of the line, NORMAL = the way it goes, UV.x = -1 or 1, UV.y = half its width in metres.
 uniform vec3 light_side : source_color = vec3(0.80, 0.83, 0.87);
 uniform vec3 dark_side : source_color = vec3(0.30, 0.34, 0.40);
+uniform float shine = 0.0; // steel: the moon outside runs along it as a light line. 0 = a dull cord
+const vec3 TO_MOON = vec3(-0.61172, 0.50161, -0.61172); // the same as in club_patch.gdshaderinc
 varying float across;
 varying float half_wide;
 varying float point;
@@ -31,6 +33,11 @@ void fragment() {
 	vec3 s = normalize(side_way);
 	float near = smoothstep(1.0, 4.0, half_wide / point); // from near you see that it is round
 	float top = mix(0.5 + 0.5 * abs(dot(s, up)), 0.5 + 0.5 * dot(n, up), near);
-	ALBEDO = mix(dark_side, light_side, smoothstep(0.55, 1.0, top));
+	vec3 c = mix(dark_side, light_side, smoothstep(0.55, 1.0, top));
+	vec3 moon = normalize((VIEW_MATRIX * vec4(TO_MOON, 0.0)).xyz);
+	vec3 along = normalize(cross(s, normalize(VERTEX)));
+	float over = dot(along, normalize(moon + normalize(-VERTEX))); // a round, polished line shines where it lies across the middle between the light and the eye
+	c += light_side * shine * pow(max(0.0, 1.0 - over * over), 6.0) * (1.0 - 0.45 * x * x);
+	ALBEDO = c;
 	ALPHA = smoothstep(-0.75, 0.75, (real - abs(across)) / point) * clamp(half_wide / (0.55 * point), 0.35, 1.0);
 }

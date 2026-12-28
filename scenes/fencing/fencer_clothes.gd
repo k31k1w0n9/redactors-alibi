@@ -142,15 +142,16 @@ func dress(who: StringName) -> void:
 		parts[id].material_override = on_person(parts[id].material_override)
 
 
-## lunge and stand go from 0 to 1, arm = how far the sword arm is out.
-func move(frames: Dictionary[StringName, Transform3D], lunge: float, stand: float, arm: float) -> void:
+## lunge and stand go from 0 to 1, arm = how far the sword arm is out, hang = how far it hangs down between two touches: then its sleeve has the folds of somebody who stands.
+func move(frames: Dictionary[StringName, Transform3D], lunge: float, stand: float, arm: float, hang: float = 0.0) -> void:
 	for id: StringName in frames:
 		bones.set_bone_pose(_index[id], frames[id])
 	for id: StringName in STIFF:
 		if parts.has(id):
 			parts[id].transform = frames[STIFF[id]]
 	var whole := Vector3((1.0 - lunge) * (1.0 - stand), lunge * (1.0 - stand), stand)
-	var sleeve := Vector3((1.0 - arm) * (1.0 - stand), arm * (1.0 - stand), stand)
+	var down: float = maxf(stand, hang)
+	var sleeve := Vector3((1.0 - arm) * (1.0 - down), arm * (1.0 - down), down)
 	for id: StringName in parts:
 		parts[id].set_instance_shader_parameter(&"pose", whole)
 		parts[id].set_instance_shader_parameter(&"pose_arm", sleeve)
@@ -416,12 +417,13 @@ static func _person_shader(path: String, words: String) -> Shader:
 
 
 ## A blade or a cord that stays a clean line from far away: see thin_line.gdshader.
-static func thin(light: Color, dark: Color) -> ShaderMaterial:
+static func thin(light: Color, dark: Color, shine: float = 0.0) -> ShaderMaterial:
 	return _once("thin%s" % light, func() -> Material:
 		var mat := ShaderMaterial.new()
 		mat.shader = load(AT + "thin_line.gdshader")
 		mat.set_shader_parameter("light_side", light)
 		mat.set_shader_parameter("dark_side", dark)
+		mat.set_shader_parameter("shine", shine)
 		return mat)
 
 

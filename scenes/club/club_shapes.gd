@@ -53,6 +53,41 @@ func box(at: Vector3, size: Vector3) -> void:
 			quad(m - u - v, m + u - v, m + u + v, m - u + v, n)
 
 
+## A wooden board with broken edges. The light edge on top, the darker sides and the dark underside are painted into it: shade = [top, edge, sides, underside].
+func plank(at: Vector3, size: Vector3, edge: float, shade: PackedFloat32Array) -> void:
+	var h: Vector3 = size * 0.5
+	var ring := func(y: float, less: float) -> Array[Vector3]: return [at + Vector3(-h.x + less, y, -h.z + less), at + Vector3(h.x - less, y, -h.z + less), at + Vector3(h.x - less, y, h.z - less), at + Vector3(-h.x + less, y, h.z - less)]
+	var top: Array[Vector3] = ring.call(h.y, edge)
+	var high: Array[Vector3] = ring.call(h.y - edge, 0.0)
+	var low: Array[Vector3] = ring.call(-h.y, 0.0)
+	_st.set_color(Color(shade[0], shade[0], shade[0]))
+	quad(top[0], top[1], top[2], top[3], Vector3.UP)
+	for i: int in 4:
+		var j: int = (i + 1) % 4
+		var out: Vector3 = (high[i] + high[j]) * 0.5 - at
+		out.y = 0.0
+		_st.set_color(Color(shade[1], shade[1], shade[1]))
+		quad(top[i], top[j], high[j], high[i], out.normalized() + Vector3.UP)
+		var side := Color(shade[2], shade[2], shade[2])
+		var under := Color(shade[3], shade[3], shade[3])
+		_fade(high[i], high[j], low[j], low[i], out, side, under)
+	_st.set_color(Color(shade[3], shade[3], shade[3]))
+	quad(low[0], low[1], low[2], low[3], Vector3.DOWN)
+	_st.set_color(Color.WHITE)
+
+
+## A flat face that gets darker from the edge a-b to the edge d-c.
+func _fade(a: Vector3, b: Vector3, c: Vector3, d: Vector3, out: Vector3, from: Color, to: Color) -> void:
+	var n: Vector3 = (c - a).cross(b - a).normalized()
+	var turn: bool = n.dot(out) < 0.0
+	var at: Array[Vector3] = [a, b, c, d]
+	var paint: Array[Color] = [from, from, to, to]
+	for i: int in ([0, 2, 1, 0, 3, 2] if turn else [0, 1, 2, 0, 2, 3]):
+		_st.set_normal(-n if turn else n)
+		_st.set_color(paint[i])
+		_st.add_vertex(at[i])
+
+
 ## A long moulding along a path on the floor plan. path: x and z, the room is on the side (-dz, dx).
 ## shape: [how far into the room, height], from the bottom to the top.
 func moulding(path: PackedVector2Array, shape: PackedVector2Array, closed: bool = false) -> void:
