@@ -16,6 +16,16 @@ class Wear:
         yv=ny-.215; turn=sm(.35,-.35,front); wide=(y-yv)*.345*(1-turn)+.068*turn; wide=wide-.010*np.logaddexp(0,(wide-.074)/.010); vee=np.where(((front>-.35)&(y>yv-.03))|(y>ny-.10),np.hypot(x,(z+.018)*turn)-wide,1.); hole=(.42-arm)*.16; hole=np.where(isarm,-1.,np.minimum(hole,np.where(y>J['upperarm_r'][1]-.16,.171-np.abs(x)+.35*np.clip(y-J['upperarm_r'][1],0,.1),1.))); hem=y-(J['pelvis'][1]+np.interp(front,[-1,-.2,.6,1],[-.034,-.046,-.012,.008])); h=np.minimum(np.minimum(vee,hole),hem); Vv=smooth(V,F,7,.5); s.vest=clip(Vv+N*(.0095+.004*sm(.128,.028,y-J['pelvis'][1]))[:,None],F,h,[W,h[:,None],hem[:,None]],.007)
         # trousers: straight legs
         top=J['pelvis'][1]+.090-y; h=np.where(isarm,-1.,np.minimum(top,np.where(y<J['calf_r'][1]+.07,Lc-.020-ca[:,1],1.))); d=.0030+.0085*sm(.33,.09,y-J['calf_r'][1])+.0070*sm(-.05,-.20,y-J['calf_r'][1])+.0110*sm(.24,.08,y); Vt=smooth(V,F,6,.5); s.trousers=clip(Vt+N*d[:,None],F,h,[W0,h[:,None]],.007)
+class Turns(Out):
+    """an arm turns along its whole length, not only at the wrist and the shoulder: "twist" takes over from the elbow to the middle of the lower arm, "sleeve" is the upper arm near the shoulder"""
+    def __init__(s,path,p): super().__init__(path); s.p=p
+    def put(s,name,V,F,N=None,W=None,*a,**k):
+        if W is not None and name in ('shirt','shadow','hand_r','hand_l'):
+            W=np.concatenate([W,np.zeros((len(W),4))],1)
+            for j,q in enumerate(('_r','_l')):
+                A,B=s.p.J['lowerarm'+q],s.p.J['hand'+q]; t=(V-A)@(B-A)/((B-A)@(B-A)); g=sm(.08,.62,t); l=ix('lowerarm'+q); W[:,len(BODY)+j]=W[:,l]*g; W[:,l]*=1-g
+                A,B=s.p.J['upperarm'+q],s.p.J['lowerarm'+q]; t=(V-A)@(B-A)/((B-A)@(B-A)); g=sm(.80,.22,t); l=ix('upperarm'+q); W[:,len(BODY)+2+j]=W[:,l]*g; W[:,l]*=1-g
+        super().put(name,V,F,N,W,*a,**k)
 def settle_all(w,P,sits):
     from bcloth import fall,longer,soft as calmer
     B=calmer(move(w.skin,w.W,w.R,P),w.F,P); col=[(B,w.F)]; out={}
@@ -31,7 +41,7 @@ def main(poses_file,path):
     for n in ('shirt','vest'): # cloth on the shoulders doesn't follow the neck, so the shirt stays under the vest when he looks down
         W_=getattr(w,n)[2][0]; j=[ix('neck_01'),ix('head')]; print(n,'neck',W_[:,j].max(0)); lost=.75*W_[:,j].sum(1); W_[:,j]*=.25; W_[:,ix('spine_03')]+=lost
     from scipy.spatial import cKDTree; dv,iv=cKDTree(w.vest[0]).query(w.shirt[0],k=6); wv=1/(dv+.004)**2; wv/=wv.sum(1,keepdims=True); W_=w.shirt[2][0]; own_=sm(.016,.070,dv[:,0])[:,None]; w.shirt[2][0]=W_*own_+(w.vest[2][0][iv]*wv[...,None]).sum(1)*(1-own_)     # so no shirt comes through at the arm holes
-    Q=poses(poses_file); o=Out(path); H=Head(p); big=[]; N3=('trousers','shirt','vest'); Sm={n:loop(getattr(w,n)[1],len(getattr(w,n)[0])) for n in N3}; D={}
+    Q=poses(poses_file); o=Turns(path,p); H=Head(p); big=[]; N3=('trousers','shirt','vest'); Sm={n:loop(getattr(w,n)[1],len(getattr(w,n)[0])) for n in N3}; D={}
     for k in P2:
         r=np.load(f'/tmp/traw_{k}.npz'); d={}
         for n in N3:

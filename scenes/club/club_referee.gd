@@ -33,16 +33,23 @@ const SIGNS: Dictionary[StringName, Array] = {
 	&"en_garde": [Vector3(0.515, -0.170, 0.170), Vector3(0.0, 1.0, 0.0)], # both lower arms out to the sides, palms down
 	&"prets": [Vector3(0.515, -0.170, 0.170), Vector3(0.0, -1.0, 0.0)], # the same, and the palms turn up
 	&"allez": [Vector3(0.075, -0.225, 0.390), Vector3(1.0, 0.15, 0.0)], # both hands come together
-	&"halte": [Vector3(0.270, 0.330, 0.170), Vector3(0.0, 0.0, -1.0)], # one hand up beside the head, the palm to the fencers
-	&"award": [Vector3(0.375, 0.330, 0.060), Vector3(0.0, 0.0, -1.0)], # one arm straight up, on the side of the person who hit. Both arms, when each one gets a point
+	&"halte": [Vector3(0.310, 0.300, 0.050), Vector3(0.0, 0.0, -1.0)], # one hand up beside the head, the palm to the fencers
+	&"award": [Vector3(0.415, 0.330, 0.000), Vector3(0.0, 0.0, -1.0)], # the upper arm out, the lower arm straight up, on the side of the person who hit. Both arms, when each one gets a point
 	&"double": [Vector3(0.620, 0.000, 0.060), Vector3(0.0, -1.0, 0.0)], # both arms straight out: both were hit
 }
 const SIGN_SIZE: float = 1.15 # his arms are long
+const ELBOW := Vector3(0.35, -1.0, 0.35) # where the elbow points: down
+const ELBOW_UP := Vector3(1.0, -0.30, 0.10) # when the arm goes up: to the side, so that the arm doesn't cover his face
+## When a hand turns over, the whole lower arm turns with it, as in a real arm: so much at the elbow, so much in the middle, the rest at the wrist.
+const TWIST_ELBOW: float = 0.15
+const TWIST_MIDDLE: float = 0.58
+const TWIST_SLEEVE: float = 0.50 # and so much of the turn of the upper arm at the shoulder
 ## He watches: both arms lie on his legs, and the hands hang folded between the knees. For each side, from the floor: the hand, where the elbow points.
 const FOLDED: Dictionary[int, Array] = {1: [Vector3(0.036, 0.650, -0.392), Vector3(1.0, -0.50, -0.10)], -1: [Vector3(-0.050, 0.634, -0.360), Vector3(-0.55, -1.0, 0.45)]}
 
 var _sign: StringName = &"rest"
 var _side: int = 1 # for the signs with one arm: 1 = his right, -1 = his left, 0 = both arms
+var _since: float = 0.0 # seconds since this sign began: an arm starts slowly
 var _sits: bool = false
 var _down: float = 0.0 # 1 = sits
 var _lean: float = 0.0 # 1 = he leans forward and watches
@@ -50,6 +57,7 @@ var _free: float = 0.0 # 1 = he gives a sign: his arms are away from the body
 var _open: Dictionary[int, float] = {1: 0.0, -1: 0.0} # for each hand: 0 = folded, 1 = flat and open, because it gives a sign
 var _hands: Dictionary[int, Vector3] = {}
 var _backs: Dictionary[int, Vector3] = {}
+var _elbows: Dictionary[int, Vector3] = {}
 var _place: Vector3 = Vector3.INF # what he looks at, in the world
 var _book: bool = false
 var _gaze := Vector2.ZERO
@@ -76,6 +84,12 @@ func _ready() -> void:
 		_index[id] = _bones.add_bone(id)
 		_bones.set_bone_rest(_index[id], Rest.FRAME[id])
 		skin.add_bind(_index[id], Rest.FRAME[id].affine_inverse())
+	for more: String in ["twist_r", "twist_l", "sleeve_r", "sleeve_l"]: # the middle of the lower arm, and the upper arm near the shoulder: they only turn. After all other bones, because the clothes count them
+		var id := StringName(more)
+		_bone[id] = Rest.FRAME[StringName(more.replace("twist", "lowerarm").replace("sleeve", "upperarm"))]
+		_index[id] = _bones.add_bone(id)
+		_bones.set_bone_rest(_index[id], _bone[id])
+		skin.add_bind(_index[id], _bone[id].affine_inverse())
 	var shirt: ShaderMaterial = Clothes.cloth(Color(0.71, 0.675, 0.622), 1.0)
 	var vest: ShaderMaterial = Clothes.knit(Color(0.135, 0.132, 0.142))
 	var trousers: ShaderMaterial = Clothes.cloth(Color(0.215, 0.205, 0.200), 1.0, 0.0, 0.98, 0.0)
@@ -110,6 +124,7 @@ func _ready() -> void:
 	for side: int in [1, -1]:
 		_hands[side] = Vector3.INF
 		_backs[side] = Vector3.UP
+		_elbows[side] = Vector3(ELBOW.x * side, ELBOW.y, ELBOW.z)
 	sit(_sits)
 
 
@@ -147,6 +162,8 @@ func _thing(parent: Node3D, id: String, material: Material) -> MeshInstance3D:
 
 ## sign_name is one of SIGNS. side is only for halte and award: 1 = his right, -1 = his left, 0 = both.
 func show_sign(sign_name: StringName, side: int = 1) -> void:
+	if _sign != sign_name or _side != side:
+		_since = 0.0
 	_sign = sign_name
 	_side = side
 
@@ -265,6 +282,7 @@ func _show(delta: float) -> void:
 	_bone[&"neck_01"] = Transform3D(Basis.from_euler(Vector3(-lerpf(leans[4], WATCHES[4], _lean) + _gaze.y * 0.3, _gaze.x * 0.4, 0.0)), _bone[last] * _way(last, &"neck_01"))
 	_bone[&"head"] = Transform3D(Basis.from_euler(Vector3(_gaze.y + nod - lerpf(LOOKS_DOWN.x, LOOKS_DOWN.y, _lean) + 0.006 * breath, _gaze.x, 0.0)), _bone[&"neck_01"] * _way(&"neck_01", &"head"))
 	_show_legs()
+	_since += delta
 	for side: int in [1, -1]:
 		_show_arm(side, delta, watches)
 	for id: StringName in _bone:
@@ -324,24 +342,48 @@ func _show_arm(side: int, delta: float, watches: bool) -> void:
 		back = Vector3(SIGNS[now][1].x * side, SIGNS[now][1].y, -SIGNS[now][1].z)
 	_open[side] = lerpf(_open[side], 0.0 if now == &"rest" else 1.0, 1.0 if delta <= 0.0 else 1.0 - exp(-delta * 14.0))
 	_parts[&"hand" + s].set_blend_shape_value(0, _open[side])
-	var speed: float = 16.0 if _sign == &"allez" or _sign == &"halte" else 9.0
+	var elbow_to: Vector3 = ELBOW_UP if now == &"halte" or now == &"award" else ELBOW
+	elbow_to = FOLDED[side][1] if watches else Vector3(elbow_to.x * side, elbow_to.y, elbow_to.z)
+	var speed: float = (18.0 if _sign == &"allez" or _sign == &"halte" else 10.0) * smoothstep(0.0, 0.14, _since)
 	if _hands[side] == Vector3.INF or delta <= 0.0:
 		_hands[side] = to
 		_backs[side] = back
+		_elbows[side] = elbow_to
+	_elbows[side] = _elbows[side].lerp(elbow_to, 1.0 - exp(-delta * speed))
 	_hands[side] = _hands[side].lerp(to, 1.0 - exp(-delta * speed))
-	_backs[side] = _backs[side].lerp(back, 1.0 - exp(-delta * speed * 0.9))
+	if _backs[side].normalized().dot(back.normalized()) < -0.4: # the hand turns over with the thumb up, like a real one
+		back = Vector3(side, 0.0, 0.2)
+	_backs[side] = _backs[side].normalized().lerp(back.normalized(), 1.0 - exp(-delta * speed * 0.9))
 	var upper: float = _long(&"upperarm_r", &"lowerarm_r")
 	var fore: float = _long(&"lowerarm_r", &"hand_r")
 	var hand: Vector3 = shoulder + (_hands[side] - shoulder).limit_length(upper + fore - 0.004)
-	var elbow_to: Vector3 = FOLDED[side][1] if watches else Vector3(0.35 * side, -1.0, 0.35)
+	var reach: Vector3 = (hand - shoulder).normalized()
+	elbow_to = (_elbows[side] - reach * _elbows[side].dot(reach)).normalized() # across the line from the shoulder to the hand. Else the sleeve turns around when the arm goes past this direction
 	var elbow: Vector3 = Tools.bend(shoulder, hand, upper, fore, elbow_to)
 	_bone[&"clavicle" + s] = Tools.frame(clavicle, shoulder, chest.basis.y)
 	_bone[&"upperarm" + s] = Tools.frame(shoulder, elbow, elbow_to)
 	_bone[&"lowerarm" + s] = Tools.frame(elbow, hand, elbow_to)
 	var way: Vector3 = (hand - elbow).normalized()
-	if watches:
-		way = (way * 0.30 + Vector3(-0.55 * side, -0.75, -0.25)).normalized()
+	way = way.lerp((way * 0.30 + Vector3(-0.55 * side, -0.75, -0.25)).normalized(), 1.0 - _free).normalized() if _sits else way
 	_bone[&"hand" + s] = Tools.frame(hand, hand + way, _backs[side])
+	_turn_along(s)
+
+
+## No part of an arm turns alone: the upper arm turns along its length, and the lower arm turns with the hand. Else a wrist or a shoulder gets thin like a wrapped candy.
+func _turn_along(s: StringName) -> void:
+	var low: Transform3D = _bone[&"lowerarm" + s]
+	var angle: float = _turned(&"lowerarm" + s, &"hand" + s) * _free # he sits still: his sleeves are made for this pose
+	_bone[&"twist" + s] = Transform3D(low.basis * Basis(Vector3.UP, angle * TWIST_MIDDLE), low.origin)
+	_bone[&"lowerarm" + s] = Transform3D(low.basis * Basis(Vector3.UP, angle * TWIST_ELBOW), low.origin)
+	var up: Transform3D = _bone[&"upperarm" + s]
+	_bone[&"sleeve" + s] = Transform3D(up.basis * Basis(Vector3.UP, -_turned(&"spine_03", &"upperarm" + s) * _free * TWIST_SLEEVE), up.origin)
+
+
+## How far a bone is turned around its own length, against the quiet pose.
+func _turned(from: StringName, id: StringName) -> float:
+	var quiet: Basis = Rest.FRAME[from].basis.inverse() * Rest.FRAME[id].basis
+	var q := Quaternion((quiet.inverse() * (_bone[from].basis.inverse() * _bone[id].basis)).orthonormalized())
+	return wrapf(2.0 * atan2(q.y, q.w), -PI, PI)
 
 
 static func _way(from: StringName, to: StringName) -> Vector3:
