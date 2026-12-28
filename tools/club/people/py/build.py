@@ -248,7 +248,7 @@ def main(path):
     V,F,W=s.V,s.F,s.W; V=smooth(V,F,3,.5); o.put('shadow',V-normals(V,F)*.011,F,None,four(W)[2])
     V,F,W,kn=socks; S=np.full((len(V),8),.06); o.put('socks',V,F,None,W,S,None,np.stack([np.arctan2(V[:,2]+.03,np.abs(V[:,0])-.17)*.05,V[:,1]],1),None,None,lamp['socks'])
     for nm in bare:
-        V,F,W=bare[nm]; cc=np.concatenate([np.ones(24*48),np.full(48,.75),np.full(6*48,.22)])[:,None]*np.ones(3) if nm=='cuff_r' else None; S=np.full((len(V),8),.06); S=cuff_seams if nm=='cuff_r' else S; sh={}
+        V,F,W=bare[nm]; cc=np.concatenate([np.ones(24*48),np.full(48,.90),np.full(6*48,.50)])[:,None]*np.ones(3) if nm=='cuff_r' else None; S=np.full((len(V),8),.06); S=cuff_seams if nm=='cuff_r' else S; sh={}
         if nm=='cuff_r':
             n0=normals(V,F)
             for k in SHAPES: sh[k]=(0*V,0*V); sh[k+'_arm']=(cuffs[k]-V,normals(cuffs[k],F)-n0)

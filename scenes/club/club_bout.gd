@@ -21,6 +21,7 @@ const WALK_HOME: float = 1.6 # then they walk back to their lines
 ## The view of Keiki's picture 01, measured in the picture: how far behind you, how high, how far beside the strip, and how it looks.
 const VIEW_AT := Vector3(-2.25, 1.25, 2.62)
 const VIEW_TURN: float = 28.0 # degrees to the wall with the windows
+const VIEW_TO_LAMP: float = 8.0 # after a hit it turns a little to the light box, so that you see which lamp is on
 const VIEW_DOWN: float = 2.0
 const VIEW_WIDE: float = 44.3
 const VIEW_CLOSE: float = 1.62 # beside the strip: here it goes past the table and the bench
@@ -473,7 +474,7 @@ func _move_camera(delta: float) -> void:
 	else: # behind you and beside the strip, like picture 01
 		eye = Vector3(maxf(_you.position.x + VIEW_AT.x, -ClubHall.HALF_LONG + 0.25), VIEW_AT.y, VIEW_AT.z)
 		eye.z = lerpf(eye.z, VIEW_CLOSE, smoothstep(ClubHall.BENCH.position.x - 1.7, ClubHall.BENCH.position.x - 0.5, eye.x) * (1.0 - smoothstep(ClubHall.TABLE.end.x + 0.3, ClubHall.TABLE.end.x + 1.3, eye.x)))
-		var turn: float = deg_to_rad(VIEW_TURN)
+		var turn: float = deg_to_rad(VIEW_TURN - (VIEW_TO_LAMP if bout.phase == Bout.Phase.HALT else 0.0))
 		look = eye + Vector3(cos(turn), -tan(deg_to_rad(VIEW_DOWN)), -sin(turn)) * 4.0
 		fov = VIEW_WIDE
 	if _eye == Vector3.ZERO or own_eyes != _was_own: # a new view comes at once
