@@ -1,0 +1,116 @@
+# Keiki's checklist
+
+Keiki, 27 December, 22:14: "Can u remember every time I tell u to improve stuff my suggestion advice and thinking process so that u can hv a plan before doing stuff and before handing me the final results so less minor mistakes needed me to point out"
+
+Every AI that works on The Redactor's Alibi reads this page **before** the work and **again** before Keiki sees the result. Each time Keiki points something out, add one line to part 4, and a new check to part 3 if none of them would have caught it.
+
+## 1. How Keiki looks at things
+
+This is my reading of what Keiki said from 24 to 27 December. Keiki can change any line.
+
+1. **The real thing first.** Look at real photos, real rooms, real rules and good games before you build. ("So pls research first", "research more then refine")
+2. **Hold it beside the reference.** Same size, close up, part by part. ("does not looks like my reference image at all")
+3. **Natural beats exact.** If a perfect copy looks strange, make it natural instead. ("u don't need u to be exactly copying my reference images face")
+4. **Does it make sense?** Ask why each thing is there, who put it there, and if it was possible in that year. ("that doesn't make sense", "But u said Leon Paul mask comes out only in 2004")
+5. **Same world, same rules.** Same rank means same room. A change in one place must be right in all other places. ("won't that be too inconsistent")
+6. **Each person is different.** Room, clothes and things show who they are, and hint at what they hide. ("each room should hv their own characteristics derived from their personality")
+7. **Our own style.** Learn from others, never copy them. ("it's own brand voice for my game")
+8. **Calm, not full.** ("too overwhelming and dense, felt pressuring")
+9. **The small normal things.** A room or a club has things that everybody expects. ("Missing bin", "light switch", "the string and point thing is missing")
+10. **The player must understand it.** ("I'm a bit confused", "u still didn't quite explain what his job is")
+11. **Everything connects later.** Small clues now, with a reason that is explained at the end.
+
+## 2. Plan before the work
+
+Write these five lines before you build. For something big or new, show Keiki the plan first.
+
+1. What Keiki said, in their own words, and what each point means.
+2. What you looked at first: photos, rules, games, free models. Keep the list of pages. Go deep: every area that relates to the topic, two sources for a fact where you can, too much rather than too little. Write down what you don't use now too.
+3. What will change, and what must stay as it is.
+4. What else this change touches: story, year, other rooms, texts, clues, other people.
+5. Three things that Keiki would probably point out in the result. Fix them in the plan.
+
+## 3. Check before Keiki sees it
+
+Look at the normal size first, then at 5 times the size, from more than one side. Every "no" gets fixed first. If something can't be fixed now, say so plainly with the picture.
+
+**Every picture**
+- [ ] Real rules and real history, strictly: every thing has its official rule and a year in America by 2005, with the page written down. What has no proof is told to Keiki, not guessed. If a picture and a real rule differ, the rule wins
+- [ ] Beside the reference: shape, size, colour, light, soft edges
+- [ ] Each of Keiki's points from last time, one by one: is it really done?
+- [ ] Would a stranger find anything odd here?
+- [ ] Does anything float, cut through, or end in the air?
+- [ ] Is every thing there only once (a door behind the door, a lamp in the lamp)? A film or picture starts the scene the way the game does, or it is checked beside the game itself
+- [ ] Light and shadow beside the reference, as their own check: where does the light come from, can you see it in the air, on the wall and on the floor, does every person throw a shadow away from it, and does every body have a light side and a dark side? Look at it in black and white too. In a film: does a person get brighter when they step into the light?
+- [ ] Is there a small dark shadow where things touch: under every shoe, table leg, bench leg, book and glove?
+- [ ] Is every detail that was settled before still there? (badges, names, colours: go through the plan, not from memory)
+- [ ] Is it calm? (`look/how-busy.py`, 4.8 or lower for rooms)
+
+**People**
+- [ ] Face: natural from the side, the front and between them. Skin warm, eyes, mouth and brows clear
+- [ ] Same family: beside two other people from the game, does this person come from the same game? (skin, lines, eyes, hair, amount of detail)
+- [ ] Same art style: like a drawn comic. Big flat areas of light and shadow with a clear edge, solid brows, hair as one shape with a few broad locks, very few lines. No spots, no pores, no single hairs, no red patches. If one person has more detail than Sterling, Reyes and Victor, it is wrong
+- [ ] Real face shape under the simple drawing: cheekbones, eye sockets, a jaw, a neck thinner than the head, ears that grow out of the head. Not smooth like an egg. Hold it beside Keiki's pictures 05, 08, 09 and 10
+- [ ] The feeling stays: hold the new face beside the OLD one in the talk scene. Does this person still feel the same (Reyes: smart and a bit cunning), and look at least as good? The feeling comes first, the bones second
+- [ ] Jawline: can you follow the jaw from the ear to the chin at normal size, from the front, the side and between them? Neck thinner than the jaw, one clear dark shadow under it
+- [ ] Glasses and other small things people wear: photos first. Frame with thickness and hinges, sits on the nose, arms bend behind the ear, eyes and brows stay clear, right for 2005
+- [ ] Look at the head once as plain grey clay, with no paint, from the front, half side and side. Can you still see brow, sockets, cheekbones and jaw? The painted shadow must follow these bones, never one dark half from temple to chin
+- [ ] No dark stain under the eyes, no red patch on the cheek, no stripes in the hair (look at 5 times the size, in the hall light AND in the talk scene)
+- [ ] Nobody looks like somebody else: every person has their own hair shape, face shape, glasses and eye colour. Test: black shape only, and at the small size of the photo on the board. Can you still tell them apart?
+- [ ] Hair: soft start, single strands, no hard edge like a wig
+- [ ] Body: not too thin, no round belly by mistake, joints not sharp
+- [ ] Not stiff: do hips, back, shoulders and head each do their own small part, one after the other, or does the trunk move like one block? Shoulders and hips not always level, weight on one leg, breathing. Look at a strip of pictures from the side, and at the body as grey clay. Everybody, also people who only sit and talk
+- [ ] Hands really hold what they hold
+- [ ] Clothes: collar, cuffs and folds lie on the body
+
+**Fencing (Keiki fences)**
+- [ ] The hand is inside the guard, the blade is thin, the tip is where the rules allow it
+- [ ] Masks: dull wire that you can see through, a real shape, a bib of thick cloth
+- [ ] The whole fencer, head to toe, against `look/fencer-head-to-toe.md`: mask, bib, jacket, breeches, socks, shoes, glove, cord, sword. Not only the part that Keiki spoke about
+- [ ] Name, country code and badges: size and place as in the official rules, measured in cm in the game
+- [ ] Cord, reel and one light box. The lamps fit what happens
+- [ ] The right calls and rules (`look/fencing-rules.md`)
+
+**Rooms**
+- [ ] View from above first. Sofa, table, lamp and computer stand where a real person would put them
+- [ ] What do you see first when the door opens?
+- [ ] Privacy: nobody can look into a private office
+- [ ] Same rank, same room. Same building, same walls, floor and lamps
+
+**Story and texts**
+- [ ] The year is 2005: check every thing and every date against it
+- [ ] No hole: ask "why didn't they just ...?"
+- [ ] Not too close to another game
+- [ ] Short, simple English. The player knows what to do and why
+
+## 4. What Keiki had to point out, and which check would have caught it
+
+| When | Keiki's words | Check |
+| --- | --- | --- |
+| 24 Dec | "The tick is ugly" | Would a stranger find it odd? Look at how good games do it |
+| 25 Dec | "why straight up start solving victors death" | The player knows what to do and why |
+| 25 Dec | "doesn't that mean start game disappear lol, that doesn't make sense" | No hole |
+| 26 Dec | "aren't the window like too large for a private office?" | Privacy, real rooms first |
+| 26 Dec | "Computer place looks weird" | View from above first |
+| 26 Dec | "The sofa shouldnt be sticking close to the book shelves seems odd" | View from above first |
+| 26 Dec | "aren't her room looks quite different from victor and hales room" | Same building, same walls |
+| 27 Dec | "the string and point thing is missing" | The small normal things |
+| 27 Dec | "Still not smooth enough like the reference image" | Beside the reference, 5 times the size |
+| 27 Dec | "Too skinny, hair is not good enough and the light box does not match the real one" | Body, hair, real photos first |
+| 27 Dec | "Mask still looks weird", "Mr varga does not look like my reference image at all" | Real photos first, beside the reference |
+| 27 Dec | "But u said Leon Paul mask comes out only in 2004" | The year |
+| 27 Dec | "now the facial features of the old man is weird" | Would a stranger find it odd? Natural beats exact |
+| 27 Dec | "Better but still can be refined after u do some research" (the new masks) | Masks: photos first, then refine |
+| 27 Dec | "it may still needs some tweaking to match the existing characters design" (the free head for Mr. Varga) | New check: same family |
+| 28 Dec | "Varga art style doesn't match the others, too detailed and he looked too similar to victor" | Two new checks: same art style, nobody looks like somebody else |
+| 28 Dec | "now the face looks too smooth and not really a realistic face shape" (all characters) | New check: real face shape under the simple drawing |
+| 28 Dec | "Reyes became more dumb and ugly, he should be more smart and a bit cunning like Ur original feeling" | New check: the feeling stays, beside the old face |
+| 28 Dec | "And their jawline all can't be seen" | New check: jawline |
+| 28 Dec | "The glasses u probably need to research in that too before u build it ... now it looks too rough and unrealistic" | The real thing first. New check: glasses |
+| 28 Dec | "Did u research on the entire full equipment head to toe of a fencer as it seems u just fixed the mask but not the shoes and other details ... those hv real rules and requirements need to follow", "Just research on big brands like Nike and Adidas for fencing shoes and Leon Paul for socks etc." | When one part is wrong, check the whole thing. New checks: head to toe, name and badges |
+| 28 Dec | "Be strict on obeying rules and history backgrounds for everything in the future" | First check on every picture now: real rules and real history |
+| 28 Dec | "Also don't do shallow research, do deep research on every area that relates to the topic, prefer more but useless than less but under research" | Line 2 of the plan is deep research now |
+| 28 Dec | "Not just fencing stuff but for everything in general for the game" | Strict rules, real history and deep research count for every part. The whole game gets checked: `look/whole-game-check.md` |
+| 28 Dec | "A bit no lighting and shadowing like original" (the film of a whole bout, beside picture 01) | New check: light and shadow on their own, also in black and white and in motion. I had checked only moves, hits and hands |
+| 28 Dec | "All the characters body do still look a bit stiff research on human biology and structure of 3d human modeling like the points of each limbs movement" | New check: not stiff. Real joints first, then the movement |
+| 28 Dec | "From video why when open the door, therers a second door behind it" | New check: is every thing there only once. The film script had put two rooms into one place, the game was right |

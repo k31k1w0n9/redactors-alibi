@@ -1,0 +1,98 @@
+# The fencing club: handoff for another AI
+
+Read `KEIKIS-CHECKLIST.md` first: before the work, and again before Keiki sees a picture. Then `HANDOFF.md` and `CODE-GUIDE.md` in the top folder.
+
+**GitHub:** branch `club/fencing-hall`. It holds the whole game: everything of `gameplay/core-loop-fixes`, all new rooms of `look/keiki-pictures`, and the club on top. Take its newest commit. Nothing is in `main`. Research, pictures and films of the club: `docs/club/`. Where a comment in the code says `look/...md`, the page is in `docs/club/`.
+
+## What Keiki wants (their own words)
+- "Build the club". Épée. "Follow the correct fencing rule like using engarde pret allez etc."
+- "Be strict on obeying rules and history backgrounds for everything in the future", "do deep research on every area that relates to the topic"
+- "A bit no lighting and shadowing like original" (the film of a whole bout). "Original" = their picture 01, `keikis-picture-01.jpg`
+- "Varga art style doesn't match the others, too detailed" = everybody is drawn like a comic: big calm areas, no spots, no grain
+- "All the characters body do still look a bit stiff" = its own branch, `look/bodies`
+
+## What exists
+
+| Part | Files |
+|---|---|
+| The visit, Wednesday evening: card, door, hall, Mr. Varga, locker, bout, book, back door | `scenes/club/club_visit.gd`, `club_talk.gd`, `club_way.gd`, `club_book.gd` |
+| All words of the club | `data/locale/club_en.csv` |
+| The hall and the lockers, real sizes, made in code | `club_hall.gd`, `club_lockers.gd`, `club_parts.gd`, `club_shapes.gd`, `club_gear.gd`, `club_box.gd` (light box, reels, cords) |
+| The bout: rules, numbers, how a person fences | `scenes/fencing/fencing_bout.gd`, `fencing_numbers.gd` (speed and all other numbers), `fencing_person.gd` |
+| The bout on the screen: view, calls, blade that never looks like a hit when it misses | `scenes/club/club_bout.gd` |
+| The bodies | `scenes/fencing/fencing_figure.gd` (Hale, Sterling, the member), `scenes/club/club_referee.gd` (Mr. Varga) |
+| Who wears what | `scenes/fencing/fencer_clothes.gd`, models in `scenes/club/people/` |
+| Light | see below |
+
+**The light comes from one moon outside, 30 degrees high.** Beams, patches, long shadows and the light side of people all use the same direction: `WAY` in `club_patch.gdshaderinc` and in `club_hall.gd`. Change both or none, a check compares them.
+- Beams in the air: `club_beam.gdshader`. Patches: `club_patch.gdshaderinc`. Long shadows: `club_shade.gdshaderinc` + `club_shade.gd`. Walls and wood: `club_wall_light.gdshader`. Floor: `club_floor.gdshader`. Strip: `club_strip.gdshader`. People: `people/person_light.gdshaderinc`.
+- How strong each part is: `LOOK` at the top of `club_hall.gd`.
+- Why it is made this way, what it costs, numbers beside picture 01: `club-light.md`.
+
+## Build and run
+
+Godot 4.8 is enough to play and to change light, numbers and words.
+
+```
+godot --headless --path . --import
+godot --path .
+```
+
+Run the import after every new `class_name`, `.csv`, model or picture. The fastest way to only fence: open `scenes/club/club_test.tscn` and press F6.
+
+**All 20 checks** (`test_*.gd` and `check_scripts_compile.gd` in `tests/`). One after the other, about half an hour:
+
+```
+for t in tests/check_scripts_compile.gd tests/test_*.gd; do godot --headless --path . --script res://$t || echo "FAILED: $t"; done
+```
+
+For the club alone: `test_fencing`, `test_club_bout`, `test_club_visit`, 3 minutes. `test_club_bout` also checks the light.
+
+**Pictures and films:** `tools/club/pictures/`, its README has every command.
+
+**The people again** (after a new pose, new clothes or a new head): `GODOT=/path/to/godot MAKEHUMAN=/path/to/mpfb2 tools/club/people/make_people.sh`, about 8 minutes. What it needs stands at its top. I ran its steps one by one during the work, not the whole file in one go after the last changes. If only the movement between the poses changes, you don't need it.
+
+**The Windows build:** `CODE-GUIDE.md`, part 1.
+
+## What is done
+- The whole evening can be played. All 20 checks passed on commit `0de7a66`. After it came only pages, pictures and picture tools.
+- The gear follows the American rules of September 2005, head to toe: `fencer-head-to-toe.md`. The calls and hand signs: `fencing-rules.md`.
+- Picture 13 has the new light. Beside picture 01: `picture-13_beside_picture-01.jpg`. In motion: `film_one-attack_10-seconds.mp4`.
+- `film_whole-bout_light-of-picture-12.mp4` is a little older: its floor light is still too orange, and the bodies are the old ones.
+
+## What waits on Keiki
+Asked on 28 December, 10:02 PM: is the light like your original now? No answer yet. It is not a yes to put the look into the whole evening.
+
+## What comes next
+1. After "yes": join with `look/bodies` (the new movement), and with `look/rules-2005` and `look/faces` when Keiki has said yes to those. Git finds no conflict with any of the three on paper. I have not run a joined game. Then run `make_people.sh` once, because folds and shadows in the folds are made for each pose.
+2. Look at the other views in the same light: practice, salute, Hale's own eyes, the lamp after a hit, the locker room, and how busy each one is (`tools/pictures/how-busy.py`).
+3. The two small signs on the locker cards (Rowe: a ticket hole, Renn: green computer paper) are built, but no zip has them yet.
+4. All 20 checks, a new film of the whole bout, a new Windows zip for Keiki.
+5. Later: ask Keiki which of the 5 ideas at the end of `club-gear-plan.md` they want. Don't build them before.
+
+## Known limits, and what nobody tested
+- **Speed:** never measured on Keiki's laptop (RTX 4060). F3 shows FPS, F5 changes High and Low. The club is drawn 1.5 times finer on High, that is about twice the work. One picture has about 3.4 million triangles. Beams and long shadows cost only 1 to 2 of 100 here, but I drew without a graphics card.
+- **The .exe** was never started on Windows by me. **Sounds** were never heard, only checked in code.
+- How busy: 6.4 in picture 13. The goal for rooms is 4.8, picture 01 itself has 7.0.
+- The bodies on this branch still move the old, stiffer way.
+- When Sterling's sword arm hangs down, a soft grey stays at the elbow, seen only at 5 times the size.
+- No proof found for some small things (list: `fencer-head-to-toe.md`, part 4). Tell Keiki, don't guess.
+- `club_shaft.gdshader` is not used any more. Not deleted, because Keiki decides about deleting.
+
+## Please don't change
+- The story year is 2005, in America. The year, a real brand or a real logo is never shown.
+- Hale's face is never shown, Hale is never "he" or "she". Sterling keeps her mask on while she fences. Nothing may tell who the other member is.
+- The glove in the locker is a LEFT-hand glove. It is a clue. Losing the bout never stops the story.
+- One light box: red = you hit, green = Sterling hits. A miss never looks like a hit. A point on the guard doesn't count.
+- The numbers of the bout (`fencing_numbers.gd`), until Keiki says how it feels.
+
+## What I learned
+- Look at every picture beside picture 01, in black and white too, and at 5 times the size. Most of Keiki's points can be seen there first.
+- Before a picture, look at `picture_quality.cfg` in the game's user folder. It must say `low=false`. A check can change it, and then you judge the wrong picture.
+- Real fog in Godot flickers and leaves trails behind fast fencers. The beams here are worked out exactly, so nothing flickers.
+- The folds and the soft dark in them belong to a pose. A new pose without new folds looks dirty.
+- The free head from Mint.gg is out: its download was blocked twice. Don't try it again. Ask Keiki before any other download.
+
+## Rules for this work
+- Commits: author and committer are Keiki, no other name in the message, no "Co-authored-by". No push to `main`, no merge, nothing deleted, before Keiki asks.
+- Install nothing from skills.sh. No model or picture from others, except CC0 with Keiki's yes.
