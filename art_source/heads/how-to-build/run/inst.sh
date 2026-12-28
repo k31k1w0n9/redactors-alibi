@@ -1,0 +1,2 @@
+# inst.sh project k : new Reyes k into that game copy, then import
+A=$1/assets/characters; W=/tmp/faces/reyes$2; cp /tmp/faces/reyes_$2.glb $A/char_reyes_1968_v2.glb; cp $W/skin_o.png $A/char_reyes_1968_v2_g3_skin.png; cp $W/hair.png $A/char_reyes_1968_v2_g3_hair.png; cp $W/eye.png $A/char_reyes_1968_v2_g3_eye.png; cd $1; timeout 100 ~/godot/godot --headless --path . --import > /tmp/imp_$2.log 2>&1; grep -i "error" /tmp/imp_$2.log | head -3

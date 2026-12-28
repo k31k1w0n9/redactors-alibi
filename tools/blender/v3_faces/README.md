@@ -12,5 +12,5 @@ Builds a head with a real skull and a simple drawn skin, and writes it into the 
 - `fit.py`, `reyes2.py`, `reyes2_glb.py A|B`: Reyes from his old face, two versions
 - `varga_glb.py`: the test file of Mr. Varga
 
-Body data: MakeHuman, CC0 (data of MPFB). Why it is made this way: `look/faces-research.md` in the project files.
+Body data: MakeHuman, CC0 (data of MPFB). Why it is made this way: `docs/faces/faces-research.md`. Set up: `art_source/heads/README.md`.
 The paths at the top of the files are those of the build computer.
