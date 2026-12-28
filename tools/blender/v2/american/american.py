@@ -153,13 +153,13 @@ def exit_sign():
     """a lit EXIT sign with its own battery: red letters 6 inches high in a thin dark metal box. Both sides are the same. Origin: the middle of the back edge
     for a sign that stands out from the wall (its long side goes to -Y); node "ExitFlat" is the same sign flat on a wall"""
     ho = mat('ExitHousing', color='#1B1F24', rough=.45, metal=.35); W, H, D = 12.6*INCH, 8.3*INCH, 1.9*INCH; X, Y = 1008, 664
-    im = Image.new('RGB', (X, Y), (16, 5, 6)); d = ImageDraw.Draw(im); k = X/W; hh = 6*INCH*k; sw = .75*INCH*k; top = (Y-hh)/2; red = (255, 44, 34)          # 6 inches high, lines 3/4 inch wide: 29 CFR 1910.37
+    im = Image.new('RGB', (X, Y), (16, 5, 6)); d = ImageDraw.Draw(im); k = X/W; hh = 6*INCH*k; sw = .75*INCH*k; top = (Y-hh)/2; red = (255, 20, 12)          # 6 inches high, lines 3/4 inch wide: 29 CFR 1910.37
     x = 92; w = 176
     d.rectangle((x, top, x+sw, top+hh), fill=red); [d.rectangle((x, t, x+w*.92, t+sw), fill=red) for t in (top, top+hh/2-sw/2, top+hh-sw)]                    # E
     x += 218
     for s in (0, 1): a, b = (x+sw*.62, x+w+14-sw*.62) if s == 0 else (x+w+14-sw*.62, x+sw*.62); d.polygon([(a-sw*.62, top), (a+sw*.62, top), (b+sw*.62, top+hh), (b-sw*.62, top+hh)], fill=red)      # X
     x += 256; d.rectangle((x, top, x+sw, top+hh), fill=red); x += 108; d.rectangle((x, top, x+w+20, top+sw), fill=red); d.rectangle((x+(w+20)/2-sw/2, top, x+(w+20)/2+sw/2, top+hh), fill=red)      # I, T
-    im = im.filter(ImageFilter.GaussianBlur(1.6)); face = picmat('ExitFace', im, .35, 2.2); out = []
+    im = im.filter(ImageFilter.GaussianBlur(1.6)); face = picmat('ExitFace', im, .35, 1.7); out = []
     def body(): return [prism('b', rrect(W, H, .010, 5), D, ho, 'y', .004, 3), prism('rim', rrect(W-.010, H-.010, .008, 5), D+.002, mat('ExitRim', color='#2A3037', rough=.4, metal=.3), 'y', .001, 1)]
     P = body()+[sheet('f', W-.020, H-.018, (0, -D/2-.0016, 0), face), sheet('g', W-.020, H-.018, (0, D/2+.0016, 0), face, 180)]
     P += [box('arm', (.030, .034, .060), (W/2+.012, 0, 0), ho, .003, 2), prism('rose', rrect(.105, .105, .008, 4), .010, ho, 'x', .003, 2, center=(W/2+.029, 0, 0))]

@@ -44,7 +44,8 @@ godot --headless --path . --import
 ```bash
 for t in check_scripts_compile compile_shaders test_glb_assets test_case1_logic test_ui_layout \
   test_first_minute test_morning_desk test_title_page test_people_board test_case_book_and_board \
-  test_questioning test_core_loop_fixes test_gameplay_systems test_texts test_text_size test_office_look; do
+  test_questioning test_core_loop_fixes test_gameplay_systems test_texts test_text_size test_office_look \
+  test_questioning_rooms test_hall_and_closet test_fencing test_club_bout test_club_visit; do
   godot --headless --path . --script res://tests/$t.gd || echo "FAILED: $t"
 done
 godot --headless --path . --fixed-fps 60 --quit-after 30
