@@ -46,6 +46,7 @@ var parts: Dictionary[StringName, MeshInstance3D] = {}
 var body: StringName = &""
 var _index: Dictionary[StringName, int] = {}
 var _under: Array[TouchShadow] = []
+var toe_bend: Dictionary[StringName, float] = {} # how far each shoe bends at the ball of the foot, in radians
 
 
 ## Builds the skeleton and all pieces of this body under the figure.
@@ -73,6 +74,8 @@ func put_on(figure: Node3D, hidden_from_you: bool, which: StringName) -> void:
 		if not ResourceLoader.exists(BODIES[body].at + id + ".res"): # Hale has no cap, and Sterling's hair never shows
 			continue
 		var m: MeshInstance3D = _piece(id)
+		if STIFF[id] != &"head":
+			m.mesh = _with_toes(m.mesh)
 		figure.add_child(m)
 		if id == &"strands": # thin hair would draw dark fingers on the white back
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -97,6 +100,50 @@ func take_off() -> void:
 		s.queue_free()
 	_under.clear()
 	bones.queue_free()
+
+
+## The shoe bends where the toes begin: the heel is up, and the toes stay on the floor.
+func bend_shoe(side: StringName, much: float) -> void:
+	toe_bend[side] = much
+	for id: String in ["shoe", "sole", "high", "highsole"]:
+		var piece := StringName(id + side)
+		if parts.has(piece) and parts[piece].mesh.has_meta(&"bends"):
+			parts[piece].set_blend_shape_value(0, much / FULL_BEND)
+
+
+const FULL_BEND: float = 0.45 # radians
+const TOES_AT := Vector2(0.115, -0.062) # where the toes begin, seen from the ankle: along the foot, and up
+const CUSTOM_KINDS: int = (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) | (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT) | (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT) # what the file says about its extra numbers
+static var _bending: Dictionary[String, ArrayMesh] = {}
+
+## A shoe is one stiff piece in its file. This gives it one more shape: the same shoe, bent at the toes.
+static func _with_toes(from: ArrayMesh) -> ArrayMesh:
+	var file: String = from.resource_path
+	if _bending.has(file):
+		return _bending[file]
+	var to := ArrayMesh.new()
+	to.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
+	to.add_blend_shape(&"toes")
+	for s: int in from.get_surface_count():
+		var arrays: Array = from.surface_get_arrays(s)
+		var points: PackedVector3Array = (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
+		var normals: PackedVector3Array = (arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array).duplicate()
+		for i: int in points.size():
+			var much: float = FULL_BEND * smoothstep(TOES_AT.x - 0.026, TOES_AT.x + 0.026, points[i].x)
+			var hinge := Vector3(TOES_AT.x, TOES_AT.y, 0.0)
+			points[i] = hinge + (points[i] - hinge).rotated(Vector3.BACK, much)
+			normals[i] = normals[i].rotated(Vector3.BACK, much)
+		var bent: Array = []
+		bent.resize(Mesh.ARRAY_MAX)
+		bent[Mesh.ARRAY_VERTEX] = points
+		bent[Mesh.ARRAY_NORMAL] = normals
+		if arrays[Mesh.ARRAY_TANGENT] != null:
+			bent[Mesh.ARRAY_TANGENT] = arrays[Mesh.ARRAY_TANGENT]
+		var shapes: Array[Array] = [bent.slice(0, Mesh.ARRAY_TANGENT + 1)]
+		to.add_surface_from_arrays(from.surface_get_primitive_type(s), arrays, shapes, {}, from.surface_get_format(s) & CUSTOM_KINDS)
+	to.set_meta(&"bends", true)
+	_bending[file] = to
+	return to
 
 
 func dress(who: StringName) -> void:

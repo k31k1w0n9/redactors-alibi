@@ -159,6 +159,8 @@ Hale's thoughts in Office 304 are not in a file of their own: `_think()` in `sce
 | `world/city_hall_set.gd` | **What every room of the building shares:** wall, floor, skirting, ceiling height, hanging lamp, window, door |
 | `world/written_cards.gd` | Words on small cards in a room: name cards, tape labels, key labels. The blank cards are parts of the model with the names `Card0`, `Card1` ... |
 | `world/interrogation_bay_3d.gd`, `interrogation_bay_look.gd` | The room with Reyes, both people who sit there, and the light on their faces |
+| `world/seated_body.gd` | **How a person at a desk moves:** breath, lean, nods, one hand while speaking, very still while lying, a shock from the head down. Every person has an own line in `WAYS`. Only Reyes has arm joints until now (`tools/blender/bodies/seat_body.py`) |
+| `world/soft_follow.gd` | A number that follows another one softly. All bodies use it |
 | `world/marsh_office_3d.gd` | Sterling's office around her. It stands in the same place as the room with Reyes, and only one of them shows |
 | `world/first_minute_3d.gd`, `morning_desk_3d.gd`, `title_desk_3d.gd` | The rooms of the start. Leah blinks and talks in `morning_desk_3d.gd` (`_live`) |
 | `world/player_controller.gd` | Walking, looking, what you aim at |

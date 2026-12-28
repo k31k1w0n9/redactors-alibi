@@ -7,7 +7,7 @@ extends Node3D
 
 const FLUTED_3D_SHADER_PATH: String = "res://fx/fluted_glass_3d.gdshader"
 const GLB_MARSH: String = "res://assets/characters/char_marsh_office.glb"
-const GLB_REYES: String = "res://assets/characters/char_reyes_1968_v2.glb"
+const GLB_REYES: String = "res://assets/characters/char_reyes_1968_v3.glb" # the same model as v2, but its jacket hangs on real arm joints: tools/blender/bodies/seat_body.py
 const GLB_BAY_DESK: String = "res://assets/environment/props/prop_interview_desk_v2.glb"
 const GLB_BAY_DOOR: String = "res://assets/environment/props/prop_bay_door_v2.glb"
 const GLB_BAY_FRAME: String = "res://assets/environment/props/prop_bay_glass_v2.glb"
@@ -44,6 +44,8 @@ var _eye_idx: PackedInt32Array = PackedInt32Array()
 var _current_head_rot: Vector3 = Vector3.ZERO
 var _marsh_skel: Skeleton3D
 var _reyes_skel: Skeleton3D
+var _reyes_body: SeatedBody
+var _body: SeatedBody # moves the person who sits here now. null = this model has no arm joints yet, so only the head moves
 var _tween: Tween
 var _rig_home_z: float = RIG_HOME_Z_MARSH
 var _face_light: OmniLight3D
@@ -83,6 +85,7 @@ func set_suspect(suspect_id: StringName) -> void:
 	_active_rig = _reyes_rig if is_reyes else _marsh_rig
 	_rig_home_z = RIG_HOME_Z_REYES if is_reyes else RIG_HOME_Z_MARSH
 	_active_skel = _reyes_skel if is_reyes else _marsh_skel
+	_body = _reyes_body if is_reyes else null
 	if _active_skel != null:
 		_head_idx = _find_bone_any(_active_skel, PackedStringArray(["head", "Head", "head_01"]))
 		_neck_idx = _find_bone_any(_active_skel, PackedStringArray(["neck_01", "neck", "Neck"]))
@@ -178,6 +181,10 @@ func set_glass_state(state: StringName, instant: bool = false) -> void:
 	target_face = float(InterrogationBayLook.LOOK["face_energy"]) * (target_face if _marsh_office.visible else 1.0)
 	_state_crack = target_crack
 	target_crack = maxf(_state_crack, _warrant_crack)
+	if _body != null: # this person has a back and arms: the body leans by itself, and the hands stay on the table
+		target_lean = 0.0
+		target_rig_yaw = 0.0
+		_body.go_to(state, instant or not is_inside_tree())
 	var target_rig_z: float = _rig_home_z + target_lean
 
 	if _tween != null and _tween.is_valid():
@@ -212,6 +219,9 @@ func set_glass_state(state: StringName, instant: bool = false) -> void:
 
 func _apply_head_pose(euler_rad: Vector3) -> void:
 	_current_head_rot = euler_rad
+	if _body != null:
+		_body.look(euler_rad)
+		return
 	if _active_skel == null:
 		return
 	if _neck_idx != -1:
@@ -225,6 +235,12 @@ func _apply_head_pose(euler_rad: Vector3) -> void:
 		if idx != -1:
 			var rest_eye: Quaternion = _active_skel.get_bone_rest(idx).basis.get_rotation_quaternion()
 			_active_skel.set_bone_pose_rotation(idx, rest_eye * Quaternion.from_euler(Vector3(0.0, euler_rad.y * 1.6, 0.0)))
+
+
+## A new line of the talk: the head and a hand go along with the words. 0 letters = it is your turn, and the person listens.
+func person_says(letters: int) -> void:
+	if _body != null:
+		_body.says(letters)
 
 
 func _set_distortion(v: float) -> void:
@@ -361,6 +377,9 @@ func _build_suspect_rigs() -> void:
 		_reyes_skel = _find_skeleton(_reyes_rig)
 		_soften_painted(_reyes_rig) # the new model already sits with both hands on the desk
 		_add_layer(_reyes_rig, LAYER_PEOPLE)
+		_reyes_body = SeatedBody.for_person(&"reyes", _reyes_skel)
+		if _reyes_body != null:
+			_reyes_rig.add_child(_reyes_body)
 	else:
 		push_error("InterrogationBay3D: failed to load '%s'" % GLB_REYES)
 

@@ -2,13 +2,14 @@ extends Node3D
 
 ## One fencer: a real body in a jacket, breeches, long socks, shoes, a glove and a mask. +x is the way to the other fencer, the sword is in the right hand (+z).
 ## The body only shows what fencing_bout.gd says: arm first, then the front foot = a real attack. Only the arm = a fake.
-## The clothes are in fencer_clothes.gd. This file only moves the bones.
+## The clothes are in fencer_clothes.gd. This file only moves the bones. The breath, the weight and what comes a little later are in fencer_motion.gd.
 
 const Num := preload("res://scenes/fencing/fencing_numbers.gd")
 const Bout := preload("res://scenes/fencing/fencing_bout.gd")
 const Shapes := preload("res://scenes/fencing/fencing_shapes.gd")
 const Rest := preload("res://scenes/fencing/fencer_rest.gd")
 const Clothes := preload("res://scenes/fencing/fencer_clothes.gd")
+const Motion := preload("res://scenes/fencing/fencer_motion.gd")
 
 const BLADE: float = 0.90
 const SELF_LAYER_BIT: int = Clothes.SELF_LAYER_BIT
@@ -102,6 +103,7 @@ var _caught: float = 0.0
 var _away: float = 0.0
 var _press: float = 0.0 # 0..1: the point stands on the other body, and the blade bends
 var _landed: int = -1 # which place of the other fencer the point stands on
+var _motion := Motion.new()
 var _hand := Vector3(0.40, 1.08, 0.15)
 var _dir := Vector3(1, 0, 0)
 var _time: float = 0.0
@@ -124,6 +126,7 @@ func _put_on() -> void:
 		_clothes = Clothes.new()
 		_clothes.put_on(self, is_you, body)
 	_clothes.dress(wears)
+	_motion.way = Motion.WAYS[wears]
 
 
 func _long(from: StringName, to: StringName) -> float:
@@ -206,6 +209,8 @@ func show_fencer(f: Bout.Fencer, delta: float, fencing: bool, aim: Vector3, touc
 	if not touching:
 		_landed = -1
 	_move_feet(f, p, fencing, delta, quick)
+	var is_quiet: bool = f.foot == Bout.Foot.STILL and f.arm == Bout.Arm.GUARD and _front.stands() and _rear.stands()
+	_motion.move(delta, _time, clampf(p, 0.0, 1.0), maxf(f.ext, _block * 0.4) * (1.0 - stand), _front.t, _rear.t, is_quiet, maxf(rest, stand), f.foot == Bout.Foot.RECOVER or f.is_calm, flinch, _speed)
 	_move_body(f, p)
 	_move_sword_arm(f, delta, quick, aim, touching)
 	_move_other_arm(p)
@@ -271,8 +276,6 @@ func _move_feet(f: Bout.Fencer, p: float, fencing: bool, delta: float, quick: fl
 				_front.go(Vector3(maxf(_front.at.x, f.own + front.x + 0.86 * p), 0.0, front.z), 0.10, 0.0)
 			elif _front.stands() and _front.at.x > f.own + front.x + 0.86 * p + 0.16: # two bodies came too close: the foot goes back under the knee, not further
 				_front.go(body + front + Vector3(0.86 * p, 0.0, 0.0), 0.16, 0.03)
-			if _rear.stands() and _front.kick: # the back foot rolls along at the end of a long attack
-				_rear.at.x = maxf(_rear.at.x, move_toward(_rear.at.x, f.own + rear.x + 0.16 * smoothstep(0.4, 1.0, p), delta * 1.2))
 		Bout.Foot.RECOVER:
 			var all: float = Num.RECOVER_TIME * clampf(f.disp_from / Num.LUNGE_LENGTH, 0.35, 1.0)
 			if is_new:
@@ -300,42 +303,75 @@ func _move_feet(f: Bout.Fencer, p: float, fencing: bool, delta: float, quick: fl
 	_toe = lerpf(_toe, toe, quick)
 
 
+## The hips go first. The back, the chest and the head come after them, each one a little later. All numbers of _motion are small.
 func _move_body(f: Bout.Fencer, p: float) -> void:
-	var still: bool = f.foot == Bout.Foot.STILL and f.arm == Bout.Arm.GUARD
-	var bounce: float = 0.010 * sin(_time * 7.0) * (1.0 - p) * (1.0 - stand) if still else 0.0
+	var m := _motion
+	var proud: float = deg_to_rad(m.way.proud)
+	var up_again: float = pow(clampf(p, 0.0, 1.0), lerpf(1.30, 0.78, m.going_home)) # out: forward first, then down. Back: the front leg pushes while the body is still low, then it comes up
 	var step: float = 0.012 * absf(sin(PI * _front.t) - sin(PI * _rear.t)) * rest # each step moves the hips a little
-	var hips := Vector3(-0.01, 0.850 + bounce, -0.02).lerp(Vector3(0.0, 0.925 + step, -0.02), rest).lerp(Vector3(0.60, 0.605, -0.03), p).lerp(Vector3(0.02, 0.976 + 0.003 * sin(_time * 1.7), 0.0), stand)
-	var lean: float = lerpf(0.05 * (1.0 - rest) + 0.17 * p + 0.04 * f.ext - 0.17 * sin(PI * flinch), 0.0, stand)
-	var forward: float = maxf(f.ext, p)
+	var hips := Vector3(-0.01, 0.850 + m.spring, -0.02).lerp(Vector3(0.0, 0.925 + step, -0.02), rest)
+	hips = Vector3(lerpf(hips.x, 0.60, p), lerpf(hips.y, 0.605, up_again), lerpf(hips.z, -0.03, p)).lerp(Vector3(0.02, 0.976, 0.0), stand)
+	hips += m.drift * (1.0 - p) + Vector3(0.0, m.sink, 0.034 * m.weight * stand) # the body is over the foot that carries it
+	var give: float = sin(PI * flinch)
 	var hip_turn: float = deg_to_rad(lerpf(lerpf(40.0, 52.0, p), 12.0, stand))
-	var chest_turn: float = deg_to_rad(lerpf(lerpf(44.0, 66.0, forward), 14.0, stand))
-	var low: Basis = _upright(lerpf(0.02 + 0.16 * p, 0.0, stand), hip_turn)
-	var high: Basis = _upright(lean, chest_turn)
-	_bone[&"pelvis"] = Transform3D(low, hips)
+	var chest_turn: float = deg_to_rad(lerpf(44.0 + 22.0 * clampf(0.40 * m.blade + 0.62 * m.chest, 0.0, 1.0), 14.0, stand)) # the arm alone turns the chest only a little
+	var hip_lean: float = lerpf(0.02 + 0.16 * p, 0.0, stand)
+	var lean: float = lerpf(0.05 * (1.0 - rest) + 0.17 * m.chest + 0.03 * m.blade - 0.17 * give, 0.0, stand) - m.sink * 1.6 - 0.013 * m.breath - 0.6 * proud
+	_bone[&"pelvis"] = Transform3D(_upright(hip_lean, hip_turn, m.hip_tilt), hips)
 	var last: StringName = &"pelvis"
-	for i: int in 3:
+	for i: int in 3: # the lower back bends, but it hardly turns. The upper back turns
 		var id := StringName("spine_0%d" % (i + 1))
-		_bone[id] = Transform3D(Basis(low.get_rotation_quaternion().slerp(high.get_rotation_quaternion(), [0.35, 0.70, 1.0][i])), _bone[last] * _step(last, id))
+		var bends: float = [0.38, 0.72, 1.0][i]
+		_bone[id] = Transform3D(_upright(lerpf(hip_lean, lean, bends), lerpf(hip_turn, chest_turn, [0.18, 0.45, 1.0][i]), lerpf(m.hip_tilt, m.chest_tilt, bends)), _bone[last] * _step(last, id))
 		last = id
-	var head: Basis = _upright(0.02 + 0.10 * p, lerpf(6.0 - 16.0 * p, 0.0, stand) * PI / 180.0)
-	_bone[&"neck_01"] = Transform3D(Basis(high.get_rotation_quaternion().slerp(head.get_rotation_quaternion(), 0.5)), _bone[last] * _step(last, &"neck_01"))
+	var head: Basis = _upright(0.02 + 0.10 * m.head + 0.09 * m.head_hit - m.sink * 1.1 - proud, lerpf(6.0 - 16.0 * m.head, 0.0, stand) * PI / 180.0, 0.25 * m.chest_tilt)
+	_bone[&"neck_01"] = Transform3D(Basis(_bone[last].basis.get_rotation_quaternion().slerp(head.get_rotation_quaternion(), 0.5)), _bone[last] * _step(last, &"neck_01"))
 	_bone[&"head"] = Transform3D(head, _bone[&"neck_01"] * _step(&"neck_01", &"head"))
-	_leg(&"_r", _front.at - Vector3(f.own + 0.05, 0.0, 0.0), Vector3(1.0, 0.25, 0.10), Vector3(1, 0, 0.16 * stand).normalized(), _toe)
-	_leg(&"_l", _rear.at - Vector3(f.own, 0.0, -0.05), Vector3(lerpf(0.45, 0.30, p), 0.2, -1.0).lerp(Vector3(1.0, 0.2, -0.25), stand), Vector3(0.22, 0, -0.98).lerp(Vector3(0.94, 0, -0.34), stand).normalized(), 0.0)
+	_drag_rear_foot(f, p)
+	var walks: float = maxf(rest, stand)
+	_leg(&"_r", _front.at - Vector3(f.own + 0.05, 0.0, 0.0), Vector3(1.0, 0.25, 0.10), Vector3(1, 0, 0.16 * stand).normalized(), _toe, _heel(_front) * walks, 0.0)
+	_leg(&"_l", _rear.at - Vector3(f.own, 0.0, -0.05), Vector3(lerpf(0.45, 0.30, p), 0.2, -1.0).lerp(Vector3(1.0, 0.2, -0.25), stand), Vector3(0.22, 0, -0.98).lerp(Vector3(0.94, 0, -0.34), stand).normalized(), 0.0, _heel(_rear) * lerpf(0.55, 1.0, walks), 0.18 * smoothstep(0.35, 1.0, p))
 
 
-func _leg(side: StringName, foot: Vector3, knee_to: Vector3, toes: Vector3, toe_up: float) -> void:
+## The back leg pushes until it is straight. Only then the body pulls the foot along the floor, just as far as it must.
+func _drag_rear_foot(f: Bout.Fencer, p: float) -> void:
+	if not _rear.stands() or p < 0.3 or _motion.going_home > 0.5:
+		return
+	var hip: Vector3 = _bone[&"pelvis"] * _step(&"pelvis", &"thigh_l")
+	var ankle: Vector3 = _rear.at - Vector3(f.own, -_joint[&"foot_l"].y, -0.05)
+	var long: float = (_long(&"thigh_l", &"calf_l") + _long(&"calf_l", &"foot_l")) * 0.9975
+	var across: float = sqrt(maxf(0.0, long * long - (hip.y - ankle.y) * (hip.y - ankle.y) - (hip.z - ankle.z) * (hip.z - ankle.z)))
+	_rear.at.x = maxf(_rear.at.x, minf(f.own + hip.x - across, _rear.at.x + 0.05))
+
+
+## A foot that leaves the floor lifts the heel first and rolls over the toes.
+func _heel(shoe: Shoe) -> float:
+	return 0.0 if shoe.stands() or shoe.kick else 0.42 * sin(PI * clampf(shoe.t * 1.7, 0.0, 1.0))
+
+
+const BALL: float = 0.115 # from the ankle to the place where the toes bend
+
+## toe_up: the foot stands on the heel. heel_up: it stands on the toes, and the shoe bends there. roll: the leg pulls the foot over to its inner side.
+func _leg(side: StringName, foot: Vector3, knee_to: Vector3, toes: Vector3, toe_up: float, heel_up: float, roll: float) -> void:
 	var hip: Vector3 = _bone[&"pelvis"] * _step(&"pelvis", &"thigh" + side)
-	var ankle: Vector3 = foot + Vector3(0.0, _joint[&"foot" + side].y + 0.02 * toe_up, 0.0)
+	var high: float = _joint[&"foot" + side].y
+	var ankle: Vector3 = foot + Vector3(0.0, high + 0.02 * toe_up, 0.0)
+	var up: Vector3 = Vector3.UP
+	if heel_up > 0.0:
+		ankle = foot + toes * (BALL - BALL * cos(heel_up) + high * sin(heel_up)) + up * (BALL * sin(heel_up) + high * cos(heel_up))
 	var thigh: float = _long(&"thigh" + side, &"calf" + side)
 	var shin: float = _long(&"calf" + side, &"foot" + side)
 	var knee: Vector3 = Rest.bend(hip, ankle, thigh, shin, knee_to)
 	_bone[&"thigh" + side] = Rest.frame(hip, knee, knee_to)
 	_bone[&"calf" + side] = Rest.frame(knee, ankle, knee_to)
-	var up: Vector3 = Vector3.UP
-	var way: Vector3 = (toes + up * tan(toe_up)).normalized()
+	var way: Vector3 = (toes + up * tan(toe_up - heel_up)).normalized()
 	up = way.cross(up.cross(way)).normalized()
-	_bone[&"foot" + side] = Transform3D(Basis(way, up, way.cross(up)), ankle)
+	var stands := Basis(way, up, way.cross(up))
+	if roll != 0.0:
+		stands = stands.rotated(way, -roll)
+		ankle += Vector3.UP * 0.034 * sin(absf(roll))
+	_bone[&"foot" + side] = Transform3D(stands, ankle)
+	_clothes.bend_shoe(side, heel_up)
 
 
 func _move_sword_arm(f: Bout.Fencer, delta: float, quick: float, aim: Vector3, touching: bool) -> void:
@@ -345,14 +381,14 @@ func _move_sword_arm(f: Bout.Fencer, delta: float, quick: float, aim: Vector3, t
 		delta = blade_time
 		quick = 1.0 - exp(-delta * 34.0)
 	_away = 0.0 if touching else lerpf(_away, away, 1.0 - exp(-delta * (30.0 if away > _away else 16.0)))
-	var reach: float = maxf(f.ext, _block * 0.4) * (1.0 - stand)
-	var from: Vector3 = _shoulder(&"_r", Vector3(1.0, 0.25, 0.0), 0.35 * reach)
+	var from: Vector3 = _shoulder(&"_r", Vector3(1.0, 0.25, 0.0), 0.44 * _motion.blade)
 	var bent: Vector3 = from + (Vector3(0.33, -0.11, 0.07) if is_you else Vector3(0.30, -0.19, 0.04)) # a little higher, so that you see your own hand
 	var hand: Vector3 = bent.lerp(from + Vector3(0.600, 0.015, 0.0), f.ext)
 	hand = hand.lerp(from + Vector3(0.36, -0.18, 0.12), _block) # sixte: the hand goes a little out, and the elbow stays close to the body
 	hand = hand.lerp(from + Vector3(0.35, 0.00, 0.03), _caught)
 	hand = hand.lerp(from + Vector3(0.24, -0.36, 0.09), rest * (1.0 - f.ext))
 	hand = hand.lerp(from + Vector3(0.12, -0.50, 0.11), stand)
+	hand += Vector3(-0.6 * _motion.drift.x, -0.75 * _motion.spring - 0.5 * _motion.sink, 0.0) * (1.0 - f.ext) + _motion.point * (1.0 - _block) * (1.0 - f.ext) # the body moves under the hand, and the elbow takes it. So the point stays quiet
 	hand = hand.lerp(from + Vector3(0.235, 0.0, -0.10) if stand > 0.5 else from + Vector3(0.20, 0.06, -0.06), salute)
 	_hand = _hand.lerp(hand, quick if f.ext < 0.99 else 1.0 - exp(-delta * 60.0))
 	var aim_local: Vector3 = to_local(aim)
@@ -384,13 +420,18 @@ func _move_sword_arm(f: Bout.Fencer, delta: float, quick: float, aim: Vector3, t
 	_parts[&"bar"].transform = _bone[&"hand_r"] * Rest.frame(Vector3(-0.034, 0.100, -0.026), Vector3(0.058, 0.088, -0.024), Vector3(0.0, 1.0, 0.0))
 
 
-func _move_other_arm(p: float) -> void:
-	var from: Vector3 = _shoulder(&"_l", Vector3(-1.0, 0.0, -0.3), 0.25 * p)
-	var guard := Vector3(-0.31, -0.375, -0.10)
-	var hand: Vector3 = from + guard.lerp(Vector3(-0.485, -0.215, -0.08), smoothstep(0.1, 0.9, p)).lerp(Vector3(0.055, -0.36, -0.03), stand) # long in the lunge, on the hip to wait
+## The back arm goes down when the back leg gets straight. It starts last, and it comes home last.
+func _move_other_arm(_p: float) -> void:
+	var out: float = _motion.free_arm
+	var from: Vector3 = _shoulder(&"_l", Vector3(-1.0, 0.0, -0.3), 0.25 * clampf(out, 0.0, 1.0))
+	var long: float = _long(&"upperarm_l", &"lowerarm_l") + _long(&"lowerarm_l", &"hand_l")
+	var guard: Vector3 = Vector3(-0.488, -0.685, -0.156) * long # the elbow is soft: nobody holds this arm straight in the guard
+	var hand: Vector3 = from + guard.lerp(Vector3(-0.891, -0.395, -0.147) * long, out).lerp(Vector3(0.055, -0.36, -0.03), stand) # long in the lunge, on the hip to wait
+	hand += Vector3(_motion.drag, -1.2 * _motion.spring - 0.7 * _motion.sink + 0.020 * sin(PI * flinch), 0.0) * (1.0 - stand) # it hangs, so it comes a little after the body
 	_arm(&"_l", from, hand, Vector3(-0.45, -0.40, 0.85).lerp(Vector3(-0.90, 0.0, -0.75), stand))
 	var way: Vector3 = (_bone[&"lowerarm_l"].basis.y).normalized()
-	_bone[&"hand_l"] = Rest.frame(_bone[&"lowerarm_l"] * Vector3(0.0, _long(&"lowerarm_l", &"hand_l"), 0.0), hand + way + Vector3(0.0, 0.25, 0.0), Vector3(0.0, 1.0, 0.0))
+	var open: float = maxf(clampf(out, 0.0, 1.0), stand) # a quiet hand hangs, and its palm looks at the body. In the attack it is open and goes up a little
+	_bone[&"hand_l"] = Rest.frame(_bone[&"lowerarm_l"] * Vector3(0.0, _long(&"lowerarm_l", &"hand_l"), 0.0), hand + way + Vector3(0.0, lerpf(-0.30, 0.22, open), 0.0), Vector3(-0.95, 0.25, 0.20).lerp(Vector3(0.0, 1.0, 0.0), open))
 
 
 ## The shoulder goes along when the arm reaches far.
@@ -399,7 +440,8 @@ func _shoulder(side: StringName, to: Vector3, much: float) -> Vector3:
 	var from: Vector3 = chest * _step(&"spine_03", &"clavicle" + side)
 	var shoulder: Vector3 = chest * _step(&"spine_03", &"upperarm" + side)
 	var long: float = _long(&"clavicle" + side, &"upperarm" + side)
-	shoulder = from + (shoulder - from).normalized().lerp(to.normalized(), much).normalized() * long
+	var rise: float = 0.018 * _motion.breath + 0.10 * sin(PI * flinch) # a breath lifts the shoulders a little, a hit lifts them more
+	shoulder = from + ((shoulder - from).normalized().lerp(to.normalized(), much).normalized() + chest.basis.y * rise).normalized() * long
 	_bone[&"clavicle" + side] = Rest.frame(from, shoulder, chest.basis.y)
 	return shoulder
 
@@ -415,12 +457,12 @@ func _arm(side: StringName, from: Vector3, hand: Vector3, elbow_to: Vector3) -> 
 	_bone[&"lowerarm" + side] = Rest.frame(elbow, hand, elbow_to)
 
 
-## How a body part stands that leans forward and turns its chest to the left. -z = where the chest looks.
-static func _upright(lean: float, turn: float) -> Basis:
+## How a body part stands that leans forward and turns its chest to the left. -z = where the chest looks. tilt: plus = its right side is higher.
+static func _upright(lean: float, turn: float, tilt: float = 0.0) -> Basis:
 	var up := Vector3(sin(lean), cos(lean), 0.0)
 	var chest := Vector3(cos(turn), 0.0, -sin(turn))
 	var right: Vector3 = chest.cross(up).normalized()
-	return Basis(right, up, -up.cross(right).normalized())
+	return Basis(right, up, -up.cross(right).normalized()) * Basis(Vector3.BACK, tilt)
 
 
 func _step(from: StringName, to: StringName) -> Vector3:

@@ -28,6 +28,7 @@ func _run() -> void:
 		fig.salute = POSES[pose][3]
 		for i: int in 200:
 			fig._time = 0.0
+			fig._motion.life = 0.0 # the quiet pose, without breath
 			fig.show_fencer(b.a, 1.0 / 60.0, false, fig.to_global(Vector3(2.4, 1.15, 0.1)), false)
 		var bones: Dictionary = {}
 		for id: StringName in fig._bone:

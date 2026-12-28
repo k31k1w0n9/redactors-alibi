@@ -41,6 +41,7 @@ func _ready() -> void:
 	_hud.action_requested.connect(_on_hud_action)
 
 	_interrogation_hud.exit_requested.connect(_leave_interrogation)
+	_interrogation_hud.line_spoken.connect(_bay.person_says)
 	_interrogation_hud.encounter_requested.connect(_enter_interrogation)
 	_interrogation_hud.ledger_requested.connect(_on_bay_open_ledger)
 	_interrogation_hud.case2_requested.connect(_start_case2_flow)
