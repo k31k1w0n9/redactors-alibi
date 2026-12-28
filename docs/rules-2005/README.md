@@ -44,13 +44,13 @@ godot --path .
 
 - Import again after every changed `.csv`, picture or model.
 - One check: `godot --headless --path . --script res://tests/test_hall_and_closet.gd`. All checks: `CODE-GUIDE.md`, part 1. There are 21.
-- Play both cases with a script (needs a screen or `xvfb-run`, over 40 minutes, about 7 GB of memory): `godot --path . --script res://tools/play/play_both_cases.gd -- run=all minute=1`. It ends with `PLAY DONE problems=0`.
+- Play both cases with a script, in under 10 minutes and without a picture: `godot --headless --path . --script res://tools/play/play_both_cases.gd -- run=all minute=1`. It ends with `PLAY DONE problems=0`. With a picture (no `--headless`, `shots=1`) it needs about 7 GB of memory and a graphics card. On a slow computer its time limits are too short.
 - New models of the hall: `python3 tools/blender/v2/american/american.py <name>` with Blender as a Python package (`bpy`). Its first lines say how.
 - A clue photo again: run `tools/pictures/photos.gd` with `ONLY=P-08`, then `ONLY=P-08 python3 tools/pictures/mkphotos.py`, then import.
 
 ## What is tested, and what is not
 - **21 of 21 checks pass** on the newest version (28 December, evening).
-- **Both cases played to the end by the script: 0 problems, but on the version before the new hall.** With the new hall the play is still running while I write this. Run it once yourself, or look at the end of this page.
+- **The script played both cases from the title page to the end of Case 2 on this version, with the new hall: 0 problems.** This run was without a picture (`--headless`). With a picture it came as far as the bout in the club, then the cloud computer was too slow.
 - The hall was looked at in the real game: normal size, close up, beside Keiki's picture 03, in colour and in black and white.
 - **Not tested:** the Windows .exe, the speed on a laptop, sounds.
 
