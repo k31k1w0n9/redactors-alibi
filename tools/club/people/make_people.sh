@@ -19,7 +19,7 @@ for w in hale sterling; do
 	cd "$HERE"; TO=$OUT; [ $w = hale ] && TO=$OUT/hale
 	$GODOT --headless --path . --script res://tools/club/people/people_in.gd -- /tmp/people_$w.bin $TO
 done
-rm -f scenes/club/people/hale/glove_flat.res # one empty glove is enough
+rm -f scenes/club/people/hale/glove_hint.res scenes/club/people/hale/glove_old.res # the empty gloves are the same for everybody
 cd "$PY"
 for k in sit stand; do python3 build_teacher.py settle /tmp/tposes.json $k & done; wait
 python3 build_teacher.py /tmp/tposes.json /tmp/varga.bin

@@ -176,11 +176,7 @@ static func teacher_jacket(parent: Node3D, at: Transform3D) -> void:
 	j.name = "TeacherJacket"
 	j.transform = at
 	parent.add_child(j)
-	var m := MeshInstance3D.new()
-	m.mesh = load("res://scenes/club/models/fencer_jacket_hung.res")
-	var mat: ShaderMaterial = _cloth(Color(0.105, 0.095, 0.090), 0.15, 0.42)
-	m.material_override = mat
-	j.add_child(m)
+	ClubParts.hung_jacket(j, _cloth(Color(0.105, 0.095, 0.090), 0.15, 0.42), Transform3D.IDENTITY)
 
 
 # --- small helpers --------------------------------------------------------------------------------------------

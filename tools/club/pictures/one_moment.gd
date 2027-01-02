@@ -64,7 +64,7 @@ func _go() -> void:
 				"look": cam.transform = base * Transform3D(Basis(Vector3.UP, -atan(float(w[1]))) * Basis(Vector3.RIGHT, -atan(float(w[2]))), Vector3.ZERO); cam.fov = float(w[3]); b._screen.visible = false
 				"home": cam.transform = base; cam.fov = fov; b._screen.visible = true
 				"eval":
-					var e := Expression.new(); if e.parse(l.strip_edges().substr(5), ["c", "b", "root", "cam"]) == OK: print(e.execute([c, b, root, cam]))
+					var e := Expression.new(); if e.parse(l.strip_edges().substr(5), ["c", "b", "root", "cam", "files"]) == OK: print(e.execute([c, b, root, cam, ResourceLoader])) # files.load("...") gets a model or a picture
 				"shot":
 					for i in 3: await process_frame
 					await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png("%s/%s.png" % [out, w[1]])

@@ -1,6 +1,6 @@
 # Fencing gloves and suits: how thick, how they sit
 
-Keiki, 29 December 2026: "Research on real fencing gloves and suits now they are too think and chubby". Before that, on 27 December: "Too skinny". On 2 January 2027, with a photo of a glove of today: "Use this as reference for the glove, copy the combination and layout, like the finger tips and stuff" (see "The glove of picture 15"). So the right place is in the middle: **a fit body, and thin cloth over it.** Rules and history of every piece: `fencer-head-to-toe.md`. Folds and layers in Blender: `blender-research.md`.
+Keiki, 29 December 2026: "Research on real fencing gloves and suits now they are too think and chubby". Before that, on 27 December: "Too skinny". On 2 January 2027, with a photo of a glove of today: "Use this as reference for the glove, copy the combination and layout, like the finger tips and stuff" (see "Three kinds of gloves"). So the right place is in the middle: **a fit body, and thin cloth over it.** Rules and history of every piece: `fencer-head-to-toe.md`. Folds and layers in Blender: `blender-research.md`.
 
 Shapes only. No brand, no logo, no photo of others in the game. This page says what I saw and where.
 
@@ -10,7 +10,7 @@ Shapes only. No brand, no logo, no photo of others in the game. This page says w
 3. **The trunk goes in at the waist.** The hem stands a little open in front.
 4. **Folds are sharp, small and have a reason:** elbow, armpit, waist, groin, knee. Between them the cloth is smooth.
 5. **Breeches:** smooth on the front of the thigh, a few soft rings over the knee, then the band.
-6. **A glove is thin.** You see every finger. Padding sits only on the back of the hand. The cuff goes over the sleeve, but it is narrower than the sleeve. Ours has white cloth on the back and black leather where the hand holds the sword, like the glove in Keiki's photo.
+6. **A glove is thin.** You see every finger. Padding sits only on the back of the hand. The cuff goes over the sleeve, but it is narrower than the sleeve. There are three kinds in the club, and you can tell them apart at once: old plain ones, Sterling's own, and the one hint on the bench.
 
 ## What I read
 
@@ -65,14 +65,40 @@ And the shape: our sleeves were round tubes with round, closed ends. That reads 
 1. **Body:** fitter, not wider. Both have a real waist. Sterling's shoulder joints went from 41 to 36 cm.
 2. **Cut:** the clothes lie only 2 to 5 mm off the body (before 6 mm and felt on top). Sleeves end flat and open.
 3. **Folds:** the cloth fell over the body twice in Blender, the second time with four times as many points. Folds come only where the body bends. The smallest ripples are taken out again, because Keiki wants it calm.
-4. **Glove:** slim hand, one flat pad on the back, every finger has its own line. The sleeve goes into the cuff. The empty gloves on the bench and in the locker lie flat.
+4. **Glove:** slim hand, one flat pad on the back, every finger has its own line. The sleeve goes into the cuff. The empty gloves lie flat.
 5. **Colour of the club's gloves:** off-white now, like old leather in the photos. Before, it looked grey beside the white sleeve.
 6. **Cord:** with the thinner jacket its end lay open on the breeches. Now it comes out from under the edge of the jacket, and the plug hangs close to it.
 7. **Real size now:** Hale's sleeve 9.8 cm (was 11.7), thigh 17 (was 21), waist 25.8 from side to side (was 28.5).
 
 Looked at from near, and in a real attack, 15 pictures a second: no skin and no sleeve comes through, nothing jumps.
 
-## The glove of picture 15: the layout of Keiki's photo
+## Three kinds of gloves (picture 16, 2 January 2027)
+First Keiki sent a photo of a glove of today: "Use this as reference for the glove, copy the combination and layout, like the finger tips and stuff". I put that layout on all gloves (picture 15). That was wrong: "Hale doesn't need the fancy glove, Im giving this to u just to let u differentiate the fancy ones and the old and dusty ones, and that one distinct glove is a hint right so I want it to look different only, and sterling should probably use Leon Paul's glove as for her character probably wants like the whole set is Leon paul". Then: "Only one, on the bench".
+
+| Kind | Who has it | How it looks |
+|---|---|---|
+| **hint** | **Only** the left-hand glove on Mr. Varga's bench. Nobody else may wear one like it. In Case 3 the stranger takes it, and then the bench is empty (plan, not built) | Keiki's photo, without the name: white cloth back, black finger tips, black thumb and palm, a dark ribbed patch at the edge of the little finger, a long white cuff |
+| **old** | Hale (Mr. Varga gives it: "Right hand? Then take this one."), the other member, and the plain right-hand one that lies on the bench until you take it | One soft pale leather, seams along the fingers and round the wrist. Grey at the finger tips, between the fingers, on the thumb and in the hand, a few soft grey places on the back. The cuff is cleaner, only its edge is grey |
+| **own** | Corinne Sterling | The layout of an old Leon Paul glove, clean and new: white suede back, blue suede palm, a blue strip beside the first finger, white pieces at the thumb and at the heel of the hand, a white cloth cuff with a sewn opening. No name |
+
+A test looks at every glove in the club: exactly one may have the ribbed patch (`_check_two_gloves` in `tests/test_club_visit.gd`).
+
+**Sterling's glove, what I saw:** eBay UK, item 168418889588, "Vintage Leon Paul Right Hand Fencing Glove Size 8 Used", label inside "Leon Paul LONDON ENGLAND". Back: pale grey-white suede, a seam over the middle joint of the fingers, a narrow band at the wrist. Palm and the front of the fingers: blue suede, and the blue goes on as a strip beside the first finger down to the wrist. The thumb is white, with a round white piece over its ball, and a white quarter circle lies at the heel of the hand. Cuff: white twill on the back, white ribbed elastic below, and a folded open edge for the cord.
+- **Year: NO proof.** The seller only writes "vintage". Nothing on the page gives a year. A later Leon Paul glove says "CEN Level 1" (eBay 117219208307); that European norm, EN 13567, was published on 9 July 2002 (standards.iteh.ai). I saw no such words on the label of the blue and white one, so it is probably older than 2002, but that is only my guess.
+- **Was Leon Paul in America in 2005? Yes.** fencing.net, 26 October 2004: the American online shop of Leon Paul opens, without a real store, and Leon Paul is "the only major manufacturer without a strong US presence". American Fencing, Winter 2005, page 32: an address in Chamblee, Georgia. So in October 2005 a Leon Paul set is rare in an American club. That fits Sterling very well.
+- **No page shows which gloves Leon Paul sold in 2005.** Looked at: eBay (all Leon Paul gloves, none has a year), the museum MoDiP (a white Leon Paul glove of 2012: too late), Leon Paul's own pages (only gloves of today), fencing.net, American Fencing 2003 to 2005, a British fencing forum (didn't open), the web archive (closed for my browser), photos of British fencers of 2004 (the gloves are too small).
+
+**Old club gloves, what I saw:**
+- The used Leon Paul glove above: fingers dark grey, grey clouds on the back, the suede flat and shiny, soft folds at the wrist, the cuff much cleaner than the hand.
+- eBay UK 117507369450, a used white Leon Paul glove: all pale leather, one square pad on the back, yellow-grey where the hand works, clean cuff.
+- triplette.com, "Leather Foil Glove", $10, an American maker, page of today: one pale leather all over, pulled together at the wrist, a plain long cuff, no pad, no second colour. This is the cheap glove that a club buys.
+- Guildford fencing club (England), photos of 4 to 19 September 2004: all épée gloves are pale and plain.
+
+**How it is made:** `glove.py` makes three kinds (`parts(H, kind)`). The grey of the old ones is in the points (`worn()`), so it costs nothing in the game. The colours are in `old_glove()`, `own_glove()` and `hint_glove()` in `fencer_clothes.gd`. Sterling's body has both gloves, because the other member has the same body.
+
+**Found on the way:** the plain right-hand glove lay on the small table, and since the light box stands there, the box covered it. It lies on the bench now, on Mr. Varga's other side.
+
+## The hint glove: the layout of Keiki's photo
 Keiki, 2 January 2027, with a photo: "Use this as reference for the glove, copy the combination and layout, like the finger tips and stuff". The photo shows a right-hand glove of today from a German maker, seen from the back. Its name stands on the patch. We copy the layout, never the name.
 
 | In the photo | In the game |
@@ -84,7 +110,7 @@ Keiki, 2 January 2027, with a photo: "Use this as reference for the glove, copy 
 | A dark padded patch with ribs at the edge of the little finger. Its lower edge slants | 35 mm wide, 30 mm high inside, 42 mm outside, ribs every 5.5 mm. No name |
 | A long plain white cuff with its own edge, only a little wider than the hand | 15 cm, and 13.5 cm on the empty gloves |
 
-**Whose glove is it?** The gloves of the club have a black patch: the one that Hale wears, the left one on the bench and the left one in the locker. So these still belong together, and nobody says it. Sterling has her own glove: whiter, and its patch is dark blue, like her mask.
+**Whose glove is it?** It belonged to the other M. Hale, who fenced with the left hand. Nobody says it. Until picture 15 a second one lay in the locker "M. Hale": it is gone.
 
 **Does it fit 2005?**
 - **The rules allow it.** British rules of June 2005 (a translation of the world rules, like the American ones), m.25: clothes may have different colours, only on the body it must be one colour, white or light. The cuff must cover about half of the forearm. m.26: the glove may be a little padded.

@@ -30,7 +30,6 @@ const LAMP_COLOUR := Color(0.80, 0.90, 1.0)
 
 var locker_door: Node3D # the door of the locker "M. Hale"
 var mask: Node3D # the mask in it. You take it
-var glove: Node3D
 var _open: float = 0.0
 var _want: float = 0.0
 
@@ -183,12 +182,11 @@ func _build_lockers() -> void:
 	ClubParts.stop(self, Vector3(wide, LOCKER.y, LOCKER.z), Vector3(x0 + wide * 0.5, FLOOR + LOCKER.y * 0.5, FAR - LOCKER.z * 0.5))
 	# what hangs and lies in your locker
 	var middle: float = x0 + LOCKER.x * 0.5
-	ClubParts.thing(self, "jacket_hung", ClubParts.cotton(), Transform3D(Basis(Vector3.UP, PI + 0.10).scaled(Vector3(0.94, 1.0, 1.0)), Vector3(middle, FLOOR + 1.28, FAR - 0.20)))
+	ClubParts.hung_jacket(self, (load("res://scenes/fencing/fencer_clothes.gd") as GDScript).cloth(Color(0.90, 0.90, 0.885)), Transform3D(Basis(Vector3.UP, PI + 0.10).scaled(Vector3(0.94, 1.0, 1.0)), Vector3(middle, FLOOR + 1.28, FAR - 0.20)))
 	var hook := ClubShapes.new()
 	hook.box(Vector3(middle, FLOOR + 1.355, FAR - 0.20), Vector3(0.008, 0.11, 0.008))
 	hook.add_to(self, "Hook", ClubParts.brass())
-	mask = ClubParts.empty_mask(self, Transform3D(Basis(Vector3.UP, deg_to_rad(68.0)), Vector3(middle + 0.115, FLOOR + 1.429 + 0.156, FAR - 0.25))) # it stands on its white bib
-	glove = ClubParts.glove(self, true, Transform3D(Basis(Vector3.UP, deg_to_rad(96.0)), Vector3(middle - 0.150, FLOOR + 1.430, FAR - 0.33)))
+	mask = ClubParts.empty_mask(self, Transform3D(Basis(Vector3.UP, deg_to_rad(68.0)), Vector3(middle + 0.040, FLOOR + 1.429 + 0.156, FAR - 0.25))) # it stands on its white bib
 
 
 ## One door with a name card. The door hangs at x = 0 and looks to -z.

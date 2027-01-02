@@ -11,7 +11,7 @@ Read `KEIKIS-CHECKLIST.md` first: before the work, and again before Keiki sees a
 - "Varga art style doesn't match the others, too detailed" = everybody is drawn like a comic: big calm areas, no spots, no grain
 - "All the characters body do still look a bit stiff" = its own branch, `look/bodies`
 - "Research on real fencing gloves and suits now they are too think and chubby" (29 December, after "Too skinny" on the 27th) = a fit body with thin cloth over it: `gloves-and-suits.md`
-- "Use this as reference for the glove, copy the combination and layout, like the finger tips and stuff" (2 January, with a photo of a real glove) = white back, black finger tips, thumb and palm, ribbed patch, long cuff. Never the name on it: `gloves-and-suits.md`
+- "Use this as reference for the glove, copy the combination and layout, like the finger tips and stuff" (2 January, with a photo of a real glove), then "that one distinct glove is a hint right so I want it to look different only", "Only one, on the bench" = **this layout belongs to ONE glove only**, the left-hand glove on Mr. Varga's bench. Hale, the other member and the club have plain old gloves, Sterling has her own after Leon Paul. Never a name on any of them: `gloves-and-suits.md`
 
 ## What exists
 
@@ -36,7 +36,7 @@ Read `KEIKIS-CHECKLIST.md` first: before the work, and again before Keiki sees a
 - `garment.py`: cuts breeches, jacket and socks, 2 to 12 mm wider than the body. `bcloth.py`: Blender's cloth falls over the body in three poses, first roughly, then with four times as many points and limp cloth. That second fall makes the folds.
 - `build.py`, `finish()`: clean hems, no padding. `keep_folds()` takes out the smallest ripples. `folds.py` draws a few more folds by hand, at half their old height.
 - After new clothes, look at the cord from near: it must come out from under the jacket (`CORD_AT` in `fencing_figure.gd`).
-- `glove.py`: the glove, its cuff (the sleeve goes into it), and the empty glove. `parts()` measures where the black tips, the palm, the patch and the seams are; `fencer_cloth.gdshader` draws them (`shoe`, `ribbed`), and `glove()` in `fencer_clothes.gd` has the colours. Hale and the club: black patch. Sterling: dark blue.
+- `glove.py`: three kinds of gloves (`old`, `own`, `hint`), the cuff (the sleeve goes into it), and the two empty ones that lie on the bench. `parts(H, kind)` measures where the pieces and seams are; `fencer_cloth.gdshader` draws them (`shoe`, `ribbed`); `old_glove()`, `own_glove()` and `hint_glove()` in `fencer_clothes.gd` have the colours. **The hint glove must stay the only one of its kind** (`tests/test_club_visit.gd` checks it).
 
 ## Build and run
 
@@ -64,8 +64,9 @@ For the club alone: `test_fencing`, `test_club_bout`, `test_club_visit`, 3 minut
 **The Windows build:** `CODE-GUIDE.md`, part 1.
 
 ## What is done
-- The whole evening can be played. All 20 checks passed on 2 January 2027 with the glove of picture 15.
-- **Picture 15: the glove has the layout of Keiki's photo.** `picture-15_glove_before-and-now.jpg`, `picture-15_real-game.png`. No proof found that gloves had black tips or a ribbed patch in 2005, two colours are proven: Keiki decides.
+- The whole evening can be played. All 20 checks passed on 2 January 2027 with the gloves of picture 16.
+- **Picture 16: three kinds of gloves.** `picture-16_three-gloves.jpg`, `picture-16_real-game.png`. The hint glove has the layout of Keiki's photo (no proof found that gloves had black tips or a ribbed patch in 2005, two colours are proven). Hale and the club: plain and old. Sterling: layout of an old Leon Paul glove, year not proven. How much of her set can be Leon Paul: `fencer-head-to-toe.md`, part 11.
+- **No glove in the locker "M. Hale" any more.** It has the name card, a white jacket and the mask, and the line by hand is "My name. Not my locker."
 - **Picture 14: thin clothes over a fit body, slim gloves.** Beside picture 01: `picture-14_beside_picture-01.jpg`, from near: `picture-14_gloves-and-suits.jpg`. What was researched and measured: `gloves-and-suits.md`.
 - The gear follows the American rules of September 2005, head to toe: `fencer-head-to-toe.md`. The calls and hand signs: `fencing-rules.md`.
 - Picture 13 has the new light, still with the thick clothes. Beside picture 01: `picture-13_beside_picture-01.jpg`. In motion: `film_one-attack_10-seconds.mp4`.
@@ -92,7 +93,7 @@ Asked on 28 December, 10:02 PM: is the light like your original now? No answer y
 ## Please don't change
 - The story year is 2005, in America. The year, a real brand or a real logo is never shown.
 - Hale's face is never shown, Hale is never "he" or "she". Sterling keeps her mask on while she fences. Nothing may tell who the other member is.
-- The glove in the locker is a LEFT-hand glove. It is a clue. Losing the bout never stops the story.
+- The glove on Mr. Varga's bench is a LEFT-hand glove, and the only one that looks like this. It is a clue (Case 3: a stranger wears it, and the bench is empty). No second one anywhere. Losing the bout never stops the story.
 - One light box: red = you hit, green = Sterling hits. A miss never looks like a hit. A point on the guard doesn't count.
 - The numbers of the bout (`fencing_numbers.gd`), until Keiki says how it feels.
 

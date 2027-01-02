@@ -12,7 +12,7 @@ const BODIES: Dictionary[StringName, Dictionary] = {
 const SELF_LAYER_BIT: int = 2 # what your own eyes don't see: your head
 
 ## Pieces that bend with the body, and pieces that sit on one bone.
-const SOFT: Array[StringName] = [&"jacket", &"breeches", &"strap", &"socks", &"neck", &"hand_l", &"glove_r", &"cuff_r", &"patch_name", &"patch_arm", &"patch_thigh_r", &"patch_thigh_l", &"patch_elbow", &"high_r", &"high_l", &"shadow"]
+const SOFT: Array[StringName] = [&"jacket", &"breeches", &"strap", &"socks", &"neck", &"hand_l", &"glove_r", &"glove_own", &"cuff_r", &"patch_name", &"patch_arm", &"patch_thigh_r", &"patch_thigh_l", &"patch_elbow", &"high_r", &"high_l", &"shadow"]
 const STIFF: Dictionary[StringName, StringName] = {
 	&"shoe_r": &"foot_r", &"sole_r": &"foot_r", &"shoe_l": &"foot_l", &"sole_l": &"foot_l", &"highsole_r": &"foot_r", &"highsole_l": &"foot_l",
 	&"club_dark": &"head", &"club_lining": &"head", &"club_band": &"head", &"club_trim": &"head", &"club_bib": &"head", &"club_rivets": &"head", &"club_strap": &"head", &"club_tongue": &"head", &"club_wire": &"head",
@@ -26,10 +26,13 @@ const PLAIN_STEEL := Color(0.500, 0.515, 0.535) # the round front of a club mask
 const BLUE_STEEL := Color(0.135, 0.185, 0.285) # Sterling's own colour. It is darker than the club's: nobody can say who looks out of it
 const BLUE_WIRE := Color(0.330, 0.385, 0.485) # the round front of it: you look through it, so it needs a little more light to read as wire
 
-## Gloves
-const BLACK_LEATHER := Color(0.046, 0.047, 0.053) # finger tips, thumb and palm of a glove
+## Gloves. Three kinds, and you see at once which is which (Keiki, 2 January 2027). Where each colour ends is in the points: see glove.py.
+## Old club gloves are plain and pale, grey from years of hands. Sterling's own has the layout of an old Leon Paul glove, without the name.
+## The left-hand glove on Mr. Varga's bench is the only one with black finger tips and a ribbed patch. It is a hint, so nobody else may wear one like it.
+const OLD_LEATHER := Color(0.880, 0.862, 0.815)
+const BLUE_SUEDE := Color(0.235, 0.350, 0.455)
+const BLACK_LEATHER := Color(0.046, 0.047, 0.053)
 const BLACK_PAD := Color(0.050, 0.053, 0.066)
-const BLUE_PAD := Color(0.050, 0.072, 0.155) # Sterling's own dark blue, like her mask
 
 ## Shoes that you could buy in America by 2005 (look/fencer-head-to-toe.md): the shoe, its leather guards, the small piece at the heel, the sole and the rubber under it.
 const NEW_SHOE: Array[Color] = [Color(0.955, 0.960, 0.965), Color(0.665, 0.690, 0.725), Color(0.050, 0.080, 0.190), Color(0.860, 0.865, 0.865), Color(0.470, 0.430, 0.370)]
@@ -38,9 +41,9 @@ const OLD_SHOE: Array[Color] = [Color(0.880, 0.860, 0.810), Color(0.790, 0.765, 
 
 ## jacket, breeches, socks, shoes, mask, hair or cap, what is on the back, and the badge.
 const WEARS: Dictionary[StringName, Dictionary] = {
-	&"hale": {"body": &"hale", "jacket": Color(0.938, 0.930, 0.902), "breeches": Color(0.958, 0.958, 0.956), "socks": Color(0.94, 0.938, 0.932), "shoes": GREY_SHOE, "glove": Color(0.925, 0.920, 0.900), "pad": BLACK_PAD, "mask": &"club", "head": &"hair", "name": "patch_guest", "badge": "", "thighs": false},
-	&"sterling": {"body": &"sterling", "jacket": Color(0.972, 0.970, 0.966), "breeches": Color(0.972, 0.970, 0.966), "socks": Color(0.965, 0.963, 0.958), "shoes": NEW_SHOE, "glove": Color(0.965, 0.963, 0.958), "pad": BLUE_PAD, "mask": &"own", "head": &"cap", "cap": Color(0.030, 0.042, 0.085), "name": "patch_sterling", "badge": "patch_shield", "thighs": true},
-	&"member": {"body": &"sterling", "jacket": Color(0.89, 0.87, 0.83), "breeches": Color(0.89, 0.87, 0.83), "socks": Color(0.85, 0.85, 0.84), "shoes": OLD_SHOE, "high": true, "glove": Color(0.865, 0.845, 0.800), "pad": BLACK_PAD, "mask": &"club", "head": &"cap", "cap": Color(0.93, 0.935, 0.94), "name": "", "badge": "patch_club", "thighs": false, "mended": true},
+	&"hale": {"body": &"hale", "jacket": Color(0.938, 0.930, 0.902), "breeches": Color(0.958, 0.958, 0.956), "socks": Color(0.94, 0.938, 0.932), "shoes": GREY_SHOE, "glove": &"old", "glove_colour": OLD_LEATHER, "mask": &"club", "head": &"hair", "name": "patch_guest", "badge": "", "thighs": false},
+	&"sterling": {"body": &"sterling", "jacket": Color(0.972, 0.970, 0.966), "breeches": Color(0.972, 0.970, 0.966), "socks": Color(0.965, 0.963, 0.958), "shoes": NEW_SHOE, "glove": &"own", "glove_colour": Color(0.955, 0.955, 0.950), "mask": &"own", "head": &"cap", "cap": Color(0.030, 0.042, 0.085), "name": "patch_sterling", "badge": "patch_shield", "thighs": true},
+	&"member": {"body": &"sterling", "jacket": Color(0.89, 0.87, 0.83), "breeches": Color(0.89, 0.87, 0.83), "socks": Color(0.85, 0.85, 0.84), "shoes": OLD_SHOE, "high": true, "glove": &"old", "glove_colour": Color(0.850, 0.826, 0.772), "mask": &"club", "head": &"cap", "cap": Color(0.93, 0.935, 0.94), "name": "", "badge": "patch_club", "thighs": false, "mended": true},
 }
 
 static var _kept: Dictionary[String, Material] = {}
@@ -73,7 +76,7 @@ func put_on(figure: Node3D, hidden_from_you: bool, which: StringName) -> void:
 		m.skeleton = NodePath("..")
 		if id == &"shadow": # a plain body inside the clothes throws the shadow, so that the folds have no spots
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		elif id != &"hand_l" and id != &"glove_r" and id != &"cuff_r":
+		elif id != &"hand_l" and id != &"glove_r" and id != &"glove_own" and id != &"cuff_r":
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for id: StringName in STIFF:
 		if not ResourceLoader.exists(BODIES[body].at + id + ".res"): # Hale has no cap, and Sterling's hair never shows
@@ -128,8 +131,12 @@ func dress(who: StringName) -> void:
 			parts[sole].visible = parts[upper].visible
 			parts[upper].material_override = shoe(w.shoes[0], w.shoes[1], w.shoes[2], 0.62, 0.30)
 			parts[sole].material_override = shoe(w.shoes[3], w.shoes[4], w.shoes[4], 0.80, 0.16)
-	parts[&"glove_r"].material_override = glove(w.glove, w.pad)
-	parts[&"cuff_r"].material_override = glove_cloth(w.glove)
+	parts[&"glove_r"].visible = w.glove == &"old"
+	parts[&"glove_r"].material_override = old_glove(w.glove_colour)
+	if parts.has(&"glove_own"): # Sterling's body wears two gloves: the other member an old one of the club, she her own
+		parts[&"glove_own"].visible = w.glove == &"own"
+		parts[&"glove_own"].material_override = own_glove(w.glove_colour)
+	parts[&"cuff_r"].material_override = old_glove(w.glove_colour) if w.glove == &"old" else glove_cloth(w.glove_colour)
 	parts[&"patch_name"].visible = w.name != ""
 	if w.name != "":
 		parts[&"patch_name"].material_override = _patch(w.name)
@@ -185,7 +192,9 @@ static func material_of(id: StringName) -> Material:
 		&"neck", &"hand_l":
 			return skin_colour()
 		&"glove_r":
-			return glove()
+			return old_glove()
+		&"glove_own":
+			return own_glove()
 		&"cuff_r":
 			return glove_cloth()
 		&"club_wire":
@@ -235,15 +244,30 @@ static func glove_cloth(colour := Color(0.90, 0.90, 0.885)) -> ShaderMaterial:
 	return cloth(colour, 0.6, 0.0, 0.88, 0.12)
 
 
-## A glove: white cloth on the back, black leather on the finger tips, the thumb and the palm, and a dark pad with ribs at the edge of the little finger.
-## The layout is from Keiki's photo of 2 January 2027, without the brand. The points know how far they are from each part: see glove.py.
-static func glove(colour := Color(0.90, 0.90, 0.885), pad := BLACK_PAD) -> ShaderMaterial:
-	return _once("glove%s%s" % [colour, pad], func() -> Material:
+## An old glove of the club: soft pale leather. The grey places come with the points.
+static func old_glove(colour := OLD_LEATHER) -> ShaderMaterial:
+	return cloth(colour, 0.35, 0.0, 0.74, 0.22)
+
+
+## Sterling's own glove: white suede on the back, blue suede in the hand, along the front of the fingers and as a strip beside the first finger.
+static func own_glove(colour := Color(0.955, 0.955, 0.950)) -> ShaderMaterial:
+	return _once("own_glove%s" % colour, func() -> Material:
+		var mat: ShaderMaterial = cloth(colour, 0.9, 0.0, 0.94, 0.08).duplicate()
+		mat.set_shader_parameter("shoe", 1.0)
+		mat.set_shader_parameter("guard", BLUE_SUEDE)
+		mat.set_shader_parameter("heel", colour)
+		return mat)
+
+
+## The glove that is a hint: white cloth, black leather on the finger tips, the thumb and the palm, and a dark pad with ribs at the edge of the little finger.
+## The layout is from Keiki's photo of 2 January 2027, without the brand. There is only one in the whole club.
+static func hint_glove(colour := Color(0.90, 0.90, 0.885)) -> ShaderMaterial:
+	return _once("hint_glove%s" % colour, func() -> Material:
 		var mat: ShaderMaterial = glove_cloth(colour).duplicate()
 		mat.set_shader_parameter("shoe", 1.0)
 		mat.set_shader_parameter("ribbed", 1.0)
 		mat.set_shader_parameter("guard", BLACK_LEATHER)
-		mat.set_shader_parameter("heel", pad)
+		mat.set_shader_parameter("heel", BLACK_PAD)
 		return mat)
 
 

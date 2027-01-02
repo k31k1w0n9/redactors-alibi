@@ -39,7 +39,7 @@ Shapes only: no brand names, no stripes, no swoosh, no logos in the game. No pho
 | **Socks** | m.25.5: they cover the leg up to the breeches and can't fall down | Leipzig: white, tight, go up under the band. FAQ of 2002: no skin between sock and breeches. Leon Paul's guide: thick sole, soft shin | White, go 3.8 cm under the breeches: **right** | A straight top is hidden. Small folds at the ankle, a bit thicker |
 | **Socks, coloured top** | m.25.5: a turned edge of up to 10 cm may have the colours of the national team | | None | None. It would be one more thing that only a national team uses |
 | **Shoes** | No American rule about shoes in m.25 | See part 3 | One thin shoe with a pointed toe for everybody, like a canvas gym shoe. Hale's heel is a round ball | Three different shoes, see part 3 |
-| **Glove** | US rules m.25.6: the cuff covers about half of the forearm, so that no blade gets into the sleeve | Leipzig: leather, off-white or grey, clearly another colour than the sleeve, with a wide, loose cuff. FAQ of 2002: the cuff has an opening for the cord. AF Fall 2003: $9 for a simple one | The cuff is 16.5 cm, more than half: **right**. But it looks like a part of the sleeve | A warmer colour, a wider cuff with a sewn edge |
+| **Glove** | US rules m.25.6: the cuff covers about half of the forearm, so that no blade gets into the sleeve | Leipzig: leather, off-white or grey, clearly another colour than the sleeve, with a wide, loose cuff. FAQ of 2002: the cuff has an opening for the cord. AF Fall 2003: $9 for a simple one | The cuff is 15 cm of about 25, more than half: **right** | Three kinds now: old club glove, Sterling's own, and the one hint glove. See part 11 and `gloves-and-suits.md` |
 | **Body cord** | m.31: a plug with three pins, 15 and 20 mm apart. m.55: it is plugged in behind the fencer's back | Leipzig: the cord comes out under the back edge of the jacket, a clip holds it there, a loop hangs down | It comes out under the jacket | Fits, with the new edge |
 | **Sword** | Drawing p.59: épée 110 cm at most, blade 90 cm, guard 13.5 cm wide, 3 to 5.5 cm deep | Leipzig: silver guard with a pad inside, pistol grips | Blade 90 cm, guard 13.4 cm wide and 4.8 cm deep (measured in the model): **right** | Nothing |
 | **Name** | US rules t.45 and the American note: capital letters, **8 to 10 cm high**, readable from 15 feet (4.6 m), "names printed on tape are not acceptable". Supplement 2004: navy blue, on the back or the back leg | Leipzig: the American's name is nearly as wide as his back, 9 cm under the collar | STERLING is **6.7 cm high. FAILS** | 8.5 cm high, as wide as the back allows |
@@ -136,7 +136,7 @@ Not in the rules, but from the photos of 2005: the body cord hangs in a clip at 
 ## 9. What changed in picture 11 (28 December, morning)
 
 - **Sterling's glove** is off-white, dull leather now, with two soft folds in the cuff and an open edge that lies on the sleeve. Before, it was grey and shiny like metal.
-- **All gloves since 2 January 2027:** white cloth back, black finger tips, black thumb and palm, a ribbed patch at the edge of the little finger, a long white cuff: the layout of Keiki's photo, without the name. Why, and what fits 2005: `gloves-and-suits.md`.
+- **Three kinds of gloves since picture 16 (2 January 2027):** old plain pale ones for Hale, the other member and the spare right-hand glove; Sterling's own with a blue palm, in the layout of an old Leon Paul glove; and ONE with black finger tips and a ribbed patch, the left-hand glove on the bench. That one is a hint, nobody else may wear one like it. What was seen and what has no proof: `gloves-and-suits.md`.
 - **The strap** goes in under the cloth between the legs, and the front of the jacket covers its end. From the front you see only clean white cloth.
 - **The extra glove** has four long fingers, a thumb, a wrist as wide as the hand and the wide cuff. You see all fingers from the camera of the game.
 - **Mr. Varga's sleeve** goes into the dark under the edge of the vest: one clean edge. His skin is one step darker and less orange.
@@ -151,3 +151,31 @@ Not in the rules, but from the photos of 2005: the body cord hangs in a clip at 
 - **Every hit lands on the body or on a long arm, never on the guard.** The rule: a touch on the guard is annulled (American rules, September 2005, t.67.2a). Before, Hale's quick answer after a block ended beside Sterling's guard, only 13 cm from its middle, so on the screen it looked like a point on the guard. Now the body goes further into the lunge, and the point stands on the chest or the shoulder with a bent blade. Measured on 65 hits in 9 bouts: 64 points land at least 19 cm away from the middle of the guard, and one lands 12 cm away (the guard itself reaches 7 cm).
 - **The guard of the sword** is a dark steel bowl now, with one small light spot at the top left and a thin dark edge. Before, it looked like a white ball from the front. Size as before: 13.4 cm.
 - **Mr. Varga's hands** are flat and open in every sign. All signs follow the pictures of the world rule book: see fencing-rules.md, part 8. He has two new signs for a double hit.
+
+## 11. Sterling's whole set: how much of it can be Leon Paul in October 2005?
+
+Keiki, 2 January 2027: "sterling should probably use Leon Paul's glove as for her character probably wants like the whole set is Leon paul". No name and no sign of a maker is ever shown. So the question is only: does the shape fit?
+
+**Was it possible for her? Yes, and it is showing off.** fencing.net, 26 October 2004: the American online shop of Leon Paul opens, with no real store, and Leon Paul is "the only major manufacturer without a strong US presence". American Fencing, Winter 2005, page 32, prints an address in Chamblee, Georgia. Barry Paul says (academyoffencingmasters.com, interview of later years) that the firm began to sell over the internet early in the 2000s, and that before, America mostly got single parts, for example through Santelli. So a whole set of it is rare and special in an American club in 2005.
+
+| Piece | Hers in the game | Leon Paul by 2005? |
+|---|---|---|
+| **Mask** | Dark blue wire, a round plate and straps at the back | **Fits.** The mask with this back was written about in June 2004 (`club-masks.md`) |
+| **Glove** | White suede back, blue palm and blue strip, white cloth cuff | **Fits in shape.** It is copied from a real old Leon Paul glove. **No proof for its year** (`gloves-and-suits.md`) |
+| **Jacket** | Plain white, close fit, zip in front | **Fits in style, no proof for the cut.** Guildford fencing club, 19 September 2004: a plain white jacket with one tiny sign and a small British flag at the back of the waist. I can't read the sign, so the maker is only a guess. Leon Paul's guide of today says zip in front = the better jacket. fencing.net, August 2007: a Leon Paul team jacket is very thin and sits close |
+| **Breeches** | Plain white, band under the knee | **Fits in style, no proof for the cut.** The same photo: plain white, the same tiny sign at the back of the hip |
+| **Socks** | Plain white, long | **No proof.** Leon Paul sells long white ones today. All photos of 2004 and 2005 show plain white ones, so nobody can see a difference |
+| **Shoes** | Low and white with a dark blue piece at the heel | **Not Leon Paul.** They follow real Adidas fencing shoes of 2000 and 2004. Leon Paul sells shoes of other makers; the one with its own name on it (made by Hi-Tec) has no year on any page I found |
+| **Sword** | Silver guard, grip like a pistol | **No proof.** Leon Paul makes épées like this today. Guards of 2005 look the same from all makers at this distance |
+| **Cord** | Black, three pins | **Nothing to see.** The rules fix the plug, so all makers look the same |
+| **Bag on wheels** | Our own shape, dark blue | **No proof.** Leon Paul has one today. Bags on wheels are real since 1989 (Allstar) |
+| **Name, USA, badges** | Dark blue letters, our own badge | Not a matter of the maker |
+
+**Small things done:** her glove, its sewn opening for the cord, and a clean white cuff.
+
+**Bigger changes, only if Keiki wants them (nothing of this is built):**
+1. **Shoes:** one more white-and-blue shape after the Hi-Tec shoe of Leon Paul. Risk: it may be younger than 2005.
+2. **Bag:** closer to the Leon Paul bag, tall and narrow like for a guitar. Risk: only seen from today.
+3. **Jacket and breeches:** one tiny light blue line at the back of the waist and on the hip, where a real maker has its sign. Our own sign, no letters.
+
+Where I looked for years without luck: eBay (gloves, jackets, shoes, bags, swords), WorthPoint (didn't open), leonpaul.com and its blog (only today), a British fencing forum with talks of these years (didn't open), the web archive (closed for my browser), American Fencing 2003 to 2005, The Vintage Showroom (a Leon Paul jacket of the 1930s, too old).

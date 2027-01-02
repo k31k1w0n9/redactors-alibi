@@ -26,7 +26,7 @@ const BOOK := Vector3(-0.60, ClubHall.FLOOR + ClubHall.BENCH_HIGH + 0.008, 2.78)
 const BENCH_GLOVE := Vector3(-1.10, ClubHall.FLOOR + ClubHall.BENCH_HIGH + 0.001, 2.74)
 ## The back of the glove looks at you, the fingers up.
 const GLOVE_IN_HAND := Basis(Vector3(0, 1, 0), Vector3(0, 0, 1), Vector3(1, 0, 0))
-const TABLE_GLOVE := Vector3(0.68, ClubHall.FLOOR + 0.747, 2.32)
+const OLD_GLOVE := Vector3(0.285, ClubHall.FLOOR + ClubHall.BENCH_HIGH + 0.001, 2.755) # on his other side: a plain one for the right hand. The light box stands on the table
 
 const Figure := preload("res://scenes/fencing/fencing_figure.gd")
 
@@ -45,7 +45,7 @@ var result: Dictionary = {}
 var _player: PlayerController
 var _eye: Camera3D
 var _things: Dictionary[StringName, ClueInteractable3D] = {}
-var _table_glove: Node3D
+var _old_glove: Node3D
 var _bench_glove: Node3D
 var _book: ClubBook
 var _story: Tween
@@ -109,7 +109,7 @@ func enter(player: PlayerController) -> void:
 	world.process_mode = Node.PROCESS_MODE_INHERIT
 	bout.start_practice(_player)
 	knows_varga = CaseState.has_met(&"varga")
-	_table_glove.visible = not knows_varga # the second time you have it already
+	_old_glove.visible = not knows_varga # the second time you have it already
 	_set_things()
 	talk.set_dark(1.0)
 	var t: Tween = _new_story()
@@ -151,8 +151,8 @@ func _build_things() -> void:
 	_thing(&"club_varga", "PERSON_VARGA_NAME", SEAT + Vector3(0, 0.70, -0.12), Vector3(0.56, 1.40, 0.80))
 	_thing(&"club_marsh", "CLUB_GOAL_FENCE", Vector3(2.0, 0.9, 0.0), Vector3(0.55, 1.8, 0.60))
 	_thing(&"club_member", "CLUB_GOAL_FENCE", MEMBER_AT + Vector3(0, 0.9, 0), Vector3(0.55, 1.8, 0.60))
-	_bench_glove = ClubParts.glove(world, true, Transform3D(Basis(Vector3.UP, deg_to_rad(118.0)), BENCH_GLOVE))
-	_table_glove = ClubParts.glove(world, false, Transform3D(Basis(Vector3.UP, deg_to_rad(24.0)), TABLE_GLOVE))
+	_bench_glove = ClubParts.hint_glove(world, Transform3D(Basis(Vector3.UP, deg_to_rad(118.0)), BENCH_GLOVE))
+	_old_glove = ClubParts.old_glove(world, Transform3D(Basis(Vector3.UP, deg_to_rad(80.0)), OLD_GLOVE))
 	var body := StaticBody3D.new()
 	body.collision_layer = PlayerController.LAYER_FEET
 	body.collision_mask = 0
@@ -351,7 +351,7 @@ func go_on() -> void:
 
 
 ## HOW HALE GETS IN: only here. Not a name lets you in, but a free place that nobody can explain: Mr. Varga always puts out one glove too many.
-## It is for the left hand, like the glove in the locker with your name. Nobody says that these two belong together.
+## It is for the left hand, and it looks like no other glove here. It is the only hint at its owner: nobody says whose it is.
 func _greet() -> void:
 	_line("PERSON_VARGA_NAME", "CLUB_VARGA_MEMBERS", func() -> void:
 		talk.quiet()
@@ -376,7 +376,7 @@ func _take_extra_glove() -> void:
 		talk.say("", tr("CLUB_GLOVE_LEFT"), _wait.bind(func() -> void:
 			var t: Tween = create_tween()
 			t.tween_property(_bench_glove, "transform", home, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-			_table_glove.visible = false # this one you keep
+			_old_glove.visible = false # this one you keep
 			_line("PERSON_VARGA_NAME", "CLUB_VARGA_GLOVE", _say_who)
 		))
 	)
@@ -393,7 +393,7 @@ func _say_who() -> void:
 	)
 
 
-## Your locker: a glove for the wrong hand, and a mask.
+## The locker with your name: a white jacket and a mask. It was never yours.
 func _open_locker() -> void:
 	step = &"LOCKER"
 	_open_screen()
@@ -402,11 +402,8 @@ func _open_locker() -> void:
 	AudioManager.play_door_unlock()
 	lockers.open_locker()
 	_story.tween_interval(0.5)
-	var glove: Vector3 = world.to_local(lockers.glove.global_position)
-	_move_eye_later(Vector3(glove.x + 0.04, glove.y + 0.40, c.z - 0.62), glove, 44.0, 0.8)
-	_story.tween_callback(func() -> void:
-		talk.say("", tr("CLUB_GLOVE_LEFT"), _wait.bind(_by_hand.bind("CLUB_HALE_HAND", _take_mask)))
-	)
+	_move_eye_later(Vector3(c.x + 0.03, 1.58, c.z - 0.86), Vector3(c.x + 0.01, 1.36, c.z + 0.2), 46.0, 0.8)
+	_story.tween_callback(_by_hand.bind("CLUB_HALE_LOCKER", _take_mask))
 
 
 ## Like _look, but after what the story does now.

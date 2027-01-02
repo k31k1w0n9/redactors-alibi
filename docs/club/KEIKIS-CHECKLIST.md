@@ -24,7 +24,7 @@ This is my reading of what Keiki said from 24 to 27 December. Keiki can change a
 
 Write these five lines before you build. For something big or new, show Keiki the plan first.
 
-1. What Keiki said, in their own words, and what each point means.
+1. What Keiki said, in their own words, and what each point means. A reference picture can be meant for one thing only: say in one line which object it is for before you build.
 2. What you looked at first: photos, rules, games, free models. Keep the list of pages. Go deep: every area that relates to the topic, two sources for a fact where you can, too much rather than too little. Write down what you don't use now too.
 3. What will change, and what must stay as it is.
 4. What else this change touches: story, year, other rooms, texts, clues, other people.
@@ -43,6 +43,7 @@ Look at the normal size first, then at 5 times the size, from more than one side
 - [ ] Is every thing there only once (a door behind the door, a lamp in the lamp)? A film or picture starts the scene the way the game does, or it is checked beside the game itself
 - [ ] Light and shadow beside the reference, as their own check: where does the light come from, can you see it in the air, on the wall and on the floor, does every person throw a shadow away from it, and does every body have a light side and a dark side? Look at it in black and white too. In a film: does a person get brighter when they step into the light?
 - [ ] Is there a small dark shadow where things touch: under every shoe, table leg, bench leg, book and glove?
+- [ ] A thing that is a hint: is there only one of it, does it look different from all others at a glance, and does nobody else have the same? Nothing else may look as if it were the hint
 - [ ] Is every detail that was settled before still there? (badges, names, colours: go through the plan, not from memory)
 - [ ] Is it calm? (`look/how-busy.py`, 4.8 or lower for rooms)
 
@@ -54,7 +55,7 @@ Look at the normal size first, then at 5 times the size, from more than one side
 - [ ] The feeling stays: hold the new face beside the OLD one in the talk scene. Does this person still feel the same (Reyes: smart and a bit cunning), and look at least as good? The feeling comes first, the bones second
 - [ ] Jawline: can you follow the jaw from the ear to the chin at normal size, from the front, the side and between them? Neck thinner than the jaw, one clear dark shadow under it
 - [ ] Glasses and other small things people wear: photos first. Frame with thickness and hinges, sits on the nose, arms bend behind the ear, eyes and brows stay clear, right for 2005
-- [ ] Look at the head once as plain grey clay, with no paint, from the front, half side and side. Can you still see brow, sockets, cheekbones and jaw? The painted shadow must follow these bones, never one dark half from temple to chin
+- [ ] Look at the head once as plain grey clay, with no paint, from the front, half side and side. Can you still see brow, sockets, cheekbones and jaw? The painted shadow must follow these bones. Keiki likes the older shadow of Reyes best (2 Jan): one side of the face in warm brown shadow, sharp on the cheek, soft at the temple, the jaw and under the lip (`look/check_concept-look_reyes-shadow_older-now-yours.jpg`)
 - [ ] No dark stain under the eyes, no red patch on the cheek, no stripes in the hair (look at 5 times the size, in the hall light AND in the talk scene)
 - [ ] Nobody looks like somebody else: every person has their own hair shape, face shape, glasses and eye colour. Test: black shape only, and at the small size of the photo on the board. Can you still tell them apart?
 - [ ] Hair: soft start, single strands, no hard edge like a wig
@@ -63,6 +64,8 @@ Look at the normal size first, then at 5 times the size, from more than one side
 - [ ] Second look (after the lie breaks): worn out, and it stays. Lids and mouth corners do it, the line under the eye is one thin clean line, never a patch. You see why each part changed (the jump, the stop, the own hand). Same head, same smart or proud feeling as in the first look (`look/second-look-plan.md`)
 - [ ] Does every movement have a reason that the body itself would have? Not: a hand goes up because the lamp should swing. Ask it for each hand and each step
 - [ ] Hands really hold what they hold
+- [ ] Beside Keiki's drawing: same side, same size, eyes into the camera. First the shape (head to shoulders, neck, eyes, jaw), then the hair, then the paint, then the light. If it "feels" different, measure the points before you paint
+- [ ] Nothing pokes out: move the person through all moods and head turns and measure it (`tools/blender/bodies/concept/poke_out.py`, 10 seconds), then look at it in flat colours from 8 sides
 - [ ] Clothes: collar, cuffs and folds lie on the body
 - [ ] Clothes are thin and lie over a body: hold sleeves, waist, thighs and glove beside the reference and measure them (not only the face). No round tubes with round ends, no felt: a sleeve ends flat and open, the waist goes in, you see every finger in a glove. "Too skinny" gets a fitter body, never thicker cloth (`look/gloves-and-suits.md`)
 - [ ] Every material in its real place: lay the real thing beside ours and go through it part by part (tips, palm, back, sides, seams, pads, edge). A real thing is seldom one colour all over. Copy the layout, never the name
@@ -125,3 +128,7 @@ Look at the normal size first, then at 5 times the size, from more than one side
 | 2 Jan | Red circles on both heads in the normals view: hair at the forehead and the ear, neck at the back, gap under the jaw, open collar, gap at his collar, sleeves and wrists | New check: heads in the normals view, from all eight sides. I had looked only at pictures with light, where a gap looks like a shadow |
 | 2 Jan | "Feels odd when he like one hand hitting the lamp, and can be more dramatic" (the first film of the big shock of Reyes) | New check: every movement has a reason of the body. I had moved his hand only so that the lamp swings. Second film: "Good for now", "Can be improved later on" |
 | 2 Jan | "Use this as reference for the glove, copy the combination and layout, like the finger tips and stuff" (with a photo of a real glove) | New check: which material sits where. I had looked only at the shape and the thickness of the glove, and it was one colour all over |
+| 2 Jan | "The two models does not feels like how they are drawn in the concept image can u identify why and fix it" | New check: beside Keiki's drawing, same side and same size. I had closed every hole, but never measured the whole person against the drawing |
+| 2 Jan | "Reyes shadowing on face looks better on the older version tho can u fix that, and check if there's clothes or skin poking out as I see in ur image sterlings clothes are poking out but not in video" | The feeling stays (shadow too), and a new check: nothing pokes out, measured in every position |
+| 2 Jan | "Hale doesn't need the fancy glove, Im giving this to u just to let u differentiate the fancy ones and the old and dusty ones, and that one distinct glove is a hint right so I want it to look different only, and sterling should probably use Leon Paul's glove as for her character probably wants like the whole set is Leon paul" | New line in the plan: a reference picture can be meant for one thing only, so say in one line which object it is for before building. I had put the glove of the photo on everybody |
+| 2 Jan | "Why need two", "Only one, on the bench" (two hint gloves, one on the bench and one in the locker) | New check: a hint is there once and looks like nothing else |

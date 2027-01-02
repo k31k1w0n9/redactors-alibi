@@ -249,7 +249,7 @@ func _check_the_whole_evening() -> void:
 	_assert(_aims_at() == &"", "You can fence without a mask")
 	await _open_locker()
 	_assert(_club().has_mask and not _club().lockers.mask.visible, "The mask is still in the locker")
-	_assert(_club().lockers.glove.is_visible_in_tree(), "The left-hand glove is gone. Case 3 needs it")
+	_assert(_club().lockers.find_children("*Glove*", "", true, false).is_empty(), "A glove lies in the locker. The hint is only on the bench")
 	_assert(not _club().bout.practice, "The two members still fence")
 	_assert(_goal() == _tr.call("CLUB_GOAL_FENCE"), "With the mask, the goal is: %s" % _goal())
 	await _stand(_place("MEMBER_AT") + Vector3(-1.2, 0.0, 0.9), _place("MEMBER_AT") + Vector3(0, 1.2, 0))
@@ -258,7 +258,7 @@ func _check_the_whole_evening() -> void:
 	await _listen()
 	_assert(_said[-1] == _tr.call("CLUB_MEMBER_NO"), "The other member says: %s" % _said[-1])
 	await _fence(false)
-	for key: String in ["CLUB_VARGA_MEMBERS", "CLUB_VARGA_MANY", "CLUB_VARGA_FREE", "CLUB_VARGA_GLOVE", "CLUB_VARGA_WHO", "CLUB_GLOVE_LEFT", "CLUB_HALE_HAND", "CLUB_MARSH_FENCE", "CLUB_VARGA_FOOT", "CLUB_VARGA_TOUCHE", "CLUB_VARGA_SALUTE", "CLUB_VARGA_HERS", "CLUB_VARGA_LOST", "CLUB_VARGA_TUESDAY", "CLUB_MARSH_ASK"]:
+	for key: String in ["CLUB_VARGA_MEMBERS", "CLUB_VARGA_MANY", "CLUB_VARGA_FREE", "CLUB_VARGA_GLOVE", "CLUB_VARGA_WHO", "CLUB_GLOVE_LEFT", "CLUB_HALE_LOCKER", "CLUB_MARSH_FENCE", "CLUB_VARGA_FOOT", "CLUB_VARGA_TOUCHE", "CLUB_VARGA_SALUTE", "CLUB_VARGA_HERS", "CLUB_VARGA_LOST", "CLUB_VARGA_TUESDAY", "CLUB_MARSH_ASK"]:
 		_assert(_said.has(_tr.call(key)), "This line never came: %s" % key)
 	_assert(not _said.has(_tr.call("CLUB_VARGA_WON")), "You lost, but he says that nobody beats her")
 	_assert(_cs.call("get_flag_bool", &"club_visited") and _club().is_over, "The visit is not remembered")
@@ -423,18 +423,24 @@ func _thumb_is_right(glove: Node3D) -> bool:
 func _check_two_gloves() -> void:
 	await _to_the_club()
 	var bench: Node3D = _club().world.find_child("LeftGlove", false, false)
-	var table: Node3D = _club().world.find_child("RightGlove", false, false)
-	_assert(bench != null and table != null and bench.position.distance_to(_place("BENCH_GLOVE")) < 0.01, "The glove on the bench must be for the left hand, the one on the table for the right hand")
-	_assert(_thumb_is_right(bench) and not _thumb_is_right(table) and _thumb_is_right(_club().lockers.glove), "A left-hand glove on its palm has its thumb on the right")
+	var plain: Node3D = _club().world.find_child("RightGlove", false, false)
+	_assert(bench != null and plain != null and bench.position.distance_to(_place("BENCH_GLOVE")) < 0.01, "The glove on the bench must be for the left hand, the plain one beside him for the right hand")
+	_assert(_thumb_is_right(bench) and not _thumb_is_right(plain), "A left-hand glove on its palm has its thumb on the right")
+	_assert(_club().world.find_children("LeftGlove", "", true, false).size() == 1, "There must be one left-hand glove in the whole club")
+	var special: Array[String] = []
+	for m: MeshInstance3D in _club().world.find_children("*", "MeshInstance3D", true, false):
+		if m.is_visible_in_tree() and m.material_override is ShaderMaterial and m.material_override.get_shader_parameter("ribbed") == 1.0:
+			special.append(String(m.get_parent().name))
+	_assert(special == ["LeftGlove"], "Only the glove on the bench has the ribbed patch and black finger tips, but: %s" % [special])
 	await _meet_the_teacher()
 	var many: int = _said.find(_tr.call("CLUB_VARGA_MANY"))
 	_assert(many >= 0 and Array(_said.slice(many, many + 4)) == [_tr.call("CLUB_VARGA_MANY"), _tr.call("CLUB_VARGA_FREE"), _tr.call("CLUB_GLOVE_LEFT"), _tr.call("CLUB_VARGA_GLOVE")], "How you get in: %s" % [_said])
-	_assert(bench.visible and not table.visible, "You must keep the right-hand glove, and the other one goes back to the bench")
+	_assert(bench.visible and not plain.visible, "You must keep the right-hand glove, and the other one goes back to the bench")
 	await create_timer(1.0).timeout
 	_assert(bench.position.distance_to(_place("BENCH_GLOVE")) < 0.01, "The left-hand glove does not lie on the bench again, but at %s" % bench.position)
 	await _open_locker()
 	await _fence(false)
-	_assert(bench.visible and not table.visible and bench.position.distance_to(_place("BENCH_GLOVE")) < 0.01, "After the bout only the glove on the bench is left. It is his one too many")
+	_assert(bench.visible and not plain.visible and bench.position.distance_to(_place("BENCH_GLOVE")) < 0.01, "After the bout only the glove on the bench is left. It is his one too many")
 	_finished = true
 
 

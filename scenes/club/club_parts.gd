@@ -190,30 +190,48 @@ static func thing(parent: Node3D, model: String, material: Material, at: Transfo
 	return m
 
 
-## An empty glove that lies on its palm, the fingers to +x: slim leather with a long cuff.
-## Left hand: seen from above, the thumb is on the right side of the fingers.
-static func glove(parent: Node3D, is_left: bool, at: Transform3D) -> Node3D:
+## A fencing jacket that hangs on one hook with nobody in it: the same jacket that people wear. The front looks to +z, and it hangs about 60 cm down from the zero point.
+static func hung_jacket(parent: Node3D, material: Material, at: Transform3D) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.name = "HungJacket"
+	m.mesh = load("res://scenes/club/people/hale/jacket_hung.res")
+	m.material_override = material
+	m.transform = at
+	parent.add_child(m)
+	return m
+
+
+## The one glove in the club that looks different: black finger tips, a black thumb and a ribbed patch. It is for the LEFT hand, and it lies on Mr. Varga's bench.
+## Seen from above, the thumb is on the right side of the fingers.
+static func hint_glove(parent: Node3D, at: Transform3D) -> Node3D:
+	return _glove_that_lies(parent, "LeftGlove", _left_glove(), at, (load("res://scenes/fencing/fencer_clothes.gd") as GDScript).hint_glove(Color(0.74, 0.70, 0.67)))
+
+
+## A plain old glove of the club for the right hand.
+static func old_glove(parent: Node3D, at: Transform3D) -> Node3D:
+	return _glove_that_lies(parent, "RightGlove", load("res://scenes/club/people/glove_old.res"), at, (load("res://scenes/fencing/fencer_clothes.gd") as GDScript).old_glove(Color(0.86, 0.735, 0.635)))
+
+
+## An empty glove lies on its palm, the fingers to +x. It lies flat under the lamps, so it needs less white than one on a hand.
+static func _glove_that_lies(parent: Node3D, called: String, mesh: Mesh, at: Transform3D, material: Material) -> Node3D:
 	var g := Node3D.new()
-	g.name = "LeftGlove" if is_left else "RightGlove"
+	g.name = called
 	g.transform = at
 	parent.add_child(g)
 	var m := MeshInstance3D.new()
 	m.name = "GloveFlat"
-	m.mesh = _left_glove() if is_left else load("res://scenes/club/people/glove_flat.res")
-	m.material_override = _once("glove_that_lies", func() -> Material:
-		var old: ShaderMaterial = (load("res://scenes/fencing/fencer_clothes.gd") as GDScript).glove().duplicate()
-		old.set_shader_parameter("tint", Color(0.74, 0.70, 0.67)) # it lies flat under the lamps, so it needs less white than one on a hand
-		return old)
+	m.mesh = mesh
+	m.material_override = material
 	g.add_child(m)
 	TouchShadow.below(parent, m, at.origin.y - 0.001, 0.022, Vector3(0.62, 0.62, 0.008), 0.74)
 	return g
 
 
-## The same glove for the other hand. A mirror with scale -1 would turn the light on it around.
+## The model is for the right hand, this turns it into a left one. A mirror with scale -1 would turn the light on it around.
 static func _left_glove() -> ArrayMesh:
 	if _left != null:
 		return _left
-	var from: ArrayMesh = load("res://scenes/club/people/glove_flat.res")
+	var from: ArrayMesh = load("res://scenes/club/people/glove_hint.res")
 	var a: Array = from.surface_get_arrays(0)
 	for what: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL]:
 		var list: PackedVector3Array = a[what]

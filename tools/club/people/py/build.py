@@ -165,13 +165,17 @@ def main(path):
     # the bare parts, the glove
     h=p.J['head']; f=[f for f in p.faces('body') if all((1.40<old_y(p,p.V[i,1])<1.595) and abs(p.V[i,0])<.062+.09*max(0,old_y(p,p.V[i,1])-1.47) and (p.V[i,2]-h[2]>-.055 or p.V[i,1]<h[1]-.05) for i in f)]; nV,nF,nW=subdiv(p.V,f,p.W,1); bare={'neck':(nV,nF,four(nW)[2])}
     H=Hand(p,'_l'); V=H.pose(LOOSE,3,(6,0,8,6)); W=np.zeros((len(V),len(BODY))); W[:,ix('lowerarm_l')]=H.W[:,-1]; W[:,ix('hand_l')]=1-H.W[:,-1]; bare['hand_l']=(V,H.F,four(W)[2])
-    _,gv,gf,gw,glove_seams,glove_col=GL.leather(p,'_r',GRIP,0,THUMB); bare['glove_r']=(gv,gf,four(gw)[2])
+    _,gv,gf,gw,glove_seams,glove_col=GL.leather(p,'_r',GRIP,0,THUMB,'old'); bare['glove_r']=(gv,gf,four(gw)[2])
+    if WHO=='sterling': _,gv2,_,_,own_seams,own_col=GL.leather(p,'_r',GRIP,0,THUMB,'own') # the same body wears two gloves: the other member an old one, she her own
     # the long cuff of the glove goes over the sleeve, and the sleeve goes into the cuff
     f=R['lowerarm_r']; C=GL.Cuff(p,R,gv); cv,cf=C.mesh(); P0=cv@f[:3,:3].T+f[:3,3]; cn_,cm_=C.n; hs=sm(.030,.006,(C.L-cv[:,1]))[:,None]; from scipy.spatial import cKDTree as KD
     W=np.zeros((len(P0),len(BODY))); W[:,ix('lowerarm_r')]=1; WG=np.stack([bare['glove_r'][2][i].mean(0) for i in KD(gv).query(P0,10)[1]]); W=four(W*(1-hs)+WG*hs)[2]; cuffs={k:P0 for k in SHAPES}
     for k in SHAPES:
         J=big['jacket']; A=Q[k]['lowerarm_r']; w=sm(.25,.60,J['W'][:,ix('lowerarm_r')]+J['W'][:,ix('hand_r')]); v,n=J['pose'][k]; v2=C.tuck(v,A,w); J['pose'][k]=(v2,edge_way(v2,J['F'],J['V'])); q=(v2[w>.9]-A[:3,3])@A[:3,:3]; t=C.L-q[:,1]; r=np.hypot(q[:,0],q[:,2]); d=(GL.read(C.r,C.ts,q)-r)*1000; z=(t<GL.CUFF-.018)&(t>.05); o_=(t>GL.CUFF+.006)&(t<GL.CUFF+.016); print('cuff',k,'mm over the sleeve inside: least %.1f middle %.1f; the sleeve beside it stands out %.1f mm'%(d[z].min(),np.median(d[z]),-np.median(d[o_])),flush=True)
-    S=np.full((len(P0),8),.06); y=C.L-cv[:,1]; S[:,5]=np.where(np.arange(len(P0))<cn_*48,GL.CUFF-y-.006,.06); S[:,6]=np.where(np.arange(len(P0))<cn_*48,GL.CUFF-y-.0095,.06); S[:,2]=np.where(np.arange(len(P0))<cn_*48,y-.004,.06); cuff_seams=S; bare['cuff_r']=(P0,cf,W)
+    S=np.full((len(P0),8),.06); y=C.L-cv[:,1]; S[:,5]=np.where(np.arange(len(P0))<cn_*48,GL.CUFF-y-.006,.06); S[:,6]=np.where(np.arange(len(P0))<cn_*48,GL.CUFF-y-.0095,.06); S[:,2]=np.where(np.arange(len(P0))<cn_*48,y-.004,.06); an_=np.arctan2(cv[:,2],cv[:,0]); way=lambda a:np.arctan2(np.sin(an_-a),np.cos(an_-a))*np.hypot(cv[:,0],cv[:,2]); side=lambda d:np.arctan2(*(f[:3,:3].T@d)[[2,0]]); H_=Hand(p,'_r'); slit=side(H_.palm*.80-H_.x*.60); S[:cn_*48,0]=np.clip(way(slit),-.06,.06)[:cn_*48]; S[:cn_*48,7]=.06   # the long seam under the arm, where the cord goes in
+    if WHO=='sterling': S[:cn_*48,1]=np.clip(way(slit)*np.sign(np.sin(side(-H_.x)-slit))-.018,-.06,.06)[:cn_*48]; S[:cn_*48,3]=np.clip(way(side(H_.x*.95-H_.palm*.30)),-.06,.06)[:cn_*48]   # hers has a sewn strip beside the opening, and a seam on the thumb's side
+    cuff_col=GL.stain(.03+.34*sm(.50,.80,.6*GL.spots(P0,.036)+.4*GL.spots(P0,.019))+.44*sm(GL.CUFF-.018,GL.CUFF-.002,y)+.28*sm(.040,.012,y)) if WHO=='hale' else np.ones((len(P0),3)) # Hale's old cuff: cleaner than the hand, but not its edge
+    cuff_seams=S; bare['cuff_r']=(P0,cf,W)
     masks=make_masks(p,big,Q); head=[(V,F) for n,(V,F) in masks['own' if WHO=='sterling' else 'club'].parts if n in ('wire','bib','lining')]; fl=p.J['foot_r'][1]; sk={q:np.concatenate([(move(socks[0],socks[2],R,Q[k])[socks[0][:,0]*sg>0]-Q[k]['foot'+q][:3,3])@Q[k]['foot'+q][:3,:3] for k in SHAPES]) for q,sg in (('_r',1),('_l',-1))}; shoes={(k,q):SH.shoe(kind,fl,sg,sk[q]) for k,kind in ((('shoe','club'),) if WHO=='hale' else (('shoe','low'),('high','high'))) for q,sg in (('_r',1),('_l',-1))}
     jobs=[]; names=['breeches','jacket','socks']+list(bare)
     for k in SHAPES:
@@ -218,6 +222,11 @@ def main(path):
         for k in SHAPES:
             v,n=g['pose'][k]; vr,nr=back(rim(v,n),ex(n),W2,Q[k],R); mm=ex(m)[:,None]; sh[k]=((vr-V0)*(1-mm),(nr-ex(N0))*(1-mm)); sh[k+'_arm']=((vr-V0)*mm,(nr-ex(N0))*mm)
         o.put(name,V0,g['F2'],ex(N0),W2,ex(S),None,np.stack([ex(x),ex(V[:,1])],1),None,sh,ex(lamp[name])); g['N0']=N0; g['m']=m
+        if name=='jacket' and WHO=='hale': # the same jacket with nobody in it, on one hook: flat, the shoulders fall, the front looks to +z
+            v,n=g['pose']['stand']; q=rim(v,n); q=(q-Q['stand']['pelvis'][:3,3])@Q['stand']['pelvis'][:3,:3]@R['pelvis'][:3,:3].T; top=q[:,1].max(); d=top-q[:,1]; q[:,2]-=np.median(q[:,2]); wide=np.abs(q[:,0]); q[:,1]=-d+.045-.42*np.maximum(wide-.055,0)*sm(.03,.12,d)
+            q=np.stack([-q[:,0]*(.93-.20*sm(.10,.28,d)),q[:,1],-q[:,2]*(.62-.20*sm(.05,.35,d))],1); Ah=around(g['F2'],len(q))
+            for _ in range(2): q=q+(Ah@q-q)*.4*sm(.004,.02,np.r_[rim_far(V,F),rim_far(V,F)[e]])[:,None]
+            nq=normals(q,g['F2']); o.put('jacket_hung',q,g['F2'],nq,None,ex(S),shade([(q,g['F2'],nq)],24,.10)[0],np.stack([ex(x),ex(V[:,1])],1)); print('hung jacket cm',np.round(np.ptp(q,0)*100,1),q.min(0).round(2),q.max(0).round(2))
     from scipy.spatial import cKDTree
     def stick(name,on,P,out,F,uv=None,col=None,two=False,straight=False,tight=False):
         """P: points near the cloth in the quiet pose"""
@@ -258,11 +267,12 @@ def main(path):
     V,F,W=s.V,s.F,s.W; V=smooth(V,F,3,.5); o.put('shadow',V-normals(V,F)*.011,F,None,four(W)[2])
     V,F,W,kn=socks; S=np.full((len(V),8),.06); o.put('socks',V,F,None,W,S,None,np.stack([np.arctan2(V[:,2]+.03,np.abs(V[:,0])-.17)*.05,V[:,1]],1),None,None,lamp['socks'])
     for nm in bare:
-        V,F,W=bare[nm]; cc=np.concatenate([np.ones(cn_*48),np.full(48,.90),np.full((cm_-cn_-1)*48,.50)])[:,None]*np.ones(3) if nm=='cuff_r' else glove_col if nm=='glove_r' else None; S=np.full((len(V),8),.06); S=cuff_seams if nm=='cuff_r' else glove_seams if nm=='glove_r' else S; sh={}
+        V,F,W=bare[nm]; cc=np.concatenate([np.ones(cn_*48),np.full(48,.90),np.full((cm_-cn_-1)*48,.50)])[:,None]*cuff_col if nm=='cuff_r' else glove_col if nm=='glove_r' else None; S=np.full((len(V),8),.06); S=cuff_seams if nm=='cuff_r' else glove_seams if nm=='glove_r' else S; sh={}
         if nm=='cuff_r':
             n0=normals(V,F)
             for k in SHAPES: sh[k]=(0*V,0*V); sh[k+'_arm']=(cuffs[k]-V,normals(cuffs[k],F)-n0)
         o.put(nm,V,F,None,W,S,None,None,cc,sh or None,lamp[nm])
+        if nm=='glove_r' and WHO=='sterling': o.put('glove_own',gv2,F,None,W,own_seams,None,None,own_col,None,lamp[nm])
     # stiff things
     own=lambda L,far=.10,stop=None,soft=0:[pack([q]*3) for q in [calm_light(V,F,bake_open(V,normals(V,F),stop or L,far=far,n=48,eps=.002),soft) for V,F in L]] # stop: what holds the light back. The wire of a mask doesn't
     for (k,q),P in shoes.items():
@@ -280,6 +290,6 @@ def main(path):
     if WHO!='hale': V,F=cap(p); o.put('cap',V,F,None,None,np.full((len(V),8),.06))
     else:
         (V,F),(v2,f2,n2,u2,c2)=HR.bob(p,MASK['hale'][0]); a=own([(V,F),(v2,f2)],.05); o.put('hair',V,F,light=a[0]); o.put('strands',v2,f2,n2,uv=u2,col=c2,light=pack([bake(v2,n2,[(V-normals(V,F)*.003,F)]+[(v,f) for n,(v,f) in masks['club'].parts if n in ('bib','strap','tongue','wire')],far=.07,n=48,eps=.004)]*3))
-    V,F,N,S,c=GL.flat(p); o.put('glove_flat',V,F,N,None,S,shade([(V,F,N)],24,.07)[0],None,c) # an empty glove that lies on its palm
+    for nm,kind in (('glove_hint','hint'),('glove_old','old')): V,F,N,S,c=GL.flat(p,kind); a=shade([(V,F,N)],24,.07)[0]; a=np.where((V[:,0]>-.034)&(V[:,0]<-.0195),np.maximum(a,.80),a); o.put(nm,V,F,N,None,S,a,None,c) # the wrist inside the cuff is dark, and a piece of that dark looked out. empty gloves that lie on their palms
     print(o.sum)
 if __name__=='__main__': main(sys.argv[1])

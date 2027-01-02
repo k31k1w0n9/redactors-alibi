@@ -1,6 +1,7 @@
 # The fencing club: PLAN only, nothing is built (27 December 2026)
 
 > **Built on 27 December.** Way in changed by Keiki ("Both + glove"): not a paid membership lets Hale in, but Mr. Varga's extra glove. The lines 7, 8, 10 and 15 and "The glove on the bench" are new. Two lines differ a little from `story/new-ending-versions.md`, part 3: the goal is "Get a mask from the lockers." (you are no member, so it is not "your" locker before you see the name), and after a win he says "The locker with your mask is paid every month. Nobody ever comes." ("That locker" was not clear, because he stands in the hall).
+> **Changed on 2 January 2027** (Keiki: "Only one, on the bench"): no glove lies in the locker any more. The line there is "My name. Not my locker." The one left-hand glove on the bench is the only hint, and it looks different from all others.
 > Also new: pressing block and attack without looking does not beat Sterling any more. Moves that meet nothing make you slow, and she waits for your block.
 
 Keiki, 27 December: "Club next". Keiki was told: "You'll see the plan before I build it."
@@ -91,7 +92,7 @@ There is a map on the wall of the hall in City Hall already, and it shows "White
 
 | | You do | You see and read |
 |---|---|---|
-| 9 | You open the locker "M. Hale" | A white jacket, a mask, and a glove: **Left-hand glove.** By hand: **My name. Not my hand.** You take the mask. Goal: **Fence with Sterling.** |
+| 9 | You open the locker "M. Hale" | A white jacket and a mask. By hand: **My name. Not my locker.** You take the mask. Goal: **Fence with Sterling.** |
 
 You can open the locker before you talk to Mr. Varga. Both orders make sense.
 
@@ -152,8 +153,8 @@ These are in the count too.
 
 ### Only if you want
 
-- The glove on the bench: everybody hears about it now, because it is how you get in (line 7). It is for the left hand, like the one in the locker "M. Hale". Nobody says that they belong together
-  - This glove goes back to the bench and stays there, also after the bout. The glove for your bout is another one, from his table
+- The glove on the bench: everybody hears about it now, because it is how you get in (line 7). It is for the left hand, and it looks like no other glove in the club: black finger tips, a black thumb, a ribbed patch. Nobody says whose it is. Keiki, 2 January 2027: "Only one, on the bench"
+  - This glove goes back to the bench and stays there, also after the bout. The glove for your bout is a plain old one for the right hand. It lies on the bench too, on his other side
 - The other member: **Not me. Sterling is over there.** (You see only "A MEMBER". In Case 3, players find out who it was.)
 
 ---
