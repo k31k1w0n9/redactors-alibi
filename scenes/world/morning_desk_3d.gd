@@ -662,7 +662,7 @@ func _build_mug() -> void:
 
 
 func _build_leah() -> void:
-	_leah = (load("res://assets/characters/char_leah_1968_v2.glb") as PackedScene).instantiate() as Node3D # the same model as char_leah_1968 and prop_leah_legs, with real joints: tools/blender/bodies/give_joints.py
+	_leah = (load("res://assets/characters/char_leah_1968_v3.glb") as PackedScene).instantiate() as Node3D # the same model as char_leah_1968 and prop_leah_legs, with real joints: tools/blender/bodies/give_joints.py
 	_leah.name = "Leah"
 	_leah.position = LEAH_AT
 	add_child(_leah)

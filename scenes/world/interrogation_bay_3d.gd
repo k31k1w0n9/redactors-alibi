@@ -7,8 +7,8 @@ extends Node3D
 
 const FLUTED_3D_SHADER_PATH: String = "res://fx/fluted_glass_3d.gdshader"
 # the same models as char_marsh_office and char_reyes_1968_v2, but with real joints in the arms, the hands and every finger: tools/blender/bodies/give_joints.py
-const GLB_MARSH: String = "res://assets/characters/char_marsh_office_v2.glb"
-const GLB_REYES: String = "res://assets/characters/char_reyes_1968_v3.glb"
+const GLB_MARSH: String = "res://assets/characters/char_marsh_office_v3.glb"
+const GLB_REYES: String = "res://assets/characters/char_reyes_1968_v4.glb"
 const GLB_BAY_DESK: String = "res://assets/environment/props/prop_interview_desk_v2.glb"
 const GLB_BAY_DOOR: String = "res://assets/environment/props/prop_bay_door_v2.glb"
 const GLB_BAY_FRAME: String = "res://assets/environment/props/prop_bay_glass_v2.glb"
@@ -397,7 +397,7 @@ func _build_powder() -> void:
 	_powder.name = "SleevePowder"
 	_powder.texture_emission = load("res://assets/environment/textures/marsh_powder/powder.png") as Texture2D
 	_powder.size = Vector3(0.135, 0.16, 0.115)
-	for part: String in ["MarshCuffBand_l", "MarshShirtCuff_l", "MarshHand_l", "MarshCoat"]: # not on the folder
+	for part: String in ["MarshCoat", "MarshShirt", "MarshHand_l"]: # not on the folder
 		var cloth := _marsh_rig.find_child(part, true, false) as MeshInstance3D
 		if cloth != null:
 			cloth.layers |= LAYER_POWDER

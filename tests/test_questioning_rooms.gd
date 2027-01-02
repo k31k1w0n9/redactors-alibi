@@ -299,6 +299,8 @@ func _check_her_sleeve_glows_when_she_says_so() -> void:
 	_assert(powder != null and not powder.visible, "No powder may show before she is caught")
 	_bay.call("set_glass_state", &"TRAP_SPRUNG", true)
 	_assert(powder.visible and powder.emission_energy > 0.5, "\"Why is my sleeve glowing?\": her sleeve should glow")
+	var sleeve := (_bay.get_node("MarshRig") as Node3D).find_child("MarshCoat", true, false) as MeshInstance3D
+	_assert(sleeve != null and sleeve.layers & powder.cull_mask != 0, "The powder must stick to her sleeve, not only to her hand")
 	var at: Vector2 = _on_screen(powder.global_position)
 	_assert(at.x > 0.35 and at.x < 0.55 and at.y > 0.6 and at.y < 0.9, "The glow should be on the sleeve that you see, it is at %s" % at)
 	_bay.call("set_glass_state", &"COMPOSED", true)

@@ -4,14 +4,14 @@ extends SceneTree
 ## the hands of a person at a desk stay on the desk, somebody who lies gets still, and a shock goes from the head down.
 ## godot --headless --path . --script res://tests/test_bodies.gd
 
-const CHECKS: Array[StringName] = [&"_check_the_attack", &"_check_the_knees", &"_check_the_guard", &"_check_the_shoes", &"_check_the_hands", &"_check_the_fingers", &"_check_lying", &"_check_the_shock", &"_check_the_walk", &"_check_mr_varga", &"_check_nobody_is_the_same"]
+const CHECKS: Array[StringName] = [&"_check_the_attack", &"_check_the_knees", &"_check_the_guard", &"_check_the_shoes", &"_check_the_hands", &"_check_the_fingers", &"_check_lying", &"_check_the_clothes", &"_check_the_shock", &"_check_the_walk", &"_check_mr_varga", &"_check_nobody_is_the_same"]
 const Bout := preload("res://scenes/fencing/fencing_bout.gd")
 const Num := preload("res://scenes/fencing/fencing_numbers.gd")
 const Figure := preload("res://scenes/fencing/fencing_figure.gd")
 const Referee := preload("res://scenes/club/club_referee.gd")
 const Motion := preload("res://scenes/fencing/fencer_motion.gd")
-const SITS: Dictionary[StringName, String] = {&"reyes": "res://assets/characters/char_reyes_1968_v3.glb", &"marsh": "res://assets/characters/char_marsh_office_v2.glb"}
-const LEAH: String = "res://assets/characters/char_leah_1968_v2.glb"
+const SITS: Dictionary[StringName, String] = {&"reyes": "res://assets/characters/char_reyes_1968_v4.glb", &"marsh": "res://assets/characters/char_marsh_office_v3.glb"}
+const LEAH: String = "res://assets/characters/char_leah_1968_v3.glb"
 const DT: float = 1.0 / 60.0
 
 var _bad: int = 0
@@ -368,3 +368,18 @@ func _check_nobody_is_the_same() -> void:
 	all.sort()
 	for i: int in range(1, all.size()):
 		_want(all[i] - all[i - 1] > 0.2, "two people breathe the same: %s" % breaths)
+
+
+## The clothes are pieces of their own over the body: each one has cloth, and follows the joints.
+func _check_the_clothes() -> void:
+	var wears := {LEAH: ["LeahBlouse", "LeahCardigan", "LeahRibs", "LeahSkirt"], SITS[&"reyes"]: ["ReyesShirt", "ReyesTie", "ReyesJacket"], SITS[&"marsh"]: ["MarshShirt", "MarshCoat", "MarshTrim"]}
+	for model: String in wears:
+		var who: Node = (load(model) as PackedScene).instantiate()
+		for piece: String in wears[model]:
+			var cloth := who.find_child(piece, true, false) as MeshInstance3D
+			_want(cloth != null, "%s: %s is missing" % [model.get_file(), piece])
+			if cloth != null:
+				var shape: Array = cloth.mesh.surface_get_arrays(0)
+				_want(cloth.skin != null and shape[Mesh.ARRAY_BONES] != null, "%s: %s does not follow the joints" % [model.get_file(), piece])
+				_want(shape[Mesh.ARRAY_COLOR] != null, "%s: %s has lost its light and dark" % [model.get_file(), piece])
+		who.free()

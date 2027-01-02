@@ -10,7 +10,7 @@ extends LivingBody
 const WAYS: Dictionary[StringName, Dictionary] = {
 	&"leah": { # warm and quick: she leans her head, nods while she thinks, and holds the book like something that belongs to her
 		"breath": 16.0, "nod": 1.0, "head": Vector3(1.2, 0.0, -3.0), "beat": 3.2, "step": 0.55, "sway": 0.026, "tilt": 4.4, "turn": 6.0, "wide": 0.062, "change": Vector2(6.0, 11.0), "hand": "_l",
-		"holds": {"_l": Vector3(0.004, 0.036, -0.010), "_r": Vector3(0.0, 0.034, 0.012)}, "wrist": {"_l": -12.0, "_r": -13.0}, "close": 0.7,
+		"holds": {"_l": Vector3(0.004, 0.036, -0.010), "_r": Vector3(0.0, 0.034, 0.012)}, "wrist": {"_l": -12.0, "_r": -13.0}, "close": 0.7, "upright": Vector2(3.0, 2.0), # her model stands a little bowed. So the hips tuck in, and the back comes up
 		"bend": {"_l": [Vector3(0, 8, 10), Vector3(-3, 44, 46), Vector3(-3, 50, 60), Vector3(-3, 53, 54), Vector3(-2, 40, 22)], "_r": [Vector3(0, 8, 10), Vector3(-5, 46, 46), Vector3(-4, 52, 60), Vector3(-4, 54, 54), Vector3(-3, 40, 24)]},
 	},
 	&"visitor": { # somebody in the hall: you only see a dark shape behind the glass, so the arms hang and swing
@@ -128,7 +128,8 @@ func _move(delta: float) -> void:
 	var tilt: float = deg_to_rad(_way.tilt) * (0.75 * cos(PI * steps) * _walks + weight)
 	var hips := Vector3(_way.sway * (0.8 * cos(PI * steps) * _walks + 1.25 * weight), 0.0, -0.004 * absf(weight))
 	var pelvis_rest: Vector3 = _rest[&"pelvis"].origin
-	var turn_hips := Basis.from_euler(Vector3(deg_to_rad(1.5 * _walks), twist, tilt))
+	var up: Vector2 = _way.get("upright", Vector2.ZERO)
+	var turn_hips := Basis.from_euler(Vector3(deg_to_rad(1.5 * _walks - up.x), twist, tilt))
 	var hip := Transform3D(turn_hips, pelvis_rest + hips - turn_hips * pelvis_rest)
 	var drop: float = 0.004
 	var ankles: Array[Vector3] = []
@@ -152,7 +153,7 @@ func _move(delta: float) -> void:
 
 	# the back takes the tilt of the hips away again, and the chest turns against them
 	var bounce: float = _follow(&"bounce", -drop, 13.0, delta, 0.5) + drop # the chest and the book come a little after the hips
-	var lean: float = deg_to_rad(2.2 * _walks + _follow(&"lean", 2.4 * speaks, 4.5, delta) - 1.1 * breath)
+	var lean: float = deg_to_rad(2.2 * _walks + _follow(&"lean", 2.4 * speaks, 4.5, delta) - 1.1 * breath - up.y)
 	var chest: Transform3D = hip
 	for i: int in 3:
 		var id: StringName = SPINE[i]
