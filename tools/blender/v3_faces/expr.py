@@ -100,7 +100,7 @@ LOOKS=dict(
  reyes=dict(
   blink=dict(lid=1.,low=1.), talk=dict(mouth_part_later=.30,mouth_depression=.10),
   evasive_eyes=dict(lid=(.26,.26),low=(.2,.2),browL=(4.5,2.5,0,-1.5,-2),browR=(3.,1.5,0,-1.5,-2.)), evasive_mouth=dict(mouth_depression=.45,mouth_parling=-.4,mouth_retraction=.2),
-  lying_eyes=dict(lid=(.34,.24),low=(.7,.6),browL=(-1.5,-1.5,-1.,-.5,0),browR=(1.,3.,5.5,6.,4.)), lying_mouth=dict(mouth_corner_puller=(.10,.75),mouth_retraction=(.0,.35)),
+  lying_eyes=dict(lid=(.34,.24),low=(.7,.6),browL=(-1.5,-1.5,-1.,-.5,0),browR=(1.,3.,5.5,6.,4.)), lying_mouth=dict(mouth_corner_puller=(.80,.08),mouth_retraction=(.40,.0)),
   caught_eyes=dict(lid=(-.70,-.60),low=-.4,browL=(6.5,6.,4.5,2.5,0.),browR=(5.5,5.,4.,2.5,1.),knit=1.2), caught_mouth=dict(mouth_part_later=.44,mouth_depression=(.45,.70),mouth_retraction=(.25,.10))),
 )
 LOOKS['sterling']=dict(   # posh and controlled. She never looks small: her lie is a kind face, and when she is caught the mask falls
@@ -113,8 +113,8 @@ LOOKS['varga']=dict(     # a kind old teacher: his smile reaches the eyes, and h
   smile=dict(lid=(.16,.16),low=(1.0,1.0),browL=(1.,1.5,1.5,1.,.5),browR=(1.,1.5,1.5,1.,.5),mouth_corner_puller=(.50,.58),mouth_retraction=.2),
   stern=dict(lid=(.12,.12),low=(.4,.4),browL=(-3.,-2.,-.5,0.,0.),browR=(-3.,-2.,-.5,0.,0.),knit=1.5,mouth_depression=.5,mouth_parling=-.4))
 LINES=dict(
- sterling=[('lying_mouth','deep',[(-19,-47),(-25.,-51.),(-29.8,-56.),(-32.4,-61.5)],[.1,1.3,1.5,.2]),('caught_eyes','soft',[(-4.6,15),(-3.8,20),(-4.6,26)],[.1,1.4,.1]),('caught_eyes','soft',[(4.6,16),(3.9,21),(4.8,27)],[.1,1.4,.1])],
- reyes=[('lying_mouth','soft',[(16.5,-37),(24.5,-43),(31.5,-51),(35.,-60)],[.1,1.5,1.9,.2]),
+ sterling=[('lying_mouth','deep',[(-20,-46.5),(-27.,-50.),(-32.8,-56.),(-36.,-63.5)],[.1,1.2,1.4,.15]),('caught_eyes','soft',[(-4.6,15),(-3.8,20),(-4.6,26)],[.1,1.4,.1]),('caught_eyes','soft',[(4.6,16),(3.9,21),(4.8,27)],[.1,1.4,.1])],
+ reyes=[('lying_mouth','deep',[(-16.5,-37),(-24.5,-42.5),(-31.5,-50.5),(-35.5,-59.5)],[.1,1.4,1.7,.2]),
   ('caught_eyes','soft',[(-15,37.4),(-6,39.8),(4,39.8),(14,37.6)],[.1,1.7,1.7,.1]),('caught_eyes','soft',[(-10.5,31.4),(-3.5,33.4),(3.5,33.4),(10,31.6)],[.1,1.5,1.5,.1])],
 )
 TEETH=dict(talk=1,caught_mouth=1)

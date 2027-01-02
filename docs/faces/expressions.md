@@ -5,7 +5,7 @@ Who shows what, how it works in the game, how it is built, and what I read for i
 ## Who has which look
 | Person | Looks | Where it comes from |
 |---|---|---|
-| Reyes (A and B) | calm, looks away, lies (one corner of the mouth up, one brow up, half closed lids), caught (wide eyes, inner brows up, mouth open) | `reyes2_glb.py` |
+| Reyes (A and B) | calm, looks away, lies (one corner of the mouth up, on the side that the player sees, the other brow up, half closed lids), caught (wide eyes, inner brows up, mouth open) | `reyes2_glb.py` |
 | Corinne Sterling (files: marsh) | calm, looks away (lids low, lips pressed), lies (the frown goes, a polite smile, cold eyes), caught (the mask falls: wide eyes, mouth open) | `sterling_looks.py` |
 | Leah | blink, talk, smile (now with the lower lids), worried (inner brows up, mouth corners down) | `leah_looks.py` |
 | Mr. Varga | blink, talk, smile, stern. Only in `art_source/heads/varga_head.glb`, the club has to take it in | `varga_glb.py` |
