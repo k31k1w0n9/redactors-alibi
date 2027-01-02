@@ -134,6 +134,9 @@ func _build_furniture() -> void:
 	_put("tea_table", TABLE_AT, -90.0)
 	_safe_door = _put("small_safe", SAFE_AT).find_child("SafeDoor", true, false) as Node3D
 	CityHallSet.shut_door(self, Vector3(DOOR_X, 0.0, FRONT), 180.0, 0.0, Color.BLACK)
+	CityHallSet.wall_plate(self, Vector3(1.98, 0.0, BACK), 0.0)
+	CityHallSet.wall_plate(self, Vector3(LEFT, 0.0, -1.20), 90.0)
+	CityHallSet.wall_plate(self, Vector3(LEFT, 0.0, -1.42), 90.0, true)
 
 	# Her framed honour. The glass is a part of its own, because it can break
 	var honour: Node3D = _put("framed_honour", HONOUR_AT)

@@ -51,7 +51,7 @@ var _skip_label: Label
 
 ## Every line of the scene, in the order you meet it.
 static func all_words() -> PackedStringArray:
-	var out := PackedStringArray([_t("MORNING_LATER"), _t("MORNING_WHEN").replace("{time}", "07:04")])
+	var out := PackedStringArray([_t("MORNING_LATER"), _t("MORNING_WHEN").replace("{time}", "7:04 AM")])
 	out.append_array(DeskPaper.words(&"badge"))
 	out.append_array(_rows("MORNING_THOUGHT_PEN") + _rows("MORNING_JOB"))
 	out.append_array(DeskPaper.words(&"report_1"))
@@ -80,7 +80,7 @@ static func spoken_words() -> PackedStringArray:
 
 ## Everything that is typed on a slip, a report or the badge.
 static func typed_words() -> PackedStringArray:
-	var out := PackedStringArray([_t("MORNING_LATER"), _t("MORNING_WHEN").replace("{time}", "07:12"), _t("MORNING_LOOK_AGAIN"), _t("MORNING_OPEN_AGAIN")]) + _rows("MORNING_JOB")
+	var out := PackedStringArray([_t("MORNING_LATER"), _t("MORNING_WHEN").replace("{time}", "7:12 AM"), _t("MORNING_LOOK_AGAIN"), _t("MORNING_OPEN_AGAIN")]) + _rows("MORNING_JOB")
 	for key: String in ["MORNING_ANSWER", "MORNING_TAKE_BADGE", "MORNING_TAKE_BOOK", "MORNING_LEAVE", "MORNING_TRUE", "MORNING_FALSE"]:
 		out.append(TypedSlip.plain(_t(key)))
 	for kind: StringName in [&"notes", &"badge", &"report_1", &"report_2"]:
@@ -192,7 +192,7 @@ func begin(parent: Node3D, may_skip: bool, after_pen: bool = false) -> void:
 		t.tween_callback(_tell.bind(""))
 	world.set_door(1.0)
 	world.come_in(0.0)
-	_show_time("07:04")
+	_show_time("7:04 AM")
 	t.tween_interval(0.25)
 	t.tween_callback(AudioManager.play_door_creak)
 	t.tween_property(_black, "color:a", 0.0, 0.8)
@@ -363,7 +363,7 @@ func _phone_rings() -> void:
 	t.tween_interval(0.35)
 	_look(t, &"phone", 1.0)
 	t.parallel().tween_method(_turn_clock, 4.0, 12.0, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
-	t.tween_callback(_show_time.bind("07:12"))
+	t.tween_callback(_show_time.bind("7:12 AM"))
 	t.tween_property(_when, "modulate:a", 1.0, 0.3)
 	t.tween_callback(_wait_for_press.bind("MORNING_ANSWER", _pick_up))
 

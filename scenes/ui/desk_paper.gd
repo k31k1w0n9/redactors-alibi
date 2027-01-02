@@ -4,9 +4,10 @@ extends Control
 ## Small things with letters on them: the badge, police reports and their photos, notes, and Victor's list.
 ## DeskPaper3D takes a picture of one and puts it into the room.
 
+## The two reports have the shape of American letter paper, 8 1/2 x 11 inches. Everything else is a card, a photo or a small pad.
 const SIZES: Dictionary = {
 	&"badge": Vector2(1000, 640), &"notes": Vector2(1080, 600), &"list": Vector2(760, 980),
-	&"report_1": Vector2(980, 1000), &"report_2": Vector2(980, 1180), &"photo_1": Vector2(744, 600), &"photo_2": Vector2(744, 600),
+	&"report_1": Vector2(980, 1268), &"report_2": Vector2(980, 1268), &"photo_1": Vector2(744, 600), &"photo_2": Vector2(744, 600),
 	&"victors_note": Vector2(1080, 600), &"stamp": Vector2(700, 300), &"box_note": Vector2(800, 620), &"calendar": Vector2(760, 960),
 }
 const CALENDAR_DAY: float = 48.0            # how high the numbers of the calendar are. You read them from the other side of the desk
@@ -106,17 +107,17 @@ func _draw_report() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.760, 0.782, 0.800))
 	draw_string(PaperLook.print_font(), Vector2(70, 128), w[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 62, PaperLook.INK)
 	draw_rect(Rect2(70, 158, size.x - 140, 7), PaperLook.INK)
-	var y: float = 270.0
+	var y: float = 290.0
 	for i: int in range(1, w.size() - (1 if closed != "" else 0)):
 		_type(w[i], Vector2(70, y), 34.0, Color(0.012, 0.022, 0.050), 0.93)
 		_type(w[i], Vector2(71.2, y), 34.0, Color(0.012, 0.022, 0.050), 0.93) # a fresh ribbon
 		draw_line(Vector2(70, y + 30), Vector2(size.x - 70, y + 30), Color(0.42, 0.50, 0.58, 0.55), 2.5)
 		y += 104.0
 	if closed != "":
-		draw_set_transform(Vector2(330, 1062), deg_to_rad(-6.0))
+		draw_set_transform(Vector2(330, 1148), deg_to_rad(-6.0))
 		_draw_stamp(closed, Rect2(-250, -72, 500, 138), 92)
 		draw_set_transform(Vector2.ZERO)
-		for s: Dictionary in StrokeLetters.write(String(TranslationServer.translate("REPORT_SIGNED")), Vector2(612, 1082), 0.085, true, 1.0, 0.30):
+		for s: Dictionary in StrokeLetters.write(String(TranslationServer.translate("REPORT_SIGNED")), Vector2(612, 1168), 0.085, true, 1.0, 0.30):
 			StrokeLetters.draw_stroke(self, s, 5.5, Color(0.10, 0.14, 0.30), true)
 
 

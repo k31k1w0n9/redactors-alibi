@@ -343,11 +343,11 @@ func _check_one_question_per_spread() -> void:
 
 func _check_answers_make_sentences() -> void:
 	var expect: Dictionary = {
-		"BATCH_1": ["Victor died from a hit on the steel cabinet.", "It happened at 20:56, during the call.", "The pills were put in the mug later."],
-		"BATCH_2": ["The door was locked from outside with key MK-3.", "Novak was in the basement.", "Reyes came back to copy papers."],
+		"BATCH_1": ["Victor died from a hit on the steel cabinet.", "It happened at 8:56, during the call.", "The pills were put in the mug later."],
+		"BATCH_2": ["The door was locked from outside with MK-3.", "Novak was in the basement.", "Reyes came back to copy papers."],
 		"BATCH_3": ["The killer is Corinne Sterling.", "The killer came in through the alley and back door.", "The killer had a plan: the work order."],
 		"C2_BATCH_1": ["Voucher 409 is in locker B-14.", "Key K-14 was copied for Sterling.", "Your trap is hidden powder on the lock."],
-		"C2_BATCH_2": ["Sterling reads your report by 23:15, the same night.", "She can open B-14 at 23:30, when the guards change.", "To make her go there, say you missed the locker."],
+		"C2_BATCH_2": ["Sterling reads your report by 11:15, the same night.", "She can open B-14 at 11:30 PM, when the guards change.", "To make her go there, say you missed the locker."],
 	}
 	for b: LedgerBatchResource in Case1Database.build_ledger_batches() + Case2Database.build_ledger_batches():
 		for i: int in range(3):
@@ -399,7 +399,7 @@ func _check_right_answers_turn_into_print() -> void:
 	_assert(" ".join(_texts(_book())).contains(tr("UI_BATCH_VERIFIED")), "The page should say that the answers are right")
 	_book().call("show_page", 1)
 	await _frames(30)
-	_assert(" ".join(_texts(_book())).contains("20:56"), "The people spread should tell what is known about Victor now")
+	_assert(" ".join(_texts(_book())).contains("8:56"), "The people spread should tell what is known about Victor now")
 	_finished = true
 
 

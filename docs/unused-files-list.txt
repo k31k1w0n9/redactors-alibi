@@ -1,4 +1,4 @@
-# Files that the game doesn't use any more: 82 files, 78 MB
+# Files that the game doesn't use any more: 83 files, 78 MB
 #
 # Checked on 25 December 2026: in a copy without these files, the game imports with no error and both cases play to the end.
 # Nothing here is deleted. Ask Keiki first.
@@ -87,3 +87,4 @@ assets/characters/char_marsh_1968_v2_marsh_navy2.png  0 kB
 assets/characters/char_marsh_1968_v2_marsh_hair3.png  0 kB
 assets/characters/char_marsh_1968_v2_marsh_hair2.png  0 kB
 assets/characters/char_marsh_1968_v2_marsh_hair.png  0 kB
+assets/environment/props/prop_vesperin_bottle_p01.glb  26 kB   (since 27 December 2026: the brown jar, now prop_pill_bottle_p01.glb)

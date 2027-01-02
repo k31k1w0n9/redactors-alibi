@@ -9,17 +9,18 @@ CLUE_P03_TITLE,"Desk phone"
 CLUE_P03_SUMMARY,"The cord is pulled toward the visitor's chair.
 The phone has a fresh chip."
 CLUE_P04_TITLE,"Cabinet corner"
-CLUE_P04_SUMMARY,"A grey hair and a drop of blood.
+CLUE_P04_SUMMARY,"A gray hair and a drop of blood.
 The desk lamp is clean."
 CLUE_P05_TITLE,"Shoe marks"
 CLUE_P05_SUMMARY,"Two damp marks from a narrow heel.
 White stone dust in them."
 CLUE_P06_TITLE,"Door lock"
-CLUE_P06_SUMMARY,"Locked from the outside.
-A fresh key scratch and yellow oil."
+CLUE_P06_SUMMARY,"It only locks from outside, with a key.
+Victor's key hangs inside.
+Fresh scratch, yellow oil."
 CLUE_P07_TITLE,"Novak's closet"
 CLUE_P07_SUMMARY,"Yellow oil drips on key MK-3.
-Only MK-3 locks 304 from outside.
+Two keys lock 304: Victor's and MK-3.
 Novak wears rough cloth gloves."
 CLUE_P08_TITLE,"Door glass and map"
 CLUE_P08_SUMMARY,"The glass shows shapes, not faces.
@@ -27,29 +28,28 @@ Map: a white stone alley from the back door to the Civic Club."
 CLUE_D01_TITLE,"Police report"
 CLUE_D01_SUMMARY,"'Too many sleeping pills, then a fall on the lamp. The door was locked. An accident.' Signed: Sterling."
 CLUE_D02_TITLE,"Door log"
-CLUE_D02_SUMMARY,"19:30 Reyes leaves
-19:40 Victor enters 304
-20:18 Sterling leaves
-20:48 Hall lights off
-20:52-21:04 Novak in the basement
-21:08 Hall lights on
-Hall tape: 20:48 to 21:08 is cut out."
+CLUE_D02_SUMMARY,"7:30 PM Reyes leaves
+7:40 Victor enters 304
+8:18 Sterling leaves
+8:52-9:04 Novak in basement
+Hall tape: 8:48 lights off.
+Cut out until 9:08, lights on."
 CLUE_D03_TITLE,"Computer and phone"
-CLUE_D03_SUMMARY,"20:54 Victor types: ""Voucher 409 is on my desk."" It is gone.
-20:56 4-second call to your office.
-21:01 Someone turns the computer off."
+CLUE_D03_SUMMARY,"8:54 Victor types: ""Voucher 409 is on my desk."" It is gone.
+8:56 4-second call to your office.
+9:01 Someone turns the computer off."
 CLUE_D04_TITLE,"Copy machine"
-CLUE_D04_SUMMARY,"42 pages copied, 20:34 to 20:46.
+CLUE_D04_SUMMARY,"42 pages copied, 8:34-8:46.
 Staff code: Reyes."
 CLUE_D05_TITLE,"Work order"
-CLUE_D05_SUMMARY,"Sterling to Novak: ""Fix the hall light, but after 20:45. The part is in the basement."""
+CLUE_D05_SUMMARY,"Sterling to Novak: ""Fix the hall light after 8:45 PM. The part is in the basement."""
 CLUE_D06_TITLE,"Rain and club bill"
-CLUE_D06_SUMMARY,"Rain starts at 20:35.
+CLUE_D06_SUMMARY,"Rain starts at 8:35.
 Sterling's bill:
-20:24 water, 21:14 coffee, 22:20 paid."
-CLUE_D06_CLUB,"Club book: at 21:00 Sterling never attacked. With you, she always did."
+8:24 water, 9:14 coffee, 10:20 signed."
+CLUE_D06_CLUB,"Club book: at 9:00 Sterling never attacked. With you, she always did."
 CLUE_T01_TITLE,"What Reyes heard"
-CLUE_T01_SUMMARY,"21:02 Sharp heels outside 304.
+CLUE_T01_SUMMARY,"9:02 Sharp heels outside 304.
 Someone tall, in a belted coat."
 PROMPT_INSPECT_P01,"Pill bottle"
 PROMPT_INSPECT_P02,"Tea mug"
@@ -77,15 +77,15 @@ BATCH_3_C3,"The killer had"
 OPT_B1_C1_A,"a heart attack"
 OPT_B1_C1_B,"a fall on the desk lamp"
 OPT_B1_C1_C,"a hit on the steel cabinet"
-OPT_B1_C2_A,"20:56, during the call"
-OPT_B1_C2_B,"20:40, during the copying"
-OPT_B1_C2_C,"21:15, after a coffee"
+OPT_B1_C2_A,"8:56, during the call"
+OPT_B1_C2_B,"8:40, during the copying"
+OPT_B1_C2_C,"9:15, after a coffee"
 OPT_B1_C3_A,"in the tea Victor drank"
 OPT_B1_C3_B,"put in the mug later"
 OPT_B1_C3_C,"too many, from the doctor"
 OPT_B2_C1_A,"locked from inside by Victor"
 OPT_B2_C1_B,"locked with a staff card"
-OPT_B2_C1_C,"locked from outside with key MK-3"
+OPT_B2_C1_C,"locked from outside with MK-3"
 OPT_B2_C2_A,"was in the basement"
 OPT_B2_C2_B,"went into 304"
 OPT_B2_C2_C,"went home early"
@@ -101,13 +101,13 @@ OPT_B3_C2_C,"the basement"
 OPT_B3_C3_A,"a plan: the work order"
 OPT_B3_C3_B,"no plan, just a fight"
 OPT_B3_C3_C,"luck: the light just broke"
-C1_BAY_REYES_01,"I left at 19:30. Check the door log."
-C1_BAY_REYES_02,"Fine. I used the back door, before the rain. I copied pay papers."
-C1_BAY_REYES_03,"At 21:02 I heard sharp heels. Someone tall, in a belted coat."
+C1_BAY_REYES_01,"I left at 7:30. Check the door log."
+C1_BAY_REYES_02,"Fine. I used the back door, before the rain. I copied payroll papers."
+C1_BAY_REYES_03,"At 9:02 I heard sharp heels. Someone tall, in a belted coat."
 C1_BAY_MARSH_00,"I must answer you. So ask."
 C1_BAY_MARSH_B1_01,"Locked from the inside. Too many pills, then a fall on the lamp."
 C1_BAY_MARSH_B1_BRK,"So someone used a key. Novak has that key, not me."
-C1_BAY_MARSH_B2_01,"I was at the Civic Club until 22:20. My coat was dry."
+C1_BAY_MARSH_B2_01,"I was at the Civic Club until 10:20. My coat was dry."
 C1_BAY_MARSH_B2_BRK,"So I went out for air. Why would I hurt Victor?"
 C1_BAY_MARSH_B3_01,"I don't plan light repairs. Novak does."
 C1_BAY_MARSH_B3_BRK,"You can't prove why. Not without Voucher 409."
@@ -127,10 +127,10 @@ UI_PROMPT_EVIDENCE_MARSH_B1,"Which 2 clues show the lie?"
 UI_PROMPT_EVIDENCE_MARSH_B2,"Which 2 clues show the lie?"
 UI_PROMPT_EVIDENCE_MARSH_B3,"Which 2 clues show the lie?"
 C1_PRESS_REYES_01,"If someone made copies later, it wasn't me."
-C1_PRESS_MARSH_B1,"The mug was full of pills. That is all."
+C1_PRESS_MARSH_B1,"The mug was full of pills. That's all."
 C1_PRESS_MARSH_B2,"I never walked in the rain."
 C1_PRESS_MARSH_B3,"I never told Novak what time to go."
-C1_AMBUSH_MOVE_01,"Office 304 was cleaned at 05:30. It's all gone."
+C1_AMBUSH_MOVE_01,"Office 304 was cleaned at 5:30. It's all gone."
 C1_AMBUSH_MOVE_02,"Reyes quit this morning. You have no witness."
 C1_AMBUSH_MOVE_03,"The Review Board searched my safe. It was empty."
 HINT_C1_FALL,"Did Victor really fall on the lamp?"
@@ -138,7 +138,7 @@ HINT_C1_CALL,"Why did the call stop after 4 seconds?"
 HINT_C1_PILLS,"Did Victor really take the pills?"
 HINT_C1_LOCK,"This was no accident. Who locked the door?"
 HINT_C1_NOVAK,"Do the gloves and the times fit Novak?"
-HINT_C1_REYES,"Did Reyes really go home at 19:30?"
+HINT_C1_REYES,"Did Reyes really go home at 7:30?"
 HINT_C1_SHAPE,"Reyes only saw a shape. Who fits it?"
 HINT_C1_BILL,"The club bill has a 50-minute gap. Why?"
 HINT_C1_WAY,"Wet shoes, white dust. Which way did they come?"

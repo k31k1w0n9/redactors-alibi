@@ -44,7 +44,8 @@ godot --headless --path . --import
 ```bash
 for t in check_scripts_compile compile_shaders test_glb_assets test_case1_logic test_ui_layout \
   test_first_minute test_morning_desk test_title_page test_people_board test_case_book_and_board \
-  test_questioning test_core_loop_fixes test_gameplay_systems test_texts test_text_size test_office_look; do
+  test_questioning test_core_loop_fixes test_gameplay_systems test_texts test_text_size test_office_look \
+  test_questioning_rooms test_hall_and_closet test_fencing test_club_bout test_club_visit; do
   godot --headless --path . --script res://tests/$t.gd || echo "FAILED: $t"
 done
 godot --headless --path . --fixed-fps 60 --quit-after 30
@@ -154,7 +155,7 @@ Hale's thoughts in Office 304 are not in a file of their own: `_think()` in `sce
 | File | Builds |
 |---|---|
 | `main.gd`, `main.tscn` | **The conductor:** keys, which screen opens when, what follows what. The bar at the top says where you stand (`place_name` in the builder) |
-| `world/office_304_builder.gd` | Office 304 and the places of all standard office pieces, the hall (`_build_hall_things`), the door of 305, Novak's closet (`_build_closet`), and the boxes around the clues |
+| `world/office_304_builder.gd` | Office 304 and the places of all standard office pieces, the hall (`_build_hall`, `_build_hall_doors`, `_build_hall_things`), Novak's closet (`_build_closet`), and the boxes around the clues |
 | `world/office_304_look.gd` | **All light numbers** of Office 304 |
 | `world/city_hall_set.gd` | **What every room of the building shares:** wall, floor, skirting, ceiling height, hanging lamp, window, door |
 | `world/written_cards.gd` | Words on small cards in a room: name cards, tape labels, key labels. The blank cards are parts of the model with the names `Card0`, `Card1` ... |
@@ -314,7 +315,13 @@ Hale's desk is straight: every own thing on it stands at a right angle. Only the
 
 **Room 303** (`first_minute_3d.gd`, `ROOM`): only the right part can be seen through the door in the first minute. The left part, with the sofa, two soft chairs and a low table, waits for Case 5. `test_first_minute` measures that nobody sees it from the hall.
 
-**The hall** goes on for 4 m beside Office 304 (`HALL_NORTH`). The wall there is empty, with room for one more door. No door, no sign, no number and no word about it. The bounced light comes from two boxes (`_bake_box`) that go into each other by 1.4 m, or you see a line on the wall where one ends.
+**The hall** (`HALL`, 14.2 m long). Keiki, 28 December: "Version B". Odd numbers are on the west side (301, 305), even numbers on the east side (302, 304), as in most American houses. So 303 is missing: between 301 and 305 there are 7 m of empty wall. No door, no sign, no number and no word about it, also not on the map. `test_hall_and_closet` keeps this.
+
+- **What a real office floor needs** (the pages stand in `look/whole-game-check.md` of the project files): two ways out far from each other (`StairDoor1` at the north end, `StairDoor2` near the closet), a red EXIT sign over each that shines from its own battery, an elevator that never counts as a way out, one fire extinguisher, a fire alarm box beside each way out, and a sign on the closet, because nobody may take it for a way out.
+- **The second stairs are across from 305 on purpose.** Who leaves here must pass the glass of Reyes's door. So he hears the heels at 9:02 and sees somebody tall. If you move one of them, move both.
+- **The map beside 305 is a clue** (P-08), so it must be this hall. When a door moves: change the numbers in `tools/pictures/city_hall.py`, run it with `map`, import, and make the photo P-08 again (`photos.gd`, `mkphotos.py`).
+- **Light:** every light and every shadow in the hall comes from a lamp in the ceiling (`HALL_LIGHTS`, one `HallSpot` under each). Two more lights only make the glass of door 304 pale. They are on while you are in the office and its door is shut (`light_the_glass()`), or the camera would throw a shadow that no lamp explains.
+- The bounced light comes from two boxes (`_bake_box`) that go into each other by 1.4 m, or you see a line on the wall where one ends.
 
 **The hall and Novak's closet** have small things that belong to the big story: the camera, the post box with an empty card, the gap where tape 062 is missing, and the key with no label. They are no clue cards. Nobody in the game talks about them, except one line in the door log and Novak's note on the full box. Never write 303, a date or a month on them. The recorder has a dark screen because it has been broken since the tape was cut (STORY.md).
 
@@ -404,7 +411,7 @@ Every model is CC0 or made for this game. `ASSETS_LICENSES.md` has the list. Add
 
 ### The things in the hall and the closet
 
-`tools/blender/v2/novak_closet/novak_closet.py` makes the camera, the post boxes, the tapes, the recorder, the key board, the breaker box, the broom and the table with the oil. `tools/blender/v2/lived304/lived304.py doorhall` makes the door for other rooms. They have the same weak point: fixed paths.
+`tools/blender/v2/novak_closet/novak_closet.py` makes the camera, the post boxes, the tapes, the recorder, the key board, the breaker box, the broom and the table with the oil. `tools/blender/v2/lived304/lived304.py doorhall` makes the door for other rooms. `tools/blender/v2/american/american.py` makes the stair door, the EXIT signs, the elevator, the extinguisher, the fire alarm box and Novak's old battery lamp (`stairs exit elevator extinguisher alarm battery`), with no fixed paths. They have the same weak point: fixed paths.
 
 ### Victor and Novak
 

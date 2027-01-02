@@ -44,7 +44,7 @@ Downloaded as standardized `1k` `diff_1k.jpg` / `nor_gl_1k.jpg` / `arm_1k.jpg` u
 
 ## 4. Original Project-Built Blender 4.2 Assets (`original_blender_3d`)
 - `prop_brass_lamp_spotless.glb` (`P-04` contrast lamp)
-- `prop_vesperin_bottle_p01.glb` (`P-01` bottle, oil cap & 4 tablets)
+- `prop_pill_bottle_p01.glb` (`P-01` orange pill bottle, oil on the cap, 14 pills in it and 4 beside it; made by `tools/blender/pill_bottle.py`)
 - `prop_bakelite_phone_p03.glb` (`P-03` rotary phone, chipped cradle & helical coiled cord)
 - `prop_series68_door_p06.glb` (`P-06` Series-68 door & brass mortise escutcheon)
 - Custom character accessories: `Marsh_CrimsonLapelPin`, `Reyes_CrimsonTieClip`
@@ -56,6 +56,7 @@ Downloaded as standardized `1k` `diff_1k.jpg` / `nor_gl_1k.jpg` / `arm_1k.jpg` u
 Made from scratch for this project in Blender with the scripts in `tools/blender/v2/`. No outside models, photos or AI-made 3D assets. Released with the project as CC0 1.0.
 
 - Models in `assets/environment/props/`: `prop_banker_lamp_red_v2`, `prop_pendant_cone_v2`, `prop_desk_slate_v2`, `prop_chair_slatted_v2`, `prop_light_switch_v2`, `prop_filing_cabinet_v2`, `prop_partition_v2`, `prop_glass_cupboard_v2`, `prop_steel_credenza_p04_v2`, `prop_blotter_tea_mug_p02_v2`, `prop_bakelite_phone_p03_v2`, `prop_paper_stack_v2`, `prop_fedora_v2`, `prop_cassette_recorder_v2`, `prop_notebook_pen_v2`, `prop_manila_folder_v2`, `prop_ashtray_v2`, `prop_interview_desk_v2`, `prop_filing_cabinet_closed_v2`, `prop_bay_door_v2`, `prop_bay_glass_v2`, `prop_case_folder_v2`
+- America in October 2005, made by `tools/blender/v2/american/american.py`: `prop_wall_outlet`, `prop_phone_jack`, `prop_card_reader`, `prop_key_on_hook`, `prop_coat_stand_bag`, `prop_tape_boxes`, `prop_police_tape_rest`, `prop_small_screen`. The knobs, plates and locks of the doors: `tools/blender/v2/door_parts.py`. The clue photos of papers, the window and the scale: `tools/pictures/papers/photos.py`
 - `assets/characters/char_marsh_1968_v2.glb`: head, neck and hands start from the MakeHuman hm08 base mesh and its shape targets (CC0 1.0; read from the `data/mpfb2` folder of the `anny` 0.6.2 Python package, whose `LICENSE.md` is CC0 1.0), reshaped by `tools/blender/v2/marsh_second/`. The skeleton comes from this project's own character (section 1). Hair, coat, shirt, cuffs, buttons, pin, case folder and all paint are original, drawn by those scripts. No picture is pasted on the model.
 - `assets/characters/char_reyes_1968_v2.glb`: head, hands, suit shape and skeleton come from this project's own CC0 Reyes model (`char_reyes_1968.glb`, section 1, kept in the project), restyled by `tools/blender/v2/reyes/`. Hair, glasses, shirt cuffs and all paint are original.
 - `assets/environment/case2/prop_redaction_desk_case2.glb` (Case 2 only, not used in Case 1): desk, report paper, rails, two lens frames, ledger plate, Truth Slip, lamp and Plausibility Valve, all original, built by `tools/blender/v2/redaction_desk/redesk.py`. The lettering in the paint uses the font Inter Bold (SIL Open Font License 1.1); the font file itself is not in the game. The glass is an original shader, `fx/case2_lens.gdshader`.

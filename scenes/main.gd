@@ -92,7 +92,7 @@ func _ready() -> void:
 	_people.closed.connect(_on_people_closed)
 	var way := ClubWay.new() # the map of the house on the wall also shows the way to the club
 	way.position = Office304Builder.MAP_AT
-	way.rotation_degrees.y = -90.0
+	way.rotation_degrees.y = Office304Builder.MAP_TURN
 	_office.add_child(way)
 	show_title()
 
@@ -555,9 +555,9 @@ func _enter_interrogation(encounter_id: StringName) -> void:
 		&"reyes":
 			title = "WEDNESDAY — TOMAS REYES"
 		&"ambush":
-			title = "THURSDAY 08:05 — CORINNE STERLING"
+			title = "THURSDAY 8:05 AM — CORINNE STERLING"
 		&"case2_trap":
-			title = "FRIDAY 08:10 — CORINNE STERLING"
+			title = "FRIDAY 8:10 AM — CORINNE STERLING"
 	_hud.set_mode(true, title, false)
 	if encounter_id == &"reyes" and not CaseState.has_met(&"reyes"):
 		_interrogation_hud.visible = false

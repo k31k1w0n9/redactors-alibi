@@ -257,7 +257,7 @@ func _check_the_room_is_warm_and_nobody_is_in_it() -> void:
 	if not await _wait_for(&"LINE_1"):
 		return
 	var world: Node3D = _minute().world
-	for piece: String in ["prop_bookcase_glass_tall", "prop_old_wood_desk", "prop_club_chair_tan", "prop_arm_chair_leather", "prop_banker_lamp_green", "prop_curtain_shut", "prop_pendant_cone_v2"]:
+	for piece: String in ["prop_bookcase_glass_tall", "prop_old_wood_desk", "prop_club_chair_tan", "prop_arm_chair_leather", "prop_banker_lamp_green", "prop_curtain_shut", "prop_pendant_cone_v2", "DeskPhone", "DeskScreen", "prop_light_switch_v2"]:
 		_assert(world.find_child(piece, true, false) != null, "Room 303 has no %s" % piece)
 	_assert(world.find_children("*", "Skeleton3D", true, false).is_empty(), "Nobody may stand in Room 303")
 	var words: PackedStringArray = []
@@ -269,7 +269,7 @@ func _check_the_room_is_warm_and_nobody_is_in_it() -> void:
 		world.call("set_eye", eye)
 		await _frames(2)
 		var at: Vector2 = world.camera.unproject_position(number.global_position) / Vector2(root.get_visible_rect().size)
-		_assert(at.x > 0.05 and at.x < 0.45 and at.y > 0.05 and at.y < 0.60, "%s: the number 303 should be seen beside the door, it is at %s" % [eye, at])
+		_assert(at.x > 0.55 and at.x < 0.95 and at.y > 0.05 and at.y < 0.60, "%s: the number 303 should be seen beside the door, on the side of the knob, it is at %s" % [eye, at])
 	_finished = true
 
 

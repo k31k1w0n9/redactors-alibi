@@ -1,6 +1,6 @@
 import numpy as np, glob, os, math
 from PIL import Image, ImageDraw, ImageFilter
-O='/home/claude/fixes/assets/ui/'; S='/tmp/shots/'; ONLY=[n for n in os.environ.get('ONLY','').split(',') if n]   # ONLY=P-07,P-08 makes only these photos again
+O=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../assets/ui/'); S='/tmp/shots/'; ONLY=[n for n in os.environ.get('ONLY','').split(',') if n]   # ONLY=P-07,P-08 makes only these photos again
 rng=np.random.default_rng(4)
 def noise(w,h,cells,seed):
     r=np.random.default_rng(seed); return np.asarray(Image.fromarray((r.random((max(2,h//cells),max(2,w//cells)))*255).astype('uint8')).resize((w,h),Image.BICUBIC),float)/255-.5

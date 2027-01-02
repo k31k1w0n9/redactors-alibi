@@ -165,7 +165,7 @@ func _check_case1_cannot_be_skipped() -> void:
 	await _close_story()
 	await _key(KEY_I)
 	_assert(_interview().visible, "[I] should open the interview")
-	_assert(_button("08:05") == null, "The Case 1 ending button must not show in a new game")
+	_assert(_button("8:05 AM") == null, "The Case 1 ending button must not show in a new game")
 	await _key(KEY_ESCAPE)
 	await _key(KEY_R)
 	_assert(int(_cs.get("active_case")) == 1 and not bool(_main.get("_in_redaction")), "[R] must not open the desk in Case 1")
@@ -361,7 +361,7 @@ func _check_nothing_is_erased_by_accident() -> void:
 	_assert(bool(_cs.call("seal_case2_forged_report")), "A lie and a hidden line should be enough")
 	_main.call("_enter_interrogation", &"case2_trap")
 	await _frames(2)
-	for t: String in ["08:05", "Reyes", "Sterling Bay"]:
+	for t: String in ["8:05 AM", "Reyes", "Sterling Bay"]:
 		var b := _button(t)
 		_assert(b == null, "Case 2 must not offer the old interview '%s'" % t)
 	await _key(KEY_ESCAPE)
@@ -460,7 +460,8 @@ func _check_goals() -> void:
 func _check_short_plain_words() -> void:
 	var limits: Dictionary = {"CLUE_D02_SUMMARY": 31, "_SUMMARY": 24, "_TITLE": 6, "OPT_": 6, "BAY_": 14, "PRESS_": 14, "AMBUSH_": 14, "BREACH_": 14, "RD_": 9, "PROMPT_": 8, "HINT_": 10, "REBUTTAL": 14, "ADJOURN": 14}
 	# the two cases started with 984 and 744 words. Case 1 had 664 until Keiki said yes to the cut tape in the door log (8 words) and Novak's note at the post box (8)
-	var most_words: Dictionary = {"res://data/locale/case1_en.csv": 692, "res://data/locale/case2_en.csv": 460}
+	# Case 2 had 460 until Keiki said yes to American times (AM and PM, 8 words) and to "after 6:45" (2)
+	var most_words: Dictionary = {"res://data/locale/case1_en.csv": 692, "res://data/locale/case2_en.csv": 470}
 	for path: String in ["res://data/locale/case1_en.csv", "res://data/locale/case2_en.csv"]:
 		var f := FileAccess.open(path, FileAccess.READ)
 		f.get_csv_line()

@@ -560,7 +560,7 @@ func _check_there_is_room_to_open_and_walk() -> void:
 ## door, and the light hangs where the light of the hall comes from.
 func _check_the_hall_is_painted_like_the_building() -> void:
 	_finished = true
-	for wall: String in ["HallWest", "HallNorth", "HallEastRear", "HallEast", "HallEastFar", "HallSouth", "HallSouthEast"]:
+	for wall: String in ["HallWest1", "HallWest2", "HallWest3", "HallEast1", "HallEast2", "HallEast3", "HallEast4", "HallEast5", "HallNorth1", "HallNorth2", "HallSouth1", "HallSouth2"]:
 		var low := _office().find_child("Low" + wall, true, false) as Node3D
 		var rail := _office().find_child("Rail" + wall, true, false) as Node3D
 		_assert(low != null and rail != null, "%s has no lower tone or no rail" % wall)
@@ -569,13 +569,13 @@ func _check_the_hall_is_painted_like_the_building() -> void:
 		var tone: AABB = low.global_transform * (low as MeshInstance3D).get_aabb()
 		var bar: AABB = rail.global_transform * (rail as MeshInstance3D).get_aabb()
 		_assert(absf(bar.get_center().y - tone.end.y) < 0.04 and bar.get_center().y > 0.85 and bar.get_center().y < 1.05, "The rail of %s runs at %.2f m" % [wall, bar.get_center().y])
-		var over_the_door: bool = bar.end.z > DOORWAY_Z.x + 0.02 and bar.position.z < DOORWAY_Z.y - 0.02 or bar.end.z > 3.05 and bar.position.z < 4.05 # 304 and 305
+		var over_the_door: bool = bar.end.z > DOORWAY_Z.x + 0.02 and bar.position.z < DOORWAY_Z.y - 0.02 or bar.end.z > 3.16 and bar.position.z < 4.18 # 304 and the stairs
 		_assert(not (wall.begins_with("HallEast") and over_the_door), "The rail of %s crosses the door" % wall)
 	var lights: Array[Node3D] = []
 	for n: Node in _office().get_children():
 		if n is Node3D and (n.scene_file_path.is_empty() and n.find_child("Glow", true, false) != null):
 			lights.append(n as Node3D)
-	_assert(lights.size() == 3, "%d flat lights hang in the hall, it should be 3" % lights.size())
+	_assert(lights.size() == 4, "%d flat lights hang in the hall, it should be 4" % lights.size())
 	for lamp: Node3D in lights:
 		var box: AABB = _box_of(lamp)
 		_assert(box.position.x > -5.2 and box.end.x < -2.74 and box.position.y > 2.85, "A flat light does not hang at the ceiling of the hall: %s" % box)

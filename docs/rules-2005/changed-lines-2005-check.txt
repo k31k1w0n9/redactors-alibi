@@ -1,0 +1,149 @@
+THE REDACTOR'S ALIBI: EVERY LINE THAT CHANGES FOR THE 2005 CHECK
+Part 1 of 4: the words. Spoilers inside.
+The number behind "Why" is the point in look/whole-game-check.md, where the sources stand.
+Not one answer, right pair or hint works in another way than before.
+
+
+A. VICTOR'S DEATH (please look at these first)
+
+1.  Novak on the phone, line 1
+    Before: "Investigator? It's Novak, the caretaker."
+    Now:    "Investigator? It's Novak, the janitor."
+    Why:    "caretaker" is British. (7)
+2.  Novak on the phone, line 3
+    Before: "The police stayed 23 minutes. They say: an accident."
+    Now:    "The police stayed 23 minutes. No doctor came. They say: an accident."
+    Why:    in America a doctor for the dead must look at every sudden death, and only this doctor may say "accident". Now the player learns that something is strange. (2)
+3.  Novak on the phone, line 4
+    Before: "Please check it."
+    Now:    "They took Victor, nothing else. Please check it."
+    Why:    the player learns where Victor is, and why the pills, the mug and the blood are still in the room. Real police take these things with them. And they may not even move a dead person before the doctor says yes. (2)
+4.  The police report about Victor
+    Before: 06:49 to 07:12
+            Too many sleeping pills,
+            then a fall on the lamp.
+            The door was locked.
+            An accident.
+    Now:    0649 to 0712
+            Too many sleeping pills,
+            then a fall on the lamp.
+            The door was locked.
+            An accident.
+            Blood test: in 6 weeks.
+    Why:    American police write the time with four numbers and no dots. (1) A blood test for pills takes 6 to 8 weeks. So the report itself shows that nobody can know yet, but it is already closed. (2)
+5.  Leah
+    Before: "The phone list shows his call at 20:56. Nobody picked up."
+    Now:    "The phone list shows his call at 8:56. Nobody picked up."
+    Why:    American time, as people say it. (1)
+
+
+Six more lines got shorter, so that the first morning has not more words than before:
+
+6.  After the bakery           Before: "False. Now the police must open the case again."   Now: "The police must open the case again."
+7.  Leah, with the tea         Before: "Good morning, Investigator. Tea. Careful, it's hot."  Now: "Good morning, Investigator. Careful, it's hot."
+8.  Leah, with the report      Before: "This report just came in. It's about Victor."      Now: "The police report about Victor."
+9.  Leah, with Victor's note   Before: "This was under our door. It's from Victor."        Now: "This was under our door." (His name stands on the note.)
+10. Leah                       Before: "Who takes sleeping pills before a call like that?" Now: "Who takes sleeping pills, then calls you?"
+11. Leah                       Before: "Is the report true? I typed your notes for today." Now: "Is the report true? I typed your notes."
+
+
+B. THE DOOR AND THE KEYS
+
+12. Clue "Door lock"
+    Before: "Locked from the outside. A fresh key scratch and yellow oil."
+    Now:    "It only locks from outside, with a key. Victor's key hangs inside. Fresh scratch, yellow oil."
+    Why:    many American office locks have a button inside, and then nobody needs a key. This one has no button. So "locked from the inside" is clearly not true. The clue is stronger now. (3, 15)
+13. Clue "Novak's closet"
+    Before: "Yellow oil drips on key MK-3. Only MK-3 locks 304 from outside. Novak wears rough cloth gloves."
+    Now:    "Yellow oil drips on key MK-3. Two keys lock 304: Victor's and MK-3. Novak wears rough cloth gloves."
+    Why:    every office has its own small key, and MK-3 is a master key for many doors. So Victor had a key too. (15)
+14. Answer for "The door was"
+    Before: "locked from outside with key MK-3"
+    Now:    "locked from outside with MK-3"
+    Why:    one word less, because Case 1 must not get longer.
+
+
+C. OTHER REAL THINGS
+
+15. Novak's card             Before: "Caretaker of City Hall"            Now: "Janitor at City Hall" (7)
+16. Clue "Cabinet corner"    Before: "A grey hair ..."                   Now: "A gray hair ..." (American spelling, 7)
+17. Reyes                    Before: "I copied pay papers."              Now: "I copied payroll papers." (7)
+18. Clue "Rain and club bill" Before: "22:20 paid."                      Now: "10:20 signed." In American clubs, members sign. The bill comes once a month. (20)
+19. Clue "Locker scale"      Before: "142 grams in B-14, like a voucher." Now: "5 ounces in B-14, like a voucher." (13)
+20. Hint in Case 2           Before: "What weighs 142 grams and is missing?" Now: "What weighs 5 ounces and is missing?" (13)
+21. Clue "Basement check"    Before: "Nobody opened locker B-14."        Now: "Nobody opened locker B-14 after 6:45." A bag went in at 6:45. (22)
+
+
+D. AMERICAN TIMES (all point 1)
+
+On a list, PM stands once at the first time. Said aloud, people leave it out.
+
+Case 1
+22. Clue "Door log"
+    Before: 19:30 Reyes leaves / 19:40 Victor enters 304 / 20:18 Sterling leaves / 20:48 Hall lights off / 20:52-21:04 Novak in the basement / 21:08 Hall lights on / Hall tape: 20:48 to 21:08 is cut out.
+    Now:    7:30 PM Reyes leaves / 7:40 Victor enters 304 / 8:18 Sterling leaves / 8:52-9:04 Novak in basement / Hall tape: 8:48 lights off. / Cut out until 9:08, lights on.
+    Why:    a card reader at a door knows who goes through, but it can't know about a lamp. The camera in the hall can. (14)
+23. Clue "Computer and phone"  20:54, 20:56, 21:01                       Now: 8:54, 8:56, 9:01
+24. Clue "Copy machine"        "42 pages copied, 20:34 to 20:46."        Now: "42 pages copied, 8:34-8:46."
+25. Clue "Work order"          "Fix the hall light, but after 20:45."    Now: "Fix the hall light after 8:45 PM."
+26. Clue "Rain and club bill"  20:35, 20:24, 21:14, 22:20                Now: 8:35, 8:24, 9:14, 10:20
+27. Its line after the club    "Club book: at 21:00 Sterling ..."        Now: "Club book: at 9:00 Sterling ..."
+28. Clue "What Reyes heard"    "21:02 Sharp heels ..."                   Now: "9:02 Sharp heels ..."
+29. Three answers              20:56 / 20:40 / 21:15                     Now: 8:56 / 8:40 / 9:15
+30. Reyes                      "I left at 19:30."                        Now: "I left at 7:30."
+31. Reyes                      "At 21:02 I heard sharp heels."           Now: "At 9:02 I heard sharp heels."
+32. Reyes's card               "Says he went home at 19:30."             Now: "Says he went home at 7:30."
+33. Hint                       "Did Reyes really go home at 19:30?"      Now: "Did Reyes really go home at 7:30?"
+34. Sterling                   "... at the Civic Club until 22:20."      Now: "... at the Civic Club until 10:20."
+35. Sterling                   "... cleaned at 05:30."                   Now: "... cleaned at 5:30."
+36. Sterling                   "The mug was full of pills. That is all." Now: "... That's all." (one word less)
+37. Victor's page              "Killed at 20:56, during the call."       Now: "Killed at 8:56, during the call."
+
+Case 2
+38. Clue "Delivery list"       "06:45 One bag goes from Floor 3 ..."     Now: "6:45 AM One envelope goes from Floor 3 ..." (the new photo shows a big brown envelope, 19)
+    A wrong answer             "No bag went to the basement."            Now: "No envelope went to the basement."
+39. Clue "Guard times"         "The guards change at 23:30 ..."          Now: "The guards change at 11:30 PM ..."
+40. Clue "Key shape in wax"    "... took K-14 at 06:38."                 Now: "... took K-14 at 6:38 AM."
+41. Clue "The helper's routine" "22:30 ... 23:15 ..."                    Now: "10:30 PM ... 11:15 ..."
+42. Four answers               23:15 / 23:30 / 03:00, when it is dark / 12:00, during lunch   Now: 11:15 / 11:30 PM / 3 AM, when it's dark / noon, during lunch
+43. The false report           23:30 / 21:00 / 22:00                     Now: 11:30 PM / 9 PM / 10 PM
+44. Sterling                   "You stopped watching the basement at 21:00."  Now: "... at 9 PM."
+45. Three small notes          23:30 / 21:00 / 23:36                     Now: 11:30 PM / 9 PM / 11:36 PM
+
+Cards between the scenes
+46. WEDNESDAY 22:14, 22:30     Now: WEDNESDAY 10:14 PM, 10:30 PM
+47. THURSDAY 08:05, 11:00, 11:20, 22:00, 22:30, 23:36   Now: 8:05 AM, 11:00 AM, 11:20 AM, 10:00 PM, 10:30 PM, 11:36 PM
+48. "By 23:15 your report ..." Now: "By 11:15 your report ..."
+49. FRIDAY 08:10, 09:00        Now: FRIDAY 8:10 AM, 9:00 AM
+
+The red clock and the first line of the morning
+50. "Wednesday, 07:04" and "07:12"   Now: "Wednesday, 7:04 AM" and "7:12 AM"
+51. The clock shows 7:04 and a small red light "AM". On the title page it shows 11:41 and "PM".
+
+
+E. ONE THING THAT ISN'T A WORD
+
+52. The yellow oil and the scratch of the clue "Door lock" were also on Hale's own door and on Sterling's door. These two doors are clean now. (12)
+
+
+HOW MANY WORDS
+Case 1: 680 before, 677 now (and 12 for the club line, as before).
+Case 2: 460 before, 470 now. Ten times AM or PM, and "after 6:45". ("It is still there." is now "It's still there.")
+Your first morning: 205 before, 206 now.
+
+
+F. THE HALL, VERSION B (Keiki: "Version B", 28 December)
+
+No old line changed. I read every line and every hint of Case 1, Case 2, the first morning and the club: "sharp heels outside 304", "the hall map" and the clue "Door glass and map" are still right.
+
+New words, only on signs in the hall:
+53. Beside doors: 301, 302, STAIR 1, STAIR 2, CLOSET
+54. Over the two stairs: EXIT (red light)
+55. Over the elevator buttons: "IN CASE OF FIRE, USE STAIRS UNLESS OTHERWISE INSTRUCTED" (the words of the New York rule)
+56. On the elevator frame: 3
+57. On two small red boxes beside the stairs: FIRE. On the fire extinguisher: FIRE EXTINGUISHER, A, B, C
+58. In the closet, on the old battery lamp: "Waiting for a battery."
+59. On the map: new are 301, 302, ELEVATOR and a second STAIRS. OFFICE 305 moved to the other side.
+
+The clue photo P-08 (305 and the map) is new, because Reyes's door is on the other side now.
+Two things were not on the plan. The rules ask for them: a fire alarm box beside each way out, and a sign on the closet, so nobody takes it for a way out.

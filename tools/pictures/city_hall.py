@@ -13,40 +13,64 @@ MAP = 'assets/environment/props/prop_grounds_plan_p08'
 REPORT = 'assets/environment/case2/prop_redaction_desk_case2'
 
 
+PINS = {'DockPin': (601, 607), 'ClubPin': (872, 607)}      # where the two red pins stick, in pixels of the map
+
+
 def city_hall_map():
+    """Two floors on one sheet, because Office 304 is on the 3rd floor and an alley is on the ground.
+    The 3rd floor has the sizes of the hall in the game: 14.2 m of hall and 2.5 m of closet, 29.5 px for a metre. North is up, odd numbers are on
+    the west side (left), even numbers on the east side. Nobody wrote a number or a name on the big room between 301 and 305."""
     w, h = 1024, 768
+    # calm on purpose: every wall is one thin line that two rooms share, small rooms are only a lighter field, and no frame inside the frame
     im = Image.new('RGB', (w, h), (24, 38, 56)); d = ImageDraw.Draw(im)
-    for x in range(0, w, 32): d.line((x, 0, x, h), fill=(44, 72, 102) if x % 128 == 0 else (32, 52, 74))
-    for y in range(0, h, 32): d.line((0, y, w, y), fill=(44, 72, 102) if y % 128 == 0 else (32, 52, 74))
-    pale, soft, room = (222, 233, 243), (150, 180, 208), (31, 51, 73)
-    d.rectangle((22, 22, 1002, 745), outline=(190, 208, 226), width=3); d.rectangle((32, 32, 992, 736), outline=(100, 138, 172), width=1)
+    for x in range(0, w, 128): d.line((x, 0, x, h), fill=(31, 49, 70))
+    for y in range(0, h, 128): d.line((0, y, w, y), fill=(31, 49, 70))
+    pale, soft, room, low, wall = (222, 233, 243), (150, 180, 208), (31, 51, 73), (46, 70, 98), (128, 156, 184)
     say = lambda x, y, t, s, c=pale, anchor='la', font=MONO: d.text((x, y), t, font=ImageFont.truetype(font, s), fill=c, anchor=anchor)
-    say(54, 48, 'CITY HALL', 58); d.line((54, 118, 392, 118), fill=soft, width=3)
+    say(54, 44, 'CITY HALL', 56); d.line((54, 112, 380, 112), fill=soft, width=3)
     # who works here
-    d.rectangle((600, 58, 962, 250), fill=(20, 31, 46), outline=pale, width=3)
-    say(622, 72, 'IN THIS BUILDING', 28, soft)
-    for i, t in enumerate(('POLICE', 'INVESTIGATION', 'CITY PAPERS')): say(622, 114 + i * 42, t, 34)
-    # the building
-    d.rectangle((68, 150, 430, 580), fill=room, outline=pale, width=5)
-    d.rectangle((210, 150, 430, 386), outline=pale, width=4); d.rectangle((210, 386, 430, 580), outline=pale, width=4)
-    d.rectangle((68, 456, 210, 580), fill=(37, 58, 82), outline=soft, width=3)
-    say(139, 290, 'HALL', 34, anchor='mm'); say(139, 518, 'CLOSET', 30, anchor='mm')
-    say(320, 236, 'OFFICE', 38, anchor='mm'); say(320, 280, '304', 46, anchor='mm')
-    say(320, 456, 'OFFICE', 38, anchor='mm'); say(320, 500, '305', 46, anchor='mm')
-    # the alley of white stone, from the back door to the club
-    g = np.random.default_rng(4); stone = np.zeros((66, 428, 3)); stone[:] = (176, 190, 203)
-    stone += g.normal(0, 9, (66, 428, 1)); a = Image.fromarray(np.clip(stone, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(.7)); q = ImageDraw.Draw(a)
+    d.rectangle((600, 54, 962, 240), fill=(20, 31, 46))
+    say(622, 66, 'IN THIS BUILDING', 28, soft)
+    for i, t in enumerate(('POLICE', 'INVESTIGATION', 'CITY RECORDS')): say(622, 106 + i * 41, t, 34)
+
+    # the 3rd floor. z = metres along the hall in the game, north is -9.0
+    top, k = 236, 29.0; z = lambda m: int(top + (m + 9.0) * k)
+    x0, h0, h1, x1 = 56, 202, 296, 446                                  # west rooms, hall, east rooms
+    say(56, 132, '3RD FLOOR', 34, soft)
+    def block(a, from_, b, to, t='', size=26, fill=low):                # the end line of one room is the first line of the next one
+        d.rectangle((a - 2, z(from_) - 2, b, z(to)), fill=fill, outline=wall, width=3)
+        for i, part in enumerate(t.split('|') if t else ()): n = len(t.split('|')); say((a + b) // 2, (z(from_) + z(to)) // 2 + (i * 2 - n + 1) * 21, part, size if i == 0 else 42, anchor='mm')
+    block(h0, -10.7, h1, -9.0, 'STAIRS', 23)
+    block(h0, -9.0, h1, 5.3, '', 0, room); say((h0 + h1) // 2, z(-2.6), 'HALL', 28, anchor='mm')
+    block(h0, 5.3, h1, 7.7, 'CLOSET', 23)
+    block(x0, -9.0, h0, -6.2, '301', 42, room); block(x0, -6.2, h0, 2.4, '', 0, room); block(x0, 2.4, h0, 7.7, 'OFFICE|305', 32, room)
+    block(h1, -9.0, x1, -6.7, 'ELEVATOR', 25); block(h1, -6.7, x1, -2.4, '302', 42, room); block(h1, -2.4, x1, 2.4, 'OFFICE|304', 32, room); block(h1, 2.4, x1, 4.9, 'STAIRS', 26)
+
+    # the 1st floor, the alley of white stone and the club
+    say(500, 268, '1ST FLOOR', 34, soft)
+    d.rectangle((500, 314, 716, 604), fill=room, outline=wall, width=3)
+    for box in ((556, 314, 660, 362), (612, 446, 716, 498)):              # the same two stairs, one floor over the other. The second one ends near the back door
+        d.rectangle(box, fill=low, outline=wall, width=3); say((box[0] + box[2]) // 2, (box[1] + box[3]) // 2, 'STAIRS', 24, anchor='mm')
+    g = np.random.default_rng(4); stone = np.zeros((66, 462, 3)); stone[:] = (176, 190, 203)
+    stone += g.normal(0, 9, (66, 462, 1)); a = Image.fromarray(np.clip(stone, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(.7)); q = ImageDraw.Draw(a)
     for r in range(3):
-        q.line((0, r * 22, 428, r * 22), fill=(128, 146, 163), width=2)
-        for x in range(-30 + (r % 2) * 24, 428, 48): q.line((x, r * 22, x, r * 22 + 22), fill=(128, 146, 163), width=2)
-    im.paste(a, (262, 582))
-    d.rectangle((262, 582, 690, 648), outline=pale, width=2)
-    d.rectangle((96, 582, 262, 648), fill=(37, 58, 82), outline=pale, width=4)
-    say(176, 615, 'BACK DOOR', 26, anchor='mm')
-    d.rectangle((330, 594, 636, 637), fill=(176, 190, 203)); say(483, 616, 'WHITE STONE ALLEY', 28, (18, 30, 44), 'mm')
-    d.rectangle((690, 290, 956, 648), fill=room, outline=pale, width=5)
-    say(823, 430, 'CIVIC', 50, anchor='mm'); say(823, 488, 'CLUB', 50, anchor='mm')
+        q.line((0, r * 22, 462, r * 22), fill=(156, 171, 186), width=2)
+        for x in range(-30 + (r % 2) * 24, 462, 48): q.line((x, r * 22, x, r * 22 + 22), fill=(156, 171, 186), width=2)
+    im.paste(a, (500, 606))
+    d.rectangle((577, 618, 885, 661), fill=(176, 190, 203)); say(731, 640, 'WHITE STONE ALLEY', 28, (18, 30, 44), 'mm')
+    d.rectangle((516, 540, 686, 604), fill=low, outline=wall, width=3); say(601, 572, 'BACK DOOR', 28, anchor='mm')
+    d.rectangle((782, 314, 962, 604), fill=room, outline=wall, width=3)
+    say(872, 436, 'CIVIC', 46, anchor='mm'); say(872, 490, 'CLUB', 46, anchor='mm')
     return im
+
+
+def move_pins(path):
+    raw = open(path, 'rb').read(); n = struct.unpack('<I', raw[12:16])[0]; js = json.loads(raw[20:20 + n]); rest = raw[20 + n:]
+    for node in js['nodes']:
+        if node.get('name') in PINS:
+            x, y = PINS[node['name']]; t = node['translation']; t[0] = x / 1024 * .98 - .49; t[1] = .35 - y / 768 * .70
+    text = json.dumps(js, separators=(',', ':')).encode(); text += b' ' * (-len(text) % 4)
+    open(path, 'wb').write(struct.pack('<4sII', b'glTF', 2, 20 + len(text) + len(rest)) + struct.pack('<I4s', len(text), b'JSON') + text + rest)
 
 
 def report_head(old):
@@ -64,6 +88,21 @@ def report_head(old):
         t = t.crop(t.getbbox()); k = min(1.0, 826 / (t.width * .72)); t = t.resize((int(t.width * .72 * k), int(76 * (.35 + .65 * k))), Image.LANCZOS)
         im.paste(Image.new('RGB', t.size, (20, 29, 38)), ((w - t.width) // 2, y), t)
     return im
+
+
+def letter_paper(old):
+    """American paper is 8 1/2 x 11 inches, a bit wider than the A4 paper of Europe. Both edges get a strip of the same paper, the print stays."""
+    w, h = old.size; new = round(h * 8.5 / 11)
+    if w >= new: return old.convert('RGB')
+    a = np.asarray(old.convert('RGB')); left = (new - w) // 2; right = new - w - left
+    return Image.fromarray(np.concatenate([a[:, 1:left + 1][:, ::-1], a, a[:, -right - 1:-1][:, ::-1]], 1))
+
+
+def scale_part(path, name, scale):
+    raw = open(path, 'rb').read(); n = struct.unpack('<I', raw[12:16])[0]; js = json.loads(raw[20:20 + n]); rest = raw[20 + n:]
+    [part] = [x for x in js['nodes'] if x.get('name') == name]; part['scale'] = scale
+    text = json.dumps(js, separators=(',', ':')).encode(); text += b' ' * (-len(text) % 4)
+    open(path, 'wb').write(struct.pack('<4sII', b'glTF', 2, 20 + len(text) + len(rest)) + struct.pack('<I4s', len(text), b'JSON') + text + rest)
 
 
 def put_into_glb(path, part_of_name, png):
@@ -87,5 +126,8 @@ def save(im, model, name):
 
 
 if __name__ == '__main__':
-    save(city_hall_map(), MAP, 'p08_grounds_plan_blueprint')
-    save(report_head(Image.open(f'{REPORT}_rd_report.png')), REPORT, 'rd_report')
+    # usage: python tools/pictures/city_hall.py map     or     report
+    if 'map' in sys.argv: save(city_hall_map(), MAP, 'p08_grounds_plan_blueprint'); move_pins(MAP + '.glb')
+    if 'report' in sys.argv:                                     # from the picture of the first build: 1448 x 2048 with "AUDIT REPORT"
+        old = Image.open(f'{REPORT}_rd_report.png'); new = letter_paper(old if 'keep-head' in sys.argv else report_head(old))
+        save(new, REPORT, 'rd_report'); scale_part(REPORT + '.glb', 'RdPaper', [new.width / 1448, 1, 1])

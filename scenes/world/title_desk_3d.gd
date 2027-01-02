@@ -63,7 +63,8 @@ func _build_leah() -> void:
 
 
 func _build_things() -> void:
-	_clock.hours = "23"
+	_clock.hours = "11" # 19 minutes before midnight
+	_clock.evening = true
 	set_minutes(41.0)
 	_view = SubViewport.new()
 	_view.name = "PageView"
