@@ -6,6 +6,7 @@ render_mode unshaded, blend_mul, depth_draw_never, shadows_disabled, fog_disable
 uniform vec3 colour = vec3(0.74, 0.96, 1.12);
 uniform float carved = 0.0; // 1 = wood with raised fields
 uniform float back_light = 0.0; // the wall with the bench gets no moon. But the strip and the old varnish on the floor give a little of it back, and it goes up to this wall
+uniform float in_hall = 1.0; // wood only: each wall of the hall has its own share of the light, measured in picture 01. 0 = another room
 uniform float window_wall = 0.60; // the wall with the windows gets no light from outside itself, so its plaster is the darkest
 varying vec3 place;
 varying vec3 way_out;
@@ -35,5 +36,11 @@ void fragment() {
 	c *= 1.0 + carved * (up > 0.0 ? 1.30 * up : 0.55 * up);
 	c *= mix(1.0, COLOR.r, carved);
 	c *= mix(vec3(1.0), vec3(1.14, 0.98, 0.80), carved * mix(0.45, 1.0, smoothstep(0.5, 3.0, place.z)));
+	if (carved * in_hall > 0.0) {
+		vec3 share = vec3(0.86, 1.02, 1.16); // the two short walls: a little blue from the air in front of them
+		share = mix(share, vec3(0.62, 0.84, 0.90), smoothstep(-1.9, -2.3, place.z)); // under the windows it is darkest and coldest
+		share = mix(share, vec3(1.0), smoothstep(2.3, 3.2, place.z)); // the wall with the bench is the warmest
+		c *= share;
+	}
 	ALBEDO = c;
 }

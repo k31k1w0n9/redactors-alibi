@@ -10,6 +10,7 @@ uniform vec4 glass = vec4(0.0); // the window: from z, from y, to z, to y
 uniform vec3 colour : source_color = vec3(0.50, 0.645, 0.80);
 uniform float strong = 0.5;
 uniform float fade = 0.32; // it gets weaker on its way
+uniform float behind = 0.30; // dust gives most light back when you look towards the lamp. With the lamp behind you the air is nearly clear, and the far door keeps its edges
 uniform int fine = 5; // how many steps its soft edge has. Low takes 1
 
 // The part of the look on the inner side of the flat piece of light that goes from the lamp through one edge of the window.
@@ -56,5 +57,7 @@ void fragment() {
 			light += long * ((fine == 1) ? 1.0 : (3.0 - abs(float(k) - 2.0)) / 9.0) * exp(-fade * max(deep_in, 0.0));
 		}
 	}
+	float toward = dot(way / max(far, 0.001), normalize(lamp - eye));
+	light *= mix(behind, 1.0, smoothstep(-0.95, -0.10, toward));
 	ALBEDO = colour * strong * (1.0 - exp(-light * far * 2.0)) / 2.0; // who stands in the beam looks along it, and must still see the room
 }

@@ -411,7 +411,7 @@ func _build_bench() -> void:
 			TouchShadow.under(self, Vector3(x, FLOOR, c.y + z * (BENCH.size.y * 0.5 - 0.065)), Vector2(0.070, 0.070), 0.0, 0.085, Vector3(0.95, 0.85, 0.03))
 		legs.plank(Vector3(x, FLOOR + 0.12, c.y), Vector3(0.035, 0.045, BENCH.size.y - 0.12), 0.003, PackedFloat32Array([0.30, 0.36, 0.24, 0.12]))
 	TouchShadow.under(self, Vector3(c.x, FLOOR, c.y), Vector2(BENCH.size.x - 0.10, BENCH.size.y - 0.06), 0.0, 0.16, Vector3(0.0, 0.60, 0.06), 0.08) # it is darker under the bench
-	var bench: StandardMaterial3D = ClubParts.wood(false, Color(0.98, 1.02, 0.95)).duplicate()
+	var bench: StandardMaterial3D = ClubParts.wood(false, Color(0.87, 0.95, 0.95)).duplicate()
 	bench.albedo_color = Color(1.24, 1.29, 1.20) # the shading that is painted into the boards makes it darker again
 	bench.vertex_color_use_as_albedo = true
 	w.add_to(self, "Bench", bench)

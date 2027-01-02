@@ -39,7 +39,8 @@ const SIGNS: Dictionary[StringName, Array] = {
 }
 const SIGN_SIZE: float = 1.15 # his arms are long
 const ELBOW := Vector3(0.35, -1.0, 0.35) # where the elbow points: down
-const SKIN := Color(0.90, 0.768, 0.735) # his face and his hands look warm in the blue light, as in Keiki's picture 01: about 1.22 times more red than green
+const SKIN := Color(0.885, 0.793, 0.775) # the lit side of his face is warm in the blue light, as in Keiki's picture 01: about 1.2 times more red than green
+const SKIN_SHADE := Color(0.850, 0.795, 0.790) # the painted shadow is warm already
 const HANDS := Color(0.92, 0.86, 0.82)
 const ELBOW_UP := Vector3(1.0, -0.30, 0.10) # when the arm goes up: to the side, so that the arm doesn't cover his face
 ## When a hand turns over, the whole lower arm turns with it, as in a real arm: so much at the elbow, so much in the middle, the rest at the wrist.
@@ -117,7 +118,14 @@ func _ready() -> void:
 	# the head: files made by tools/club/people/py/new_head.py. "new_face" goes down to his chest and bends with his neck.
 	for id: String in ["new_face", "new_chest"]:
 		var m: MeshInstance3D = _drawn(_bones, id, "new_skin" if id == "new_face" else "", 0.7, 0.4)
-		(m.material_override as StandardMaterial3D).albedo_color = SKIN # the light in the hall is blue: without this his face looks grey
+		var look := ShaderMaterial.new() # the light in the hall is blue: without this his face looks grey
+		look.shader = load("res://scenes/club/club_skin.gdshader")
+		look.set_shader_parameter("lit", SKIN)
+		look.set_shader_parameter("shade", SKIN_SHADE)
+		look.set_shader_parameter("own_colours", id == "new_chest")
+		if id == "new_face":
+			look.set_shader_parameter("picture", load(AT + "new_skin.png"))
+		m.material_override = look
 		m.skin = skin
 		m.skeleton = NodePath("..")
 	var hair: MeshInstance3D = _drawn(_head, "new_hair", "new_hair", 0.6, 0.4)

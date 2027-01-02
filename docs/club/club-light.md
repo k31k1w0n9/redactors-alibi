@@ -109,6 +109,7 @@ Keiki, 2 January, about picture 16: **"Yes, use this light"**. So every moment o
 | Locker room | Bright blue everywhere, no beam, no shadow, grey wood with white spots | A small window over the back door, one beam, a light patch on the floor, a weak lamp, the warm wood of the hall |
 | Talks with Mr. Varga on his bench | The wall behind him was one flat colour | Soft light that the strip and the old floor give back |
 | Mr. Varga | His face was grey in the blue light | Warm skin, also on all hands |
+| Everywhere | The dark wood was nearly black | The red brown of picture 01, and every door is wood |
 
 **The window over the back door.**
 - No moonlight can get into the locker room: the moon stands on the other side of the house. So the light must come from the alley.
@@ -119,14 +120,33 @@ Keiki, 2 January, about picture 16: **"Yes, use this light"**. So every moment o
 
 **The light behind Mr. Varga.** Moonlight that falls on the metal strip goes up again at the same angle and ends on the wall with the bench, between 1.4 and 3.6 m high. Dull metal and old wood make it very soft. It is worked out in `club_wall_light.gdshader` (`back_light`), like everything else, with no new lamp.
 
-**Skin.** Red divided by green and red divided by blue, in the same moment:
+**Skin.** Red divided by green and red divided by blue, on the lit side and on the painted shadow side. 1.0 is grey, more is warmer:
 
-| Place | Picture 01 | Picture 16 | Now |
+| Person | Lit side | Shadow side |
+| --- | --- | --- |
+| Mr. Varga in picture 01 | 1.20 and 1.29 | 1.33 and 1.38 |
+| Sterling in her talk | 1.14 and 1.26 | 1.39 and 1.68 |
+| Reyes in his talk | 1.14 and 1.29 | 1.28 and 1.49 |
+| Mr. Varga in the bout, picture 16 | 1.14 and 1.27 | 1.26 and 1.41 |
+| Mr. Varga in the bout, now | 1.19 and 1.34 | about 1.3 and 1.4 |
+| Mr. Varga in his talk, now | 1.20 and 1.36 | 1.38 and 1.57 |
+
+A first try had one warm tint for the whole face. In the bout it was right, in the talk he looked sunburnt (1.26 and 1.46, shadow 1.53 and 1.81), because near the bench there is less blue light. So the lit side and the painted shadow have their own tint now: `club_skin.gdshader`. **Measure every face in the bout AND in the talk.** All hands are within 0.06 of the hands in picture 01. The lamps did not change.
+
+**Wood.** In picture 01 it is a warm red brown. Ours was nearly black and a little green. Now all wood of the club has one colour (`WOOD` in `club_parts.gd`), and each wall of the hall has its own share of the light (`in_hall` in `club_wall_light.gdshader`):
+
+| Place | Picture 01 | Before | Now |
 | --- | --- | --- | --- |
-| Mr. Varga's forehead | 1.24 and 1.38 | 1.13 and 1.26 | 1.23 and 1.42 |
-| Mr. Varga's hand | 1.23 and 1.42 | 1.08 and 1.11 | 1.19 and 1.29 |
+| Wall with the bench | 55 45 43 | 34 33 33 | 51 41 40 |
+| Short wall, in the dark | 33 35 41 | 33 34 35 | 42 38 42 |
+| Short wall, in the beam | 66 73 84 | 63 72 83 | 76 80 93 |
+| Wall with the windows | 53 53 59 | 55 54 58 | 56 54 58 |
 
-The lamps did not change, only the colour of the skin (`SKIN` and `HANDS` in `club_referee.gd`, `SKIN` in `fencer_clothes.gd`).
+**The beam in the locker room** is strong when you look towards the window, and weak when the lamp is behind you (`behind` in `club_beam_small.gdshader`). Dust in the air does this in real life too. So the far door keeps its edges.
+
+**The back door** was painted steel, strong blue. Now it is wood like all other doors: a small window over the door belongs to an old wooden door. The preservation rules of Washington, DC say that wood doors with fields are the historic ones, and that windows over doors were common: [DC Office of Planning](https://planning.dc.gov/sites/default/files/dc/sites/op/publication/attachments/Door%20Repair%20and%20Replacement%20Preservation%20and%20Design%20Guidelines.pdf).
+
+**The white marks at the back door** are stone dust from the white alley (`club-plan.md`: "White dust on the mat"). They had hard edges and looked like broken glass, and the dust on the mat was never drawn, because its middle was wrong. Now it is a thin film with fine grains, thickest at the mat, with a few rubbed steps in it. Nobody can read a size or a person from them: it is no new clue.
 
 **Picture 01 laid on top of our bout** (Keiki's alignment check of 3 January). Walls, strip, floor edge, bench and Mr. Varga lie on each other. The fencers stand a little further left, because they fence for real. How light each place is, 0 to 255:
 
@@ -135,14 +155,14 @@ The lamps did not change, only the colour of the skin (`SKIN` and `HANDS` in `cl
 | Back wall | 47 | 48 |
 | Ceiling | 42 | 45 |
 | Wall between the windows | 68 | 66 |
-| Dark wood at the back | 49 | 34 |
+| Dark wood at the back | 46 | 40 |
 | Floor in the shadow | 92 | 89 |
 | Strip | 116 | 129 |
 | Windows | 84 | 100 |
 | Whole picture | 68 | 72 |
 
-Only the wood at the back is clearly darker than in picture 01, and the windows are brighter. Both were so in picture 16, and Keiki said yes to it.
+The windows and the strip are a little brighter than in picture 01. It was so in picture 16, and Keiki said yes to it.
 
 **Cost.** Drawn here without a graphics card, in the locker room: with and without the new lamp and the beam, the difference was smaller than the measuring itself can see (about 5 of 100). In the hall nothing new is drawn. FPS on Keiki's laptop: not known.
 
-**Files.** `club_lockers.gd` (`GLASS`, `ALLEY_LAMP`, `_build_glass`, `_build_alley_light`, `_carved`), `club_beam_small.gdshader` (the beam, worked out like the big ones), `club_wall_light.gdshader`, `club_hall.gd` (`back_light`), `club_referee.gd`, `fencer_clothes.gd`, `people/fencer_cloth.gdshader`. Check: `_check_the_light_is_everywhere` in `tests/test_club_visit.gd`.
+**Files.** `club_lockers.gd` (`GLASS`, `ALLEY_LAMP`, `_build_glass`, `_build_alley_light`, `_carved`), `club_beam_small.gdshader` (the beam, worked out like the big ones), `club_wall_light.gdshader`, `club_hall.gd` (`back_light`), `club_skin.gdshader`, `club_dust.gdshader`, `club_mat.gdshader`, `club_referee.gd`, `fencer_clothes.gd`, `people/fencer_cloth.gdshader`. Check: `_check_the_light_is_everywhere` in `tests/test_club_visit.gd`.

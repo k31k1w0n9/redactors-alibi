@@ -23,7 +23,7 @@ const CHANGE_DOOR := Vector2(3.35, 4.25) # x, in the wall of the lockers
 const DOOR_HIGH: float = 2.10
 const MAT := Rect2(7.98, 4.58, 0.68, 0.90)
 const COME_IN := Vector3(7.75, FLOOR, 5.02) # you stand in front of the back door
-const LOCKER_WOOD := Color(0.70, 0.80, 0.84)
+const LOCKER_WOOD := Color(0.73, 0.79, 0.82)
 const LAMP := Vector3(6.0, 2.42, 5.05)
 
 const LAMP_ENERGY: float = 0.72 # a weak old lamp. The light that you see comes from outside, as in the hall
@@ -159,6 +159,7 @@ func _carved(wood: StandardMaterial3D) -> StandardMaterial3D:
 	glow.set_shader_parameter("patch_strong", 0.0)
 	glow.set_shader_parameter("carved", 1.0)
 	glow.set_shader_parameter("window_wall", 1.0)
+	glow.set_shader_parameter("in_hall", 0.0)
 	glow.render_priority = -20 # under everything that you can see through
 	own.next_pass = glow
 	return own
@@ -185,7 +186,7 @@ func _build_glass() -> void:
 		frame.box(Vector3(x, lerpf(y0 + w * 0.5, y1 - w * 0.5, side), mid.x), Vector3(0.05, w, z1 - z0))
 		frame.box(Vector3(x, mid.y, lerpf(z0 + w * 0.5, z1 - w * 0.5, side)), Vector3(0.05, y1 - y0 - w * 2.0, w))
 	frame.box(Vector3(x, mid.y, mid.x), Vector3(0.045, y1 - y0 - w * 2.0, 0.035))
-	frame.add_to(self, "GlassFrame", ClubParts.paint(Color(0.25, 0.33, 0.41), 0.48), false)
+	frame.add_to(self, "GlassFrame", _carved(ClubParts.wood(false)), false)
 	var night := StandardMaterial3D.new() # the lit wall on the other side of the alley, out of focus
 	night.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var fall := Gradient.new()
@@ -235,16 +236,16 @@ func _build_doors() -> void:
 	leaf.position = Vector3(ClubHall.DOOR.y + 0.02, FLOOR, NEAR + 0.075)
 	leaf.rotation.y = deg_to_rad(-4.0)
 	# the back door to the alley
-	var steel: StandardMaterial3D = ClubParts.paint(Color(0.20, 0.27, 0.34), 0.5)
 	ClubParts.door_frame(self, Vector2(RIGHT, ALLEY_DOOR.x), Vector2(RIGHT, ALLEY_DOOR.y), FLOOR, DOOR_HIGH)
-	ClubParts.door_leaf(self, Vector2(RIGHT - 0.002, ALLEY_DOOR.x), Vector2(RIGHT - 0.002, ALLEY_DOOR.y), FLOOR, DOOR_HIGH, true, steel, steel)
+	ClubParts.door_leaf(self, Vector2(RIGHT - 0.002, ALLEY_DOOR.x), Vector2(RIGHT - 0.002, ALLEY_DOOR.y), FLOOR, DOOR_HIGH)
 	# two shut doors: the lounge, and where people change
 	ClubParts.door_frame(self, Vector2(LEFT, LOUNGE_DOOR.y), Vector2(LEFT, LOUNGE_DOOR.x), FLOOR, DOOR_HIGH)
 	ClubParts.door_leaf(self, Vector2(LEFT + 0.002, LOUNGE_DOOR.y), Vector2(LEFT + 0.002, LOUNGE_DOOR.x), FLOOR, DOOR_HIGH)
 	ClubParts.door_frame(self, Vector2(CHANGE_DOOR.y, FAR), Vector2(CHANGE_DOOR.x, FAR), FLOOR, DOOR_HIGH)
 	ClubParts.door_leaf(self, Vector2(CHANGE_DOOR.y, FAR - 0.002), Vector2(CHANGE_DOOR.x, FAR - 0.002), FLOOR, DOOR_HIGH)
-	for m: MeshInstance3D in find_children("Door*", "MeshInstance3D", true, false):
-		if m.material_override != steel:
+	var woods: Array[Material] = [ClubParts.wood(true), ClubParts.wood(false)]
+	for m: MeshInstance3D in find_children("*", "MeshInstance3D", true, false): # by their wood, not by their name: every door has the same parts, and Godot gives the second one another name
+		if m.material_override in woods:
 			m.material_override = _carved(m.material_override)
 
 
@@ -453,9 +454,13 @@ func _ink(door: Node3D, words: String, at: Vector3, by_hand: bool, high: float, 
 	var st := _flat_ink()
 	for line: Dictionary in lines:
 		var last := Vector2.INF
+		var long: float = 0.0
+		for i: int in range(1, line.points.size()):
+			long += line.points[i].distance_to(line.points[i - 1]) * size
+		var full_stop: bool = long < thick # a typed full stop hits the card harder than a line, and you must see it from your place
 		for p: Vector2 in line.points:
 			var here: Vector2 = (p - room.get_center()) * size * Vector2(-1.0, -1.0) # you look at it from -z, so left is +x
-			_dot(st, at, here, thick * 0.5, 6) # round ends
+			_dot(st, at, here, thick * (1.05 if full_stop else 0.5), 12 if full_stop else 6) # round ends
 			if last != Vector2.INF and not last.is_equal_approx(here):
 				var side: Vector2 = (here - last).normalized().orthogonal() * thick * 0.5
 				for c: Vector2 in [last + side, here + side, here - side, last + side, here - side, last - side]:
@@ -479,7 +484,7 @@ func _build_bench() -> void:
 		w.box(Vector3(x, FLOOR + 0.215, c.y + 0.015), Vector3(0.05, 0.43, BENCH.size.y - 0.06))
 	# a long board with hooks above it. Nothing hangs there
 	w.box(Vector3(c.x, FLOOR + 1.62, NEAR + 0.012), Vector3(BENCH.size.x, 0.11, 0.024))
-	w.add_to(self, "Bench", _carved(ClubParts.wood(false, Color(0.62, 0.70, 0.74))))
+	w.add_to(self, "Bench", _carved(ClubParts.wood(false, Color(0.70, 0.76, 0.83))))
 	var hooks := ClubShapes.new()
 	for i: int in 6:
 		var x: float = c.x + (float(i) - 2.5) * 0.38
@@ -496,7 +501,6 @@ func _build_mat() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://scenes/club/club_mat.gdshader")
 	mat.set_shader_parameter("half_size", MAT.size * 0.5)
-	mat.set_shader_parameter("middle", c)
 	var m := MeshInstance3D.new()
 	m.name = "Mat"
 	var b := BoxMesh.new()
@@ -512,6 +516,7 @@ func _build_mat() -> void:
 	dust.mesh = plane
 	var soft := ShaderMaterial.new()
 	soft.shader = load("res://scenes/club/club_dust.gdshader")
+	soft.set_shader_parameter("middle", Vector2(c.x - 0.55, c.y))
 	dust.material_override = soft
 	dust.position = Vector3(c.x - 0.55, FLOOR + 0.002, c.y)
 	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

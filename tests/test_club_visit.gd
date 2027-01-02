@@ -540,8 +540,10 @@ func _check_the_light_is_everywhere() -> void:
 	_assert(lamp.light_energy < 1.0 and lamp.light_color.b > lamp.light_color.r, "The old lamp must be weak and cold")
 	_assert(lockers.has_node("Beam") and lockers.has_node("Roof"), "The beam in the air is missing, or the moon shines through the ceiling")
 	var face: MeshInstance3D = _club().referee.find_child("NewFace", true, false)
-	var skin: Color = (face.material_override as StandardMaterial3D).albedo_color
-	_assert(skin.r / skin.g > 1.12 and skin.g > skin.b, "Mr. Varga looks grey in the blue light")
+	var skin: Color = (face.material_override as ShaderMaterial).get_shader_parameter("lit")
+	var dark: Color = (face.material_override as ShaderMaterial).get_shader_parameter("shade")
+	_assert(skin.r / skin.g > 1.09 and skin.g > skin.b, "Mr. Varga looks grey in the blue light")
+	_assert(skin.r / skin.g < 1.15 and dark.r / dark.g < skin.r / skin.g, "Mr. Varga looks sunburnt when he talks")
 	_finished = true
 
 

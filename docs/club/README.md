@@ -32,6 +32,7 @@ Read `KEIKIS-CHECKLIST.md` first: before the work, and again before Keiki sees a
 **The light comes from one moon outside, 30 degrees high.** Beams, patches, long shadows and the light side of people all use the same direction: `WAY` in `club_patch.gdshaderinc` and in `club_hall.gd`. Change both or none, a check compares them.
 - Beams in the air: `club_beam.gdshader`. Patches: `club_patch.gdshaderinc`. Long shadows: `club_shade.gdshaderinc` + `club_shade.gd`. Walls and wood: `club_wall_light.gdshader`. Floor: `club_floor.gdshader`. Strip: `club_strip.gdshader`. People: `people/person_light.gdshaderinc`.
 - Locker room: no moon gets in there. One lamp in the alley shines through a small window over the back door (`club_lockers.gd`, `club_beam_small.gdshader`).
+- Wood: one colour for everything (`WOOD` in `club_parts.gd`), each wall of the hall has its own share of light (`club_wall_light.gdshader`). Mr. Varga's head: `club_skin.gdshader`, a warm tint for the lit side and another one for the painted shadow.
 - How strong each part is: `LOOK` at the top of `club_hall.gd`.
 - Why it is made this way, what it costs, numbers beside picture 01: `club-light.md`.
 
@@ -80,7 +81,7 @@ For the club alone: `test_fencing`, `test_club_bout`, `test_club_visit`, 3 minut
 
 ## What waits on Keiki
 - The light is settled. Keiki, 3 January 2027: "Yes, use this light" (picture 16, for the whole club evening). Built on 3 January: `club-light.md`, part 9.
-- New in that round, Keiki can say no: the small window over the back door.
+- New in that round, Keiki can say no: the small window over the back door, and a wooden back door (it was blue steel).
 
 ## What comes next
 1. `look/rules-2005` is joined (Keiki, 2 January: "Yes, merge it"). `look/bodies` (movement, clothes) and `look/faces` come in later, together with the new heads: joined today they bring the old faces back. I tried both on my own computer: the only real conflicts are the models of the people and `tools/club/pose_out.gd` (see below). Then run `make_people.sh` once, because folds and shadows in the folds are made for each pose. **Important:** the models in `scenes/club/people/` changed on both branches, so Git will stop there: take any side, the script makes them new. Keep `tools/club/pose_out.gd` of THIS branch and add their line `fig._motion.life = 0.0` to it: the old file wrote the attack without the front foot, and `look/bodies` made its models with that.
