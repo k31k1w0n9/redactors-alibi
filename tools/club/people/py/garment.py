@@ -92,13 +92,14 @@ class Suit:
         hem=(.918-.006*np.clip(-front,0,1))*(1-f)+f*(np.minimum(.912,.820+.66*np.maximum(np.abs(x)-.012,0)) if WHO=='sterling' else np.minimum(.910,.824+.60*np.maximum(np.abs(x)-.020,0)))
         L=np.linalg.norm(J['hand_r']-J['lowerarm_r']); wrist=L-.010-s.fore; neck=1.500+.022*np.cos(a)-y
         h=np.where(isarm,np.where(s.fore>0.02,wrist,1.),np.minimum(y-hem,np.where(np.abs(x)<.11,neck,1.)))
-        d=np.where(isarm,.0010+.0035*sm(-.24,-.05,s.fore)*sm(.24,.05,s.fore)+.004*sm(.16,.24,s.fore),.0018+.0030*sm(1.10,1.02,y)); Vj=smooth(V,F,7,.55,fix=s.arm*.55)
+        # a sleeve is a flat tube: it does not get narrow at the wrist as the arm does, and it ends open
+        d=np.where(isarm,.0030+.0025*sm(-.02,.10,s.fore)+.0095*sm(.12,.235,s.fore),.0020); Vj=smooth(V,F,7,.55,fix=s.arm*.55)
         s.jacket=clip(Vj+N*d[:,None],F,h,[W,h[:,None],a[:,None],y[:,None]],.007)
         # --- breeches: from the waist to under the knee ---
         kn=np.where(x>0,(V-J['calf_r'])@s.R['calf_r'][:3,1],(V-J['calf_l'])@s.R['calf_l'][:3,1]); s.kn=kn; low=.088-kn; h=np.where(isarm,-1.,np.minimum(1.045-y,np.where(y<.75,low,1.)))
         # breeches are no tights: wide at the seat and the thigh, a bag over the knee, tight only in the band under it (photos of 9 October 2005)
         lo=.62 if WHO=='sterling' else 1.; seat=sm(.79,.86,y)*sm(1.03,.96,y)*sm(-.010,.045,z+.02); Vb=smooth(V,F,4,.55); Vs=smooth(V,F,46,.6,fix=1-seat); Vb=Vb+(Vs-Vb)*seat[:,None]
-        d=-.0025+.0065*sm(.93,.80,y)+lo*(.0070*sm(.95,.84,y)*sm(.50,.60,y)+.0095*seat)+(.0085+.0085*lo)*sm(-.26,-.07,kn)*sm(.046,.020,kn)*(y<.8)-.0030*sm(.026,.044,kn)*(y<.8)
+        d=-.0025+.0055*sm(.93,.80,y)+.0040*seat+.0060*sm(-.24,-.08,kn)*sm(.046,.020,kn)*(y<.8)-.0030*sm(.026,.044,kn)*(y<.8)
         s.breeches=clip(Vb+N*d[:,None],F,h,[W,low[:,None],kn[:,None],y[:,None]],.007)
         # --- socks ---
         h=np.where((y<.6)&~isarm,np.minimum(kn-.050,y-.055),-1.); s.socks=clip(V-N*.0045,F,h,[W,kn[:,None],h[:,None]])

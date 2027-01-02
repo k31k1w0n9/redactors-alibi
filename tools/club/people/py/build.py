@@ -11,7 +11,7 @@ def back(V,N,W,P,R):
 from light import *
 from drape import neat,outside,around,untangle; import folds,hair as HR
 from bodymap import *
-import shoes as SH
+import shoes as SH, glove as GL
 def shade(pieces,rays=28,far=.35,seed=1):
     """how much light from around reaches each point. pieces: list of (V,F,N)"""
     V=np.concatenate([a[0] for a in pieces]); n=0; F=[]
@@ -78,15 +78,38 @@ def tau(V,F,rounds):
         for a in (.5,-.53): V=V+(A@V-V)*a*k
     return V
 FRONT_OF={}
+def keep_folds(V,F,rounds):
+    """takes out the smallest ripples and keeps the folds that you can see from a few steps away. rounds: one number for each point"""
+    A=around(F,len(V)); k=1.-border(F,len(V)); n=int(np.max(rounds))
+    for r in range(n):
+        w=(k*np.clip(rounds-r,0,1))[:,None]
+        for a in (.5,-.53): V=V+(A@V-V)*a*w
+    return V
+def no_warts(V,F,rounds=14):
+    """one point that stands out of smooth cloth is no fold: it goes back"""
+    A=around(F,len(V)); k=1.-border(F,len(V)); s=np.linalg.norm(A@V-V,axis=1); m=s.copy()
+    for _ in range(8): m=.4*m+.6*(A@m)
+    w=sm(1.9,3.2,s/np.maximum(m,1e-6))*sm(.0003,.0006,s)*k
+    for _ in range(4): w=np.maximum(w,(A@w)*1.5)
+    w=np.clip(w,0,1)[:,None]
+    for _ in range(rounds): V=V+(A@V-V)*.6*w
+    return V,int((w>.5).sum())
+DRAWN=dict(hale=.55,sterling=.55)       # how high the folds that are drawn by hand are now: the cloth makes its own, these only help the eye
 def finish(pose,s,Sb,Fb,Sj,Fj):
-    raw=np.load(f'/tmp/raw_{WHO}_{pose}.npz'); V,F,X=s.breeches; V2,F2,X2=s.jacket; low=X[1][:,0]; iw=X2[1][:,0]; arm=sum(X2[0][:,ix(k+q)] for k in ('upperarm','lowerarm','hand') for q in ('_r','_l'))
-    b=tau(raw['b'],F,1); b=neat(b,F,low,.022,3); j=tau(raw['j'],F2,2); back=(arm<.5)&(X2[3][:,0]>.97); h=np.where(back|(arm>.5),iw,.06+0*iw); j=neat(j,F2,h,.045,7); b=Sb@b; Q=poses()[pose]; armF=Sj@arm; j=even(Sj@j,Fj,14); st=WHO=='sterling'; folds.REST.update(FRONT_OF); j=folds.fuller(j,Fj,Q,armF,({'guard':1.,'lunge':.80,'stand':.98} if st else {'guard':.72,'lunge':.40,'stand':.85})[pose],side=.78 if st else 1.)
-    if st:
-        armB=np.zeros(len(b)); ln=(folds.front_line(b,Q,armB,-.12)+.004,folds.front_line(j,Q,armF,.58)-.002); print(pose,'front line',np.round(ln,4),flush=True); b=folds.board(b,Q,armB,ln,.0055,(.105,.045)); j=folds.calm(folds.board(j,Q,armF,ln),Fj,Q,armF); er=rim_far(Sj@V2,Fj); b=folds.under(b,Sb@V,j,Fj,Sj@V2,er)
-    j=folds.caps(j,Fj,Q,armF,1. if st else .5); sl=sm(.5,.95,armF)*sm(.004,.05,Sj@iw); j0=tau(j,Fj,10); j=j+(j0-j)*sl[:,None]; j=j+normals(j,Fj)*(sl*.0050)[:,None]; b=folds.draw(b,Fb,Q,folds.breeches(pose)); bn=normals(b,Fb)
-    edge=rim_far(Sj@V2,Fj); gap=.0034+.0040*sm(.030,.006,edge); A=around(Fj,len(j)); j=outside(j,Sj@V2,b,bn,Sb@V,gap,A,5); j=even(outside(even(j,Fj,10),Sj@V2,b,bn,Sb@V,gap,A,3),Fj,12); j=folds.draw(j,Fj,Q,folds.jacket(pose,WHO),sm(.006,.030,edge)); j=outside(j,Sj@V2,b,bn,Sb@V,gap*.8,A,2); rj=Sj@V2; hold=np.exp(-(np.linalg.norm(rj-rj[np.argmin(np.where(armF<.4,rj[:,1],9.))],axis=1)/.026)**2)*.97 if st else 0.; j=hemline(j,Fj,edge,22,hold)      # the point of the V stays a point
-    if st: j=hemline(folds.lie(j,Sj@V2,np.where(armF>.4,1.,edge),b,bn,Sb@V,.0062),Fj,edge,20,hold); j,bad=untangle(j,Fj); print(pose,'turned over',bad,flush=True); j=hemline(j,Fj,edge,60,hold)
-    j=outside(j,Sj@V2,b,bn,Sb@V,(.0030+.0038*st)+.0062*sm(.034,.004,edge)*sm(.88,.985,Sj@X2[3][:,0]),A,3); return b,collar_line(j,Fj,Sj@V2,edge,armF)
+    """the thin cloth from Blender, with clean hems. Nothing gets thicker here: the cloth stays where it fell"""
+    raw=np.load(f'/tmp/raw_{WHO}_{pose}.npz'); V,F,X=s.breeches; V2,F2,X2=s.jacket; low=Sb@X[1][:,0]; iw=Sj@X2[1][:,0]; arm=sum(X2[0][:,ix(k+q)] for k in ('upperarm','lowerarm','hand') for q in ('_r','_l')); armF=Sj@arm; Q=poses()[pose]; st=WHO=='sterling'; rb,rj=Sb@V,Sj@V2; yj=Sj@X2[3][:,0]; folds.REST.update(FRONT_OF)
+    b=keep_folds(raw['bf'],Fb,np.full(len(rb),9.)); b=neat(b,Fb,low,.018,3)
+    front=np.cos(np.arctan2(rj[:,0]/.135,-(rj[:,2]+.02)/.10)); name=sm(1.17,1.22,yj)*sm(.20,.14,np.abs(rj[:,0]))*sm(.1,-.3,front)     # behind the name the cloth is calm
+    j=keep_folds(raw['jf'],Fj,np.where(armF>.5,8.,np.maximum(30.+30.*name,(50.*sm(-.1,.3,front) if st else 0.)))); edge=rim_far(rj,Fj); j=even(j,Fj,16)
+    if not st: j,n=no_warts(j,Fj); print(pose,'points that stood out',n,flush=True)
+    if not st: j=folds.fuller(j,Fj,Q,armF,{'guard':.25,'lunge':.20,'stand':.25}[pose],out_=.0,side=1.)
+    if st: # a woman wears a hard chest protector: the front is one calm line down to the point
+        j=folds.fuller(j,Fj,Q,armF,{'guard':.80,'lunge':.60,'stand':.80}[pose],out_=.0010,side=.85); armB=np.zeros(len(b)); ln=(folds.front_line(b,Q,armB,-.12)+.004,folds.front_line(j,Q,armF,.58)-.002); print(pose,'front line',np.round(ln,4),flush=True); b=folds.board(b,Q,armB,ln,.0045,(.105,.045)); j=folds.calm(folds.board(j,Q,armF,ln),Fj,Q,armF,6); b=folds.under(b,rb,j,Fj,rj,edge)
+    d=DRAWN[WHO]; b,_=untangle(b,Fb); b=b+(folds.draw(b,Fb,Q,folds.breeches(pose))-b)*d; bn=normals(b,Fb); A=around(Fj,len(j)); gap=.0026+.0022*sm(.030,.006,edge)
+    j=outside(j,rj,b,bn,rb,gap,A,4); j=even(j,Fj,12); j=j+(folds.draw(j,Fj,Q,folds.jacket(pose,WHO),sm(.006,.030,edge))-j)*d; j=outside(j,rj,b,bn,rb,gap*.8,A,2)
+    hold=np.exp(-(np.linalg.norm(rj-rj[np.argmin(np.where(armF<.4,rj[:,1],9.))],axis=1)/.026)**2)*.97; j=hemline(j,Fj,edge,24,hold)      # the point of the V stays a point
+    j=hemline(folds.lie(j,rj,np.where(armF>.4,1.,edge),b,bn,rb,.0045),Fj,edge,20,hold); j,bad=untangle(j,Fj); print(pose,'turned over',bad,flush=True); j=hemline(j,Fj,edge,40,hold)
+    j=outside(j,rj,b,bn,rb,.0026+.0040*sm(.034,.004,edge)*sm(.88,.985,yj),A,3); return b,collar_line(j,Fj,rj,edge,armF)
 def collar_line(j,F,rest,edge,armF):
     """the top of the collar is one even line around the neck, without waves"""
     top=(rest[:,1]>rest[:,1].max()-.085)&(armF<.3); rim=top&(edge<.0015); 
@@ -141,34 +164,14 @@ def main(path):
     socks=(S@V,F,four(S@X[0])[2],S@X[1])
     # the bare parts, the glove
     h=p.J['head']; f=[f for f in p.faces('body') if all((1.40<old_y(p,p.V[i,1])<1.595) and abs(p.V[i,0])<.062+.09*max(0,old_y(p,p.V[i,1])-1.47) and (p.V[i,2]-h[2]>-.055 or p.V[i,1]<h[1]-.05) for i in f)]; nV,nF,nW=subdiv(p.V,f,p.W,1); bare={'neck':(nV,nF,four(nW)[2])}
-    for nm,q,curl,sp,th,out in (('hand_l','_l',LOOSE,3,(6,0,8,6),0.),('glove_r','_r',GRIP,0,THUMB,.0021)):
-        H=Hand(p,q); V=H.pose(curl,sp,th)
-        if out: V=smooth(V,H.F,2,.4); V=V+normals(V,H.F)*out; V=smooth(V,H.F,3,.4)
-        W=np.zeros((len(V),len(BODY))); W[:,ix('lowerarm'+q)]=H.W[:,-1]; W[:,ix('hand'+q)]=1-H.W[:,-1]; bare[nm]=(V,H.F,four(W)[2])
-    # the long cuff of the glove goes over the sleeve. It lies on the sleeve in each pose, and it bends with the elbow and the wrist like the sleeve and the glove do
-    f=R['lowerarm_r']; J=big['jacket']; w=J['W'][:,ix('lowerarm_r')]>.35; Ln=np.linalg.norm(p.J['hand_r']-p.J['lowerarm_r']); an=np.linspace(0,2*np.pi,48,endpoint=False); ts=np.linspace(Ln+.006,Ln-.165,24); turn=lambda a:np.abs(np.arctan2(np.sin(a),np.cos(a)))
-    def girth(q,p_,far=.30,deep=.013):
-        """how far the points q lie from the middle of the arm, for each angle and height"""
-        ha=np.arctan2(q[:,2],q[:,0]); hr=np.hypot(q[:,0],q[:,2]); O=np.full((24,48),np.nan)
-        for i,t in enumerate(ts):
-            for k,a in enumerate(an):
-                m=(turn(ha-a)<far)&(np.abs(q[:,1]-t)<deep)
-                if m.any(): O[i,k]=np.percentile(hr[m],p_)
-        for k in range(48):
-            c=O[:,k]; ok=~np.isnan(c); O[:,k]=np.interp(np.arange(24),np.nonzero(ok)[0],c[ok])
-        return O
-    from scipy.ndimage import gaussian_filter
-    calm_=lambda O,a,b:gaussian_filter(O,(a,b),mode=('nearest','wrap'))
-    gv,gf,gw=bare['glove_r']; wrist=calm_(girth((gv-f[:3,3])@f[:3,:3],80,.24,.008),1.6,2.)+.0022-.0060*sm(Ln-.012,Ln+.004,ts)[:,None]; end=max(((J['pose'][k][0][w]-Q[k]['lowerarm_r'][:3,3])@Q[k]['lowerarm_r'][:3,:3])[:,1].max() for k in SHAPES); print('the sleeve ends',round((Ln-end)*1000,1),'mm before the wrist',flush=True); hs=sm(min(end-.002,Ln-.030),Ln-.006,ts)[:,None]; hem=0*ts[:,None]; loc={}
+    H=Hand(p,'_l'); V=H.pose(LOOSE,3,(6,0,8,6)); W=np.zeros((len(V),len(BODY))); W[:,ix('lowerarm_l')]=H.W[:,-1]; W[:,ix('hand_l')]=1-H.W[:,-1]; bare['hand_l']=(V,H.F,four(W)[2])
+    _,gv,gf,gw,glove_seams,glove_col=GL.leather(p,'_r',GRIP,0,THUMB); bare['glove_r']=(gv,gf,four(gw)[2])
+    # the long cuff of the glove goes over the sleeve, and the sleeve goes into the cuff
+    f=R['lowerarm_r']; C=GL.Cuff(p,R,gv); cv,cf=C.mesh(); P0=cv@f[:3,:3].T+f[:3,3]; cn_,cm_=C.n; hs=sm(.030,.006,(C.L-cv[:,1]))[:,None]; from scipy.spatial import cKDTree as KD
+    W=np.zeros((len(P0),len(BODY))); W[:,ix('lowerarm_r')]=1; WG=np.stack([bare['glove_r'][2][i].mean(0) for i in KD(gv).query(P0,10)[1]]); W=four(W*(1-hs)+WG*hs)[2]; cuffs={k:P0 for k in SHAPES}
     for k in SHAPES:
-        A=Q[k]['lowerarm_r']; q=(J['pose'][k][0][w]-A[:3,3])@A[:3,:3]; top=girth(q,97); low_=girth(q,80,.22,.008); r=np.maximum(calm_(top,1.4,1.6),calm_(top,.6,.8)-.0006)+.0024; r=r*(1-hem)+(calm_(low_,.5,1.)+.0022)*hem; r=r*(1-hs)+wrist*hs; e_=sm(Ln-.128,Ln-.160,ts)[:,None]; r=(r+.0030*sm(Ln-.060,Ln-.110,ts)[:,None])*(1-e_)+(calm_(top,.5,.95)+.0040)*e_; tn=(Ln-ts)[:,None]; r=r-.0030*np.exp(-((tn-.050-.010*np.sin(an+.5)[None])/.0062)**2)*(.55+.45*np.sin(an+2.4)[None])-.0026*np.exp(-((tn-.083+.012*np.sin(an-.6)[None])/.0070)**2)*(.5+.5*np.sin(an+.4)[None])+.0016*np.exp(-((tn-.066)/.009)**2); sl=calm_(girth(q,45,.20,.008),.5,.9); g=np.concatenate([r,r[-1:]-.0009,np.minimum(r,sl)[-1:]-.0006,(np.minimum(r,sl)-.0022)[::-1][:5]]); tt=np.concatenate([ts,ts[-1:]-.0010,ts[-1:]-.0007,ts[::-1][:5]]); loc[k]=np.stack([np.cos(an)[None]*g,np.repeat(tt[:,None],48,1),np.sin(an)[None]*g],2).reshape(-1,3)
-        ii=np.clip(np.interp(-q[:,1],-ts,np.arange(24)),0,23); jj=(np.arctan2(q[:,2],q[:,0])%(2*np.pi))/(2*np.pi)*48; m=(q[:,1]<Ln-.05)&(q[:,1]>Ln-.160); i0=np.minimum(ii.astype(int),22); j0=jj.astype(int)%48; a_,b_=ii-i0,jj-jj.astype(int); rr=(r[i0,j0]*(1-a_)+r[i0+1,j0]*a_)*(1-b_)+(r[i0,(j0+1)%48]*(1-a_)+r[i0+1,(j0+1)%48]*a_)*b_; d=(rr-np.hypot(q[:,0],q[:,2]))[m]*1000; e=(rr-np.hypot(q[:,0],q[:,2]))[(q[:,1]<Ln-.152)&(q[:,1]>Ln-.164)]*1000; print('cuff',k,'mm over the sleeve: least %.1f middle %.1f most %.1f, at the edge %.1f to %.1f'%(d.min(),np.median(d),d.max(),e.min(),e.max()),flush=True)
-    F=grid(loc['guard'].reshape(-1,48,3),True,True)[1]; P0=loc['guard']@f[:3,:3].T+f[:3,3]; hs_=np.concatenate([hs[:,0],hs[-1:,0],hs[::-1][:6,0]]).repeat(48)[:,None]; from scipy.spatial import cKDTree as KD
-    W=J['W'][KD(J['V'][w]).query(P0,8)[1]] if False else np.stack([J['W'][w][i].mean(0) for i in KD(J['V'][w]).query(P0,12)[1]]); keep=np.zeros(len(BODY)); keep[[ix('lowerarm_r'),ix('upperarm_r')]]=1; W=W*keep; W/=W.sum(1,keepdims=True); W=W.reshape(-1,48,len(BODY)); W=np.repeat(W.mean(1,keepdims=True)*.5,48,1)+W*.5; W=W.reshape(-1,len(BODY)); WG=np.stack([gw[i].mean(0) for i in KD(gv).query(P0,10)[1]]); W=four(W*(1-hs_)+WG*hs_)[2]
-    cuffs={}
-    for k in SHAPES:
-        A=Q[k]['lowerarm_r']; V=loc[k]@A[:3,:3].T+A[:3,3]; V0=back(V,np.zeros_like(V)+[0,1,0],W,Q[k],R)[0]; V0=V0*(1-hs_)+(loc[k]@f[:3,:3].T+f[:3,3])*hs_; cuffs[k]=V0
-    S=np.full((len(P0),8),.06); y=np.concatenate([np.repeat(Ln-.165-ts,48),np.zeros(7*48)]); S[:,5]=-y-.006; S[:,6]=-y-.0095;  S[:,2]=np.concatenate([np.repeat(ts-Ln+.022,48),np.full(7*48,.06)]); cuff_seams=S; bare['cuff_r']=(cuffs['guard'],F,W)
+        J=big['jacket']; A=Q[k]['lowerarm_r']; w=sm(.25,.60,J['W'][:,ix('lowerarm_r')]+J['W'][:,ix('hand_r')]); v,n=J['pose'][k]; v2=C.tuck(v,A,w); J['pose'][k]=(v2,edge_way(v2,J['F'],J['V'])); q=(v2[w>.9]-A[:3,3])@A[:3,:3]; t=C.L-q[:,1]; r=np.hypot(q[:,0],q[:,2]); d=(GL.read(C.r,C.ts,q)-r)*1000; z=(t<GL.CUFF-.018)&(t>.05); o_=(t>GL.CUFF+.006)&(t<GL.CUFF+.016); print('cuff',k,'mm over the sleeve inside: least %.1f middle %.1f; the sleeve beside it stands out %.1f mm'%(d[z].min(),np.median(d[z]),-np.median(d[o_])),flush=True)
+    S=np.full((len(P0),8),.06); y=C.L-cv[:,1]; S[:,5]=np.where(np.arange(len(P0))<cn_*48,GL.CUFF-y-.006,.06); S[:,6]=np.where(np.arange(len(P0))<cn_*48,GL.CUFF-y-.0095,.06); S[:,2]=np.where(np.arange(len(P0))<cn_*48,y-.004,.06); cuff_seams=S; bare['cuff_r']=(P0,cf,W)
     masks=make_masks(p,big,Q); head=[(V,F) for n,(V,F) in masks['own' if WHO=='sterling' else 'club'].parts if n in ('wire','bib','lining')]; fl=p.J['foot_r'][1]; sk={q:np.concatenate([(move(socks[0],socks[2],R,Q[k])[socks[0][:,0]*sg>0]-Q[k]['foot'+q][:3,3])@Q[k]['foot'+q][:3,:3] for k in SHAPES]) for q,sg in (('_r',1),('_l',-1))}; shoes={(k,q):SH.shoe(kind,fl,sg,sk[q]) for k,kind in ((('shoe','club'),) if WHO=='hale' else (('shoe','low'),('high','high'))) for q,sg in (('_r',1),('_l',-1))}
     jobs=[]; names=['breeches','jacket','socks']+list(bare)
     for k in SHAPES:
@@ -194,7 +197,14 @@ def main(path):
         g=g*(1-on)+np.maximum(g,low)*on
         for _ in range(5): g=g*(1-on)+(.4*g+.6*(Aj@g))*on
         return g
-    lamp={n:pack([(even_hem if n=='jacket' else (lambda g:g))((big[n]['S'] if n in big else Sm['socks'][0] if n=='socks' else 1)@got[a][i]*(hemshade[a] if n=='breeches' else 1.)) if n in big or n=='socks' else got[a][i] for a in range(3)]) for i,n in enumerate(names)}
+    def soft_crook(g):
+        """inside a bent arm the shadow is soft and wide, never a dark stain"""
+        J=big['jacket']; Aj=around(J['F'],len(J['V'])); on=(sm(.4,.8,sum(J['W'][:,ix(k+q)] for k in ('upperarm','lowerarm') for q in ('_r','_l')))*.72)[:,None]; low=g
+        for _ in range(60): low=.3*low+.7*(Aj@low)
+        dark=sm(.0,.10,low[:,:1]-g[:,:1]); g=g+(low-g)*on*dark
+        for _ in range(4): g=g*(1-on)+(.4*g+.6*(Aj@g))*on
+        return g
+    lamp={n:pack([((lambda g:soft_crook(even_hem(g))) if n=='jacket' else (lambda g:g))((big[n]['S'] if n in big else Sm['socks'][0] if n=='socks' else 1)@got[a][i]*(hemshade[a] if n=='breeches' else 1.)) if n in big or n=='socks' else got[a][i] for a in range(3)]) for i,n in enumerate(names)}
     for i,name in enumerate(('breeches','jacket')):
         g=big[name]; V,F,W=g['V'],g['F'],g['W']; x,_,z=V.T; y=g['X'][3][:,0]; e=g['edge']; N0=normals(V,F); front=np.cos(np.arctan2(x/.135,-(z+.02)/.10)); S=np.full((len(V),8),.06); isarm=sum(W[:,ix(b+q)] for b in ('upperarm','lowerarm','hand') for q in ('_r','_l'))
         def limb(b):
@@ -248,7 +258,7 @@ def main(path):
     V,F,W=s.V,s.F,s.W; V=smooth(V,F,3,.5); o.put('shadow',V-normals(V,F)*.011,F,None,four(W)[2])
     V,F,W,kn=socks; S=np.full((len(V),8),.06); o.put('socks',V,F,None,W,S,None,np.stack([np.arctan2(V[:,2]+.03,np.abs(V[:,0])-.17)*.05,V[:,1]],1),None,None,lamp['socks'])
     for nm in bare:
-        V,F,W=bare[nm]; cc=np.concatenate([np.ones(24*48),np.full(48,.90),np.full(6*48,.50)])[:,None]*np.ones(3) if nm=='cuff_r' else None; S=np.full((len(V),8),.06); S=cuff_seams if nm=='cuff_r' else S; sh={}
+        V,F,W=bare[nm]; cc=np.concatenate([np.ones(cn_*48),np.full(48,.90),np.full((cm_-cn_-1)*48,.50)])[:,None]*np.ones(3) if nm=='cuff_r' else glove_col if nm=='glove_r' else None; S=np.full((len(V),8),.06); S=cuff_seams if nm=='cuff_r' else glove_seams if nm=='glove_r' else S; sh={}
         if nm=='cuff_r':
             n0=normals(V,F)
             for k in SHAPES: sh[k]=(0*V,0*V); sh[k+'_arm']=(cuffs[k]-V,normals(cuffs[k],F)-n0)
@@ -270,14 +280,6 @@ def main(path):
     if WHO!='hale': V,F=cap(p); o.put('cap',V,F,None,None,np.full((len(V),8),.06))
     else:
         (V,F),(v2,f2,n2,u2,c2)=HR.bob(p,MASK['hale'][0]); a=own([(V,F),(v2,f2)],.05); o.put('hair',V,F,light=a[0]); o.put('strands',v2,f2,n2,uv=u2,col=c2,light=pack([bake(v2,n2,[(V-normals(V,F)*.003,F)]+[(v,f) for n,(v,f) in masks['club'].parts if n in ('bib','strap','tongue','wire')],far=.07,n=48,eps=.004)]*3))
-    # an empty glove that lies on its palm: fingers to +x
-    H=Hand(p,'_r'); V=H.pose(((3,5,3),(4,6,4),(5,8,5),(6,9,6)),-11.0,(-14,-18,6,4)); V=V+normals(V,H.F)*.0034; V=smooth(V,H.F,4,.45); q=(V-H.o)@np.stack([H.y,-H.palm,-H.x],1); keep=q[:,0]>-.045; F=H.F[np.all(keep[H.F],1)]; nb=cKDTree(q[keep][:,[0,2]]).query_ball_point(q[:,[0,2]],.013); yk=q[keep][:,1]; low=np.array([yk[i].min() if len(i) else 0. for i in nb]); Ag=around(H.F,len(q))
-    for _ in range(14): low=.5*low+.5*(Ag@low)
-    q[:,0]+=.24*np.maximum(q[:,0]-.082,0); mz=q[keep&(np.abs(q[:,0]+.03)<.012),2].mean(); q[:,2]=mz+(q[:,2]-mz)*(1+.50*(1-sm(-.030,.066,q[:,0]))) # leather: long fingers, and a wrist as wide as the hand
-    q[:,1]=(q[:,1]-low)*np.interp(q[:,0],[-.05,.02,.08,.16],[.62,.74,.86,.92]); q[:,1]-=q[keep,1].min(); q[:,1]=np.maximum(q[:,1],.0004)*(1+.13*np.sin(q[:,0]*150+q[:,2]*38)*sm(-.045,-.030,q[:,0])*(1-sm(.030,.060,q[:,0]))) # nobody is inside: each finger and the palm lie flat on the wood
-    q[:,1]+=np.clip(.040-q[:,2],0,.10)*.40*sm(-.035,.045,q[:,0]) # the thumb lies under it and lifts this side: so you see every finger
-    an=np.linspace(0,2*np.pi,40,endpoint=False); e=q[keep]; e=e[e[:,0]<-.03]; cy,cz=(e[:,1].min()+e[:,1].max())/2,(e[:,2].min()+e[:,2].max())/2; ry,rz=np.ptp(e[:,1])/2+.001,np.ptp(e[:,2])/2+.0015; rows=[]
-    for k in np.linspace(0,1,18): rr=(rz+.0012)*(1.01+.62*k**.85); hy=(ry+.0010)*(1+.75*np.sin(np.pi*min(1,k*.85+.05))**1.2)*(1-.12*k); rows.append(np.stack([np.full(40,-.036-.125*k)+.006*np.sin(an)*k,np.sin(an)*hy*(1+.10*np.sin(k*7)*np.cos(an))+hy+.0008+ (cy-ry)*(1-k),np.cos(an)*rr+cz],1))
-    inn=[r.mean(0)+(r-r.mean(0))*[1,.92,.955] for r in rows[::-1][:10]]; Vc,Fc=grid(np.array([rows[0].mean(0)+(rows[0]-rows[0].mean(0))*[1,.70,.80]]+rows+inn),True,False); V,F=join((q,F),(Vc,Fc)); u=np.unique(F); new=-np.ones(len(V),int); new[u]=np.arange(len(u)); V,F=V[u],new[F]; F=F[:,::-1] if (normals(V,F)*(V-[0,V[:,1].mean(),0]))[V[:,0]>0][:,1].sum()<0 else F; N=normals(V,F); S=np.full((len(V),8),.06); S[:,5]=V[:,0]+.152; S[:,2]=np.where(V[:,0]<-.02,V[:,0]+.045,.06); o.put('glove_flat',V,F,N,None,S,shade([(V,F,N)],24,.07)[0])
+    V,F,N,S,c=GL.flat(p); o.put('glove_flat',V,F,N,None,S,shade([(V,F,N)],24,.07)[0],None,c) # an empty glove that lies on its palm
     print(o.sum)
 if __name__=='__main__': main(sys.argv[1])

@@ -10,6 +10,7 @@ Read `KEIKIS-CHECKLIST.md` first: before the work, and again before Keiki sees a
 - "A bit no lighting and shadowing like original" (the film of a whole bout). "Original" = their picture 01, `keikis-picture-01.jpg`
 - "Varga art style doesn't match the others, too detailed" = everybody is drawn like a comic: big calm areas, no spots, no grain
 - "All the characters body do still look a bit stiff" = its own branch, `look/bodies`
+- "Research on real fencing gloves and suits now they are too think and chubby" (29 December, after "Too skinny" on the 27th) = a fit body with thin cloth over it: `gloves-and-suits.md`
 
 ## What exists
 
@@ -21,13 +22,20 @@ Read `KEIKIS-CHECKLIST.md` first: before the work, and again before Keiki sees a
 | The bout: rules, numbers, how a person fences | `scenes/fencing/fencing_bout.gd`, `fencing_numbers.gd` (speed and all other numbers), `fencing_person.gd` |
 | The bout on the screen: view, calls, blade that never looks like a hit when it misses | `scenes/club/club_bout.gd` |
 | The bodies | `scenes/fencing/fencing_figure.gd` (Hale, Sterling, the member), `scenes/club/club_referee.gd` (Mr. Varga) |
-| Who wears what | `scenes/fencing/fencer_clothes.gd`, models in `scenes/club/people/` |
+| Who wears what | `scenes/fencing/fencer_clothes.gd`, models in `scenes/club/people/`, made by `tools/club/people/` (see "The clothes") |
 | Light | see below |
 
 **The light comes from one moon outside, 30 degrees high.** Beams, patches, long shadows and the light side of people all use the same direction: `WAY` in `club_patch.gdshaderinc` and in `club_hall.gd`. Change both or none, a check compares them.
 - Beams in the air: `club_beam.gdshader`. Patches: `club_patch.gdshaderinc`. Long shadows: `club_shade.gdshaderinc` + `club_shade.gd`. Walls and wood: `club_wall_light.gdshader`. Floor: `club_floor.gdshader`. Strip: `club_strip.gdshader`. People: `people/person_light.gdshaderinc`.
 - How strong each part is: `LOOK` at the top of `club_hall.gd`.
 - Why it is made this way, what it costs, numbers beside picture 01: `club-light.md`.
+
+**The clothes are their own layer over the body.** `tools/club/people/py/`:
+- `person.py`: the two figures, HALE and STERLING. Their joints go to `scenes/fencing/fencer_rest*.gd`.
+- `garment.py`: cuts breeches, jacket and socks, 2 to 12 mm wider than the body. `bcloth.py`: Blender's cloth falls over the body in three poses, first roughly, then with four times as many points and limp cloth. That second fall makes the folds.
+- `build.py`, `finish()`: clean hems, no padding. `keep_folds()` takes out the smallest ripples. `folds.py` draws a few more folds by hand, at half their old height.
+- After new clothes, look at the cord from near: it must come out from under the jacket (`CORD_AT` in `fencing_figure.gd`).
+- `glove.py`: the leather hand with one pad, the cuff (the sleeve goes into it), and the empty glove.
 
 ## Build and run
 
@@ -50,21 +58,22 @@ For the club alone: `test_fencing`, `test_club_bout`, `test_club_visit`, 3 minut
 
 **Pictures and films:** `tools/club/pictures/`, its README has every command.
 
-**The people again** (after a new pose, new clothes or a new head): `GODOT=/path/to/godot MAKEHUMAN=/path/to/mpfb2 tools/club/people/make_people.sh`, about 8 minutes. What it needs stands at its top. I ran its steps one by one during the work, not the whole file in one go after the last changes. If only the movement between the poses changes, you don't need it.
+**The people again** (after a new pose, new clothes or a new head): `GODOT=/path/to/godot MAKEHUMAN=/path/to/mpfb2 tools/club/people/make_people.sh`, about 25 minutes on 4 cores, nearly all of it for the falling cloth. What it needs stands at its top. I ran its steps one by one during the work, not the whole file in one go after the last changes. If only the movement between the poses changes, you don't need it.
 
 **The Windows build:** `CODE-GUIDE.md`, part 1.
 
 ## What is done
-- The whole evening can be played. All 20 checks passed on commit `0de7a66`. After it came only pages, pictures and picture tools.
+- The whole evening can be played. All 20 checks passed on 2 January 2027 with the new gloves and suits.
+- **Picture 14: thin clothes over a fit body, slim gloves.** Beside picture 01: `picture-14_beside_picture-01.jpg`, from near: `picture-14_gloves-and-suits.jpg`. What was researched and measured: `gloves-and-suits.md`.
 - The gear follows the American rules of September 2005, head to toe: `fencer-head-to-toe.md`. The calls and hand signs: `fencing-rules.md`.
-- Picture 13 has the new light. Beside picture 01: `picture-13_beside_picture-01.jpg`. In motion: `film_one-attack_10-seconds.mp4`.
+- Picture 13 has the new light, still with the thick clothes. Beside picture 01: `picture-13_beside_picture-01.jpg`. In motion: `film_one-attack_10-seconds.mp4`.
 - `film_whole-bout_light-of-picture-12.mp4` is a little older: its floor light is still too orange, and the bodies are the old ones.
 
 ## What waits on Keiki
-Asked on 28 December, 10:02 PM: is the light like your original now? No answer yet. It is not a yes to put the look into the whole evening.
+Asked on 28 December, 10:02 PM: is the light like your original now? No answer yet, but the next message was about the gloves and suits. Neither is a yes to put the look into the whole evening.
 
 ## What comes next
-1. After "yes": join with `look/bodies` (the new movement), and with `look/rules-2005` and `look/faces` when Keiki has said yes to those. Git finds no conflict with any of the three on paper. I have not run a joined game. Then run `make_people.sh` once, because folds and shadows in the folds are made for each pose.
+1. After "yes": join with `look/bodies` (the new movement), and with `look/rules-2005` and `look/faces` when Keiki has said yes to those. On paper Git finds no conflict with any of the three, apart from the models of the people (see below). I have not run a joined game. Then run `make_people.sh` once, because folds and shadows in the folds are made for each pose. **Important:** the models in `scenes/club/people/` changed on both branches, so Git will stop there: take any side, the script makes them new. Keep `tools/club/pose_out.gd` of THIS branch and add their line `fig._motion.life = 0.0` to it: the old file wrote the attack without the front foot, and `look/bodies` made its models with that.
 2. Look at the other views in the same light: practice, salute, Hale's own eyes, the lamp after a hit, the locker room, and how busy each one is (`tools/pictures/how-busy.py`).
 3. The two small signs on the locker cards (Rowe: a ticket hole, Renn: green computer paper) are built, but no zip has them yet.
 4. All 20 checks, a new film of the whole bout, a new Windows zip for Keiki.
@@ -73,9 +82,8 @@ Asked on 28 December, 10:02 PM: is the light like your original now? No answer y
 ## Known limits, and what nobody tested
 - **Speed:** never measured on Keiki's laptop (RTX 4060). F3 shows FPS, F5 changes High and Low. The club is drawn 1.5 times finer on High, that is about twice the work. One picture has about 3.4 million triangles. Beams and long shadows cost only 1 to 2 of 100 here, but I drew without a graphics card.
 - **The .exe** was never started on Windows by me. **Sounds** were never heard, only checked in code.
-- How busy: 6.4 in picture 13. The goal for rooms is 4.8, picture 01 itself has 7.0.
+- How busy: 6.5 in picture 14. The goal for rooms is 4.8, picture 01 itself has 7.0.
 - The bodies on this branch still move the old, stiffer way.
-- When Sterling's sword arm hangs down, a soft grey stays at the elbow, seen only at 5 times the size.
 - No proof found for some small things (list: `fencer-head-to-toe.md`, part 4). Tell Keiki, don't guess.
 - `club_shaft.gdshader` is not used any more. Not deleted, because Keiki decides about deleting.
 

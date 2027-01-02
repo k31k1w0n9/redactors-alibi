@@ -70,8 +70,8 @@ func is_lit(who: int) -> bool:
 	return _glow[who].visible
 
 
-## from = where the cord leaves the jacket, in the world. Call it every picture.
-func hold(who: int, from: Vector3, seen: bool) -> void:
+## from = where the cord leaves the jacket, out = the way out of the body there, both in the world. Call it every picture.
+func hold(who: int, from: Vector3, out: Vector3, seen: bool) -> void:
 	_cords[who].visible = seen
 	_plugs[who].visible = seen
 	if not seen:
@@ -81,8 +81,9 @@ func hold(who: int, from: Vector3, seen: bool) -> void:
 	var way: Vector3 = b - a
 	var back: Vector3 = Vector3(way.x, 0.0, way.z).normalized()
 	var side: Vector3 = back.cross(Vector3.UP)
-	var clip: Vector3 = a + back * 0.030 - Vector3(0.0, 0.012, 0.0) # the plug hangs in a clip at the edge of the jacket, so the pull of the reel never reaches the sword
+	var clip: Vector3 = a + back * 0.016 - Vector3(0.0, 0.012, 0.0) # the plug hangs in a clip at the edge of the jacket, so the pull of the reel never reaches the sword
 	var loop: PackedVector3Array = [a + side * 0.050 - back * 0.015 + Vector3(0.0, 0.030, 0.0), a + side * 0.050 + back * 0.030 - Vector3(0.0, 0.006, 0.0), a + side * 0.044 + back * 0.078 - Vector3(0.0, 0.050, 0.0), a + side * 0.016 + back * 0.098 - Vector3(0.0, 0.076, 0.0), a - side * 0.002 + back * 0.076 - Vector3(0.0, 0.046, 0.0), clip] as PackedVector3Array # the fencer's own cord comes out from under the jacket and hangs in a loop
+	loop.insert(0, loop[0] + Vector3(0.0, 0.030, 0.0) - global_basis.inverse() * out * 0.008) # starts under the jacket
 	var path: PackedVector3Array = _round(loop, 3)
 	way = b - clip
 	var first: int = path.size() - 1

@@ -194,9 +194,18 @@ func landing_place(foe: Node3D, which: int, f: Bout.Fencer, arm_is_long: bool) -
 	return places[_landed]
 
 
+## Seen from the hips: right under the edge of each jacket. New clothes = look at it again from near.
+const CORD_AT: Dictionary = {&"hale": Vector3(-0.045, 0.044, 0.122), &"sterling": Vector3(-0.045, 0.032, 0.110)}
+
+
 ## Where the cord comes out under the edge of the jacket, at the back, in the world.
 func cord_place() -> Vector3:
-	return to_global(_bone[&"pelvis"] * Vector3(-0.045, 0.030, 0.122))
+	return to_global(_bone[&"pelvis"] * (CORD_AT[_clothes.body] as Vector3))
+
+
+## The way out of the body at that place, in the world.
+func cord_out() -> Vector3:
+	return global_basis * _bone[&"pelvis"].basis.z
 
 
 func tip() -> Vector3:

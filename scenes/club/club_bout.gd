@@ -561,8 +561,8 @@ func _lamps_out() -> void:
 ## The cord goes from the reel at the end of the strip to each fencer's back.
 func _hold_cords() -> void:
 	if machine != null:
-		machine.hold(0, _you.cord_place(), _you.visible)
-		machine.hold(1, _other.cord_place(), _other.visible)
+		machine.hold(0, _you.cord_place(), _you.cord_out(), _you.visible)
+		machine.hold(1, _other.cord_place(), _other.cord_out(), _other.visible)
 
 
 # --- the few words on the screen ------------------------------------------------------------------------------

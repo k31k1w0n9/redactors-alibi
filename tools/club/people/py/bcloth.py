@@ -1,5 +1,5 @@
 """the clothes fall over the moving body with Blender's cloth. bcloth.py <pose> : first the breeches, then the jacket over them"""
-import sys,struct,time,bpy; from garment import *; from bodymap import *
+import sys,os,struct,time,bpy; from garment import *; from bodymap import *
 PAR={'spine_01':'pelvis','spine_02':'spine_01','spine_03':'spine_02','neck_01':'spine_03','head':'neck_01'}
 for q in ('_r','_l'): PAR.update({'clavicle'+q:'spine_03','upperarm'+q:'clavicle'+q,'lowerarm'+q:'upperarm'+q,'hand'+q:'lowerarm'+q,'thigh'+q:'pelvis','calf'+q:'thigh'+q,'foot'+q:'calf'+q})
 def between(R,P,t):
@@ -63,10 +63,19 @@ def longer(s,V,W,arm=.065,leg=.050,body=.035):
     O[:,1]+=(1-A)*(1-L)*np.maximum(V[:,1]-y0,0)*body; O[:,1]+=A*(s.p.J['upperarm_r'][1]-y0)*body; return O
 def dress(pose,p,s,Q,bend=(12.,24.),shrink=(.0,.010)):
     P=Q[pose]; R=s.R; V,F,X=s.breeches; W,low,kn,y=X; B=soft(move(s.skin,s.W,R,P),s.F,P)
-    pin=np.maximum(sm(.022,.006,low[:,0]),sm(1.00,1.03,y[:,0])); b=fall(pose+'_breeches',V,F,W,pin,[(B,s.F)],R,P,cut=longer(s,V,W),bend=bend[0],shrink=shrink[0])
-    V2,F2,X2=s.jacket; W2,h,a,y2=X2; iw=h[:,0]; fore=W2[:,[ix('lowerarm_r'),ix('lowerarm_l')]].sum(1)>.6; neck=(y2[:,0]>1.44)&~fore
-    pin=np.where(fore|neck,sm(.022,.006,iw),sm(.012,.0,iw)*.4); j=fall(pose+'_jacket',V2,F2,W2,pin,[(B,s.F),(b,F)],R,P,cut=longer(s,V2,W2),bend=bend[1],shrink=shrink[1])
-    np.savez(f'/tmp/raw_{WHO}_{pose}.npz',b=b,j=j,B=B); return b,j
+    V2,F2,X2=s.jacket; W2,h,a,y2=X2; old=f'/tmp/raw_{WHO}_{pose}.npz'
+    if os.environ.get('ONLYFINE'): q=np.load(old); b,j=q['b'],q['j']
+    else:
+        pin=np.maximum(sm(.022,.006,low[:,0]),sm(1.00,1.03,y[:,0])); b=fall(pose+'_breeches',V,F,W,pin,[(B,s.F)],R,P,cut=longer(s,V,W),bend=bend[0],shrink=shrink[0])
+        iw=h[:,0]; fore=W2[:,[ix('lowerarm_r'),ix('lowerarm_l')]].sum(1)>.6; neck=(y2[:,0]>1.44)&~fore
+        pin=np.where(fore|neck,sm(.022,.006,iw),sm(.012,.0,iw)*.4); j=fall(pose+'_jacket',V2,F2,W2,pin,[(B,s.F),(b,F)],R,P,cut=longer(s,V2,W2),bend=bend[1],shrink=shrink[1])
+    if os.environ.get('FINE','1')=='0': np.savez(f'/tmp/raw_{WHO}_{pose}.npz',b=b,j=j,B=B); return b,j
+    # second time, with four times as many points and a cloth that is thin and limp: now it makes its own sharp small folds where the body bends
+    N=dict(stiff=float(os.environ.get('STIFF',40)),shear=float(os.environ.get('SHEAR',12)),bend=float(os.environ.get('BEND',8.)),mass=.25,air=2.,gravity=float(os.environ.get('GRAV',1.)),steps=int(os.environ.get('STEPS',26)),quality=8,own=True,gap=.0022,friction=12); long_=[float(q) for q in os.environ.get('LONG','.050,.042,-.015').split(',')]
+    Sb,Fb=loop(F,len(V)); Sj,Fj=loop(F2,len(V2)); Vb,Vj,Wb,Wj=Sb@V,Sj@V2,Sb@W,Sj@W2; lb,yb=(Sb@low)[:,0],(Sb@y)[:,0]
+    pin=np.maximum(sm(.018,.006,lb),sm(1.00,1.03,yb)); bf=fall(pose+'_breeches_fine',Vb,Fb,Wb,pin,[(B,s.F)],R,P,start=Sb@b,cut=longer(s,Vb,Wb,*long_),**N)
+    iw=(Sj@h)[:,0]; fore=Wj[:,[ix('lowerarm_r'),ix('lowerarm_l')]].sum(1)>.6; neck=((Sj@y2)[:,0]>1.44)&~fore; pin=np.where(neck,sm(.022,.006,iw),np.where(fore,sm(.006,.0,iw)*.5,sm(.010,.0,iw)*.4)); jf=fall(pose+'_jacket_fine',Vj,Fj,Wj,pin,[(B,s.F),(bf,Fb)],R,P,start=Sj@j,cut=longer(s,Vj,Wj,*long_),**N)
+    np.savez(os.environ.get('OUT',old),b=b,j=j,B=B,bf=bf,jf=jf,Fb=Fb,Fj=Fj); return bf,jf
 if __name__=='__main__':
     p=Person(**FENCER); s=Suit(p); print('jacket',len(s.jacket[0]),'breeches',len(s.breeches[0]),'socks',len(s.socks[0]))
     for k in sys.argv[1:]: dress(k,p,s,poses())

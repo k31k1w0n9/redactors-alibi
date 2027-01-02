@@ -2,7 +2,7 @@
 
 Keiki, 27 December, 22:14: "Can u remember every time I tell u to improve stuff my suggestion advice and thinking process so that u can hv a plan before doing stuff and before handing me the final results so less minor mistakes needed me to point out"
 
-Every AI that works on The Redactor's Alibi reads this page **before** the work and **again** before Keiki sees the result. Each time Keiki points something out, add one line to part 4, and a new check to part 3 if none of them would have caught it.
+Every Claude that works on The Redactor's Alibi reads this page **before** the work and **again** before Keiki sees the result. Each time Keiki points something out, add one line to part 4, and a new check to part 3 if none of them would have caught it.
 
 ## 1. How Keiki looks at things
 
@@ -62,6 +62,7 @@ Look at the normal size first, then at 5 times the size, from more than one side
 - [ ] Not stiff: do hips, back, shoulders and head each do their own small part, one after the other, or does the trunk move like one block? Shoulders and hips not always level, weight on one leg, breathing. Look at a strip of pictures from the side, and at the body as grey clay. Everybody, also people who only sit and talk
 - [ ] Hands really hold what they hold
 - [ ] Clothes: collar, cuffs and folds lie on the body
+- [ ] Clothes are thin and lie over a body: hold sleeves, waist, thighs and glove beside the reference and measure them (not only the face). No round tubes with round ends, no felt: a sleeve ends flat and open, the waist goes in, you see every finger in a glove. "Too skinny" gets a fitter body, never thicker cloth (`look/gloves-and-suits.md`)
 
 **Fencing (Keiki fences)**
 - [ ] The hand is inside the guard, the blade is thin, the tip is where the rules allow it
@@ -114,3 +115,4 @@ Look at the normal size first, then at 5 times the size, from more than one side
 | 28 Dec | "A bit no lighting and shadowing like original" (the film of a whole bout, beside picture 01) | New check: light and shadow on their own, also in black and white and in motion. I had checked only moves, hits and hands |
 | 28 Dec | "All the characters body do still look a bit stiff research on human biology and structure of 3d human modeling like the points of each limbs movement" | New check: not stiff. Real joints first, then the movement |
 | 28 Dec | "From video why when open the door, therers a second door behind it" | New check: is every thing there only once. The film script had put two rooms into one place, the game was right |
+| 29 Dec | "Research on real fencing gloves and suits now they are too think and chubby, and read blender guide and watch blenders tutorial ... before start working and refining" (two days after "Too skinny") | New check: clothes are thin and lie over a body. I had made the clothes thicker when the body was too thin |

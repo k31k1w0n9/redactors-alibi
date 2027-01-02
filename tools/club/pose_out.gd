@@ -28,6 +28,9 @@ func _run() -> void:
 		fig.salute = POSES[pose][3]
 		for i: int in 200:
 			fig._time = 0.0
+			if POSES[pose][0] > 0.0: # the feet stand where the attack ends: here no time goes by in which they could go there
+				fig._front.put(Vector3(b.a.own + Bout.FRONT_FOOT + 0.86 * POSES[pose][0], 0.0, 0.03))
+				fig._rear.put(Vector3(b.a.own + Bout.REAR_FOOT - 0.04 + 0.16 * smoothstep(0.4, 1.0, POSES[pose][0]), 0.0, -0.06))
 			fig.show_fencer(b.a, 1.0 / 60.0, false, fig.to_global(Vector3(2.4, 1.15, 0.1)), false)
 		var bones: Dictionary = {}
 		for id: StringName in fig._bone:
