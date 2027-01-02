@@ -17,7 +17,7 @@ Everybody's calm face is the face from before. Nothing in it was changed.
 - `scenes/world/talking_face.gd` sits under a person of the talk scene. `InterrogationBay3D` tells it the state (`COMPOSED`, `EVASIVE`, `DECEPTION`, `TRAP_SPRUNG`), and the signal `line_spoken` of the talk moves the mouth.
 - Eyes and brows go first, the mouth follows 0.1 seconds later. After 3 seconds the shock gets smaller, but it stays a little.
 - Blinks: about 17 a minute, fewer while somebody lies, more right after it.
-- While Reyes lies, the ribbed glass slides in front of him, so his smile is only seen for a moment. Sterling has no glass.
+- While Reyes lies, the ribbed glass slides in front of him. It is there after 0.2 seconds, so his smile is nearly hidden. Idea, not built and not asked yet: the glass waits half a second. Sterling has no glass.
 - Leah: `scenes/world/morning_desk_3d.gd`. Serious words (smile 0) bring the worried look.
 - A head without these shapes still works: the face then stays as it is.
 - Check: `godot --headless --path . --script res://tests/test_talking_faces.gd`
