@@ -85,6 +85,8 @@ Asked on 28 December, 9:52 PM: does anybody still look stiff? No answer yet. If 
 1. After Keiki's yes: join `look/bodies` with `club/fencing-hall` (its new light, commit `0de7a66`). Git joins them without a conflict on paper. I have not run the joined game.
 2. After joining, run `make_people.sh` once. Folds and the light in the folds are made for the pose.
 3. When the faces branch comes in: run `give_joints.py reyes` and then `make_clothes.sh reyes` again, or the old face comes back. The same for every new head.
+   I tried it in a test folder with the heads of `look/faces` at `9a7d080`: both tools run, and all new looks of the faces are kept (Reyes 8, Sterling 8, Leah 4). Git joins the two branches without a conflict on paper. The joined game itself is not run yet.
+   In the joined game `GLB_REYES` must be `char_reyes_1968_v4.glb`, `GLB_MARSH` `char_marsh_office_v3.glb`, and Leah `char_leah_1968_v3.glb`.
 4. Then all checks, and a new film of a whole bout.
 
 ## The second door in the film
