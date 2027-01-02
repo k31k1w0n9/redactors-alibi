@@ -78,6 +78,8 @@ var _talk: float = 0.0
 var _talk_for: float = 0.0
 var _smile: float = 0.0
 var _smile_to: float = 0.0
+var _worry: float = 0.0                    # her brows, when the words are serious
+var _worry_to: float = 0.0
 var _mug: Node3D
 var _steam: MeshInstance3D
 var _badge: Node3D
@@ -337,6 +339,10 @@ func _live(delta: float) -> void:
 		_shape("blink", sin(PI * minf(_blink, 1.0)))
 		if _blink >= 1.0:
 			_blink = -1.0
+	if _talk_for > 0.0:
+		_worry_to = 0.0 if _smile_to > 0.0 else 0.85
+	_worry = move_toward(_worry, _worry_to, delta * 1.4)
+	_shape("worry", _worry)
 	_talk_for = maxf(0.0, _talk_for - delta)
 	var mouth: float = absf(sin(_time * 11.0) * sin(_time * 4.3 + 0.8)) if _talk_for > 0.0 else 0.0
 	_talk = lerpf(_talk, mouth, 1.0 - exp(-delta * 18.0))
