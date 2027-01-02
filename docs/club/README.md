@@ -2,7 +2,7 @@
 
 Read `KEIKIS-CHECKLIST.md` first: before the work, and again before Keiki sees a picture. Then `HANDOFF.md` and `CODE-GUIDE.md` in the top folder.
 
-**GitHub:** branch `club/fencing-hall`. It holds the whole game: everything of `gameplay/core-loop-fixes`, all new rooms of `look/keiki-pictures`, and the club on top. Take its newest commit. Nothing is in `main`. Research, pictures and films of the club: `docs/club/`. Where a comment in the code says `look/...md`, the page is in `docs/club/`.
+**GitHub:** branch `club/fencing-hall`. It holds the whole game: all new rooms, the club, and since 2 January 2027 also everything of `look/rules-2005` (words of 2005, clue photos, doors, keys, the new hall). Take its newest commit. Nothing is in `main`. Research, pictures and films of the club: `docs/club/`. Where a comment in the code says `look/...md`, the page is in `docs/club/`.
 
 ## What Keiki wants (their own words)
 - "Build the club". Épée. "Follow the correct fencing rule like using engarde pret allez etc."
@@ -76,7 +76,7 @@ For the club alone: `test_fencing`, `test_club_bout`, `test_club_visit`, 3 minut
 Asked on 28 December, 10:02 PM: is the light like your original now? No answer yet, but the next message was about the gloves and suits. Neither is a yes to put the look into the whole evening.
 
 ## What comes next
-1. After "yes": join with `look/bodies` (the new movement), and with `look/rules-2005` and `look/faces` when Keiki has said yes to those. On paper Git finds no conflict with any of the three, apart from the models of the people (see below). I have not run a joined game. Then run `make_people.sh` once, because folds and shadows in the folds are made for each pose. **Important:** the models in `scenes/club/people/` changed on both branches, so Git will stop there: take any side, the script makes them new. Keep `tools/club/pose_out.gd` of THIS branch and add their line `fig._motion.life = 0.0` to it: the old file wrote the attack without the front foot, and `look/bodies` made its models with that.
+1. `look/rules-2005` is joined (Keiki, 2 January: "Yes, merge it"). `look/bodies` (movement, clothes) and `look/faces` come in later, together with the new heads: joined today they bring the old faces back. I tried both on my own computer: the only real conflicts are the models of the people and `tools/club/pose_out.gd` (see below). Then run `make_people.sh` once, because folds and shadows in the folds are made for each pose. **Important:** the models in `scenes/club/people/` changed on both branches, so Git will stop there: take any side, the script makes them new. Keep `tools/club/pose_out.gd` of THIS branch and add their line `fig._motion.life = 0.0` to it: the old file wrote the attack without the front foot, and `look/bodies` made its models with that.
 2. Look at the other views in the same light: practice, salute, Hale's own eyes, the lamp after a hit, the locker room, and how busy each one is (`tools/pictures/how-busy.py`).
 3. The two small signs on the locker cards (Rowe: a ticket hole, Renn: green computer paper) are built, but no zip has them yet.
 4. All 20 checks, a new film of the whole bout, a new Windows zip for Keiki.

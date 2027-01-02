@@ -203,7 +203,7 @@ For comparison: Case 1 has 680 words now, and the whole morning at your desk may
 
 **Use again**
 
-- The bout: times, sounds, both ways to fence, and most rules (`scenes/fencing/` on branch `test/fencing-bout`). What changes there is in `fencing-rules.md`, part 5. Sterling = person A. The other member = person B. The two people you see when you come in are A against B, played by the same code (it can do that, but I haven't tried it)
+- The bout: times, sounds, both ways to fence, and most rules (`scenes/fencing/`). What changes there is in `fencing-rules.md`, part 5. Sterling = person A. The other member = person B. The two people you see when you come in are A against B, played by the same code (it can do that, but I haven't tried it)
 - Black card, people board, talk boxes, handwriting, [E] and the close look at a thing, the clue page
 - The map on the wall, the old computer (the story's year is 2005), Reyes's sitting body and the head scripts for Mr. Varga
 

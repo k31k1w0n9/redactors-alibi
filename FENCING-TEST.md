@@ -6,8 +6,8 @@ One plain épée bout to play. Only a test: nothing in the game opens it, and no
 
 ## Where it is
 
-- Branch `test/fencing-bout` on GitHub, on top of `cecbced` (test-11). It is not in `gameplay/core-loop-fixes`.
-- Copy of the branch in Keiki's project files: `redactors-alibi/game-branch/test_fencing-bout.bundle`. It needs commit `cecbced`.
+- In the branch `club/fencing-hall`, in `scenes/fencing/`, a little newer than here: the referee says "En garde! Prêts? Allez!" now. The first version had its own branch, `test/fencing-bout`. Nothing in it is missing in the club branch.
+- Copy of that old branch in Keiki's project files: `redactors-alibi/game-branch/test_fencing-bout_whole-branch.bundle`. It needs commit `cecbced`.
 - Small Windows zip (37 MB, only this test): `redactors-alibi/build/TheRedactorsAlibi-Fencing-Test-1-Windows.zip`
 - Clip and pictures: `redactors-alibi/pictures/fencing/`
 

@@ -17,9 +17,10 @@ Sterling was called Marsh until Dec 27, so file names still say marsh.
 
 ## 1. Get the right version first
 
-- Private repo `k31k1w0n9/redactors-alibi`, branch `look/keiki-pictures`, the newest commit. It is test-14. If you can't see this branch on GitHub, it isn't pushed yet: ask me. The branch `gameplay/core-loop-fixes` is older (test-11 and an unfinished Office 304).
+- Private repo `k31k1w0n9/redactors-alibi`, branch **`club/fencing-hall`**, the newest commit. Since 2 January 2027 it has everything that is finished in one place: test-14 (all new rooms), the fencing club, and the words, clue photos, doors, keys and the hall of October 2005. Two other branches are still being worked on: `look/bodies` (movement, clothes, new heads) and `look/faces` (faces and looks). Don't join them yourself, ask me.
+- Four old branches may still be on GitHub: `visuals/target-pictures`, `gameplay/core-loop`, `gameplay/core-loop-fixes` and `test/fencing-bout`, and also `look/rules-2005`. Everything in them is in `club/fencing-hall` already. Don't build on them.
 - `main` and your own older copy are out of date. Don't mix them into this branch.
-- **How to see that you have the right one:** the title page says "Nobody started the game." If it says "Start game" or "Do not start the game", you have an old version. In the hall of City Hall hangs a camera, and a shelf with seven post boxes. If they are missing, you have test-11 or older. If the hall ends right beside the door of Office 304, you have test-12. If Office 304 has no window beside its door, you have test-13.
+- **How to see that you have the right one:** the title page says "Nobody started the game." If it says "Start game" or "Do not start the game", you have an old version. In the hall of City Hall hangs a camera, and a shelf with seven post boxes. If they are missing, you have test-11 or older. If the hall ends right beside the door of Office 304, you have test-12. If Office 304 has no window beside its door, you have test-13. If City Hall's hall has no elevator, you have a version from before 2 January 2027.
 - If your folder has changes that are not saved in git, stop and show me. Don't throw them away.
 
 ## 2. Step 0: look, don't touch
@@ -173,7 +174,7 @@ I said yes to these parts **in the story**. That is not a yes to build them. The
 
 #### Step A: One fencing bout, very plain
 
-**A first plain test is on its own branch, `test/fencing-bout`.** Read FENCING-TEST.md there. Ask me how it feels before you build anything here.
+**This is built.** First as a plain test (`scenes/fencing/fencing_test.tscn`, see FENCING-TEST.md), then as the whole club evening in `scenes/club/`, on the branch `club/fencing-hall`. Read `docs/club/README.md` before you change anything here. The text below is the first plan.
 
 A grey room and two simple figures. No club, no music, no story. It starts on its own, so I can try it without playing Case 1.
 
@@ -201,7 +202,7 @@ Only small things. No new room and no new clue card.
 
 - Reyes says a few words before the sharp heels: "First soft steps. Then a fall. I was afraid, so I stayed quiet."
 - A small black fingerprint on Victor's note, and Leah puts the tea down with her left hand
-- The fax machine starts by itself while the player looks around: "To V. Lindholm: You were right. I found it. Call me." In the bin lies a paper ball: "No such day." Hale only writes: "Not now."
+- The fax machine starts by itself while the player looks around: "To V. Lindholm: You were right. I found it. Call me. No e-mail." In the bin lies a paper ball: "No such day." Hale only writes: "Not now."
 
 The new words need a little room: Case 1 has a limit of 680 words now. Tell me the new number before you change the check. No date, no month and no room number on the fax or on the tapes.
 
@@ -222,7 +223,8 @@ The new words need a little room: Case 1 has a limit of 680 words now. Tell me t
 One fencing hall and one small room with lockers. It opens when the player has read Sterling's club bill, on Wednesday evening, before the report at 22:14. I said "Build the club" on 27 December, and Claude has built it, so please keep it and don't build it twice. The scenes are in `scenes/club/` and `scenes/fencing/`, every line is in `data/locale/club_en.csv`, and `tests/test_club_visit.gd` plays the whole evening.
 
 - Mr. Varga, the old teacher, lets you in, because he always has one glove too many: "Always one too many. I don't know why. So today it is for you." No name and no computer lets you in
-- The locker "M. Hale" with a glove for the left hand
+- That extra glove is for the left hand, and no other glove looks like it (white, black finger tips, ribbed patch). It is the only hint glove. You get a plain old one for the right hand
+- The locker "M. Hale" has no glove: only the name card, a mask and a white jacket
 - Mr. Varga shows how to fence, and he is the referee: "En garde! Prêts? Allez!" His book says "Varga 5 : 0 Sterling. Her attacks: 0" on Tuesday at 21:00
 - One bout with Sterling. She always attacks first, so it was not Sterling on Tuesday. She keeps her mask on, also for the salute
 

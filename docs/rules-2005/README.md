@@ -2,7 +2,7 @@
 
 Read `KEIKIS-CHECKLIST.md` first: before the work, and again before Keiki sees a picture.
 
-**GitHub:** branch `look/rules-2005`. It starts from commit `a0aff7b` of the club branch, so the club (without its newest light), all rooms and both cases are inside. Nothing is in `main`. No pull request.
+**GitHub:** since 2 January 2027 all of this is in the branch `club/fencing-hall` (Keiki: "Yes, merge it"). Before, it had its own branch, `look/rules-2005`. Nothing is in `main`. No pull request.
 All pages and pictures named here are in `docs/rules-2005/` on the branch, also a copy of `KEIKIS-CHECKLIST.md` from 28 December.
 
 ## What Keiki wants (their own words)
@@ -63,8 +63,8 @@ godot --path .
 
 ## What comes next
 1. Put `changes-for-the-story-doc.md` into `STORY.md` and the story document. It says which lines are not right any more (for example: Room 303 is now across from Victor's office, not next to it).
-2. Join the four branches: `look/rules-2005`, `club/fencing-hall`, `look/bodies`, `look/faces`. I tried `look/rules-2005` with each of the other three: Git finds no conflict. Nobody has run the joined game yet. After joining: import, all checks, play both cases.
-3. In the club: its book must say 9:00 (the words say so already), and `tests/test_club_visit.gd` should also forbid "8:56" in club texts. "Is she ill?" is British, Americans say "Is she sick?".
+2. Join `look/bodies` and `look/faces` too, when the new heads are ready (`look/rules-2005` is in the club branch since 2 January 2027). After joining: import, all checks, play both cases.
+3. Done in the joined game: the club's book says "Tuesday, 9:00 PM" and "Is she sick?". Seen in the real game on 2 January 2027.
 4. In Case 5, the door of Room 303 must come into the empty part of the wall, north of the post boxes.
 
 ## Weak proof, so be careful
