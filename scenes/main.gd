@@ -46,6 +46,7 @@ func _ready() -> void:
 	_interrogation_hud.case2_requested.connect(_start_case2_flow)
 	_interrogation_hud.ending_requested.connect(_play_case2_ending)
 	_interrogation_hud.case3_breach_requested.connect(_on_case3_breach_triggered)
+	_interrogation_hud.line_spoken.connect(_bay.face_says)
 
 	_redaction_hud.exit_requested.connect(_exit_redaction_desk)
 	_redaction_hud.open_ledger_requested.connect(func() -> void: ScreenStack.push_screen(_ledger_modal))

@@ -66,6 +66,8 @@ func _ready() -> void:
 	_build_booth()
 	_build_suspect_rigs()
 	_build_sliding_glass()
+	TalkingFace.for_person(_marsh_rig)
+	TalkingFace.for_person(_reyes_rig)
 	_build_camera_and_lights()
 	set_suspect(&"marsh")
 	set_glass_state(&"COMPOSED", true)
@@ -111,6 +113,17 @@ func open_marshs_safe(is_open: bool) -> void:
 	_marsh_office.open_safe(is_open)
 
 
+## The face of the person who sits here now. null = this head has no shapes for other looks
+func _face() -> TalkingFace:
+	return _active_rig.get_node_or_null("TalkingFace") as TalkingFace if _active_rig != null else null
+
+
+## A new line of the talk: the mouth moves as long as it takes to say it. 0 letters = it is your turn
+func face_says(letters: int) -> void:
+	if _face() != null:
+		_face().says(letters)
+
+
 func _find_bone_any(skel: Skeleton3D, candidates: PackedStringArray) -> int:
 	for candidate: String in candidates:
 		var idx: int = skel.find_bone(candidate)
@@ -136,6 +149,8 @@ func _on_integrity_changed(current: int, max_value: int) -> void:
 
 
 func set_glass_state(state: StringName, instant: bool = false) -> void:
+	if _face() != null:
+		_face().go_to(state, instant or not is_inside_tree())
 	# right end of the pane, seen from the detective's chair
 	var target_x: float = -0.66
 	var target_dist: float = 0.006

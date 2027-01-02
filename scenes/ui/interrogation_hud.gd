@@ -7,6 +7,7 @@ extends Control
 ## - Case 2: three rows of papers: what Sterling said, what the report said, and what is true. You pick one from each.
 
 signal exit_requested()
+signal line_spoken(letters: int) # the other person says something. 0 = it is your turn now
 signal encounter_requested(encounter_id: StringName)
 signal ledger_requested()
 signal case2_requested()
@@ -357,6 +358,7 @@ func _on_line_shown(speaker: StringName, line_key: StringName, state_tag: String
 		var link: String = CaseState.get_breach_board_link_words()
 		text = tr(String(node["line_key_no_link"])) if link == "" else text % link
 	_line_label.text = text
+	line_spoken.emit(text.length())
 	_prompt_strip.visible = false
 	_apply_state_badge(state_tag)
 	_clear_choices()
@@ -369,6 +371,7 @@ func _on_press_shown(speaker: StringName, line_key: StringName) -> void:
 	_play_sfx(&"play_ui_click")
 	_set_speaker(String(speaker))
 	_line_label.text = tr(String(line_key))
+	line_spoken.emit(_line_label.text.length())
 
 
 func _on_command_dispatched(cmd: StringName, args: Array) -> void:
@@ -388,6 +391,7 @@ func _on_command_dispatched(cmd: StringName, args: Array) -> void:
 func _on_evidence_prompt(prompt_key: StringName, _choices: Array[Dictionary]) -> void:
 	_prompt_label.text = tr(String(prompt_key))
 	_prompt_strip.visible = true
+	line_spoken.emit(0)
 	_next_btn.visible = false
 	_clear_choices()
 	var question := StringName("%s/%s" % [_current_encounter, _runner.get_current_node()])
@@ -540,6 +544,7 @@ func _on_trap_prompt(
 ) -> void:
 	_prompt_label.text = tr(String(prompt_key))
 	_prompt_strip.visible = true
+	line_spoken.emit(0)
 	_next_btn.visible = false
 	_clear_choices()
 	var question := StringName("%s/%s" % [_current_encounter, _runner.get_current_node()])
