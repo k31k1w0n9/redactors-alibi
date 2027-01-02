@@ -190,10 +190,12 @@ def main(path):
         d=cKDTree(J['pose'][k][0][r]).query(big['breeches']['pose'][k][0])[0]; return 1-(.42*np.exp(-(d/.010)**2)+.14*np.exp(-(d/.030)**2))[:,None]
     hemshade=[contact(k) if WHO=='sterling' else 1. for k in SHAPES]
     Ac=around(bare['cuff_r'][1],len(bare['cuff_r'][0])); ic=names.index('cuff_r')
-    for a in range(3): # the light on the cuff is as calm as on the sleeve
-        g_=got[a][ic]
-        for _ in range(9): g_=.45*g_+.55*(Ac@g_)
-        got[a][ic]=g_
+    Ah=around(bare['hand_l'][1],len(bare['hand_l'][0])); ih=names.index('hand_l')
+    for a in range(3): # the light on the cuff and on the bare hand is as calm as on the sleeve: no hard edge over the knuckles
+        for i_,A_ in ((ic,Ac),(ih,Ah)):
+            g_=got[a][i_]
+            for _ in range(9): g_=.45*g_+.55*(A_@g_)
+            got[a][i_]=g_
     def even_hem(g):
         """no single dark spot at the lower edge of the jacket: a point is never much darker than the points around it"""
         J=big['jacket']; Aj=around(J['F'],len(J['V'])); on=(rim_far(J['V'],J['F'])<.020)[:,None]*1. if np.ndim(g)>1 else (rim_far(J['V'],J['F'])<.020)*1.; low=g

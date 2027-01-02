@@ -26,7 +26,7 @@ func _initialize() -> void:
 	for check: String in [
 		"_check_marsh_is_not_in_her_office", "_check_the_map_shows_the_way", "_check_the_whole_evening", "_check_the_locker_first", "_check_you_can_win",
 		"_check_you_can_leave_and_come_back", "_check_the_menu_stops_the_club", "_check_no_way_out_leaves_the_club_behind", "_check_old_saved_games",
-		"_check_saving_inside", "_check_two_gloves", "_check_the_locker_cards", "_check_the_score_sheet", "_check_nobody_is_in_your_locker", "_check_the_evening_in_city_hall", "_check_the_words",
+		"_check_saving_inside", "_check_two_gloves", "_check_the_locker_cards", "_check_the_score_sheet", "_check_nobody_is_in_your_locker", "_check_the_light_is_everywhere", "_check_the_evening_in_city_hall", "_check_the_words",
 	]:
 		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
 			continue
@@ -518,6 +518,30 @@ func _check_nobody_is_in_your_locker() -> void:
 	await process_frame
 	await process_frame
 	_assert(light.visible and light.light_energy > 0.5, "The open locker is dark")
+	_finished = true
+
+
+## The cold light from outside is not only in the hall. In the locker room it comes in over the back door and falls on the floor in front of your locker,
+## the old lamp is weaker than it, and Mr. Varga's skin is warm in all this blue.
+func _check_the_light_is_everywhere() -> void:
+	await _to_the_club()
+	var lockers: ClubLockers = _club().get("lockers")
+	var light: SpotLight3D = lockers.get_node("AlleyLight")
+	var glass: Rect2 = ClubLockers.GLASS
+	_assert(glass.position.y > ClubLockers.FLOOR + ClubLockers.DOOR_HIGH + ClubParts.CASING and glass.end.y < ClubLockers.HIGH - 0.2, "The small window does not fit over the back door")
+	_assert(glass.position.x > ClubLockers.ALLEY_DOOR.x and glass.end.x < ClubLockers.ALLEY_DOOR.y, "The small window is wider than the door")
+	_assert(light.shadow_enabled and light.light_projector != null, "Without its picture the lamp throws a round spot and not a window")
+	var middle := Vector3(ClubLockers.RIGHT, glass.get_center().y, glass.get_center().x)
+	var way: Vector3 = (middle - light.position).normalized()
+	_assert((-light.basis.z).angle_to(way) < 0.01, "The lamp in the alley does not look at the window")
+	var lit: Vector3 = middle + way * ((ClubLockers.FLOOR - middle.y) / way.y)
+	_assert(absf(lit.x - lockers.locker_place().x) < 0.6 and lit.z > ClubLockers.NEAR + 0.5 and lit.z < lockers.locker_place().z, "The light falls at %s and not in front of your locker" % lit)
+	var lamp: OmniLight3D = lockers.get_node("LampLight")
+	_assert(lamp.light_energy < 1.0 and lamp.light_color.b > lamp.light_color.r, "The old lamp must be weak and cold")
+	_assert(lockers.has_node("Beam") and lockers.has_node("Roof"), "The beam in the air is missing, or the moon shines through the ceiling")
+	var face: MeshInstance3D = _club().referee.find_child("NewFace", true, false)
+	var skin: Color = (face.material_override as StandardMaterial3D).albedo_color
+	_assert(skin.r / skin.g > 1.12 and skin.g > skin.b, "Mr. Varga looks grey in the blue light")
 	_finished = true
 
 

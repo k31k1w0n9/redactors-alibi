@@ -41,7 +41,7 @@ const LOOK: Dictionary = {
 	"top": Color(0.92, 0.95, 1.0), "top_energy": 1.40,
 	"air": Color(0.65, 0.82, 0.95), "air_energy": 0.52,
 	"back": Color(1.0, 0.90, 0.80), "back_energy": 0.62,
-	"beam": 0.54, "patch": 1.9, "strip_patch": 1.6,
+	"beam": 0.54, "patch": 1.9, "strip_patch": 1.6, "back_light": 1.5,
 }
 
 var own_world: bool = true # false: the game's own camera takes "air", because the game has its own world light
@@ -67,6 +67,7 @@ func _ready() -> void:
 		glow.set_shader_parameter("patch_strong", paint[1])
 		glow.set_shader_parameter("carved", paint[2])
 		glow.set_shader_parameter("window_wall", paint[3]) # the wall with the windows is the darkest one, so the beams stand out in front of it
+		glow.set_shader_parameter("back_light", LOOK.back_light)
 		glow.render_priority = -20 # under everything that you can see through
 		own.next_pass = glow
 		set(paint[0], own)
@@ -316,6 +317,8 @@ func _build_beams() -> void:
 ## The way to the lockers: only a frame. The door itself stands open on the other side.
 func _build_door() -> void:
 	ClubParts.door_frame(self, Vector2(DOOR.y, BENCH_WALL), Vector2(DOOR.x, BENCH_WALL), FLOOR, DOOR_HIGH, 0.06)
+	(get_node(^"DoorFrameUp") as MeshInstance3D).material_override = _wood_up
+	(get_node(^"DoorFrameTop") as MeshInstance3D).material_override = _wood_flat
 	var hole := ClubShapes.new() # the thick wall in the hole
 	var top: float = FLOOR + DOOR_HIGH
 	for x: float in [DOOR.x, DOOR.y]:

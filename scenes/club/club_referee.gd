@@ -39,6 +39,8 @@ const SIGNS: Dictionary[StringName, Array] = {
 }
 const SIGN_SIZE: float = 1.15 # his arms are long
 const ELBOW := Vector3(0.35, -1.0, 0.35) # where the elbow points: down
+const SKIN := Color(0.90, 0.768, 0.735) # his face and his hands look warm in the blue light, as in Keiki's picture 01: about 1.22 times more red than green
+const HANDS := Color(0.92, 0.86, 0.82)
 const ELBOW_UP := Vector3(1.0, -0.30, 0.10) # when the arm goes up: to the side, so that the arm doesn't cover his face
 ## When a hand turns over, the whole lower arm turns with it, as in a real arm: so much at the elbow, so much in the middle, the rest at the wrist.
 const TWIST_ELBOW: float = 0.15
@@ -99,7 +101,8 @@ func _ready() -> void:
 	var shirt: ShaderMaterial = Clothes.cloth(Color(0.71, 0.675, 0.622), 1.0)
 	var vest: ShaderMaterial = Clothes.knit(Color(0.135, 0.132, 0.142))
 	var trousers: ShaderMaterial = Clothes.cloth(Color(0.215, 0.205, 0.200), 1.0, 0.0, 0.98, 0.0)
-	var skin_look: ShaderMaterial = Clothes.face()
+	var skin_look: ShaderMaterial = Clothes.face().duplicate()
+	skin_look.set_shader_parameter("tint", HANDS)
 	for row: Array in [["shirt", shirt], ["collar", shirt], ["vest", vest], ["trousers", trousers], ["hand_r", skin_look], ["hand_l", skin_look], ["shadow", shirt]]:
 		var m: MeshInstance3D = _thing(_bones, row[0], row[1])
 		m.skin = skin
@@ -114,11 +117,11 @@ func _ready() -> void:
 	# the head: files made by tools/club/people/py/new_head.py. "new_face" goes down to his chest and bends with his neck.
 	for id: String in ["new_face", "new_chest"]:
 		var m: MeshInstance3D = _drawn(_bones, id, "new_skin" if id == "new_face" else "", 0.7, 0.4)
-		(m.material_override as StandardMaterial3D).albedo_color = Color(0.845, 0.790, 0.775) # under the lamps of the hall his skin is a little darker and warmer, like his hands
+		(m.material_override as StandardMaterial3D).albedo_color = SKIN # the light in the hall is blue: without this his face looks grey
 		m.skin = skin
 		m.skeleton = NodePath("..")
 	var hair: MeshInstance3D = _drawn(_head, "new_hair", "new_hair", 0.6, 0.4)
-	(hair.material_override as StandardMaterial3D).albedo_color = Color(0.84, 0.83, 0.815) # the hall is blue, his hair is grey
+	(hair.material_override as StandardMaterial3D).albedo_color = Color(0.89, 0.835, 0.82) # the hall is blue, his hair is grey
 	hair.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # the shadow of the head is enough
 	for id: String in ["new_eye_r", "new_eye_l"]:
 		_drawn(_head, id, "new_eye", 0.12, 0.5)

@@ -53,7 +53,7 @@ func _go() -> void:
 	await listen("after")
 	while club().talk.darkness() > 0.0: await process_frame
 	await snap("empty_hall")
-	await stand(Vector3(7.6, 0, 5.02), Vector3(8.7, 1.2, 5.02)); await snap("back_door"); await key(KEY_E)
+	await stand(Vector3(4.95, 0, 4.55), Vector3(8.7, 1.45, 5.0)); await snap("back_door"); await stand(Vector3(7.6, 0, 5.02), Vector3(8.7, 1.2, 5.02)); await key(KEY_E)
 	while club() != null: await process_frame
 	Engine.time_scale = 1.0; for i in 6: await process_frame
 	await snap("city_hall"); print("DONE"); quit()

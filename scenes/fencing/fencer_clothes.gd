@@ -20,7 +20,7 @@ const STIFF: Dictionary[StringName, StringName] = {
 	&"cap": &"head", &"hair": &"head", &"strands": &"head",
 }
 const PEOPLE_LAYER: int = 8 # the light through the windows leaves this layer out: see on_person()
-const SKIN := Color(0.90, 0.735, 0.675)
+const SKIN := Color(0.91, 0.700, 0.620) # warm in the blue light of the hall, as in Keiki's picture 01
 const STEEL := Color(0.405, 0.425, 0.45)
 const PLAIN_STEEL := Color(0.500, 0.515, 0.535) # the round front of a club mask: plain wire
 const BLUE_STEEL := Color(0.135, 0.185, 0.285) # Sterling's own colour. It is darker than the club's: nobody can say who looks out of it

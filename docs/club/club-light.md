@@ -98,3 +98,51 @@ Measured here, drawn without a graphics card, picture size 1344 x 756. Only the 
 Found while looking at the film from near: a dark spot at the inside of the sword elbow when the arm hangs down after "Halte!". The folds of the bent arm stayed dark on a nearly straight arm. The sleeve now changes halfway to the folds of a standing person.
 
 Measured: how busy 6.4 (picture 01 = 7.0, picture 12 = 6.7, goal for quiet rooms 4.8, not reached). Mean light 72 (picture 01 = 68). The new parts cost nothing that you can measure: no new lamp, no new layer. The evening was drawn again, 30 pictures looked at. All 20 checks pass.
+
+## 9. The same light in the whole evening (3 January 2027)
+
+Keiki, 2 January, about picture 16: **"Yes, use this light"**. So every moment of the evening was drawn in the real game (29 pictures) and held beside picture 01.
+
+| Moment | What was missing | What changed |
+| --- | --- | --- |
+| Hall, bout, salute, talk with Sterling | Nothing, it has the light | Stays as in picture 16 |
+| Locker room | Bright blue everywhere, no beam, no shadow, grey wood with white spots | A small window over the back door, one beam, a light patch on the floor, a weak lamp, the warm wood of the hall |
+| Talks with Mr. Varga on his bench | The wall behind him was one flat colour | Soft light that the strip and the old floor give back |
+| Mr. Varga | His face was grey in the blue light | Warm skin, also on all hands |
+
+**The window over the back door.**
+- No moonlight can get into the locker room: the moon stands on the other side of the house. So the light must come from the alley.
+- Such a small window over a door is called a transom. Old American shops and offices had them over their entrance doors, to let in light and air, and many were covered later: [Wisconsin Historical Society](https://www.wisconsinhistory.org/Records/Article/CS4141), [Oregon Heritage, bulletin 35](https://www.oregon.gov/oprd/OH/Documents/HB35_Expose_your_Transoms.pdf). Ours is 81 x 43 cm with one bar.
+- The lamp in the alley is cold. In 2005 mercury lamps were still common outside: new ones gave a bluish light, and only from January 2008 on nobody could make or sell new ones in the USA: [BuildingGreen](https://www.buildinggreen.com/node/7121), [Access Fixtures](https://www.accessfixtures.com/disappearance-mercury-vapor-lighting/) (both read, both name the law of 2005).
+- The lamp hangs 6.9 m high and 7 m away from the wall. Its light falls on the floor in front of the locker "M. Hale". It shows the way, and nobody says it.
+- Not found: a photo of a fencing club's locker room at night with such a window. The idea of light and shadow comes from picture 01 and from the pages in part 3.
+
+**The light behind Mr. Varga.** Moonlight that falls on the metal strip goes up again at the same angle and ends on the wall with the bench, between 1.4 and 3.6 m high. Dull metal and old wood make it very soft. It is worked out in `club_wall_light.gdshader` (`back_light`), like everything else, with no new lamp.
+
+**Skin.** Red divided by green and red divided by blue, in the same moment:
+
+| Place | Picture 01 | Picture 16 | Now |
+| --- | --- | --- | --- |
+| Mr. Varga's forehead | 1.24 and 1.38 | 1.13 and 1.26 | 1.23 and 1.42 |
+| Mr. Varga's hand | 1.23 and 1.42 | 1.08 and 1.11 | 1.19 and 1.29 |
+
+The lamps did not change, only the colour of the skin (`SKIN` and `HANDS` in `club_referee.gd`, `SKIN` in `fencer_clothes.gd`).
+
+**Picture 01 laid on top of our bout** (Keiki's alignment check of 3 January). Walls, strip, floor edge, bench and Mr. Varga lie on each other. The fencers stand a little further left, because they fence for real. How light each place is, 0 to 255:
+
+| Place | Picture 01 | Now |
+| --- | --- | --- |
+| Back wall | 47 | 48 |
+| Ceiling | 42 | 45 |
+| Wall between the windows | 68 | 66 |
+| Dark wood at the back | 49 | 34 |
+| Floor in the shadow | 92 | 89 |
+| Strip | 116 | 129 |
+| Windows | 84 | 100 |
+| Whole picture | 68 | 72 |
+
+Only the wood at the back is clearly darker than in picture 01, and the windows are brighter. Both were so in picture 16, and Keiki said yes to it.
+
+**Cost.** Drawn here without a graphics card, in the locker room: with and without the new lamp and the beam, the difference was smaller than the measuring itself can see (about 5 of 100). In the hall nothing new is drawn. FPS on Keiki's laptop: not known.
+
+**Files.** `club_lockers.gd` (`GLASS`, `ALLEY_LAMP`, `_build_glass`, `_build_alley_light`, `_carved`), `club_beam_small.gdshader` (the beam, worked out like the big ones), `club_wall_light.gdshader`, `club_hall.gd` (`back_light`), `club_referee.gd`, `fencer_clothes.gd`, `people/fencer_cloth.gdshader`. Check: `_check_the_light_is_everywhere` in `tests/test_club_visit.gd`.

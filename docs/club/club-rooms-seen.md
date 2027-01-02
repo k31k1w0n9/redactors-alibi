@@ -94,3 +94,5 @@ How the cord goes (seen in picture 01. The way under the sleeve is common knowle
 Not found: no photo of an American club from the 1990s that I could open, and no photo of the first bags on wheels. The pages of the old magazines opened only as text.
 
 Pages: silo.tips (50 Jahre allstar), fencingarchive.com (American Fencing, winter and fall 1997), westcoastfencingarchive.com (An Evening at Halberstadts, Catalogs!), nwfencing.org (The Armory, What to pack), oocities.org/uofcfencing (Fencing FAQ, part 2), thefencingcoach.com (The Coach's Armor), leonpaulusa.com (FreeRoller, Heritage), leonpaul.com/blog (kit, masks), allstar.de (Who are we, Classic Rollbags)
+
+**Small window over a door (transom), 3 January 2027:** read at the Wisconsin Historical Society and in Oregon Heritage bulletin 35. Old American shops and offices had them over the entrance, for light and air. The club's back door has one now. Details and links: `club-light.md`, part 9.

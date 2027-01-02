@@ -23,17 +23,29 @@ const CHANGE_DOOR := Vector2(3.35, 4.25) # x, in the wall of the lockers
 const DOOR_HIGH: float = 2.10
 const MAT := Rect2(7.98, 4.58, 0.68, 0.90)
 const COME_IN := Vector3(7.75, FLOOR, 5.02) # you stand in front of the back door
+const LOCKER_WOOD := Color(0.70, 0.80, 0.84)
 const LAMP := Vector3(6.0, 2.42, 5.05)
 
-const LAMP_ENERGY: float = 2.0
+const LAMP_ENERGY: float = 0.72 # a weak old lamp. The light that you see comes from outside, as in the hall
 const LAMP_COLOUR := Color(0.80, 0.90, 1.0)
-const SOFT_ENERGY: float = 0.55
+const SOFT_ENERGY: float = 0.64
+
+## The small window over the back door (from z, from y, wide, high). Old American houses have one over many doors, and it lets light in: docs/club/club-light.md.
+const GLASS := Rect2(4.62, 2.27, 0.81, 0.43)
+const GLASS_DEEP := Vector3(0.20, 0.11, 0.045) # how deep the hole is, where the frame stands, how wide its wood is
+const ALLEY_LAMP := Vector3(RIGHT + 7.0, 6.85, 4.70) # one lamp high up in the alley: its light falls on the floor in front of your locker
+const ALLEY_COLOUR := Color(0.60, 0.80, 1.0)
+const ALLEY_ENERGY: float = 7.0
+const BEAM: float = 0.15
 
 var locker_door: Node3D # the door of the locker "M. Hale"
 var mask: Node3D # the mask in it. You take it
 var _open: float = 0.0
 var _want: float = 0.0
 var _soft_light: OmniLight3D
+var _beam: ShaderMaterial
+var _kept: Dictionary[StandardMaterial3D, StandardMaterial3D] = {}
+var _low: int = -1
 
 
 func _ready() -> void:
@@ -51,6 +63,11 @@ func _process(delta: float) -> void:
 		locker_door.rotation.y = deg_to_rad(104.0) * smoothstep(0.0, 1.0, _open)
 		_soft_light.light_energy = SOFT_ENERGY * smoothstep(0.1, 1.0, _open)
 		_soft_light.visible = _open > 0.1
+	var panel: Node = get_node_or_null(^"/root/SpeedPanel") # some checks run without it
+	var low: int = int(panel != null and bool(panel.get(&"low_quality")))
+	if low != _low:
+		_low = low
+		_beam.set_shader_parameter("fine", 1 if low else 5)
 
 
 func open_locker(at_once: bool = false) -> void:
@@ -83,11 +100,18 @@ func _build_room() -> void:
 	_wall(walls, a, Vector2(ClubHall.DOOR.x, NEAR), FLOOR, top)
 	_wall(walls, Vector2(ClubHall.DOOR.y, NEAR), b, FLOOR, top)
 	_wall(walls, Vector2(ClubHall.DOOR.x, NEAR), Vector2(ClubHall.DOOR.y, NEAR), FLOOR + ClubHall.DOOR_HIGH, top)
-	_wall(walls, b, c, FLOOR, top)
+	# the wall to the alley has the back door, and the small window over it
+	var g0 := Vector2(RIGHT, GLASS.position.x)
+	var g1 := Vector2(RIGHT, GLASS.end.x)
+	_wall(walls, b, g0, FLOOR, top)
+	_wall(walls, g0, g1, FLOOR, GLASS.position.y)
+	_wall(walls, g0, g1, GLASS.end.y, top)
+	_wall(walls, g1, c, FLOOR, top)
 	_wall(walls, c, d, FLOOR, top)
 	_wall(walls, d, a, FLOOR, top)
 	walls.quad(Vector3(LEFT, top, NEAR), Vector3(RIGHT, top, NEAR), Vector3(RIGHT, top, FAR), Vector3(LEFT, top, FAR), Vector3.DOWN)
 	walls.add_to(self, "Walls", ClubParts.plaster())
+	_build_glass()
 	var boards := ClubShapes.new()
 	boards.quad(Vector3(LEFT, FLOOR, ClubHall.BENCH_WALL), Vector3(RIGHT, FLOOR, ClubHall.BENCH_WALL), Vector3(RIGHT, FLOOR, FAR), Vector3(LEFT, FLOOR, FAR), Vector3.UP)
 	boards.add_to(self, "Boards", ClubParts.boards(), false)
@@ -105,17 +129,83 @@ func _build_room() -> void:
 		PackedVector2Array([Vector2(LEFT, LOUNGE_DOOR.x - k), a, Vector2(ClubHall.DOOR.x - k, NEAR)]),
 	]:
 		_wood_along(flat, up, path)
-	flat.add_to(self, "WoodFlat", ClubParts.wood(false))
-	up.add_to(self, "WoodUp", ClubParts.wood(true))
+	flat.add_to(self, "WoodFlat", _carved(ClubParts.wood(false)))
+	up.add_to(self, "WoodUp", _carved(ClubParts.wood(true)))
 	var trim := ClubShapes.new()
 	trim.moulding([a, b, c, d], [Vector2(0.0, top - 0.16), Vector2(0.012, top - 0.16), Vector2(0.018, top - 0.13), Vector2(0.05, top - 0.09), Vector2(0.085, top - 0.045), Vector2(0.10, top - 0.035), Vector2(0.10, top)], true)
 	trim.add_to(self, "Cornice", ClubParts.pale_plaster())
+	var roof := ClubShapes.new() # a thick roof, or the moon shines through the edge of the ceiling
+	roof.box(Vector3((LEFT + RIGHT) * 0.5 - 0.6, top + 0.35, (NEAR + FAR) * 0.5 + 0.30), Vector3(RIGHT - LEFT + 1.8, 0.6, FAR - NEAR + 1.0))
+	roof.add_to(self, "Roof", ClubParts.pale_plaster()).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	# nobody walks through these
 	var mid: float = (NEAR + FAR) * 0.5
 	ClubParts.stop(self, Vector3(0.2, HIGH, FAR - NEAR + 0.6), Vector3(LEFT - 0.08, HIGH * 0.5, mid))
 	ClubParts.stop(self, Vector3(0.2, HIGH, FAR - NEAR + 0.6), Vector3(RIGHT + 0.08, HIGH * 0.5, mid))
 	ClubParts.stop(self, Vector3(RIGHT - LEFT, HIGH, 0.2), Vector3((LEFT + RIGHT) * 0.5, HIGH * 0.5, FAR + 0.08))
 	ClubParts.stop(self, Vector3(RIGHT - LEFT, 0.2, FAR - ClubHall.BENCH_WALL + 0.2), Vector3((LEFT + RIGHT) * 0.5, FLOOR - 0.1, (FAR + ClubHall.BENCH_WALL) * 0.5))
+
+
+## The same warm wood as in the hall, with light upper edges and dark grooves: see club_wall_light.gdshader. The moon never gets in here.
+## It is dull everywhere: the lamp is near, and every smooth spot in the old varnish would shine white.
+func _carved(wood: StandardMaterial3D) -> StandardMaterial3D:
+	if _kept.has(wood):
+		return _kept[wood]
+	var own: StandardMaterial3D = wood.duplicate()
+	_kept[wood] = own
+	own.roughness_texture = null
+	own.roughness = 0.72
+	var glow := ShaderMaterial.new()
+	glow.shader = load("res://scenes/club/club_wall_light.gdshader")
+	glow.set_shader_parameter("patch_strong", 0.0)
+	glow.set_shader_parameter("carved", 1.0)
+	glow.set_shader_parameter("window_wall", 1.0)
+	glow.render_priority = -20 # under everything that you can see through
+	own.next_pass = glow
+	return own
+
+
+## The window over the back door: the thick wall, a frame with one bar, and the night behind it.
+func _build_glass() -> void:
+	var z0: float = GLASS.position.x
+	var z1: float = GLASS.end.x
+	var y0: float = GLASS.position.y
+	var y1: float = GLASS.end.y
+	var out: float = RIGHT + GLASS_DEEP.x
+	var hole := ClubShapes.new()
+	hole.quad(Vector3(RIGHT, y0, z0), Vector3(out, y0, z0), Vector3(out, y0, z1), Vector3(RIGHT, y0, z1), Vector3.UP)
+	hole.quad(Vector3(RIGHT, y1, z0), Vector3(out, y1, z0), Vector3(out, y1, z1), Vector3(RIGHT, y1, z1), Vector3.DOWN)
+	hole.quad(Vector3(RIGHT, y0, z0), Vector3(out, y0, z0), Vector3(out, y1, z0), Vector3(RIGHT, y1, z0), Vector3.BACK)
+	hole.quad(Vector3(RIGHT, y0, z1), Vector3(out, y0, z1), Vector3(out, y1, z1), Vector3(RIGHT, y1, z1), Vector3.FORWARD)
+	hole.add_to(self, "GlassHole", ClubParts.pale_plaster(), false)
+	var frame := ClubShapes.new()
+	var x: float = RIGHT + GLASS_DEEP.y
+	var w: float = GLASS_DEEP.z
+	var mid := Vector2((z0 + z1) * 0.5, (y0 + y1) * 0.5)
+	for side: float in [0.0, 1.0]:
+		frame.box(Vector3(x, lerpf(y0 + w * 0.5, y1 - w * 0.5, side), mid.x), Vector3(0.05, w, z1 - z0))
+		frame.box(Vector3(x, mid.y, lerpf(z0 + w * 0.5, z1 - w * 0.5, side)), Vector3(0.05, y1 - y0 - w * 2.0, w))
+	frame.box(Vector3(x, mid.y, mid.x), Vector3(0.045, y1 - y0 - w * 2.0, 0.035))
+	frame.add_to(self, "GlassFrame", ClubParts.paint(Color(0.25, 0.33, 0.41), 0.48), false)
+	var night := StandardMaterial3D.new() # the lit wall on the other side of the alley, out of focus
+	night.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var fall := Gradient.new()
+	fall.set_color(0, Color(0.20, 0.31, 0.45))
+	fall.set_color(1, Color(0.46, 0.60, 0.74))
+	var picture := GradientTexture2D.new()
+	picture.gradient = fall
+	picture.fill_from = Vector2(0.0, 1.0)
+	picture.fill_to = Vector2(0.0, 0.0)
+	night.albedo_texture = picture
+	var pane := MeshInstance3D.new()
+	pane.name = "Night"
+	var square := QuadMesh.new()
+	square.size = Vector2(GLASS.size.x, GLASS.size.y)
+	pane.mesh = square
+	pane.material_override = night
+	pane.position = Vector3(x + 0.015, mid.y, mid.x)
+	pane.rotation.y = -PI * 0.5 # it looks into the room
+	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(pane)
 
 
 func _wall(into: ClubShapes, from: Vector2, to: Vector2, low: float, high: float) -> void:
@@ -153,6 +243,9 @@ func _build_doors() -> void:
 	ClubParts.door_leaf(self, Vector2(LEFT + 0.002, LOUNGE_DOOR.y), Vector2(LEFT + 0.002, LOUNGE_DOOR.x), FLOOR, DOOR_HIGH)
 	ClubParts.door_frame(self, Vector2(CHANGE_DOOR.y, FAR), Vector2(CHANGE_DOOR.x, FAR), FLOOR, DOOR_HIGH)
 	ClubParts.door_leaf(self, Vector2(CHANGE_DOOR.y, FAR - 0.002), Vector2(CHANGE_DOOR.x, FAR - 0.002), FLOOR, DOOR_HIGH)
+	for m: MeshInstance3D in find_children("Door*", "MeshInstance3D", true, false):
+		if m.material_override != steel:
+			m.material_override = _carved(m.material_override)
 
 
 func _build_lockers() -> void:
@@ -172,8 +265,8 @@ func _build_lockers() -> void:
 	for i: int in range(7):
 		up.box(Vector3(clampf(x0 + LOCKER.x * i, x0 + t * 0.5, x0 + wide - t * 0.5), (low + high) * 0.5, FAR - LOCKER.z * 0.5), Vector3(t, high - low, LOCKER.z))
 	flat.box(Vector3(x0 + LOCKER.x * 0.5, FLOOR + 1.42, FAR - LOCKER.z * 0.5 + 0.01), Vector3(LOCKER.x - 0.03, 0.018, LOCKER.z - 0.05)) # the shelf in your locker
-	up.add_to(self, "LockersUp", ClubParts.wood(true, Color(0.80, 0.86, 0.92)))
-	flat.add_to(self, "LockersFlat", ClubParts.wood(false, Color(0.80, 0.86, 0.92)))
+	up.add_to(self, "LockersUp", _carved(ClubParts.wood(true, LOCKER_WOOD)))
+	flat.add_to(self, "LockersFlat", _carved(ClubParts.wood(false, LOCKER_WOOD)))
 	for i: int in range(6):
 		var door := Node3D.new()
 		door.name = "Locker%d" % i
@@ -221,9 +314,8 @@ func _locker_door(door: Node3D, wide: float, high: float, name_key: StringName) 
 	flat.panels(up, from, to, 0.0, high * 0.60, 1, 0.022)
 	flat.panels(up, from, to, high * 0.60, high, 1, 0.022)
 	up.box(Vector3(wide * 0.5, high * 0.5, 0.004), Vector3(wide, high, 0.008))
-	var tint := Color(0.80, 0.86, 0.92)
-	up.add_to(door, "Up", ClubParts.wood(true, tint))
-	flat.add_to(door, "Flat", ClubParts.wood(false, tint))
+	up.add_to(door, "Up", _carved(ClubParts.wood(true, LOCKER_WOOD)))
+	flat.add_to(door, "Flat", _carved(ClubParts.wood(false, LOCKER_WOOD)))
 	var slits := ClubShapes.new()
 	for k: int in range(4): # slits for air
 		slits.box(Vector3(wide * 0.5, high - 0.215 - 0.024 * float(k), -0.0206), Vector3(0.17, 0.007, 0.002))
@@ -387,7 +479,7 @@ func _build_bench() -> void:
 		w.box(Vector3(x, FLOOR + 0.215, c.y + 0.015), Vector3(0.05, 0.43, BENCH.size.y - 0.06))
 	# a long board with hooks above it. Nothing hangs there
 	w.box(Vector3(c.x, FLOOR + 1.62, NEAR + 0.012), Vector3(BENCH.size.x, 0.11, 0.024))
-	w.add_to(self, "Bench", ClubParts.wood(false, Color(0.98, 1.0, 1.02)))
+	w.add_to(self, "Bench", _carved(ClubParts.wood(false, Color(0.62, 0.70, 0.74))))
 	var hooks := ClubShapes.new()
 	for i: int in 6:
 		var x: float = c.x + (float(i) - 2.5) * 0.38
@@ -431,7 +523,7 @@ func _build_light() -> void:
 	glass.albedo_color = Color(0.80, 0.86, 0.92)
 	glass.emission_enabled = true
 	glass.emission = LAMP_COLOUR
-	glass.emission_energy_multiplier = 1.5
+	glass.emission_energy_multiplier = 0.32
 	glass.roughness = 0.35
 	var globe := MeshInstance3D.new()
 	globe.name = "Globe"
@@ -461,8 +553,70 @@ func _build_light() -> void:
 	light.omni_range = 6.5
 	light.omni_attenuation = 1.1
 	light.light_size = 0.12
-	light.light_specular = 0.3
+	light.light_specular = 0.04 # more makes white spots on the old plaster
 	light.shadow_enabled = true
 	light.shadow_bias = 0.04
 	light.shadow_blur = 1.4
 	add_child(light)
+	_build_alley_light()
+
+
+## The light that comes in over the back door, like the light of the tall windows in the hall: a patch on the floor, and a beam in the air.
+## The lamp in the alley is an old mercury lamp: it gives a cold, bluish white light, and in 2005 many of them still hung outside.
+func _build_alley_light() -> void:
+	var middle := Vector3(RIGHT, GLASS.get_center().y, GLASS.get_center().x)
+	var way: Vector3 = middle - ALLEY_LAMP
+	var light := SpotLight3D.new()
+	light.name = "AlleyLight"
+	light.transform = Transform3D(Basis.looking_at(way), ALLEY_LAMP)
+	light.light_color = ALLEY_COLOUR
+	light.light_energy = ALLEY_ENERGY
+	light.light_specular = 0.15
+	light.spot_range = 24.0
+	light.spot_attenuation = 0.0
+	light.spot_angle = rad_to_deg(atan(0.62 / way.length()))
+	light.spot_angle_attenuation = 0.01 # the shape comes from the window and not from the lamp
+	light.light_projector = _shape_of_the_glass(light.transform)
+	light.shadow_enabled = true # without it Godot does not use the picture of the window
+	light.shadow_bias = 0.05
+	light.shadow_blur = 1.5
+	add_child(light)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://scenes/club/club_beam_small.gdshader")
+	mat.set_shader_parameter("lamp", ALLEY_LAMP)
+	mat.set_shader_parameter("glass_x", RIGHT)
+	mat.set_shader_parameter("glass", Vector4(GLASS.position.x, GLASS.position.y, GLASS.end.x, GLASS.end.y))
+	mat.set_shader_parameter("strong", BEAM)
+	mat.render_priority = 100
+	var m := MeshInstance3D.new()
+	m.name = "Beam"
+	var b := BoxMesh.new() # the room from the back door to your locker. The shader finds the beam in it
+	b.size = Vector3(5.2, HIGH, 2.2)
+	m.mesh = b
+	m.position = Vector3(RIGHT - 2.6, FLOOR + HIGH * 0.5, 5.35)
+	m.material_override = mat
+	m.layers = ClubHall.BEAM_LAYER
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
+	mat.set_shader_parameter("box_at", m.position)
+	_beam = mat
+
+
+## What the lamp throws: the small window with its bar, and soft edges.
+func _shape_of_the_glass(from: Transform3D) -> Texture2D:
+	const N: int = 192
+	var wide: float = 0.62 / (Vector3(RIGHT, GLASS.get_center().y, GLASS.get_center().x) - from.origin).length()
+	var soft: float = 0.045
+	var img: Image = Image.create(N, N, false, Image.FORMAT_RGB8)
+	for py: int in N:
+		for px: int in N:
+			var look := Vector3((float(px) + 0.5) / N * 2.0 - 1.0, 1.0 - (float(py) + 0.5) / N * 2.0, 0.0) * wide
+			look.z = -1.0
+			var d: Vector3 = from.basis * look
+			var p: Vector3 = from.origin + d * ((RIGHT - from.origin.x) / d.x)
+			var c: Vector2 = Vector2(p.z, p.y) - GLASS.get_center()
+			var half: Vector2 = GLASS.size * 0.5 - Vector2.ONE * GLASS_DEEP.z
+			var far: float = maxf(absf(c.x) - half.x, absf(c.y) - half.y)
+			var k: float = (1.0 - smoothstep(-soft, soft, far)) * lerpf(0.45, 1.0, smoothstep(0.0, 0.065, absf(c.x)))
+			img.set_pixel(px, py, Color(k, k, k))
+	return ImageTexture.create_from_image(img)

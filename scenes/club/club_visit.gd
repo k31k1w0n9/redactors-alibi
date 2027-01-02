@@ -100,7 +100,7 @@ func enter(player: PlayerController) -> void:
 	_player = player
 	_player.global_position = world.to_global(ClubLockers.COME_IN)
 	_player.velocity = Vector3.ZERO
-	_player.look(deg_to_rad(68.0), -0.05)
+	_player.look(deg_to_rad(74.0), -0.13) # at the light on the floor in front of your locker
 	_player.camera.environment = hall.air
 	_player.camera.make_current()
 	SpeedPanel.set_fine_picture(true)

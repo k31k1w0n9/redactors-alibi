@@ -45,6 +45,7 @@ All sizes are inside the walls, in metres.
 
 | Thing | Place |
 |---|---|
+| A small window over the back door, 81 x 43 cm, one bar (new on 3 January 2027, Keiki can say no) | right over the door, where old American doors had them. A cold lamp in the alley shines through it on the floor in front of your locker. Research: `club-light.md`, part 9 |
 | 6 wooden lockers, 0.6 wide, 1.8 high, a name card on each one | on one wall: M. Hale, Sterling, Rowe, Renn, Varga, Guests |
 | Bench with hooks | on the other wall, 1.9 m of free floor between them |
 | Door to the white stone alley | at the end. The mat in front of it is white with dust. Nobody says anything about it |

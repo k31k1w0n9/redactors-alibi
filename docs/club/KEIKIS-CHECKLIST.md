@@ -37,6 +37,7 @@ Look at the normal size first, then at 5 times the size, from more than one side
 **Every picture**
 - [ ] Real rules and real history, strictly: every thing has its official rule and a year in America by 2005, with the page written down. What has no proof is told to Keiki, not guessed. If a picture and a real rule differ, the rule wins
 - [ ] Beside the reference: shape, size, colour, light, soft edges
+- [ ] ALIGNMENT CHECK, every time and for everything with a reference picture (Keiki, 3 Jan): lay the reference half see-through on top of ours at the same size, trace both outlines, and compare the colours too. Not only the face: clothes, things and rooms as well
 - [ ] Each of Keiki's points from last time, one by one: is it really done?
 - [ ] Would a stranger find anything odd here?
 - [ ] Does anything float, cut through, or end in the air?
@@ -48,6 +49,7 @@ Look at the normal size first, then at 5 times the size, from more than one side
 - [ ] Is it calm? (`look/how-busy.py`, 4.8 or lower for rooms)
 
 **People**
+- [ ] KEIKI'S OWN WAY TO JUDGE (3 Jan, `look/keiki-marks_jan-3_now-left_concept-right.jpg`): ours and the drawing at the same size side by side. (1) Level lines through both: brow, eye, nose, lips, chin. (2) Circle eye + brow as one shape and compare the two shapes. (3) Trace the outlines on both: jaw from ear to corner to chin, cheekbone, hairline with every corner and step, shirt collar, jacket flaps with the notch. (4) Lay one on top of the other, half see-through. Anything that is off by more than about 2 % gets fixed first. From the front too
 - [ ] Face: natural from the side, the front and between them. Skin warm, eyes, mouth and brows clear
 - [ ] Same family: beside two other people from the game, does this person come from the same game? (skin, lines, eyes, hair, amount of detail)
 - [ ] Same art style: like a drawn comic. Big flat areas of light and shadow with a clear edge, solid brows, hair as one shape with a few broad locks, very few lines. No spots, no pores, no single hairs, no red patches. If one person has more detail than Sterling, Reyes and Victor, it is wrong
@@ -64,11 +66,14 @@ Look at the normal size first, then at 5 times the size, from more than one side
 - [ ] Second look (after the lie breaks): worn out, and it stays. Lids and mouth corners do it, the line under the eye is one thin clean line, never a patch. You see why each part changed (the jump, the stop, the own hand). Same head, same smart or proud feeling as in the first look (`look/second-look-plan.md`)
 - [ ] Does every movement have a reason that the body itself would have? Not: a hand goes up because the lamp should swing. Ask it for each hand and each step
 - [ ] Hands really hold what they hold
+- [ ] Skin in coloured light: measure red divided by green on the face and the hands, in ours and in Keiki's picture. In the blue club it is about 1.2. Lower looks grey (`look/club-light.md`, part 9)
 - [ ] Beside Keiki's drawing: same side, same size, eyes into the camera. First the shape (head to shoulders, neck, eyes, jaw), then the hair, then the paint, then the light. If it "feels" different, measure the points before you paint
 - [ ] Nothing pokes out: move the person through all moods and head turns and measure it (`tools/blender/bodies/concept/poke_out.py`, 10 seconds), then look at it in flat colours from 8 sides. Also count skin that is out already in the calm model: the first test only looked at skin that was covered there, and missed a wrist
 - [ ] Still sharp: after every change on a face put eyes and lips ALONE beside Keiki's drawing, at 5 times the size. Does the person still look sharp, smart and cunning, or has it become soft? Look at the lid that cuts the iris, the dark pointed lash line, the straight brow, the wide mouth with pointed corners. Then the chin: Reyes's is a bit shorter than Sterling's
 - [ ] Measure the face first: the same points on the drawing and on ours (eyes, nose, lips, chin). Write both lists down, and bring ours within a few percent before any small thing. Is the way from nose to lips right?
 - [ ] Eyes: do both look straight at you, with white on both sides of the dark circle? Warm whites, darker under the lid. Two or three clearly different versions, phone size first, then close
+- [ ] Measure a face in TWO views: the side of the drawing, and straight from the front with the rules for real faces (the line between the lips one third of the way from nose to chin, the lower edge of the lower lip in the middle). A mouth that fits in one view can still sit too high
+- [ ] Before painting eyes: count the picture points. An eye needs about 8 points per mm, 3 are soft whatever you paint. Then: one dark clear upper line with a point at the corner, a dark ring around the iris, one small light point, and the lower lid much lighter than the upper one (`look/eyes-lips-proportions-research.md`)
 - [ ] Any stripe, seam or light strip on the skin at phone size? One soft shadow on the side of the face, up to the ear
 - [ ] Hair has clear turning points: corners in the hairline, a few big locks with their own edge, steps in the outline, and the strands leave the parting to the side
 - [ ] Hands close, in all four moods: five clear fingers, nails, straight wrist, and they lie on something
@@ -151,3 +156,6 @@ Look at the normal size first, then at 5 times the size, from more than one side
 | 2 Jan | "Sure if it is not too obvious as a hint" (the empty box of Sterling and Rowe) | A hint is quiet: every row has one empty box, nothing points at it, nobody speaks about it |
 | 2 Jan | "And it won't write tonight when the other page wrote the day of the week (Tuesday)" | New check: written things name the day, in the same form on every page |
 | 2 Jan | "keep that in mind when u do any artwork like modelling drawing etc. do deep research first and find the best match only then start working and do not overlooked minor details" (after the torn cuffs and the collar gaps of the empty jacket) | Line 2 of the plan: best match first. Look at every edge and end of a thing at 5 times the size: cuffs, collar, hem, corners |
+| 2 Jan | "Too up now the lips and eyes not sharp enough too soft now, research on eyes types and lips type and facial features positioning and face proportion in 3d modelling before next refine" | Two new checks: measure a face in two views, and count the picture points of an eye before painting. I had moved the lips until they fit in the one view of the drawing; from the front they sat only 5 mm under his nose. And each eye had 3 picture points per mm, so no line could be sharp |
+| 3 Jan | "Look at how I judge it against the concept image so u know what my standard is, fix all the annotated places" (marks: eyes with brows, nose and lip lines, jaw and cheekbone, Reyes's hairline steps, shirt collar, jacket flaps) | New check: Keiki's own way to judge, first line under People. We had measured points, but never traced the outlines, and nobody had compared hairline steps, collar and flaps |
+| 3 Jan | "Sterling clothes can be further improved too with a alignment check every time with the concept image" | New check: alignment check, every time. Her collar lay wide on the shoulders, and nobody had laid the two pictures on each other |
