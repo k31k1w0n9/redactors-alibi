@@ -11,6 +11,7 @@ Read `KEIKIS-CHECKLIST.md` first: before the work, and again before Keiki sees a
 - "Varga art style doesn't match the others, too detailed" = everybody is drawn like a comic: big calm areas, no spots, no grain
 - "All the characters body do still look a bit stiff" = its own branch, `look/bodies`
 - "Research on real fencing gloves and suits now they are too think and chubby" (29 December, after "Too skinny" on the 27th) = a fit body with thin cloth over it: `gloves-and-suits.md`
+- "Use this as reference for the glove, copy the combination and layout, like the finger tips and stuff" (2 January, with a photo of a real glove) = white back, black finger tips, thumb and palm, ribbed patch, long cuff. Never the name on it: `gloves-and-suits.md`
 
 ## What exists
 
@@ -35,7 +36,7 @@ Read `KEIKIS-CHECKLIST.md` first: before the work, and again before Keiki sees a
 - `garment.py`: cuts breeches, jacket and socks, 2 to 12 mm wider than the body. `bcloth.py`: Blender's cloth falls over the body in three poses, first roughly, then with four times as many points and limp cloth. That second fall makes the folds.
 - `build.py`, `finish()`: clean hems, no padding. `keep_folds()` takes out the smallest ripples. `folds.py` draws a few more folds by hand, at half their old height.
 - After new clothes, look at the cord from near: it must come out from under the jacket (`CORD_AT` in `fencing_figure.gd`).
-- `glove.py`: the leather hand with one pad, the cuff (the sleeve goes into it), and the empty glove.
+- `glove.py`: the glove, its cuff (the sleeve goes into it), and the empty glove. `parts()` measures where the black tips, the palm, the patch and the seams are; `fencer_cloth.gdshader` draws them (`shoe`, `ribbed`), and `glove()` in `fencer_clothes.gd` has the colours. Hale and the club: black patch. Sterling: dark blue.
 
 ## Build and run
 
@@ -63,7 +64,8 @@ For the club alone: `test_fencing`, `test_club_bout`, `test_club_visit`, 3 minut
 **The Windows build:** `CODE-GUIDE.md`, part 1.
 
 ## What is done
-- The whole evening can be played. All 20 checks passed on 2 January 2027 with the new gloves and suits.
+- The whole evening can be played. All 20 checks passed on 2 January 2027 with the glove of picture 15.
+- **Picture 15: the glove has the layout of Keiki's photo.** `picture-15_glove_before-and-now.jpg`, `picture-15_real-game.png`. No proof found that gloves had black tips or a ribbed patch in 2005, two colours are proven: Keiki decides.
 - **Picture 14: thin clothes over a fit body, slim gloves.** Beside picture 01: `picture-14_beside_picture-01.jpg`, from near: `picture-14_gloves-and-suits.jpg`. What was researched and measured: `gloves-and-suits.md`.
 - The gear follows the American rules of September 2005, head to toe: `fencer-head-to-toe.md`. The calls and hand signs: `fencing-rules.md`.
 - Picture 13 has the new light, still with the thick clothes. Beside picture 01: `picture-13_beside_picture-01.jpg`. In motion: `film_one-attack_10-seconds.mp4`.

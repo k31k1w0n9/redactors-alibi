@@ -201,8 +201,8 @@ static func glove(parent: Node3D, is_left: bool, at: Transform3D) -> Node3D:
 	m.name = "GloveFlat"
 	m.mesh = _left_glove() if is_left else load("res://scenes/club/people/glove_flat.res")
 	m.material_override = _once("glove_that_lies", func() -> Material:
-		var old: ShaderMaterial = (load("res://scenes/fencing/fencer_clothes.gd") as GDScript).leather().duplicate()
-		old.set_shader_parameter("tint", Color(0.71, 0.61, 0.56)) # it lies flat under the lamps, so it needs less white than one on a hand
+		var old: ShaderMaterial = (load("res://scenes/fencing/fencer_clothes.gd") as GDScript).glove().duplicate()
+		old.set_shader_parameter("tint", Color(0.74, 0.70, 0.67)) # it lies flat under the lamps, so it needs less white than one on a hand
 		return old)
 	g.add_child(m)
 	TouchShadow.below(parent, m, at.origin.y - 0.001, 0.022, Vector3(0.62, 0.62, 0.008), 0.74)

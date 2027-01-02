@@ -26,6 +26,11 @@ const PLAIN_STEEL := Color(0.500, 0.515, 0.535) # the round front of a club mask
 const BLUE_STEEL := Color(0.135, 0.185, 0.285) # Sterling's own colour. It is darker than the club's: nobody can say who looks out of it
 const BLUE_WIRE := Color(0.330, 0.385, 0.485) # the round front of it: you look through it, so it needs a little more light to read as wire
 
+## Gloves
+const BLACK_LEATHER := Color(0.046, 0.047, 0.053) # finger tips, thumb and palm of a glove
+const BLACK_PAD := Color(0.050, 0.053, 0.066)
+const BLUE_PAD := Color(0.050, 0.072, 0.155) # Sterling's own dark blue, like her mask
+
 ## Shoes that you could buy in America by 2005 (look/fencer-head-to-toe.md): the shoe, its leather guards, the small piece at the heel, the sole and the rubber under it.
 const NEW_SHOE: Array[Color] = [Color(0.955, 0.960, 0.965), Color(0.665, 0.690, 0.725), Color(0.050, 0.080, 0.190), Color(0.860, 0.865, 0.865), Color(0.470, 0.430, 0.370)]
 const GREY_SHOE: Array[Color] = [Color(0.640, 0.660, 0.685), Color(0.520, 0.540, 0.565), Color(0.520, 0.540, 0.565), Color(0.500, 0.460, 0.400), Color(0.500, 0.460, 0.400)]
@@ -33,9 +38,9 @@ const OLD_SHOE: Array[Color] = [Color(0.880, 0.860, 0.810), Color(0.790, 0.765, 
 
 ## jacket, breeches, socks, shoes, mask, hair or cap, what is on the back, and the badge.
 const WEARS: Dictionary[StringName, Dictionary] = {
-	&"hale": {"body": &"hale", "jacket": Color(0.938, 0.930, 0.902), "breeches": Color(0.958, 0.958, 0.956), "socks": Color(0.94, 0.938, 0.932), "shoes": GREY_SHOE, "glove": Color(0.850, 0.828, 0.775), "mask": &"club", "head": &"hair", "name": "patch_guest", "badge": "", "thighs": false},
-	&"sterling": {"body": &"sterling", "jacket": Color(0.972, 0.970, 0.966), "breeches": Color(0.972, 0.970, 0.966), "socks": Color(0.965, 0.963, 0.958), "shoes": NEW_SHOE, "glove": Color(0.835, 0.832, 0.820), "mask": &"own", "head": &"cap", "cap": Color(0.030, 0.042, 0.085), "name": "patch_sterling", "badge": "patch_shield", "thighs": true},
-	&"member": {"body": &"sterling", "jacket": Color(0.89, 0.87, 0.83), "breeches": Color(0.89, 0.87, 0.83), "socks": Color(0.85, 0.85, 0.84), "shoes": OLD_SHOE, "high": true, "glove": Color(0.835, 0.808, 0.745), "mask": &"club", "head": &"cap", "cap": Color(0.93, 0.935, 0.94), "name": "", "badge": "patch_club", "thighs": false, "mended": true},
+	&"hale": {"body": &"hale", "jacket": Color(0.938, 0.930, 0.902), "breeches": Color(0.958, 0.958, 0.956), "socks": Color(0.94, 0.938, 0.932), "shoes": GREY_SHOE, "glove": Color(0.925, 0.920, 0.900), "pad": BLACK_PAD, "mask": &"club", "head": &"hair", "name": "patch_guest", "badge": "", "thighs": false},
+	&"sterling": {"body": &"sterling", "jacket": Color(0.972, 0.970, 0.966), "breeches": Color(0.972, 0.970, 0.966), "socks": Color(0.965, 0.963, 0.958), "shoes": NEW_SHOE, "glove": Color(0.965, 0.963, 0.958), "pad": BLUE_PAD, "mask": &"own", "head": &"cap", "cap": Color(0.030, 0.042, 0.085), "name": "patch_sterling", "badge": "patch_shield", "thighs": true},
+	&"member": {"body": &"sterling", "jacket": Color(0.89, 0.87, 0.83), "breeches": Color(0.89, 0.87, 0.83), "socks": Color(0.85, 0.85, 0.84), "shoes": OLD_SHOE, "high": true, "glove": Color(0.865, 0.845, 0.800), "pad": BLACK_PAD, "mask": &"club", "head": &"cap", "cap": Color(0.93, 0.935, 0.94), "name": "", "badge": "patch_club", "thighs": false, "mended": true},
 }
 
 static var _kept: Dictionary[String, Material] = {}
@@ -123,8 +128,8 @@ func dress(who: StringName) -> void:
 			parts[sole].visible = parts[upper].visible
 			parts[upper].material_override = shoe(w.shoes[0], w.shoes[1], w.shoes[2], 0.62, 0.30)
 			parts[sole].material_override = shoe(w.shoes[3], w.shoes[4], w.shoes[4], 0.80, 0.16)
-	for id: StringName in [&"glove_r", &"cuff_r"]:
-		parts[id].material_override = leather(w.glove)
+	parts[&"glove_r"].material_override = glove(w.glove, w.pad)
+	parts[&"cuff_r"].material_override = glove_cloth(w.glove)
 	parts[&"patch_name"].visible = w.name != ""
 	if w.name != "":
 		parts[&"patch_name"].material_override = _patch(w.name)
@@ -179,8 +184,10 @@ static func material_of(id: StringName) -> Material:
 			return _metal(Color(0.72, 0.74, 0.78), 0.32)
 		&"neck", &"hand_l":
 			return skin_colour()
-		&"glove_r", &"cuff_r":
-			return leather()
+		&"glove_r":
+			return glove()
+		&"cuff_r":
+			return glove_cloth()
 		&"club_wire":
 			return wire(PLAIN_STEEL)
 		&"club_band":
@@ -223,8 +230,21 @@ static func cloth(colour: Color, threads: float = 1.0, ribs: float = 0.0, rough:
 		return mat)
 
 
-static func leather(colour := Color(0.90, 0.90, 0.885)) -> ShaderMaterial:
-	return cloth(colour, 0.25, 0.0, 0.82, 0.12) # old, dull leather
+## The white cloth of a glove and its cuff: finer than the cloth of a jacket.
+static func glove_cloth(colour := Color(0.90, 0.90, 0.885)) -> ShaderMaterial:
+	return cloth(colour, 0.6, 0.0, 0.88, 0.12)
+
+
+## A glove: white cloth on the back, black leather on the finger tips, the thumb and the palm, and a dark pad with ribs at the edge of the little finger.
+## The layout is from Keiki's photo of 2 January 2027, without the brand. The points know how far they are from each part: see glove.py.
+static func glove(colour := Color(0.90, 0.90, 0.885), pad := BLACK_PAD) -> ShaderMaterial:
+	return _once("glove%s%s" % [colour, pad], func() -> Material:
+		var mat: ShaderMaterial = glove_cloth(colour).duplicate()
+		mat.set_shader_parameter("shoe", 1.0)
+		mat.set_shader_parameter("ribbed", 1.0)
+		mat.set_shader_parameter("guard", BLACK_LEATHER)
+		mat.set_shader_parameter("heel", pad)
+		return mat)
 
 
 ## The guard of a sword: a dark steel bowl, see fencer_cloth.gdshader.

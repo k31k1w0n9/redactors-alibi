@@ -60,9 +60,13 @@ Look at the normal size first, then at 5 times the size, from more than one side
 - [ ] Hair: soft start, single strands, no hard edge like a wig
 - [ ] Body: not too thin, no round belly by mistake, joints not sharp
 - [ ] Not stiff: do hips, back, shoulders and head each do their own small part, one after the other, or does the trunk move like one block? Shoulders and hips not always level, weight on one leg, breathing. Look at a strip of pictures from the side, and at the body as grey clay. Everybody, also people who only sit and talk
+- [ ] Second look (after the lie breaks): worn out, and it stays. Lids and mouth corners do it, the line under the eye is one thin clean line, never a patch. You see why each part changed (the jump, the stop, the own hand). Same head, same smart or proud feeling as in the first look (`look/second-look-plan.md`)
+- [ ] Does every movement have a reason that the body itself would have? Not: a hand goes up because the lamp should swing. Ask it for each hand and each step
 - [ ] Hands really hold what they hold
 - [ ] Clothes: collar, cuffs and folds lie on the body
 - [ ] Clothes are thin and lie over a body: hold sleeves, waist, thighs and glove beside the reference and measure them (not only the face). No round tubes with round ends, no felt: a sleeve ends flat and open, the waist goes in, you see every finger in a glove. "Too skinny" gets a fitter body, never thicker cloth (`look/gloves-and-suits.md`)
+- [ ] Every material in its real place: lay the real thing beside ours and go through it part by part (tips, palm, back, sides, seams, pads, edge). A real thing is seldom one colour all over. Copy the layout, never the name
+- [ ] Heads in the plain normals view, from Keiki's eight circled sides (front, 3/4, back of the neck, side under the jaw, open collar from above, his collar from behind, her and his wrists from above): no gap between hair and skin, no hole at the nape or under the jaw, collar in one piece, cuffs even (`look/check_new-heads_game-circles-normals.jpg`)
 
 **Fencing (Keiki fences)**
 - [ ] The hand is inside the guard, the blade is thin, the tip is where the rules allow it
@@ -116,3 +120,8 @@ Look at the normal size first, then at 5 times the size, from more than one side
 | 28 Dec | "All the characters body do still look a bit stiff research on human biology and structure of 3d human modeling like the points of each limbs movement" | New check: not stiff. Real joints first, then the movement |
 | 28 Dec | "From video why when open the door, therers a second door behind it" | New check: is every thing there only once. The film script had put two rooms into one place, the game was right |
 | 29 Dec | "Research on real fencing gloves and suits now they are too think and chubby, and read blender guide and watch blenders tutorial ... before start working and refining" (two days after "Too skinny") | New check: clothes are thin and lie over a body. I had made the clothes thicker when the body was too thin |
+| 2 Jan | "I hope it to hv two phase or like two modelling like ace attorney when u pointed out their flaw or like lies in cross examination they will then like be flabbergasted and dramatically step back and their looks will change" (a new idea, not a mistake) | Plan first: `look/second-look-plan.md`. New check: second look |
+| 2 Jan | "Like their look is much tired or like exhausted just do research on that part in ace attorney and other similar games before u work on" | Research first, before the work. Worn out is the centre of every second look |
+| 2 Jan | Red circles on both heads in the normals view: hair at the forehead and the ear, neck at the back, gap under the jaw, open collar, gap at his collar, sleeves and wrists | New check: heads in the normals view, from all eight sides. I had looked only at pictures with light, where a gap looks like a shadow |
+| 2 Jan | "Feels odd when he like one hand hitting the lamp, and can be more dramatic" (the first film of the big shock of Reyes) | New check: every movement has a reason of the body. I had moved his hand only so that the lamp swings. Second film: "Good for now", "Can be improved later on" |
+| 2 Jan | "Use this as reference for the glove, copy the combination and layout, like the finger tips and stuff" (with a photo of a real glove) | New check: which material sits where. I had looked only at the shape and the thickness of the glove, and it was one colour all over |

@@ -20,6 +20,7 @@ uniform float gloss = 0.18;
 uniform float shoe = 0.0; // 1 = the points know where the leather guards of a shoe are: seams 0 to 2, and seam 3 is the small piece at the heel
 uniform vec3 guard : source_color = vec3(0.7);
 uniform vec3 heel : source_color = vec3(0.7);
+uniform float ribbed = 0.0; // 1 = the piece of seam 3 is a pad with ribs across (the back of a fencing glove). Number 7 counts the way over the ribs
 uniform float fill = 0.0; // a little light from everywhere: the faces and the eyes of our people are never dark on the side
 #if defined(PATCH) || defined(PAINTED)
 uniform sampler2D picture : source_color, filter_linear_mipmap_anisotropic;
@@ -64,6 +65,12 @@ void fragment() {
 	float wool = 1.0 - smoothstep(0.58, 1.0, abs(fract(rib) - 0.5) * 2.0);
 	h += knitted * rib_far * wool * 0.0016;
 	h -= s.y * 0.0011;
+	float pad_soft = fwidth(near_a.w) * 0.7 + 1e-5;
+	float on_pad = smoothstep(-pad_soft, pad_soft, near_a.w) * ribbed;
+	float row = near_b.w / 0.0055;
+	float row_far = clamp(1.0 - fwidth(row) * 1.4, 0.0, 1.0);
+	float rows = 1.0 - smoothstep(0.30, 1.0, abs(fract(row) - 0.5) * 2.0);
+	h += on_pad * row_far * rows * 0.0011;
 	float pores = texture(crease, UV * 31.0).r - 0.5; // skin is never quite even
 	h += skin * (pores * 0.00016 * far + (texture(crease, UV * 9.0).r - 0.5) * 0.00030);
 	float hx = dFdx(h);
@@ -82,6 +89,7 @@ void fragment() {
 	vec3 parts = mix(tint, guard, smoothstep(-soft.x, soft.x, on_guard));
 	parts = mix(parts, heel, smoothstep(-soft.y, soft.y, near_a.w));
 	colour *= mix(vec3(1.0), parts / max(tint, vec3(0.02)), shoe);
+	colour *= mix(1.0, mix(0.45, 1.22, rows), on_pad * row_far);
 #ifdef PAINTED
 	colour *= texture(picture, UV).rgb; // a painted face
 #endif

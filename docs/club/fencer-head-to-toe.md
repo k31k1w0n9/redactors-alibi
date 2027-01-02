@@ -136,6 +136,7 @@ Not in the rules, but from the photos of 2005: the body cord hangs in a clip at 
 ## 9. What changed in picture 11 (28 December, morning)
 
 - **Sterling's glove** is off-white, dull leather now, with two soft folds in the cuff and an open edge that lies on the sleeve. Before, it was grey and shiny like metal.
+- **All gloves since 2 January 2027:** white cloth back, black finger tips, black thumb and palm, a ribbed patch at the edge of the little finger, a long white cuff: the layout of Keiki's photo, without the name. Why, and what fits 2005: `gloves-and-suits.md`.
 - **The strap** goes in under the cloth between the legs, and the front of the jacket covers its end. From the front you see only clean white cloth.
 - **The extra glove** has four long fingers, a thumb, a wrist as wide as the hand and the wide cuff. You see all fingers from the camera of the game.
 - **Mr. Varga's sleeve** goes into the dark under the edge of the vest: one clean edge. His skin is one step darker and less orange.
