@@ -26,7 +26,7 @@ func _initialize() -> void:
 	for check: String in [
 		"_check_marsh_is_not_in_her_office", "_check_the_map_shows_the_way", "_check_the_whole_evening", "_check_the_locker_first", "_check_you_can_win",
 		"_check_you_can_leave_and_come_back", "_check_the_menu_stops_the_club", "_check_no_way_out_leaves_the_club_behind", "_check_old_saved_games",
-		"_check_saving_inside", "_check_two_gloves", "_check_the_locker_cards", "_check_the_evening_in_city_hall", "_check_the_words",
+		"_check_saving_inside", "_check_two_gloves", "_check_the_locker_cards", "_check_the_score_sheet", "_check_nobody_is_in_your_locker", "_check_the_evening_in_city_hall", "_check_the_words",
 	]:
 		if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has(check):
 			continue
@@ -429,7 +429,8 @@ func _check_two_gloves() -> void:
 	_assert(_club().world.find_children("LeftGlove", "", true, false).size() == 1, "There must be one left-hand glove in the whole club")
 	var special: Array[String] = []
 	for m: MeshInstance3D in _club().world.find_children("*", "MeshInstance3D", true, false):
-		if m.is_visible_in_tree() and m.material_override is ShaderMaterial and m.material_override.get_shader_parameter("ribbed") == 1.0:
+		var cloth: ShaderMaterial = m.material_override as ShaderMaterial
+		if m.is_visible_in_tree() and cloth != null and (cloth.get_shader_parameter("ribbed") == 1.0 or cloth.get_shader_parameter("pieces") == 1.0): # on a hand, or with no hand in it
 			special.append(String(m.get_parent().name))
 	_assert(special == ["LeftGlove"], "Only the glove on the bench has the ribbed patch and black finger tips, but: %s" % [special])
 	await _meet_the_teacher()
@@ -442,6 +443,83 @@ func _check_two_gloves() -> void:
 	await _fence(false)
 	_assert(bench.visible and not plain.visible and bench.position.distance_to(_place("BENCH_GLOVE")) < 0.01, "After the bout only the glove on the bench is left. It is his one too many")
 	_finished = true
+
+
+## Mr. Varga writes a real score sheet: V for the winner, the touches for the one who lost, and all numbers add up. Both pages say the day, never "tonight".
+func _check_the_score_sheet() -> void:
+	var book: GDScript = load("res://scenes/club/club_book.gd")
+	var sheet: Object = book.new()
+	var days: Array = [book.TUESDAY]
+	for r: Dictionary in [{"won": true, "you": 5, "other": 3, "other_attacks": 6, "other_hits_taken": 5}, {"won": false, "you": 2, "other": 5, "other_attacks": 7, "other_hits_taken": 2}]:
+		sheet.set("numbers", r)
+		days.append(sheet.call("wednesday"))
+		_assert(" ".join(sheet.call("right_notes")).contains(_tr.call("CLUB_BOOK_ATTACKS") % r.other_attacks), "Your page does not tell her attacks")
+	for rows: Array in days:
+		var sums: Array = book.totals(rows)
+		var all := PackedInt32Array([0, 0, 0, 0])
+		for line: PackedInt32Array in sums:
+			for k: int in 4:
+				all[k] += line[k]
+		var fights: int = 0
+		for a: int in rows.size():
+			_assert(rows[a][1][a] == book.OWN, "Somebody fences against themselves")
+			for b: int in range(a + 1, rows.size()):
+				var one: Vector2i = rows[a][1][b]
+				var two: Vector2i = rows[b][1][a]
+				if one == book.NOT_FENCED or two == book.NOT_FENCED:
+					_assert(one == two, "A fight has only one side")
+					continue
+				fights += 1
+				_assert(one.x + two.x == 1, "A fight has no winner, or two")
+				var win: Vector2i = one if one.x == 1 else two
+				var lost: Vector2i = two if one.x == 1 else one
+				_assert(win.y == book.TO and lost.y < book.TO, "A fight ended %d : %d" % [win.y, lost.y])
+		_assert(all[0] == fights and all[1] == all[2] and all[3] == 0, "The numbers of a page do not add up: %s" % all)
+	_assert(book.totals(book.TUESDAY) == [PackedInt32Array([1, 7, 9, -2, 2]), PackedInt32Array([1, 5, 8, -3, 3]), PackedInt32Array([0, 7, 10, -3, 4]), PackedInt32Array([2, 10, 2, 8, 1])], "Tuesday is not the Tuesday of the story: %s" % [book.totals(book.TUESDAY)])
+	_assert(book.TUESDAY[1][1][3].y == 0 and book.TUESDAY[3][1][1].x == 1, "Mr. Varga did not win 5 : 0 on Tuesday")
+	_assert([book.mark(Vector2i(1, 5)), book.mark(Vector2i(1, 3)), book.mark(Vector2i(0, 4)), book.mark(Vector2i(0, 0)), book.mark(book.OWN), book.mark(book.NOT_FENCED)] == ["V", "V3", "4", "0", "", ""], "A box of the grid has the wrong mark")
+	var empty := PackedInt32Array()
+	for row: Array in book.TUESDAY:
+		empty.append((row[1] as Array).count(book.NOT_FENCED))
+	_assert(empty == PackedInt32Array([1, 1, 1, 1]), "One row has more empty boxes than the others, that is too easy to see")
+	var notes: String = "\n".join(sheet.call("left_notes"))
+	_assert(notes.contains("9:00 PM") and notes.contains(_tr.call("CLUB_BOOK_ATTACKS") % 0), "Tuesday's note does not tell the time and her attacks")
+	for key: String in ["CLUB_BOOK_TUESDAY", "CLUB_BOOK_WEDNESDAY", "CLUB_BOOK_KEY", "CLUB_BOOK_BOUT_TUESDAY", "CLUB_BOOK_BOUT_WEDNESDAY", "CLUB_BOOK_ROWE", "CLUB_BOOK_RENN", "CLUB_BOOK_VARGA", "CLUB_BOOK_MARSH", "CLUB_BOOK_HALE", "CLUB_BOOK_NO_WORD", "CLUB_BOOK_ATTACKS", "CLUB_BOOK_TOUCHE"]:
+		var words: String = _tr.call(key)
+		_assert(words != key, "%s has no words" % key)
+		_assert(not StrokeLetters.missing(words.replace("%d", "0"), true), "'%s' has a letter that his hand can't draw" % words)
+		for wrong: String in ["tonight", "today", "yesterday"]:
+			_assert(not words.to_lower().contains(wrong), "He writes '%s' in a book with days" % wrong)
+	for sign_: String in ["R", "+", "=", "V", "TS", "TR", "Ind", "Pl", "-"]:
+		_assert(not StrokeLetters.missing(sign_, true), "His hand can't draw '%s'" % sign_)
+	_assert(String(_tr.call("CLUB_BOOK_TUESDAY")).begins_with("Tuesday, ") and String(_tr.call("CLUB_BOOK_WEDNESDAY")).begins_with("Wednesday, "), "The two pages name the day in two ways")
+	sheet.free()
+	_finished = true
+
+
+## The jacket hangs flat on its hanger, the mask lies on the shelf, and the soft light is only there while the locker is open.
+func _check_nobody_is_in_your_locker() -> void:
+	await _to_the_club()
+	var lockers: Node3D = _club().get("lockers")
+	var jacket: MeshInstance3D = lockers.get_node("HungJacket")
+	var box: AABB = jacket.mesh.get_aabb()
+	_assert(box.size.z < 0.14 and box.size.y > 0.60, "The jacket is as thick as somebody: %s" % box.size)
+	_assert(jacket.has_node("Hanger") and jacket.has_node("HangerHook"), "The jacket hangs in the air")
+	var bib: MeshInstance3D = (lockers.get("mask") as Node3D).find_child("EmptyBibShelf", true, false)
+	_assert(bib != null, "The mask has the bib of somebody's neck")
+	var low: float = INF
+	for v: Vector3 in bib.mesh.get_faces():
+		low = minf(low, (bib.global_transform * v).y)
+	var shelf: float = lockers.global_position.y + float(lockers.get("FLOOR")) + 1.429
+	_assert(absf(low - shelf) < 0.006, "The mask is %.1f cm away from the shelf" % ((low - shelf) * 100.0))
+	var light: OmniLight3D = lockers.get_node("SoftLight")
+	_assert(not light.visible, "The light in the locker is on behind a shut door")
+	lockers.call("open_locker", true)
+	await process_frame
+	await process_frame
+	_assert(light.visible and light.light_energy > 0.5, "The open locker is dark")
+	_finished = true
+
 
 
 ## Each card tells a little about its person: how the name is made, and one thing more.

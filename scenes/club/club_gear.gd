@@ -5,6 +5,10 @@ extends RefCounted
 ## Who has what, and why: look/club-gear-plan.md.
 
 const AT: String = "res://scenes/club/people/"
+const MASK_LEANS: float = 11.0 # degrees: how far a mask on a shelf leans back. The same number as in tools/club/people/py/empty_mask.py
+const MASK_STANDS: float = 0.1317 # and how high its zero point is above the shelf
+const OLD_WIRE := Color(0.390, 0.368, 0.335) # wire that lost its shine
+const OLD_BAND := Color(0.318, 0.302, 0.282)
 
 
 ## An épée. The middle of the guard is the zero point, the blade goes to +y.
@@ -93,22 +97,29 @@ static func sword_rail(parent: Node3D, at: Transform3D, count: int = 6) -> Node3
 	return r
 
 
-## A club mask on its hook. It hangs with the mesh to +z.
-static func mask(parent: Node3D, at: Transform3D, kind: String = "club") -> Node3D:
+## A club mask with nobody in it. Its front looks to +z. lies = it leans back on a shelf and the bib bends under it. If not, it hangs on a hook and the bib falls down.
+static func mask(parent: Node3D, at: Transform3D, lies: bool = false) -> Node3D:
 	var m := Node3D.new()
-	m.name = "HungMask"
+	m.name = "EmptyMask"
 	m.transform = at
 	parent.add_child(m)
 	var turn := Node3D.new()
-	turn.rotation.y = PI
+	turn.basis = Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, deg_to_rad(MASK_LEANS if lies else -8.0))
 	m.add_child(turn)
 	var clothes: GDScript = load("res://scenes/fencing/fencer_clothes.gd")
-	for id: StringName in clothes.STIFF:
-		if String(id).begins_with(kind + "_") and id != StringName(kind + "_dark"): # nobody is in it
-			var p := MeshInstance3D.new()
-			p.mesh = load(AT + id + ".res")
-			p.material_override = clothes.material_of(id)
-			turn.add_child(p)
+	var old_cloth: ShaderMaterial = ClubParts.cloth_in_a_locker(Color(0.87, 0.82, 0.735)) if lies else ClubParts.still_cloth(Color(0.83, 0.82, 0.785))
+	var parts: Dictionary[String, Material] = {
+		"club_wire": clothes.wire(OLD_WIRE), "club_band": clothes.wire(OLD_BAND, true), "club_trim": clothes.material_of(&"club_trim"), "club_lining": clothes.material_of(&"club_lining"),
+		"club_rivets": ClubParts.paint(Color(0.30, 0.30, 0.31), 0.55, 0.7), "empty_bib_shelf" if lies else "empty_bib_hook": old_cloth, "empty_strap": ClubParts.still_cloth(Color(0.22, 0.215, 0.20), 0.3), "empty_tongue": ClubParts.still_cloth(Color(0.07, 0.07, 0.075), 0.3), # old rubber and a black pad: nothing light behind the wire
+	}
+	for id: String in parts:
+		var p := MeshInstance3D.new()
+		p.name = id.to_pascal_case()
+		p.mesh = load(AT + "hale/" + id + ".res")
+		p.material_override = parts[id]
+		turn.add_child(p)
+	if lies:
+		TouchShadow.under(m, Vector3(0.0, 0.0008 - MASK_STANDS, 0.100), Vector2(0.20, 0.12), 0.0, 0.035, Vector3(0.80, 0.55, 0.02), 0.07)
 	return m
 
 
@@ -176,7 +187,7 @@ static func teacher_jacket(parent: Node3D, at: Transform3D) -> void:
 	j.name = "TeacherJacket"
 	j.transform = at
 	parent.add_child(j)
-	ClubParts.hung_jacket(j, _cloth(Color(0.105, 0.095, 0.090), 0.15, 0.42), Transform3D.IDENTITY)
+	ClubParts.hung_jacket(j, ClubParts.still_cloth(Color(0.105, 0.095, 0.090), 0.0, 0.42, 0.4), Transform3D.IDENTITY)
 
 
 # --- small helpers --------------------------------------------------------------------------------------------

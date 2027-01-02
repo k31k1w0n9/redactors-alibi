@@ -27,11 +27,13 @@ const LAMP := Vector3(6.0, 2.42, 5.05)
 
 const LAMP_ENERGY: float = 2.0
 const LAMP_COLOUR := Color(0.80, 0.90, 1.0)
+const SOFT_ENERGY: float = 0.55
 
 var locker_door: Node3D # the door of the locker "M. Hale"
 var mask: Node3D # the mask in it. You take it
 var _open: float = 0.0
 var _want: float = 0.0
+var _soft_light: OmniLight3D
 
 
 func _ready() -> void:
@@ -47,6 +49,8 @@ func _process(delta: float) -> void:
 	if _open != _want:
 		_open = move_toward(_open, _want, delta * 1.5)
 		locker_door.rotation.y = deg_to_rad(104.0) * smoothstep(0.0, 1.0, _open)
+		_soft_light.light_energy = SOFT_ENERGY * smoothstep(0.1, 1.0, _open)
+		_soft_light.visible = _open > 0.1
 
 
 func open_locker(at_once: bool = false) -> void:
@@ -182,11 +186,30 @@ func _build_lockers() -> void:
 	ClubParts.stop(self, Vector3(wide, LOCKER.y, LOCKER.z), Vector3(x0 + wide * 0.5, FLOOR + LOCKER.y * 0.5, FAR - LOCKER.z * 0.5))
 	# what hangs and lies in your locker
 	var middle: float = x0 + LOCKER.x * 0.5
-	ClubParts.hung_jacket(self, (load("res://scenes/fencing/fencer_clothes.gd") as GDScript).cloth(Color(0.90, 0.90, 0.885)), Transform3D(Basis(Vector3.UP, PI + 0.10).scaled(Vector3(0.94, 1.0, 1.0)), Vector3(middle, FLOOR + 1.28, FAR - 0.20)))
+	var under: float = FLOOR + 1.411 # the lower side of the shelf
+	var hangs := Vector3(middle + 0.010, under - 0.020 - ClubParts.HANGER_HIGH, FAR - 0.215)
+	ClubParts.hung_jacket(self, ClubParts.cloth_in_a_locker(Color(0.87, 0.815, 0.74)), Transform3D(Basis(Vector3.UP, PI + 0.13), hangs)) # a hanger on one hook is never quite straight
 	var hook := ClubShapes.new()
-	hook.box(Vector3(middle, FLOOR + 1.355, FAR - 0.20), Vector3(0.008, 0.11, 0.008))
+	hook.box(Vector3(hangs.x, under - 0.0015, hangs.z), Vector3(0.018, 0.003, 0.030))
+	hook.box(Vector3(hangs.x, under - 0.011, hangs.z), Vector3(0.005, 0.020, 0.005))
+	hook.box(Vector3(hangs.x, under - 0.0215, hangs.z - 0.006), Vector3(0.005, 0.004, 0.017))
 	hook.add_to(self, "Hook", ClubParts.brass())
-	mask = ClubParts.empty_mask(self, Transform3D(Basis(Vector3.UP, deg_to_rad(68.0)), Vector3(middle + 0.040, FLOOR + 1.429 + 0.156, FAR - 0.25))) # it stands on its white bib
+	mask = ClubParts.empty_mask(self, Transform3D(Basis(Vector3.UP, PI + deg_to_rad(24.0)), Vector3(middle + 0.030, FLOOR + 1.429 + ClubGear.MASK_STANDS, FAR - 0.140)), true) # it leans on the back of the locker
+	# the lamp stands high, so the shelf keeps its light away from the jacket. This is the light that comes back from the pale walls and the floor: weak, from the side, with soft shadows
+	_soft_light = OmniLight3D.new()
+	_soft_light.name = "SoftLight"
+	_soft_light.position = Vector3(middle + 0.55, FLOOR + 1.25, front - 0.45)
+	_soft_light.light_color = Color(0.80, 0.88, 1.0)
+	_soft_light.light_energy = SOFT_ENERGY
+	_soft_light.omni_range = 1.9
+	_soft_light.omni_attenuation = 0.8
+	_soft_light.light_specular = 0.1
+	_soft_light.light_size = 0.10
+	_soft_light.shadow_enabled = true
+	_soft_light.shadow_bias = 0.03
+	_soft_light.shadow_blur = 1.5
+	_soft_light.visible = false # only while your locker is open
+	add_child(_soft_light)
 
 
 ## One door with a name card. The door hangs at x = 0 and looks to -z.

@@ -446,23 +446,40 @@ func _build_book(at: Vector3, turn: float) -> void:
 	TouchShadow.under(book, Vector3(0, -0.0015, 0), Vector2(0.366, 0.256), 0.0, 0.030, Vector3(0.90, 0.85, 0.014))
 
 
-## Rows of an old, careful hand on both pages. From here you can't read them: the page to read is in club_book.gd.
+## On every page a day, a score grid with black boxes from corner to corner, and a few notes under it. From here you can't read them: the page to read is in club_book.gd.
 func _write_book(book: Node3D) -> void:
+	var pen := Color(0.07, 0.08, 0.13, 1.0)
 	var img: Image = Image.create(512, 320, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0.07, 0.08, 0.13, 0.0))
+	img.fill(Color(pen, 0.0))
 	var random := RandomNumberGenerator.new()
 	random.seed = 21
+	var words := func(x: int, end: int, y: int, high: float) -> void:
+		while x < end: # one word
+			var word: int = random.randi_range(10, 34)
+			for i: int in range(mini(word, end - x)):
+				var h: int = 2 + int(absf(sin(float(x + i) * 0.9)) * high) + (4 if random.randf() < 0.10 else 0)
+				img.fill_rect(Rect2i(x + i, y - h, 1, 4), pen)
+			x += word + 7
 	for page: int in 2:
-		for row: int in range(11):
-			var y: int = 36 + row * 25
-			var x: int = 28 + page * 256
-			var end: int = x + random.randi_range(120, 196)
-			while x < end: # one word
-				var word: int = random.randi_range(10, 34)
-				for i: int in range(word):
-					var h: int = 2 + int(absf(sin(float(x + i) * 0.9)) * 5.0) + (4 if random.randf() < 0.10 else 0)
-					img.fill_rect(Rect2i(x + i, y - h, 1, 4), Color(0.07, 0.08, 0.13, 1.0))
-				x += word + 7
+		var x0: int = 20 + page * 256
+		words.call(x0, x0 + 150, 40, 8.0) # the day
+		var who: int = [5, 4][page]
+		var at: int = x0 + 62
+		for row: int in range(who + 2):
+			img.fill_rect(Rect2i(x0, 50 + row * 20, 212, 2), pen)
+		for column: int in range(who + 6):
+			img.fill_rect(Rect2i(at + column * ((212 - 62) / (who + 5)), 50, 2, 20 * (who + 1)), pen)
+		img.fill_rect(Rect2i(x0, 50, 2, 20 * (who + 1)), pen)
+		for row: int in range(who):
+			var y: int = 50 + (row + 1) * 20
+			var box: int = (212 - 62) / (who + 5)
+			words.call(x0 + 6, x0 + random.randi_range(36, 56), y + 15, 4.0)
+			img.fill_rect(Rect2i(at + row * box + 2, y + 2, box - 2, 18), pen)
+			for column: int in range(who + 5):
+				if column != row:
+					words.call(at + column * box + 5, at + column * box + box - 4, y + 15, 7.0)
+		for row: int in range(4): # his notes
+			words.call(x0, x0 + random.randi_range(90, 170), 50 + 20 * (who + 1) + 32 + row * 24, 6.0)
 	img.generate_mipmaps()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

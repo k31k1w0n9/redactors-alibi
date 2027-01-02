@@ -222,11 +222,6 @@ def main(path):
         for k in SHAPES:
             v,n=g['pose'][k]; vr,nr=back(rim(v,n),ex(n),W2,Q[k],R); mm=ex(m)[:,None]; sh[k]=((vr-V0)*(1-mm),(nr-ex(N0))*(1-mm)); sh[k+'_arm']=((vr-V0)*mm,(nr-ex(N0))*mm)
         o.put(name,V0,g['F2'],ex(N0),W2,ex(S),None,np.stack([ex(x),ex(V[:,1])],1),None,sh,ex(lamp[name])); g['N0']=N0; g['m']=m
-        if name=='jacket' and WHO=='hale': # the same jacket with nobody in it, on one hook: flat, the shoulders fall, the front looks to +z
-            v,n=g['pose']['stand']; q=rim(v,n); q=(q-Q['stand']['pelvis'][:3,3])@Q['stand']['pelvis'][:3,:3]@R['pelvis'][:3,:3].T; top=q[:,1].max(); d=top-q[:,1]; q[:,2]-=np.median(q[:,2]); wide=np.abs(q[:,0]); q[:,1]=-d+.045-.42*np.maximum(wide-.055,0)*sm(.03,.12,d)
-            q=np.stack([-q[:,0]*(.93-.20*sm(.10,.28,d)),q[:,1],-q[:,2]*(.62-.20*sm(.05,.35,d))],1); Ah=around(g['F2'],len(q))
-            for _ in range(2): q=q+(Ah@q-q)*.4*sm(.004,.02,np.r_[rim_far(V,F),rim_far(V,F)[e]])[:,None]
-            nq=normals(q,g['F2']); o.put('jacket_hung',q,g['F2'],nq,None,ex(S),shade([(q,g['F2'],nq)],24,.10)[0],np.stack([ex(x),ex(V[:,1])],1)); print('hung jacket cm',np.round(np.ptp(q,0)*100,1),q.min(0).round(2),q.max(0).round(2))
     from scipy.spatial import cKDTree
     def stick(name,on,P,out,F,uv=None,col=None,two=False,straight=False,tight=False):
         """P: points near the cloth in the quiet pose"""
@@ -290,6 +285,6 @@ def main(path):
     if WHO!='hale': V,F=cap(p); o.put('cap',V,F,None,None,np.full((len(V),8),.06))
     else:
         (V,F),(v2,f2,n2,u2,c2)=HR.bob(p,MASK['hale'][0]); a=own([(V,F),(v2,f2)],.05); o.put('hair',V,F,light=a[0]); o.put('strands',v2,f2,n2,uv=u2,col=c2,light=pack([bake(v2,n2,[(V-normals(V,F)*.003,F)]+[(v,f) for n,(v,f) in masks['club'].parts if n in ('bib','strap','tongue','wire')],far=.07,n=48,eps=.004)]*3))
-    for nm,kind in (('glove_hint','hint'),('glove_old','old')): V,F,N,S,c=GL.flat(p,kind); a=shade([(V,F,N)],24,.07)[0]; a=np.where((V[:,0]>-.034)&(V[:,0]<-.0195),np.maximum(a,.80),a); o.put(nm,V,F,N,None,S,a,None,c) # the wrist inside the cuff is dark, and a piece of that dark looked out. empty gloves that lie on their palms
+    for nm,kind in (('glove_hint','hint'),('glove_old','old')): V,F,N,S,c=GL.flat(p,kind); a=shade([(V,F,N)],24,.07)[0]; a=np.where((V[:,0]>-.034)&(V[:,0]<-.0195),np.maximum(a,.80),a); o.put(nm,V,F,N,None,S,a,np.stack([V[:,0],V[:,2]],1),c) # the wrist inside the cuff is dark, and a piece of that dark looked out. empty gloves that lie on their palms
     print(o.sum)
 if __name__=='__main__': main(sys.argv[1])

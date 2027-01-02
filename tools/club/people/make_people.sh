@@ -20,7 +20,10 @@ for w in hale sterling; do
 	$GODOT --headless --path . --script res://tools/club/people/people_in.gd -- /tmp/people_$w.bin $TO
 done
 rm -f scenes/club/people/hale/glove_hint.res scenes/club/people/hale/glove_old.res # the empty gloves are the same for everybody
-cd "$PY"
+cd "$PY" # things with nobody in them: the jacket really falls over a hanger, and the bib of the mask bends on a shelf
+WHO=hale python3 hang.py /tmp/hang.npz & (export WHO=hale STIFF=100; BEND=110 SHEAR=60 CHIN=.040 python3 empty_mask.py shelf /tmp/mask_shelf.npz; BEND=60 SHEAR=50 python3 empty_mask.py hook /tmp/mask_hook.npz); wait
+WHO=hale CHIN=.040 python3 empty.py /tmp/people_empty.bin /tmp/hang.npz /tmp/mask_shelf.npz /tmp/mask_hook.npz
+(cd "$HERE"; $GODOT --headless --path . --script res://tools/club/people/people_in.gd -- /tmp/people_empty.bin $OUT/hale)
 for k in sit stand; do python3 build_teacher.py settle /tmp/tposes.json $k & done; wait
 python3 build_teacher.py /tmp/tposes.json /tmp/varga.bin
 cd "$HERE"

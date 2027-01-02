@@ -190,7 +190,34 @@ static func thing(parent: Node3D, model: String, material: Material, at: Transfo
 	return m
 
 
-## A fencing jacket that hangs on one hook with nobody in it: the same jacket that people wear. The front looks to +z, and it hangs about 60 cm down from the zero point.
+## Cloth with nobody in it. cotton = 1: thick old cotton, 0: leather. Where it is yellow or grey stands in the points.
+static func still_cloth(tint: Color = Color(0.86, 0.855, 0.835), cotton_: float = 1.0, rough: float = 0.95, gloss: float = 0.10) -> ShaderMaterial:
+	return _once("still%s%s" % [tint, cotton_], func() -> Material:
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://scenes/club/people/still_cloth.gdshader")
+		mat.set_shader_parameter("tint", tint)
+		mat.set_shader_parameter("weave", cotton_)
+		mat.set_shader_parameter("rough", rough)
+		mat.set_shader_parameter("gloss", gloss)
+		mat.set_shader_parameter("crease", cotton().get_shader_parameter("crease"))
+		return mat)
+
+
+## The same cloth in an open cupboard with its door to -z. The light of the room comes only in from the front, so folds and sides get darker than in the middle of a room.
+## It is old cotton: cream, and more crumpled than clothes that somebody wears.
+static func cloth_in_a_locker(tint: Color) -> ShaderMaterial:
+	return _once("locker%s" % tint, func() -> Material:
+		var mat: ShaderMaterial = still_cloth(tint).duplicate()
+		mat.set_shader_parameter("in_a_box", 1.0)
+		mat.set_shader_parameter("soft_folds", 1.4)
+		return mat)
+
+
+## A jacket on a wooden hanger, with nobody in it: flat, the sleeves fall straight down, the zip is open at the neck.
+## It is the same jacket that Hale wears. It really fell over this hanger: tools/club/people/py/hang.py. The front looks to +z.
+## The zero point is the top of the middle of the hanger. The hook ends HANGER_HIGH above it, the jacket about 70 cm below it.
+const HANGER_HIGH: float = 0.066
+
 static func hung_jacket(parent: Node3D, material: Material, at: Transform3D) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.name = "HungJacket"
@@ -198,18 +225,36 @@ static func hung_jacket(parent: Node3D, material: Material, at: Transform3D) -> 
 	m.material_override = material
 	m.transform = at
 	parent.add_child(m)
+	for part: Array in [["hanger", paint(Color(0.50, 0.37, 0.24), 0.45)], ["hanger_hook", paint(Color(0.52, 0.53, 0.55), 0.45, 0.25)]]:
+		var p := MeshInstance3D.new()
+		p.name = (part[0] as String).to_pascal_case()
+		p.mesh = load("res://scenes/club/people/hale/%s.res" % part[0])
+		p.material_override = part[1]
+		m.add_child(p)
 	return m
 
 
 ## The one glove in the club that looks different: black finger tips, a black thumb and a ribbed patch. It is for the LEFT hand, and it lies on Mr. Varga's bench.
 ## Seen from above, the thumb is on the right side of the fingers.
 static func hint_glove(parent: Node3D, at: Transform3D) -> Node3D:
-	return _glove_that_lies(parent, "LeftGlove", _left_glove(), at, (load("res://scenes/fencing/fencer_clothes.gd") as GDScript).hint_glove(Color(0.74, 0.70, 0.67)))
+	return _glove_that_lies(parent, "LeftGlove", _left_glove(), at, _still_glove(Color(0.78, 0.755, 0.72), 0.45, true))
 
 
 ## A plain old glove of the club for the right hand.
 static func old_glove(parent: Node3D, at: Transform3D) -> Node3D:
-	return _glove_that_lies(parent, "RightGlove", load("res://scenes/club/people/glove_old.res"), at, (load("res://scenes/fencing/fencer_clothes.gd") as GDScript).old_glove(Color(0.86, 0.735, 0.635)))
+	return _glove_that_lies(parent, "RightGlove", load("res://scenes/club/people/glove_old.res"), at, _still_glove(Color(0.76, 0.705, 0.61), 0.0, false))
+
+
+static func _still_glove(tint: Color, cotton_: float, layout: bool) -> ShaderMaterial:
+	return _once("still_glove%s" % layout, func() -> Material:
+		var mat: ShaderMaterial = still_cloth(tint, cotton_, 0.86, 0.16).duplicate()
+		mat.set_shader_parameter("soft_folds", 0.35)
+		if layout: # black finger tips, a black thumb and a dark pad with ribs
+			var clothes: GDScript = load("res://scenes/fencing/fencer_clothes.gd")
+			mat.set_shader_parameter("pieces", 1.0)
+			mat.set_shader_parameter("guard", clothes.BLACK_LEATHER)
+			mat.set_shader_parameter("heel", clothes.BLACK_PAD)
+		return mat)
 
 
 ## An empty glove lies on its palm, the fingers to +x. It lies flat under the lamps, so it needs less white than one on a hand.
@@ -249,6 +294,6 @@ static func _left_glove() -> ArrayMesh:
 	return _left
 
 
-## A fencing mask with nobody in it: the same club mask that people wear. The zero point is where the head turns, the wire looks to +z.
-static func empty_mask(parent: Node3D, at: Transform3D) -> Node3D:
-	return ClubGear.mask(parent, at)
+## A club mask with nobody in it. lies = it leans back on a shelf and its soft bib bends under it. If not, it hangs on a hook and the bib falls down.
+static func empty_mask(parent: Node3D, at: Transform3D, lies: bool = false) -> Node3D:
+	return ClubGear.mask(parent, at, lies)

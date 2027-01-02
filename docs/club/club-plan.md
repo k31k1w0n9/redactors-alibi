@@ -128,12 +128,18 @@ Sterling is "person A" of the test. She attacks all the time, and she never says
 
 **The page in the book:**
 
-| Tuesday, 21:00 | Tonight |
+Changed on 2 January 2027, Keiki: "like a grid table and using V for who wins who and numbers for the lost person", "it won't write tonight when the other page wrote the day of the week (Tuesday)". Both pages are score sheets now, by hand. Tuesday's numbers: `story/tuesday-score-sheet.md`. How real sheets look: `look/score-sheet-research.md`.
+
+| Tuesday, October 11 | Wednesday, October 12 |
 |---|---|
-| Varga 5 : 0 Sterling | Sterling 5 : 3 Hale |
-| Her attacks: 0 | Her attacks: 11 |
-| Touché: 5 of 5, no word | Touché: 0 of 3 |
-| Is she ill? | |
+| Grid: Rowe, Sterling, Renn, Varga, then V, TS, TR, Ind, Pl | Grid: Sterling, Hale, with your real result |
+| V = won | |
+| 9:00 PM, Varga and Sterling | Sterling and Hale |
+| **Her attacks: 0** (big, two lines under it) | Her attacks: 6 (big, your real number) |
+| Touché: 5 of 5 | Touché: 0 of 5 (your real number) |
+| No word. Is she sick? | |
+
+Each row on Tuesday has one empty box. Rowe and Sterling never fenced each other. Nobody speaks about it and nothing points at it (Keiki: "Sure if it is not too obvious as a hint").
 
 Nobody says what it means. The player sees it alone: on Tuesday somebody else wore the mask.
 
@@ -150,6 +156,7 @@ These are in the count too.
   - **Renn** printed his own card on the big machine at his computer centre: paper with pale green stripes and a row of small holes at the edge, and a name made of dots. No other card looks like it. Same yes. Sign for Case 4
   - **Sterling** has a silver frame around hers. **Mr. Varga** wrote his by hand, like his book. Nobody talks about any card
 - When you stand at the bench: **Glove**
+- **Your locker, 2 January 2027** (Keiki: "why the equipments in hales cabinet looks fake like cartoon"): the jacket hangs flat on a wooden hanger with an open zip, the old mask leans on the back wall and its bib bends on the shelf. One weak light from the side, only while the door is open. See `look/empty-gear.md`
 
 ### Only if you want
 

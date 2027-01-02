@@ -13,6 +13,9 @@ Read `KEIKIS-CHECKLIST.md` first: before the work, and again before Keiki sees a
 - "Research on real fencing gloves and suits now they are too think and chubby" (29 December, after "Too skinny" on the 27th) = a fit body with thin cloth over it: `gloves-and-suits.md`
 - "Use this as reference for the glove, copy the combination and layout, like the finger tips and stuff" (2 January, with a photo of a real glove), then "that one distinct glove is a hint right so I want it to look different only", "Only one, on the bench" = **this layout belongs to ONE glove only**, the left-hand glove on Mr. Varga's bench. Hale, the other member and the club have plain old gloves, Sterling has her own after Leon Paul. Never a name on any of them: `gloves-and-suits.md`
 
+- "Fencing points remark should be like a grid table and using V for who wins who and numbers for the lost person", "it won't write tonight when the other page wrote the day of the week (Tuesday)" (2 January) = Mr. Varga's book is a real pool sheet: `score-sheet-research.md`, `picture-17_score-sheet_real-game.jpg`. The empty box of Sterling and Rowe is a quiet hint for Case 3: "Sure if it is not too obvious as a hint"
+- "why the equipments in hales cabinet looks fake like cartoon" (2 January) = a thing with nobody in it hangs, lies and bends like an empty thing: `empty-gear.md`, `picture-17_your-locker_real-game.jpg`
+
 ## What exists
 
 | Part | Files |
@@ -35,6 +38,7 @@ Read `KEIKIS-CHECKLIST.md` first: before the work, and again before Keiki sees a
 - `person.py`: the two figures, HALE and STERLING. Their joints go to `scenes/fencing/fencer_rest*.gd`.
 - `garment.py`: cuts breeches, jacket and socks, 2 to 12 mm wider than the body. `bcloth.py`: Blender's cloth falls over the body in three poses, first roughly, then with four times as many points and limp cloth. That second fall makes the folds.
 - `build.py`, `finish()`: clean hems, no padding. `keep_folds()` takes out the smallest ripples. `folds.py` draws a few more folds by hand, at half their old height.
+- `hang.py`, `empty_mask.py`, `empty.py`: clothes and a mask with nobody in them, for the locker "M. Hale". `people/still_cloth.gdshader` draws them.
 - After new clothes, look at the cord from near: it must come out from under the jacket (`CORD_AT` in `fencing_figure.gd`).
 - `glove.py`: three kinds of gloves (`old`, `own`, `hint`), the cuff (the sleeve goes into it), and the two empty ones that lie on the bench. `parts(H, kind)` measures where the pieces and seams are; `fencer_cloth.gdshader` draws them (`shoe`, `ribbed`); `old_glove()`, `own_glove()` and `hint_glove()` in `fencer_clothes.gd` have the colours. **The hint glove must stay the only one of its kind** (`tests/test_club_visit.gd` checks it).
 

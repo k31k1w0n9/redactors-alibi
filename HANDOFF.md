@@ -224,8 +224,8 @@ One fencing hall and one small room with lockers. It opens when the player has r
 
 - Mr. Varga, the old teacher, lets you in, because he always has one glove too many: "Always one too many. I don't know why. So today it is for you." No name and no computer lets you in
 - That extra glove is for the left hand, and no other glove looks like it (white, black finger tips, ribbed patch). It is the only hint glove. You get a plain old one for the right hand
-- The locker "M. Hale" has no glove: only the name card, a mask and a white jacket
-- Mr. Varga shows how to fence, and he is the referee: "En garde! Prêts? Allez!" His book says "Varga 5 : 0 Sterling. Her attacks: 0" on Tuesday at 21:00
+- The locker "M. Hale" has no glove: only the name card, an old mask on its bent bib and an empty white jacket on a hanger (`docs/club/empty-gear.md`)
+- Mr. Varga shows how to fence, and he is the referee: "En garde! Prêts? Allez!" His book is a real score sheet since 2 January: a grid with V for the winner and the touches for the loser (`docs/club/score-sheet-research.md`). Under Tuesday he wrote "9:00 PM, Varga and Sterling. Her attacks: 0"
 - One bout with Sterling. She always attacks first, so it was not Sterling on Tuesday. She keeps her mask on, also for the salute
 
 Case 1 must still work for a player who loses every bout, and for a player who sees nothing in the book.

@@ -65,7 +65,14 @@ Look at the normal size first, then at 5 times the size, from more than one side
 - [ ] Does every movement have a reason that the body itself would have? Not: a hand goes up because the lamp should swing. Ask it for each hand and each step
 - [ ] Hands really hold what they hold
 - [ ] Beside Keiki's drawing: same side, same size, eyes into the camera. First the shape (head to shoulders, neck, eyes, jaw), then the hair, then the paint, then the light. If it "feels" different, measure the points before you paint
-- [ ] Nothing pokes out: move the person through all moods and head turns and measure it (`tools/blender/bodies/concept/poke_out.py`, 10 seconds), then look at it in flat colours from 8 sides
+- [ ] Nothing pokes out: move the person through all moods and head turns and measure it (`tools/blender/bodies/concept/poke_out.py`, 10 seconds), then look at it in flat colours from 8 sides. Also count skin that is out already in the calm model: the first test only looked at skin that was covered there, and missed a wrist
+- [ ] Still sharp: after every change on a face put eyes and lips ALONE beside Keiki's drawing, at 5 times the size. Does the person still look sharp, smart and cunning, or has it become soft? Look at the lid that cuts the iris, the dark pointed lash line, the straight brow, the wide mouth with pointed corners. Then the chin: Reyes's is a bit shorter than Sterling's
+- [ ] Measure the face first: the same points on the drawing and on ours (eyes, nose, lips, chin). Write both lists down, and bring ours within a few percent before any small thing. Is the way from nose to lips right?
+- [ ] Eyes: do both look straight at you, with white on both sides of the dark circle? Warm whites, darker under the lid. Two or three clearly different versions, phone size first, then close
+- [ ] Any stripe, seam or light strip on the skin at phone size? One soft shadow on the side of the face, up to the ear
+- [ ] Hair has clear turning points: corners in the hairline, a few big locks with their own edge, steps in the outline, and the strands leave the parting to the side
+- [ ] Hands close, in all four moods: five clear fingers, nails, straight wrist, and they lie on something
+- [ ] Every piece of clothes in the drawing counted: collar (upper flap, notch, lower flap), buttons, cuffs, pin. Is one missing?
 - [ ] Clothes: collar, cuffs and folds lie on the body
 - [ ] Clothes are thin and lie over a body: hold sleeves, waist, thighs and glove beside the reference and measure them (not only the face). No round tubes with round ends, no felt: a sleeve ends flat and open, the waist goes in, you see every finger in a glove. "Too skinny" gets a fitter body, never thicker cloth (`look/gloves-and-suits.md`)
 - [ ] Every material in its real place: lay the real thing beside ours and go through it part by part (tips, palm, back, sides, seams, pads, edge). A real thing is seldom one colour all over. Copy the layout, never the name
@@ -78,6 +85,8 @@ Look at the normal size first, then at 5 times the size, from more than one side
 - [ ] Name, country code and badges: size and place as in the official rules, measured in cm in the game
 - [ ] Cord, reel and one light box. The lamps fit what happens
 - [ ] The right calls and rules (`look/fencing-rules.md`)
+- [ ] Clothes and gear with NOBODY in them: does an empty thing hang, lie and bend like an empty thing? A jacket hangs flat from its shoulders, sleeves straight down. A mask leans, and its bib bends under it. An empty glove sinks in. Never take the clothes off a body model and hang them up (`look/empty-gear.md`)
+- [ ] Scores are written like a real pool sheet: a grid, V for the winner, the touches for the loser, own box black, then V, TS, TR, Ind, Pl. All sums fit (`look/score-sheet-research.md`)
 
 **Rooms**
 - [ ] View from above first. Sofa, table, lamp and computer stand where a real person would put them
@@ -90,6 +99,7 @@ Look at the normal size first, then at 5 times the size, from more than one side
 - [ ] No hole: ask "why didn't they just ...?"
 - [ ] Not too close to another game
 - [ ] Short, simple English. The player knows what to do and why
+- [ ] Things that somebody WROTE: would a real person write it like this, on this paper, on that day? A page in a book has the day on it, in the same form on every page, never "tonight"
 
 ## 4. What Keiki had to point out, and which check would have caught it
 
@@ -132,3 +142,11 @@ Look at the normal size first, then at 5 times the size, from more than one side
 | 2 Jan | "Reyes shadowing on face looks better on the older version tho can u fix that, and check if there's clothes or skin poking out as I see in ur image sterlings clothes are poking out but not in video" | The feeling stays (shadow too), and a new check: nothing pokes out, measured in every position |
 | 2 Jan | "Hale doesn't need the fancy glove, Im giving this to u just to let u differentiate the fancy ones and the old and dusty ones, and that one distinct glove is a hint right so I want it to look different only, and sterling should probably use Leon Paul's glove as for her character probably wants like the whole set is Leon paul" | New line in the plan: a reference picture can be meant for one thing only, so say in one line which object it is for before building. I had put the glove of the photo on everybody |
 | 2 Jan | "Why need two", "Only one, on the bench" (two hint gloves, one on the bench and one in the locker) | New check: a hint is there once and looks like nothing else |
+| 2 Jan | "Eyes and lips shape changed and doesn't match the concept image now, they now feel too soft and not smart or cunning and sharp, and sterling inner shirt collar is missing the lower flaps, Reyes chin may be a bit too long as his chin should be a bit shorter than sterling like the concept image, sterlings hands also need fix" | New checks: still sharp (eyes and lips alone beside the drawing at 5 times the size), hands close in all moods, every piece of clothes counted. I had compared the whole head, where soft eyes don't stand out, and I had looked at the hands only from far |
+| 2 Jan | "And their eyes feels weird, doesn't match the concept image vibe" (with red circles on the side of both faces, temple to jaw) | New checks: where do both eyes look (straight at you, white on both sides of the dark circle), and is there any stripe or seam on the skin at phone size. I had made the eyes sharp, but they looked to one side, and a light strip stood behind the edge of the painted shadow. Make two or three clearly different versions of the eyes, look at phone size first, then close |
+| 2 Jan | "An probably their hair like too smooth seems unatural, like in concept image their like clear turning points" | New check: hair has corners and turning points. Corners in the hairline, a few big locks with their own edge, steps in the outline, and the strands leave the parting to the side, never from one point. I had painted strands on a smooth cap |
+| 2 Jan | "And the nose and lips too far apart" | New check: measure the face first. The same points on the drawing and on ours (eyes, nose, lips, chin), both lists written down, before any detail. I had compared eyes and lips alone, so nobody saw that the nose ended 4 to 6 mm too high |
+| 2 Jan | "Fencing points remark should be like a grid table and using V for who wins who and numbers for the lost person" (with 2 photos of real pool sheets) | New check: scores like a real pool sheet. I had checked the rules of the fight, but never how a fencing teacher writes the result down |
+| 2 Jan | "And why the equipments in hales cabinet looks fake like cartoon" | New check: an empty thing hangs, lies and bends like an empty thing. I had used the jacket from the body, without the body. The two gloves on the bench had the same mistake |
+| 2 Jan | "Sure if it is not too obvious as a hint" (the empty box of Sterling and Rowe) | A hint is quiet: every row has one empty box, nothing points at it, nobody speaks about it |
+| 2 Jan | "And it won't write tonight when the other page wrote the day of the week (Tuesday)" | New check: written things name the day, in the same form on every page |

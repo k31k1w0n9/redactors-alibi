@@ -102,6 +102,21 @@ class Cuff:
         q=(V-A[:3,3])@A[:3,:3]; r=np.hypot(q[:,0],q[:,2]); t=s.L-q[:,1]; lim=read(s.r,s.ts,q)-.0034; k=sm(CUFF+.004,CUFF-.016,t); over=np.maximum(r-lim,0)*k; rr=np.maximum(r-over,.5*r); low=read(s.skin,s.ts,q)+.0012; rr=np.where(k>0,np.maximum(rr,np.minimum(low,lim)),rr)
         near=np.exp(-((t-CUFF-.010)/.011)**2); want=read(s.r,s.ts,np.stack([q[:,0],np.full(len(q),s.ts[-1]),q[:,2]],1))+.0026; rr=np.where(near>.02,rr+np.maximum(want-rr,0)*near,rr)
         f=(1+(rr/np.maximum(r,1e-6)-1)*w)[:,None]; q=q*np.concatenate([f,np.ones_like(f),f],1); return q@A[:3,:3].T+A[:3,3]
+def clouds(P,size,seed):
+    """soft noise, -1..1"""
+    from scipy.ndimage import gaussian_filter,map_coordinates; G=gaussian_filter(np.random.default_rng(seed).random((20,20,20)),1.,mode='wrap'); G=(G-G.mean())/G.std()/2.; return np.clip(map_coordinates(G,(P/size%20).T,order=1,mode='wrap'),-1,1)
+def slack(V,F,c):
+    """old leather with nobody in it: the upper side sinks in between its seams, and the folds of the last hand stay in it. Without this an empty glove looks like a cut-off hand"""
+    from scipy.spatial import cKDTree; N=normals(V,F); A=around_(F,len(V)); up=sm(.05,.55,N[:,1]); side=V[np.abs(N[:,1])<.30]; d=cKDTree(side[:,[0,2]]).query(V[:,[0,2]])[0]; x,y,z=V.T; fing=sm(.066,.094,x); cuff=sm(-.018,-.030,x); hand=(1-fing)*(1-cuff); P=np.stack([x,z*0,z],1); n1,n2,n3=clouds(P,.030,4),clouds(P,.014,9),clouds(P,.055,12)
+    low=y.min(); h=y-low; sink=fing*.34*sm(.0015,.0070,d)*(1+.5*n1)+hand*(.17+.20*np.clip(n1+.15,0,1)+.10*n3)*sm(.002,.016,d)+cuff*(.16+.16*np.clip(n3,-.4,1))*sm(.002,.022,d); Y=y-up*h*sink
+    fold=lambda u,wide: 1-np.abs(np.sin(np.pi*u/wide))**.55          # narrow ridges with flat ground between them
+    w=fing*np.clip(.55+n2,0,1)*(.0013*fold(x+.25*z+.006*n1,.0135)-.0006)+hand*np.clip(.35+n1,0,1)*(.0017*fold(z*.92+x*.38+.007*n3,.0155)-.0006)+cuff*(.0016*n1+.0012*np.clip(n3+.3,0,1)*fold(z*.5+x*.85+.008*n1,.030)); Y=Y+up*w*sm(.0008,.0045,d)
+    # every layer of a place goes down together, so that the palm never comes through the back of the hand
+    near=cKDTree(V[:,[0,2]]).query_ball_point(V[:,[0,2]],.0035); B=np.array([y[i].min() for i in near]); T=np.array([y[i].max() for i in near]); top=(y>T-.0012)&(N[:,1]>.2); k=np.where(top,(Y-B)/np.maximum(T-B,1e-4),np.nan); k=np.array([np.nanmean(k[i]) if np.isfinite(k[i]).any() else 1. for i in near]); k=np.clip(k,.30,1.12); k=np.where(T-B<.0012,1.,k); V=V.copy(); V[:,1]=B+(y-B)*k
+    for _ in range(1): V[:,1]=.6*V[:,1]+.4*(A@V[:,1])
+    N=normals(V,F); L=V.copy()
+    for _ in range(4): L=.3*L+.7*(A@L)
+    dent=A@(((L-V)*N).sum(1)/.0007); c=c*(1-.20*np.clip(dent,0,1)**.8+.05*np.clip(-dent,0,1))[:,None]; return V,N,c
 SPREAD=(4.5,.8,-1.5,-4.)   # the fingers lie nearly side by side
 def flat(p,kind='hint'):
     """an empty glove that lies on its palm, the fingers to +x: nobody is inside, so the fingers are flat and thin, and the cuff is two layers of cloth that lie on each other"""
@@ -131,7 +146,7 @@ def flat(p,kind='hint'):
     inn=[r.mean(0)+(r-r.mean(0))*[1,.80,.975] for r in rows[::-1][:10]]; Vc,Fc=grid(np.array([rows[0].mean(0)+(rows[0]-rows[0].mean(0))*[1,.40,.80]]+rows+inn),True,False); n=len(q); V,F=join((q,F),(Vc,Fc)); c=np.ones((len(V),3)); c[:n]=tone
     if kind=='old': x=V[n:]; c[n:]=stain(.02+.46*sm(.48,.78,.6*spots(x,.036)+.4*spots(x,.019))+.44*sm(-.138,-.154,x[:,0])+.30*sm(-.050,-.024,x[:,0]))   # the cuff is cleaner than the hand, but not its edge
     S=np.full((len(V),8),.06); S[:n]=part; S[n:,:4]=-.06; S[n:,5]=V[n:,0]+.0255; S[n:,6]=V[n:,0]+.150; S[n:,7]=np.where((kind=='own')&(V[n:,1]>.004),V[n:,2]-cz-.021,.06 if kind!='hint' else S[n:,7]); u=np.unique(F); new=-np.ones(len(V),int); new[u]=np.arange(len(u)); V,F,c,S=V[u],new[F],c[u],S[u]
-    F=F[:,::-1] if (normals(V,F)*(V-[0,V[:,1].mean(),0]))[V[:,0]>0][:,1].sum()<0 else F; return V,F,normals(V,F),S,c
+    F=F[:,::-1] if (normals(V,F)*(V-[0,V[:,1].mean(),0]))[V[:,0]>0][:,1].sum()<0 else F; V,N,c=slack(V,F,c); return V,F,N,S,c
 if __name__=='__main__':
     import look,sys; p=Person(**FENCER); R=rest(p); H,V,F,W,S,col=leather(p,'_r',GRIP,0,THUMB); f=R['lowerarm_r']; c=Cuff(p,R,V); Vc,Fc=c.mesh(); Vc=Vc@f[:3,:3].T+f[:3,3]; print('points',len(V),'cuff cm: at the wrist %.1f, edge %.1f x %.1f'%(c.r[6].mean()*200,(c.r[-1][:24]+c.r[-1][24:]).max()*100,(c.r[-1][:24]+c.r[-1][24:]).min()*100))
     old=H.pose(GRIP,0,THUMB); old=smooth(old,H.F,2,.4); old=old+normals(old,H.F)*.0021; old=smooth(old,H.F,3,.4); M=np.stack([H.x,H.y,-H.palm],1); look.clear(); look.light(); T=lambda v,o:(lambda q:np.stack([q[:,0],-q[:,2],q[:,1]],1)+[o,0,0])((v-H.o)@M)
