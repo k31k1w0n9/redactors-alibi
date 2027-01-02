@@ -1,14 +1,14 @@
 """everything that has nobody in it: the jacket on its hanger and the mask on its shelf. First hang.py <jacket.npz> and empty_mask.py shelf/hook <mask.npz>, then empty.py <out.bin> <jacket.npz> <shelf.npz> <hook.npz>"""
-from build import *; import hang as HG,empty_mask as EM,masks as MK
+from build import *; import hang as HG,empty_mask as EM,masks as MK,tidy as TD
 def noise(P,size,seed=3):
     """soft clouds, 0..1"""
     r=np.random.default_rng(seed); G=r.random((24,24,24)); from scipy.ndimage import gaussian_filter,map_coordinates; G=gaussian_filter(G,1.,mode='wrap'); G=(G-G.min())/(G.max()-G.min()); return map_coordinates(G,(P/size%24).T,order=1,mode='wrap')
 def jacket(o,z,s,p):
-    R=s.R; of=z['of']; S,F=loop(z['F'],len(of)); q=S@z['j']; V=S@z['V']; n=len(q); X=[S@a[of] for a in s.jacket[2]]; W=X[0]; y=X[3][:,0]; h=X[1][:,0]; x,_,zz=V.T; arm=W[:,[ix(b+k) for b in ('upperarm','lowerarm','hand') for k in ('_r','_l')]].sum(1); t=arm<.5
+    R=s.R; z=dict(z); of=z['of']; z['j']=TD.tidy(z,s.jacket[2][0][of],p); S,F=loop(z['F'],len(of)); q=S@z['j']; V=S@z['V']; n=len(q); X=[S@a[of] for a in s.jacket[2]]; W=X[0]; y=X[3][:,0]; h=X[1][:,0]; x,_,zz=V.T; arm=W[:,[ix(b+k) for b in ('upperarm','lowerarm','hand') for k in ('_r','_l')]].sum(1); t=arm<.5
     far=rim_far(V,F); limb=lambda b:np.where((x>0)[:,None],(V-R[b+'_r'][:3,3])@R[b+'_r'][:3,:3],(V-R[b+'_l'][:3,3])@R[b+'_l'][:3,:3]); ua,fa=limb('upperarm'),limb('lowerarm'); la=np.where((fa[:,1]>0)[:,None],fa,ua); ph=np.arctan2(x/.135,-(zz+.02)/.10); front=np.cos(ph); sx=abs(p.J['upperarm_r'][0]); k=y-1.37
-    Z=np.full((n,8),.06); Z[:,0]=np.where(t&(front<.1),np.abs(x)-(.046+.044*sm(1.05,1.42,y)),.06); Z[:,2]=np.where((y>1.29)|~t,np.abs(x)-(sx-.006+.10*k-.9*k*k),-.06); Z[:,4]=np.where(~t&(la[:,2]>0),la[:,0],.06); Z[:,5]=far-.0095
+    Z=np.full((n,8),.06); Z[:,0]=np.where(t&(front<-.35),np.abs(x)-(.046+.044*sm(1.05,1.42,y)),.06); Z[:,2]=np.where((y>1.29)|~t,np.abs(x)-(sx-.006+.10*k-.9*k*k),-.06); Z[:,4]=np.where(~t&(la[:,2]>0),la[:,0],.06); Z[:,5]=far-.0095
     zip_=np.where(t&(y<1.325)&(np.abs(ph)<1.9),(ph+.07+.95*np.clip((1.475-y)/(1.475-.90),0,1.2)**.9)*.112,.06); Z[:,3]=zip_; Z[:,6]=np.where(np.abs(zip_)<.05,zip_-.019,.06); Z[:,1]=np.where(t&(y>1.47),y-1.482,.06)
-    q=smooth(q,F,7,.55,fix=1-sm(.016,.004,far)*(~t)); F2,edge=thick(F,n); N=normals(q,F); ex=lambda A:np.concatenate([A,A[edge]]); q2=np.concatenate([q,q[edge]-calm_rim(N,F,edge)*.0032]); N2=ex(N)
+    F2,edge=thick(F,n); N=normals(q,F); ex=lambda A:np.concatenate([A,A[edge]]); q2=np.concatenate([q,q[edge]-calm_rim(N,F,edge)*.0032]); N2=ex(N)
     A=around(F,n); L=q.copy()
     for _ in range(5): L=.3*L+.7*(A@L)
     dent=((L-q)*N).sum(1)/.0016; dent=A@(A@dent) # the cloth is a little darker deep in a fold

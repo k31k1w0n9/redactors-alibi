@@ -214,7 +214,7 @@ static func cloth_in_a_locker(tint: Color) -> ShaderMaterial:
 
 
 ## A jacket on a wooden hanger, with nobody in it: flat, the sleeves fall straight down, the zip is open at the neck.
-## It is the same jacket that Hale wears. It really fell over this hanger: tools/club/people/py/hang.py. The front looks to +z.
+## It has the cut of all jackets here. It really fell over this hanger: tools/club/people/py/hang.py, and tidy.py made its cuffs, collar and hem clean. The front looks to +z.
 ## The zero point is the top of the middle of the hanger. The hook ends HANGER_HIGH above it, the jacket about 70 cm below it.
 const HANGER_HIGH: float = 0.066
 

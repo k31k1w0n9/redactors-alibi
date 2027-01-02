@@ -12,7 +12,8 @@ Keiki: "And why the equipments in hales cabinet looks fake like cartoon".
 - **Not found:** a photo of an open fencing locker of 2005.
 
 ## How it is made
-- `tools/club/people/py/hang.py`: Hale's own jacket, zip open at the neck, really falls over a wooden hanger in Blender's cloth. Nobody is inside.
+- `tools/club/people/py/hang.py`: a club jacket, zip open at the neck, really falls over a wooden hanger in Blender's cloth. Nobody is inside.
+- `tools/club/people/py/tidy.py`: the fall left torn-looking cuffs, a broken collar corner and a crumpled hem. Real open edges are sewn double: the cuffs end flat and even now, the collar is one clean line from the zip to its corner, the hem keeps only its big waves. Check these edges at 5 times the size.
 - `tools/club/people/py/empty_mask.py`: the mask leans back 11 degrees, its chin is 4 cm above the shelf, and the bib bends on the shelf under it. The rubber strap hangs loose.
 - `tools/club/people/py/empty.py`: thickness, seams, the yellow collar, grey cuffs, shadow in the folds.
 - `tools/club/people/py/glove.py`, `slack()`: the two gloves on the bench looked like full hands. Now the upper side sinks in and has old folds.

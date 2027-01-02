@@ -25,7 +25,7 @@ This is my reading of what Keiki said from 24 to 27 December. Keiki can change a
 Write these five lines before you build. For something big or new, show Keiki the plan first.
 
 1. What Keiki said, in their own words, and what each point means. A reference picture can be meant for one thing only: say in one line which object it is for before you build.
-2. What you looked at first: photos, rules, games, free models. Keep the list of pages. Go deep: every area that relates to the topic, two sources for a fact where you can, too much rather than too little. Write down what you don't use now too.
+2. What you looked at first: photos, rules, games, free models. Keep the list of pages. Go deep: every area that relates to the topic, two sources for a fact where you can, too much rather than too little. Write down what you don't use now too. For all artwork (models, drawings, clothes, things): first collect several real examples, choose the best match and say why, write down its small details, and only then start.
 3. What will change, and what must stay as it is.
 4. What else this change touches: story, year, other rooms, texts, clues, other people.
 5. Three things that Keiki would probably point out in the result. Fix them in the plan.
@@ -150,3 +150,4 @@ Look at the normal size first, then at 5 times the size, from more than one side
 | 2 Jan | "And why the equipments in hales cabinet looks fake like cartoon" | New check: an empty thing hangs, lies and bends like an empty thing. I had used the jacket from the body, without the body. The two gloves on the bench had the same mistake |
 | 2 Jan | "Sure if it is not too obvious as a hint" (the empty box of Sterling and Rowe) | A hint is quiet: every row has one empty box, nothing points at it, nobody speaks about it |
 | 2 Jan | "And it won't write tonight when the other page wrote the day of the week (Tuesday)" | New check: written things name the day, in the same form on every page |
+| 2 Jan | "keep that in mind when u do any artwork like modelling drawing etc. do deep research first and find the best match only then start working and do not overlooked minor details" (after the torn cuffs and the collar gaps of the empty jacket) | Line 2 of the plan: best match first. Look at every edge and end of a thing at 5 times the size: cuffs, collar, hem, corners |

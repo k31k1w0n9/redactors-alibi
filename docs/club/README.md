@@ -38,7 +38,7 @@ Read `KEIKIS-CHECKLIST.md` first: before the work, and again before Keiki sees a
 - `person.py`: the two figures, HALE and STERLING. Their joints go to `scenes/fencing/fencer_rest*.gd`.
 - `garment.py`: cuts breeches, jacket and socks, 2 to 12 mm wider than the body. `bcloth.py`: Blender's cloth falls over the body in three poses, first roughly, then with four times as many points and limp cloth. That second fall makes the folds.
 - `build.py`, `finish()`: clean hems, no padding. `keep_folds()` takes out the smallest ripples. `folds.py` draws a few more folds by hand, at half their old height.
-- `hang.py`, `empty_mask.py`, `empty.py`: clothes and a mask with nobody in them, for the locker "M. Hale". `people/still_cloth.gdshader` draws them.
+- `hang.py`, `tidy.py`, `empty_mask.py`, `empty.py`: clothes and a mask with nobody in them, for the locker "M. Hale". `tidy.py` makes the open edges clean: flat sewn cuffs, collar, hem. `people/still_cloth.gdshader` draws them.
 - After new clothes, look at the cord from near: it must come out from under the jacket (`CORD_AT` in `fencing_figure.gd`).
 - `glove.py`: three kinds of gloves (`old`, `own`, `hint`), the cuff (the sleeve goes into it), and the two empty ones that lie on the bench. `parts(H, kind)` measures where the pieces and seams are; `fencer_cloth.gdshader` draws them (`shoe`, `ribbed`); `old_glove()`, `own_glove()` and `hint_glove()` in `fencer_clothes.gd` have the colours. **The hint glove must stay the only one of its kind** (`tests/test_club_visit.gd` checks it).
 

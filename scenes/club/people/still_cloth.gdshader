@@ -62,6 +62,11 @@ void fragment() {
 	float rows = 1.0 - smoothstep(0.30, 1.0, abs(fract(row) - 0.5) * 2.0);
 	h += pad * row_far * rows * 0.0011;
 	h += s.y * stitch * 0.00022;
+	// the thin side of an open edge: there the threads have no room, they would be drawn as long stripes
+	vec2 ux = dFdx(UV);
+	vec2 uy = dFdy(UV);
+	float open_edge = 1.0 - smoothstep(0.02, 0.10, abs(ux.x * uy.y - ux.y * uy.x) / (length(cross(px, py)) + 1e-12));
+	h *= 1.0 - open_edge;
 	vec3 n = normalize(NORMAL);
 	vec3 r1 = cross(py, n);
 	vec3 r2 = cross(n, px);
@@ -70,8 +75,8 @@ void fragment() {
 	NORMAL = normalize(max(abs(det), 1e-12) * n - grad);
 	vec3 colour = mix(mix(tint, guard, leather), heel, pad) * COLOR.rgb;
 	colour *= mix(1.0, mix(0.45, 1.22, rows), pad * row_far);
-	colour *= 1.0 + (uneven * 0.07 + (threads - 0.5) * 0.15 * close) * weave;
-	colour *= 1.0 - s.x * 0.085 + s.y * stitch * 0.045; // a little dust stays in a seam
+	colour *= 1.0 + (uneven * 0.07 + (threads - 0.5) * 0.15 * close) * weave * (1.0 - open_edge);
+	colour *= 1.0 - s.x * 0.085 * (1.0 - open_edge) + s.y * stitch * 0.045 * (1.0 - open_edge); // a little dust stays in a seam
 	float shade = COLOR.a;
 	ALBEDO = colour * mix(vec3(0.50, 0.53, 0.58), vec3(1.0), smoothstep(0.05, 0.85, shade));
 	float to_the_door = -(INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).z;
